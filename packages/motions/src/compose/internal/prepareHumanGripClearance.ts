@@ -18,7 +18,7 @@ import type {
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
-import { humanGripBones } from "./humanGripBones";
+import { prepareHumanGripBones } from "./humanGripBones";
 import type { IHumanGripPressed } from "./IHumanGripPressed";
 import { prepareHumanGripPhalanges } from "./humanGripPhalanges";
 
@@ -49,9 +49,11 @@ export function prepareHumanGripClearance(
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
   stop?: number,
 ) => number {
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
   const names: AutoMovieHumanoidBone[] = HUMAN_GRIP_CLOSING.power.flatMap(
     (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-      humanGripBones(side, digit),
+      bonesOf(digit),
   );
   const wrist: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";

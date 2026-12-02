@@ -36,8 +36,8 @@ import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { humanGripAperture } from "../../compose/internal/humanGripAperture";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
@@ -241,10 +241,8 @@ export namespace handOver {
       );
     const opens: boolean = shared.outcome === "transfer";
     const duration: number = pullback + (opens ? OPEN : 0) + back;
-    const closed: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
-      context.entry.pose,
-      side,
-    );
+    const closed: IAutoMovieMotionHumanPosture["joints"] =
+      prepareHumanGripFingers(side)(context.entry.pose);
     // The release opens the fingers off the prop only as far as the hand's
     // withdrawal needs, not out flat toward the receiver who now holds it:
     // back to the pre-shape a reach to this grasp opens to, whose thumb-index
@@ -257,7 +255,7 @@ export namespace handOver {
     const released: IAutoMovieMotionHumanPosture["joints"] = opens
       ? HumanPreshape.prepareOpen(body, side)(
           closed,
-          humanGripAperture(body, side, closed),
+          prepareHumanGripAperture(body, side)(closed),
         ).joints
       : closed;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(

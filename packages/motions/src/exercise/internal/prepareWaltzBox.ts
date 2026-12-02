@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Prepare the optional waltz box's common clock, turning placements and
@@ -44,8 +44,13 @@ export function prepareWaltzBox(
   const turn: number = options.turn ?? 0;
   const travel: IAutoMovieVector3 = options.travel ?? { x: 0, y: 0, z: 0 };
   const horizon: number = Math.max(beatPeriod, lastBeat);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const turnAbout: ReturnType<
+    typeof AutoMovieEngineQuaternion.prepareAxisAngle
+  > = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function ratio(t: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(t / horizon);
+    return share(t / horizon);
   }
   function yaw(t: number): number {
     return turn * ratio(t);
@@ -56,10 +61,7 @@ export function prepareWaltzBox(
       const beat: number = 1 + (t - firstBeat) / beatPeriod;
       const lowered: number = (1 - Math.cos((2 * Math.PI * beat) / 3)) / 2;
       const gate: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(t / beatPeriod) *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (duration - t) / beatPeriod,
-        );
+        share(t / beatPeriod) * share((duration - t) / beatPeriod);
       return 0.012 * metre * lowered * gate;
     },
     rotate: (
@@ -75,17 +77,13 @@ export function prepareWaltzBox(
         ? placement
         : {
             ankle: AutoMovieEngineVector3.add(
-              humanFramePoint(
-                { origin: start, yaw: angle },
+              prepareHumanFramePoint({ origin: start, yaw: angle })(
                 AutoMovieEngineVector3.subtract(placement.ankle, start),
               ),
               moved,
             ),
             rotation: AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                { x: 0, y: 1, z: 0 },
-                angle,
-              ),
+              turnAbout(angle),
               placement.rotation,
             ),
           };

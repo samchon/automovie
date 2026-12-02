@@ -75,15 +75,15 @@ export namespace clinchGrips {
       body.surfaces.regions[region];
     const index: number = AutoMovieEngineBoneIndex[frame.bone];
     const shift: number = across * body.measure.shoulderHalfWidth;
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      frame,
+    );
     return (
       bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
     ): IAutoMovieMotionHumanClinch.IPlaceResult => {
-      const placed: ReturnType<
-        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
-      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-        frame,
-        bones[index]!,
-      );
+      const placed: ReturnType<typeof place> = place(bones[index]!);
       if (across === 0) return placed;
       const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(

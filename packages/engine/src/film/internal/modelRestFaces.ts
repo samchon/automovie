@@ -185,11 +185,11 @@ function partFaces(
       });
     else group.points.push(...triangle.vertices);
   }
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
   return groups
     .map((group: IGroup): IOrderedFace => {
-      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
-        group.points,
-      );
+      const hull: IAutoMovieVector3[] = hullOf(group.points);
       const height: IAutoMovieHeightSurface = {
         height: {
           kind: "plane",

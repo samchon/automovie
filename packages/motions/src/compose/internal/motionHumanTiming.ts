@@ -1,19 +1,17 @@
 import type { IAutoMovieMotionHumanTiming } from "@automovie/interface";
 
 import { humanTimingTransport } from "./humanTimingTransport";
-import { humanTimingAimed } from "./humanTimingAimed";
+import { prepareHumanTimingAimed } from "./humanTimingAimed";
 
 /*
  * The time of a movement to a place, by the rule the place asks for.
- * Parameter distance: Metres travelled.
  * Parameter place: Whether the place is solid, and its width when it has one.
- * Returns: Seconds.
+ * Returns: The reader of the seconds, from the metres travelled.
  */
-export function motionHumanTiming(
-  distance: number,
+export function prepareMotionHumanTiming(
   place: IAutoMovieMotionHumanTiming.IOfPlace,
-): number {
+): (distance: number) => number {
   return place.solid && place.width !== undefined
-    ? humanTimingAimed(distance, place.width)
-    : humanTimingTransport(distance);
+    ? prepareHumanTimingAimed(place.width)
+    : humanTimingTransport;
 }

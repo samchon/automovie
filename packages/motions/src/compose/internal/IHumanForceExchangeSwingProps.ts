@@ -6,6 +6,6 @@ export interface IHumanForceExchangeSwingProps {
   angle: number;
   rate: number;
   torque?: number;
-  until?: number;
+  end?: number;
   gravity?: number;
 }

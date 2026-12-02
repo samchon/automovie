@@ -4,6 +4,7 @@ import {
   type IAutoMovieBuiltOpening,
   type IAutoMovieBuiltPlacementBody,
   type IAutoMovieBuiltSpace,
+  type IAutoMovieBuiltSurface,
   type IAutoMovieEnvironmentOpeningClearance,
   type IAutoMovieEnvironmentSupportReport,
   type IAutoMovieOpeningClearance,
@@ -128,15 +129,14 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
   export function environmentOpeningClearance(
     props: IAutoMovieEnvironmentOpeningClearance.IProps,
   ): IAutoMovieOpeningClearance[] {
-    const models: Map<string, IAutoMovieModel> = new Map(
-      props.models.map((model: IAutoMovieModel): [string, IAutoMovieModel] => [
-        model.id,
-        model,
-      ]),
-    );
     const pieces: IPiece[] = [];
+    const hullOf: (
+      points: readonly IAutoMovieVector3[],
+    ) => IAutoMoviePlanarPoint[] = preparePlanarHull();
     for (const piece of props.set) {
-      const model: IAutoMovieModel | undefined = models.get(piece.model);
+      const model: IAutoMovieModel | undefined = props.models.find(
+        (candidate: IAutoMovieModel): boolean => candidate.id === piece.model,
+      );
       const rest: IAutoMoviePropBox | null =
         model === undefined ? null : AutoMovieEngineFraming.computeModelRestExtent(model);
       if (rest === null) continue;
@@ -153,7 +153,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
       pieces.push({
         node: piece.node,
         box,
-        hull: planarHull(corners),
+        hull: hullOf(corners),
         low: box.min.y,
         high: box.max.y,
       });
@@ -161,35 +161,22 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
 
     const findings: IAutoMovieOpeningClearance[] = [];
     for (const environment of props.buildings) {
-      const own: Set<string> = new Set(
-        environment.elements
-          .filter(
-            (element: IAutoMovieBuiltElement): boolean => element.model !== null,
-          )
-          .map(
-            (element: IAutoMovieBuiltElement): string =>
-              `${environment.id}/${element.id}`,
-          ),
-      );
+      const owns = (node: string): boolean =>
+        environment.elements.some(
+          (element: IAutoMovieBuiltElement): boolean =>
+            element.model !== null && `${environment.id}/${element.id}` === node,
+        );
       const staged: Map<string, number[]> =
         AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment);
-      const elements: Map<string, IAutoMovieBuiltElement> = new Map(
-        environment.elements.map(
-          (element: IAutoMovieBuiltElement): [string, IAutoMovieBuiltElement] => [
-            element.id,
-            element,
-          ],
-        ),
-      );
       const others: IPiece[] = pieces.filter(
-        (piece: IPiece): boolean => !own.has(piece.node),
+        (piece: IPiece): boolean => !owns(piece.node),
       );
       for (const opening of environment.openings) {
         if (opening.operation === undefined) continue;
         // The envelope is solved only when a panel needs the box comparison.
         let envelope: IAutoMovieOpeningSweep[] | null = null;
         for (const [index, panel] of opening.operation.panels.entries()) {
-          const base: number[] = restingFrame(elements, staged, panel);
+          const base: number[] = restingFrame(environment.elements, staged, panel);
           const motion: IAutoMovieTravelMotion = panel.motion;
           const sweep: Sweep | null =
             motion.kind === "revolute"
@@ -281,36 +268,17 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
       throw new RangeError(
         `environment support tolerance must be non-negative, but was ${String(tolerance)}`,
       );
-    const built: Map<string, IAutoMovieSetPieceSupport> = buildingFindings(
+    const built: IAutoMovieSetPieceSupport[] = buildingFindings(
       props.buildings ?? [],
       tolerance,
     );
-    const models: Map<string, IAutoMovieModel> = new Map(
-      props.models.map((model: IAutoMovieModel): [string, IAutoMovieModel] => [
-        model.id,
-        model,
-      ]),
-    );
-    const declared: Set<string> = new Set(
-      props.props
-        .filter(
-          (prop: IAutoMoviePropSpec): boolean => prop.placement !== undefined,
-        )
-        .map((prop: IAutoMoviePropSpec): string => prop.node),
-    );
-    const mounts: Map<string, IAutoMovieWallMount> = new Map(
-      (props.mounts ?? []).map(
-        (mount: IAutoMovieWallMount): [string, IAutoMovieWallMount] => [
-          mount.node,
-          mount,
-        ],
-      ),
-    );
-    const walkable: Set<string> = new Set(props.space?.walkable ?? []);
+    const walkable: readonly string[] = props.space?.walkable ?? [];
     const surfaces: IEnvironmentSupportReportFace[] = (
       props.space?.surfaces ?? []
     )
-      .filter((surface: IAutoMovieSurface): boolean => walkable.has(surface.id))
+      .filter((surface: IAutoMovieSurface): boolean =>
+        walkable.includes(surface.id),
+      )
       .map(
         (surface: IAutoMovieSurface): IEnvironmentSupportReportFace => ({
           id: surface.id,
@@ -324,18 +292,21 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     // Every measurable piece once, so each is both a subject and a candidate.
     // Each model's parts are realized once for all its occurrences, and each
     // piece's faces are read only when some other piece stands over it.
-    const rests: Map<string, IModelRest> = new Map();
-    const measured: Map<string, IMeasured> = new Map();
-    for (const piece of props.set) {
-      const model: IAutoMovieModel | undefined = models.get(piece.model);
-      if (model === undefined) continue;
-      let rest: IModelRest | undefined = rests.get(model.id);
+    const rests: (IModelRest | undefined)[] = [];
+    const measured: (IMeasured | undefined)[] = [];
+    props.set.forEach((piece: IAutoMovieStageSetPiece, index: number): void => {
+      const place: number = props.models.findIndex(
+        (candidate: IAutoMovieModel): boolean => candidate.id === piece.model,
+      );
+      const model: IAutoMovieModel | undefined = props.models[place];
+      if (model === undefined) return;
+      let rest: IModelRest | undefined = rests[place];
       if (rest === undefined) {
         const parts: modelRestParts.IPart[] = modelRestParts(model);
         rest = { parts, extent: modelRestPartsExtent(parts) };
-        rests.set(model.id, rest);
+        rests[place] = rest;
       }
-      if (rest.extent === null) continue;
+      if (rest.extent === null) return;
       const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(piece);
       const corners: IAutoMovieVector3[] = [];
       for (const x of [rest.extent.min.x, rest.extent.max.x])
@@ -344,35 +315,61 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
             corners.push(
               AutoMovieEngineMatrix4.transformPoint(matrix, { x, y, z }),
             );
-      measured.set(piece.node, {
+      measured[index] = {
         node: piece.node,
         box: AutoMovieEngineMath.prepareTransformedBoxBounds(rest.extent)(matrix),
         corners,
         parts: rest.parts,
         matrix,
         faces: null,
-      });
-    }
-    const pieces: IMeasured[] = [...measured.values()];
-    function facesOf(piece: IMeasured): modelRestFaces.IFaces {
-      piece.faces ??= modelRestFaces(piece.parts, piece.matrix, tolerance);
-      return piece.faces;
-    }
+        hosting: false,
+      };
+    });
+    const pieces: IMeasured[] = measured.filter(
+      (entry: IMeasured | undefined): entry is IMeasured => entry !== undefined,
+    );
 
-    return props.set.map(
-      (piece: IAutoMovieStageSetPiece): IAutoMovieSetPieceSupport => {
-        const node: string = piece.node;
-        const building: IAutoMovieSetPieceSupport | undefined = built.get(node);
-        if (building !== undefined) return building;
-        if (declared.has(node))
-          return { node, status: "declared", gap: null, support: null };
-        const subject: IMeasured | undefined = measured.get(node);
-        if (subject === undefined)
-          return { node, status: "unresolved", gap: null, support: null };
-        const hosts: IMeasured[] = pieces.filter(
+    // A composed building's body takes its building's verdict, and a declared
+    // prop its declaration; neither is judged against hosts.
+    const settled: (IAutoMovieSetPieceSupport | undefined)[] = props.set.map(
+      (piece: IAutoMovieStageSetPiece): IAutoMovieSetPieceSupport | undefined =>
+        built.find(
+          (finding: IAutoMovieSetPieceSupport): boolean =>
+            finding.node === piece.node,
+        ) ??
+        (props.props.some(
+          (prop: IAutoMoviePropSpec): boolean =>
+            prop.placement !== undefined && prop.node === piece.node,
+        )
+          ? { node: piece.node, status: "declared", gap: null, support: null }
+          : undefined),
+    );
+    const hostsOf: (IMeasured[] | undefined)[] = props.set.map(
+      (_: IAutoMovieStageSetPiece, index: number): IMeasured[] | undefined => {
+        const subject: IMeasured | undefined = measured[index];
+        if (settled[index] !== undefined || subject === undefined)
+          return undefined;
+        return pieces.filter(
           (other: IMeasured): boolean =>
             other !== subject && AutoMovieEngineBuiltEnvironment.footprintsOverlap(subject.box, other.box),
         );
+      },
+    );
+    for (const hosts of hostsOf)
+      for (const host of hosts ?? []) host.hosting = true;
+    for (const piece of pieces)
+      if (piece.hosting)
+        piece.faces = modelRestFaces(piece.parts, piece.matrix, tolerance);
+
+    return props.set.map(
+      (piece: IAutoMovieStageSetPiece, index: number): IAutoMovieSetPieceSupport => {
+        const node: string = piece.node;
+        const verdict: IAutoMovieSetPieceSupport | undefined = settled[index];
+        if (verdict !== undefined) return verdict;
+        const subject: IMeasured | undefined = measured[index];
+        if (subject === undefined)
+          return { node, status: "unresolved", gap: null, support: null };
+        const hosts: IMeasured[] = hostsOf[index]!;
 
         // Every face under or over the underside, the highest at or below it
         // plus the tolerance, and the one nearest it on either side.
@@ -385,7 +382,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
           if (gap !== null) candidates.push({ id, surface: true, gap });
         }
         for (const host of hosts)
-          for (const face of facesOf(host).upward) {
+          for (const face of host.faces!.upward) {
             const gap: number | null = AutoMovieEngineProp.propSupportGap({
               face,
               bounds: subject.box,
@@ -416,7 +413,9 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         if (below !== null && below.gap <= tolerance)
           return { node, status: "resting", gap: below.gap, support: below.id };
 
-        const mount: IAutoMovieWallMount | undefined = mounts.get(node);
+        const mount: IAutoMovieWallMount | undefined = (props.mounts ?? []).find(
+          (candidate: IAutoMovieWallMount): boolean => candidate.node === node,
+        );
         if (mount !== undefined) {
           const back: number = Math.min(
             ...subject.corners.map(
@@ -438,7 +437,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         // The lowest underside at or above the top minus the tolerance.
         let hung: ICandidate | null = null;
         for (const host of hosts)
-          for (const face of facesOf(host).downward) {
+          for (const face of host.faces!.downward) {
             const gap: number | null = undersideGap(face, subject.box);
             if (gap === null || gap < -tolerance) continue;
             const candidate: ICandidate = { id: host.node, surface: false, gap };
@@ -745,11 +744,14 @@ type Sweep = (piece: IPiece) => number | null;
  * exactly the staging with that one joint removed, as the envelope reads it.
  */
 function restingFrame(
-  elements: ReadonlyMap<string, IAutoMovieBuiltElement>,
+  elements: readonly IAutoMovieBuiltElement[],
   staged: ReadonlyMap<string, number[]>,
   panel: IAutoMovieMovablePanel,
 ): number[] {
-  const element: IAutoMovieBuiltElement = elements.get(panel.element)!;
+  const element: IAutoMovieBuiltElement = elements.find(
+    (candidate: IAutoMovieBuiltElement): boolean =>
+      candidate.id === panel.element,
+  )!;
   const rest: number[] = AutoMovieEngineMatrix4.compose(
     element.transform.translation,
     element.transform.rotation,
@@ -898,7 +900,7 @@ function leafAtRest(
     (corner: IAutoMovieVector3): number => corner.y,
   );
   return {
-    polygon: planarHull(corners),
+    polygon: preparePlanarHull()(corners),
     low: Math.min(...heights),
     high: Math.max(...heights),
   };
@@ -1072,10 +1074,13 @@ function determinant(matrix: readonly number[]): number {
 /*
  * The counter-clockwise plan hull of world points, planar `y` holding world Z.
  */
-function planarHull(
+function preparePlanarHull(): (
   points: readonly IAutoMovieVector3[],
-): IAutoMoviePlanarPoint[] {
-  return AutoMovieEngineMath.convexHull2D(points).map(plan);
+) => IAutoMoviePlanarPoint[] {
+  const hull: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
+  return (points: readonly IAutoMovieVector3[]): IAutoMoviePlanarPoint[] =>
+    hull(points).map(plan);
 }
 
 /*
@@ -1195,6 +1200,11 @@ interface IMeasured {
    * Its faces under that matrix, once some piece stands over or under it.
    */
   faces: modelRestFaces.IFaces | null;
+
+  /*
+   * Does some piece stand over or under it, so its faces are read?
+   */
+  hosting: boolean;
 }
 
 /*
@@ -1261,35 +1271,24 @@ function undersideGap(
 function buildingFindings(
   buildings: readonly IAutoMovieEnvironmentSupportReport.IBuilding[],
   tolerance: number,
-): Map<string, IAutoMovieSetPieceSupport> {
-  const findings: Map<string, IAutoMovieSetPieceSupport> = new Map();
+): IAutoMovieSetPieceSupport[] {
+  const findings: IAutoMovieSetPieceSupport[] = [];
   for (const { environment, groundY } of buildings) {
     const report: IAutoMovieBuiltSupportSweepReport =
       AutoMovieEngineBuiltEnvironment.environmentSupportSweep({ environment, groundY, tolerance });
-    const floating: Map<string, IAutoMovieBuiltFloatingBody> = new Map(
-      report.floating
-        .filter(
-          (body: IAutoMovieBuiltFloatingBody): boolean =>
-            body.body.kind === "element",
-        )
-        .map(
-          (
-            body: IAutoMovieBuiltFloatingBody,
-          ): [string, IAutoMovieBuiltFloatingBody] => [body.body.id, body],
-        ),
+    const floating: readonly IAutoMovieBuiltFloatingBody[] = report.floating.filter(
+      (body: IAutoMovieBuiltFloatingBody): boolean =>
+        body.body.kind === "element",
     );
-    const unresolved: Set<string> = new Set(
-      report.unresolved
-        .filter(
-          (body: IAutoMovieBuiltPlacementBodyLocator): boolean =>
-            body.kind === "element",
-        )
-        .map((body: IAutoMovieBuiltPlacementBodyLocator): string => body.id),
-    );
+    const unresolved: readonly IAutoMovieBuiltPlacementBodyLocator[] =
+      report.unresolved.filter(
+        (body: IAutoMovieBuiltPlacementBodyLocator): boolean =>
+          body.kind === "element",
+      );
     for (const element of environment.elements) {
       if (element.model === null) continue;
       const node: string = `${environment.id}/${element.id}`;
-      findings.set(node, buildingFinding(node, element, floating, unresolved));
+      findings.push(buildingFinding(node, element, floating, unresolved));
     }
   }
   return findings;
@@ -1301,13 +1300,19 @@ function buildingFindings(
 function buildingFinding(
   node: string,
   element: IAutoMovieBuiltElement,
-  floating: ReadonlyMap<string, IAutoMovieBuiltFloatingBody>,
-  unresolved: ReadonlySet<string>,
+  floating: readonly IAutoMovieBuiltFloatingBody[],
+  unresolved: readonly IAutoMovieBuiltPlacementBodyLocator[],
 ): IAutoMovieSetPieceSupport {
-  if (unresolved.has(element.id))
+  if (
+    unresolved.some(
+      (body: IAutoMovieBuiltPlacementBodyLocator): boolean =>
+        body.id === element.id,
+    )
+  )
     return { node, status: "unresolved", gap: null, support: null };
-  const body: IAutoMovieBuiltFloatingBody | undefined = floating.get(
-    element.id,
+  const body: IAutoMovieBuiltFloatingBody | undefined = floating.find(
+    (candidate: IAutoMovieBuiltFloatingBody): boolean =>
+      candidate.body.id === element.id,
   );
   if (body === undefined)
     return { node, status: "resting", gap: null, support: null };
@@ -1340,27 +1345,28 @@ interface IEnvironmentSupportReportFace {
 function stageSpaces(
   environment: IAutoMovieBuiltEnvironment,
 ): IAutoMovieSpace[] {
-  const surfaces: Map<string, IAutoMovieSurface[]> = new Map();
-  const owner: Map<string, string> = new Map();
-  for (const entry of environment.surfaces) {
-    const list: IAutoMovieSurface[] | undefined = surfaces.get(entry.space);
-    if (list === undefined) surfaces.set(entry.space, [entry.surface]);
-    else list.push(entry.surface);
-    owner.set(entry.surface.id, entry.space);
-  }
-  const walkable: Map<string, string[]> = new Map();
+  const placeOf = (space: string): number =>
+    environment.spaces.findIndex(
+      (candidate: IAutoMovieBuiltSpace): boolean => candidate.id === space,
+    );
+  const surfaces: IAutoMovieSurface[][] = environment.spaces.map(
+    (): IAutoMovieSurface[] => [],
+  );
+  const walkable: string[][] = environment.spaces.map((): string[] => []);
+  for (const entry of environment.surfaces)
+    surfaces[placeOf(entry.space)]?.push(entry.surface);
   for (const id of environment.walkable) {
-    const space: string | undefined = owner.get(id);
-    if (space === undefined) continue;
-    const list: string[] | undefined = walkable.get(space);
-    if (list === undefined) walkable.set(space, [id]);
-    else list.push(id);
+    const owner: IAutoMovieBuiltSurface | undefined = environment.surfaces.find(
+      (entry: IAutoMovieBuiltSurface): boolean => entry.surface.id === id,
+    );
+    if (owner === undefined) continue;
+    walkable[placeOf(owner.space)]?.push(id);
   }
   return environment.spaces.map(
-    (space: IAutoMovieBuiltSpace): IAutoMovieSpace => ({
+    (space: IAutoMovieBuiltSpace, place: number): IAutoMovieSpace => ({
       id: `${environment.id}/${space.id}`,
-      surfaces: surfaces.get(space.id) ?? [],
-      walkable: walkable.get(space.id) ?? [],
+      surfaces: surfaces[place]!,
+      walkable: walkable[place]!,
     }),
   );
 }

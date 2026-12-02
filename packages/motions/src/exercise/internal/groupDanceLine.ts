@@ -15,8 +15,8 @@ import type {
 import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * A line dance's eight counts: a grapevine right (side, behind, side, close)
@@ -82,6 +82,13 @@ export namespace groupDanceLine {
     const lift: number = LIFT * body.measure.stature;
     const travel: number = TRAVEL * beats.period;
     const end: number = beats.at(beats.count) + beats.period;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, "left", {
+        type: "socket",
+        socket: "ball",
+      });
     // Each side's keys as asked: a key leaves its place `travel` before the
     // next one lands, but no later than it asked.
     const asked: Record<
@@ -104,7 +111,7 @@ export namespace groupDanceLine {
       z: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
-        ankle: humanFramePoint(f, { x, y: 0, z }),
+        ankle: prepareHumanFramePoint(f)({ x, y: 0, z }),
         rotation: HumanFootRotation(f.yaw, 0),
       };
     }
@@ -138,21 +145,22 @@ export namespace groupDanceLine {
       const turnEnd: number = beats.at(c + 8);
       const span: number = turnEnd - turnStart;
       turns.push({ start: turnStart, end: turnEnd, yaw: f.yaw });
-      const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "ball")(home);
+      const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+        body,
+        "left",
+        "ball",
+      )()(home);
       asked.left.push(
         step(
           c + 7,
           home,
           (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
-            const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+            const s: number = share(
               Math.max(0, Math.min(1, (t - turnStart) / span)),
             );
             return s <= 0
               ? home
-              : humanFootPivot(
-                  body,
-                  "left",
-                  { type: "socket", socket: "ball" },
+              : pivot(
                   ball,
                   f.yaw + 90 * s,
                   -PIVOT * Math.sin(Math.PI * s),
@@ -206,11 +214,7 @@ export namespace groupDanceLine {
           if (t >= turn.end) yaw = turn.yaw + 90;
           else if (t > turn.start)
             yaw =
-              turn.yaw +
-              90 *
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - turn.start) / (turn.end - turn.start),
-                );
+              turn.yaw + 90 * share((t - turn.start) / (turn.end - turn.start));
         return yaw;
       },
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,

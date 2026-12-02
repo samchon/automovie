@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClinch,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
@@ -27,19 +28,19 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
-import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { humanTargetHand } from "../../compose/internal/humanTargetHand";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanHandPlacedTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
 import { MOTION_CLOCK_START } from "../../compose/internal/MOTION_CLOCK_START";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
-import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
@@ -151,15 +152,15 @@ export namespace clinch {
       body.surfaces.regions[region];
     const index: number = AutoMovieEngineBoneIndex[frame.bone];
     const shift: number = across * body.measure.shoulderHalfWidth;
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      frame,
+    );
     return (
       bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
     ): IAutoMovieMotionHumanClinch.IPlaceResult => {
-      const placed: ReturnType<
-        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
-      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-        frame,
-        bones[index]!,
-      );
+      const placed: ReturnType<typeof place> = place(bones[index]!);
       if (across === 0) return placed;
       const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
@@ -211,20 +212,19 @@ export namespace clinch {
         requested.push("rightUpperArm");
     }
     /*
-     * The partner's bones at an action second, read as the partner is shown.
+     * The partner's bones at an action time, read as the partner is shown.
      */
     function partnerAt(
-      seconds: number,
+      t: number,
     ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
-      return partner.bones(context.offset + seconds, requested);
+      return partner.bones(context.offset + t, requested);
     }
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       context.params.manner,
     );
-    const reach: number = humanTimingAimed(
+    const reach: number = prepareHumanTimingAimed(0.05)(
       0.85 * (body.measure.upperArm + body.measure.forearm),
-      0.05,
     );
     const clock: IAutoMovieMotionClock = motionMannerTime(
       motionClockPhrase({
@@ -236,17 +236,17 @@ export namespace clinch {
       modifiers,
       { holds: ["strokeEnd"] },
     );
-    const duration: number = clock.end;
+    const end: number = clock.end;
     // The body stands under the clinch, its sway signed in the gripping
     // hand's frame, so a left clinch mirrors a right one (`stand.plan`).
     const base: IAutoMovieMotionHumanActionPlan = planStand(
-      { ...context, params: { hold: duration } },
+      { ...context, params: { hold: end } },
       context.params.hand ?? "right",
     );
-    const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose, [
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
       "leftHand",
       "rightHand",
-    ]);
+    ])(context.entry.pose);
     function arm(side: AutoMovieHumanSide) {
       const entry: IRegionsEntry = table[side];
       const bearing: AutoMovieHumanoidBone =
@@ -256,23 +256,36 @@ export namespace clinch {
         entry.region,
         entry.across,
       );
-      const placeColliders = prepareHumanCollidersPlaced(partner.body, [
-        bearing,
-      ]);
+      const placeColliders = prepareHumanCollidersPlaced(
+        partner.body,
+        [bearing],
+        (
+          segment: IAutoMovieMotionHumanColliders.ISegment,
+        ): readonly ReturnType<
+          typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+        >[] =>
+          segment.shapes.map((shape) =>
+            AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape),
+          ),
+      );
+      const target: ReturnType<typeof prepareHumanHandPlacedTarget> =
+        prepareHumanHandPlacedTarget(body, side, {
+          surface: "palm",
+          shape: "relaxed",
+          ...(grip === "plum" ? {} : { bend: "forward" as const }),
+        });
       return humanArmPhraseVisit({
         body,
         clock,
         side,
-        origin: humanArmTargetOrigin(
+        origin: prepareHumanArmTargetOrigin(
           body,
-          bones,
-          {
-            origin: context.entry.posture.root,
-            yaw: context.entry.posture.yaw,
-          },
           side,
           "palm",
-        ),
+        )(bones, {
+          origin: context.entry.posture.root,
+          yaw: context.entry.posture.yaw,
+        }),
         contact: {
           kind: "grip",
           support: {
@@ -281,22 +294,13 @@ export namespace clinch {
             region: entry.region,
           },
         },
-        target: (
-          posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
-          _projection?: IAutoMovieMotionHumanPosture.Projection,
-        ) => {
-          const partnerBones = partnerAt(seconds);
+        target: (posture: IAutoMovieMotionHumanPosture, t: number) => {
+          const partnerBones = partnerAt(t);
           const at = placeAt(partnerBones);
           let closest: IAutoMoviePhysicalShapeNearest.IResult | undefined;
           for (const segment of placeColliders(partnerBones)) {
-            for (const shape of segment.shapes) {
-              const witness = AutoMovieEnginePhysics.physicalShapeNearest(
-                segment.pose,
-                shape,
-                at.point,
-                at.point,
-              );
+            for (const nearest of segment.prepared) {
+              const witness = nearest(segment.pose, at.point, at.point);
               if (
                 AutoMovieEngineVector3.dot(witness.normal, at.normal) > 0 &&
                 (closest === undefined || witness.distance < closest.distance)
@@ -304,11 +308,7 @@ export namespace clinch {
                 closest = witness;
             }
           }
-          return humanTargetHand(body, posture, side, closest ?? at, {
-            surface: "palm",
-            shape: "relaxed",
-            ...(grip === "plum" ? {} : { bend: "forward" as const }),
-          });
+          return target(posture, closest ?? at);
         },
       });
     }
@@ -327,11 +327,16 @@ export namespace clinch {
         const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
           who.surfaces.regions[region];
         const index: number = AutoMovieEngineBoneIndex[frame.bone];
-        return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+          prepareResolveHumanTrunk(who, [frame.bone]);
+        const point: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+        > =
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
             frame,
-            resolveHumanTrunk(who, posture, undefined, [frame.bone])[index]!,
           );
+        return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+          point(trunk(posture)[index]!);
       }
       // The fulcrum goes across to the region and down to the partner's centre
       // of mass, under it, as the thrower's hips go below the thrown body's
@@ -344,10 +349,9 @@ export namespace clinch {
           : AutoMovieEngineVector3.subtract(
               {
                 ...preparePoint(partner.body, under.on)(theirs),
-                y: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+                y: AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
                   partner.body.massModel,
-                  resolveHumanTrunk(partner.body, theirs),
-                ).y,
+                )(prepareResolveHumanTrunk(partner.body)(theirs)).y,
               },
               preparePoint(body, under.fulcrum)(context.entry.posture),
             );
@@ -359,18 +363,18 @@ export namespace clinch {
       return {
         ...base,
         posture: (
-          seconds: number,
+          t: number,
           channels?: readonly AutoMovieMotionHumanChannel[],
           projection?: IAutoMovieMotionHumanPosture.Projection,
           evaluation?: IAutoMovieMotionHumanEvaluation,
         ): IAutoMovieMotionHumanPosture => {
           const posture: IAutoMovieMotionHumanPosture = base.posture(
-            seconds,
+            t,
             channels,
             projection,
             evaluation,
           );
-          const entered: number = entry(seconds);
+          const entered: number = entry(t);
           return {
             ...posture,
             root: {

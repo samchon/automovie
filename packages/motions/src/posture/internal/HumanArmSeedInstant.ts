@@ -41,7 +41,7 @@ export function prepareHumanArmSeedInstant(
           problem.bases[j]!,
       ),
       ...(problem.material === undefined ? {} : { material: problem.material }),
-      ...(problem.share === undefined ? {} : { share: problem.share }),
+      ...(problem.ratio === undefined ? {} : { ratio: problem.ratio }),
       arms: problem.arms.map(
         (
           arm: IHumanArmTrajectoryContextProblem["arms"][number],

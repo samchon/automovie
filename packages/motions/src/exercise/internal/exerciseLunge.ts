@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanLegArc } from "../../compose/internal/humanLegArc";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
@@ -84,20 +84,21 @@ export namespace exerciseLunge {
     const { body, entry, stance, forward, lead, any, extent, duration } = props;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
-    const hip: IAutoMovieVector3 = humanFramePoint(
-      { origin: entry.root, yaw: entry.yaw },
-      body.rest[LEGS[lead].upper]!,
-    );
+    const hip: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: entry.root,
+      yaw: entry.yaw,
+    })(body.rest[LEGS[lead].upper]!);
     const low: number = stance[lead].ankle.y + m.shank;
     const sink: number = Math.max(0, hip.y - low) * extent;
     const heel: number =
-      90 - (humanRangeLimit(LEGS[trail].foot, "flexion") ?? 0);
-    const pivot: ReturnType<typeof prepareHumanFootPivot> =
+      90 - (prepareHumanRangeLimit(LEGS[trail].foot)("flexion") ?? 0);
+    const pivot: ReturnType<ReturnType<ReturnType<typeof prepareHumanFootPivot>>> =
       prepareHumanFootPivot(
         body,
         trail,
         "mtp",
-        prepareHumanFootPoint(body, trail, "mtp")(stance[trail]),
+      )(
+        prepareHumanFootPoint(body, trail, "mtp")()(stance[trail]),
         humanFootHeading(stance[trail].rotation),
       );
     function tiptoe(ratio: number): IAutoMovieMotionHumanFoot.IPlacement {
@@ -127,6 +128,13 @@ export namespace exerciseLunge {
       ),
       rotation: stance[lead].rotation,
     };
+    const arc: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(
+      stance[lead],
+      stepped,
+      0.05 * m.stature,
+    );
+    const goalOf: ReturnType<typeof prepareHumanLegGoal> =
+      prepareHumanLegGoal(body, trail);
     // The step out over the first half of the lowering, back over the second half of the rise.
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
@@ -164,12 +172,7 @@ export namespace exerciseLunge {
           _: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
-          humanLegArc(
-            stance[lead],
-            stepped,
-            0.05 * m.stature,
-            Math.min(1, 2 * any(t)),
-          ),
+          arc(Math.min(1, 2 * any(t))),
         planted: (t: number): boolean => {
           const ratio: number = any(t);
           return ratio <= 0 || ratio >= 0.5;
@@ -193,13 +196,7 @@ export namespace exerciseLunge {
             },
             limbs: {
               ...posture.limbs,
-              [LEGS[trail].leg]: humanLegGoal(
-                body,
-                posture,
-                trail,
-                tiptoe(ratio),
-                true,
-              ),
+              [LEGS[trail].leg]: goalOf(posture, tiptoe(ratio), true),
             },
           };
         },

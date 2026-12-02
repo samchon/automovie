@@ -135,7 +135,7 @@ export function prepareHumanForceExchangeThrown(
     // A horizontal pull at the grips turns the body about the fulcrum by its
     // force times the grips' height above it.
     torque: answered.force * (answered.grip - point.y),
-    until: answered.span - (broken - answered.onset),
+    end: answered.span - (broken - answered.onset),
   });
   if (swing === null)
     throw new AutoMovieMotionHumanRefusal({

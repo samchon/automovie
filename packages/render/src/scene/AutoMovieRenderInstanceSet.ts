@@ -181,12 +181,14 @@ export namespace AutoMovieRenderInstanceSet {
           (trait: { name: string; min: number; max: number }): string =>
             trait.name,
         );
+        const slotOf: (slot: number) => IAutoMovieInstanceSlot =
+          AutoMovieEnginePopulationRuntime.prepareInstanceSlot(input.instanceSet);
         const chunks: IInstanceChunkObject[] = input.instanceSet.chunks.map(
           (chunk: IAutoMovieInstanceChunk): IInstanceChunkObject => {
             const slots: IAutoMovieInstanceSlot[] = Array.from(
               { length: chunk.count },
               (_: unknown, index: number): IAutoMovieInstanceSlot =>
-                AutoMovieEnginePopulationRuntime.instanceSlot(input.instanceSet, chunk.start + index),
+                slotOf(chunk.start + index),
             );
             const visibleSlots: IAutoMovieInstanceSlot[] = slots.filter(
               (slot: IAutoMovieInstanceSlot): boolean => slot.visible !== false,

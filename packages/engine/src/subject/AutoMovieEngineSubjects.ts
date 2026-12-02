@@ -256,7 +256,7 @@ export namespace AutoMovieEngineSubjects {
     revision: string,
     points: (model: IAutoMovieModel) => readonly IAutoMovieVector3[],
   ): IAutoMovieSubjectDescription {
-    const member: IAutoMovieInstanceSlot = AutoMovieEnginePopulationRuntime.instanceSlot(set, slot);
+    const member: IAutoMovieInstanceSlot = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(set)(slot);
     const prototype: string = member.prototype ?? "default";
     const choice: IAutoMovieCompiledInstancePrototype | undefined =
       set.prototypes?.find(

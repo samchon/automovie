@@ -165,6 +165,8 @@ function prepareTrial(
     prepareHumanTouchLaidRest(body, side, effector, "up", "upright");
   const facings: readonly IAutoMovieVector3[] =
     prepareHumanTouchUprightFacings(span, side)(place.normal, level);
+  // The fitted-arm reader on the posture the search is made on.
+  const reader: ReturnType<typeof read> = read(posture);
   return (
     lean: number,
     nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
@@ -198,8 +200,7 @@ function prepareTrial(
       const improves: (
         arm: IAutoMovieMotionHumanDrinkingArm.IArm,
       ) => boolean = prepareImproves(tilt);
-      const arm: ReturnType<typeof read> = read(
-        posture,
+      const arm: ReturnType<typeof reader> = reader(
         candidate,
         false,
         axis,
@@ -228,8 +229,7 @@ function prepareTrial(
     }
     if (best === undefined || selected === undefined)
       return { found: undefined, miss, kept };
-    const shown: IAutoMovieMotionHumanDrinkingArm.IArm = read(
-      posture,
+    const shown: IAutoMovieMotionHumanDrinkingArm.IArm = reader(
       reference === undefined ? selected : { ...selected, reference },
       reference === undefined,
       axis,
@@ -240,8 +240,7 @@ function prepareTrial(
       found:
         humanTouchDrinkHolds(shown) &&
         (after === undefined ||
-          read(
-            after.posture,
+          read(after.posture)(
             laid(
               after.posture,
               after.place,

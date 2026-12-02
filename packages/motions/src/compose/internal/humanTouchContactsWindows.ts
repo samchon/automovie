@@ -30,8 +30,8 @@ export function humanTouchContactsWindows(
           {
             part: `${side}Hand` as const,
             kind: "grip" as const,
-            from: start,
-            to: end,
+            start: start,
+            end: end,
             support: hand,
           },
         ]),

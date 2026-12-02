@@ -14,7 +14,7 @@ import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryCl
  * Parameter body: The frame's body corners (`IAutoMovieMotionHumanArmGeometry.IFrame.body`).
  * Returns: The runs in the corners' order.
  */
-export function HumanArmTrajectoryClusters(
+export function prepareHumanArmTrajectoryClusters(
   body: IAutoMovieMotionHumanArmGeometry.IFrame["body"],
 ): IHumanArmTrajectoryClustersCluster[] {
   const out: IHumanArmTrajectoryClustersCluster[] = [];

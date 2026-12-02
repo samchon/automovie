@@ -1883,36 +1883,63 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     stateId?: IAutoMovieBuiltEnvironment.StateSelection,
   ): Map<string, number[]> {
-    const joints: Map<string, number[]> = operationDeltas(environment, stateId);
-    const byId: Map<string, IAutoMovieBuiltElement> = new Map(
-      environment.elements.map(
-        (element: IAutoMovieBuiltElement): [string, IAutoMovieBuiltElement] => [
-          element.id,
-          element,
-        ],
-      ),
+    const matrices: number[][] = [];
+    const order: number[] = [];
+    worldMatrices(environment, stateId, order, matrices);
+    return new Map(
+      order.map((place: number): [string, number[]] => [
+        environment.elements[place]!.id,
+        matrices[place]!,
+      ]),
     );
-    const matrices: Map<string, number[]> = new Map();
-    function read(id: string): number[] {
-      const cached: number[] | undefined = matrices.get(id);
+  }
+
+  /**
+   * The world matrix of every element, aligned to `environment.elements`, as
+   * `environmentWorldMatrices` stages them. `order` receives the places in the
+   * order their matrices are first composed, parents before children.
+   */
+  export function worldMatrices(
+    environment: IAutoMovieBuiltEnvironment,
+    stateId: IAutoMovieBuiltEnvironment.StateSelection | undefined,
+    order: number[],
+    matrices: number[][] = [],
+  ): number[][] {
+    const joints: (number[] | undefined)[] = operationDeltas(
+      environment,
+      stateId,
+    );
+    function read(place: number): number[] {
+      const cached: number[] | undefined = matrices[place];
       if (cached !== undefined) return cached;
-      const element: IAutoMovieBuiltElement = byId.get(id)!;
+      const element: IAutoMovieBuiltElement = environment.elements[place]!;
       const rest: number[] = AutoMovieEngineMatrix4.compose(
         element.transform.translation,
         element.transform.rotation,
         element.transform.scale,
       );
-      const joint: number[] | undefined = joints.get(id);
+      const joint: number[] | undefined = joints[place];
       const local: number[] =
         joint === undefined ? rest : AutoMovieEngineMatrix4.multiply(rest, joint);
       const world: number[] =
         element.parent === null
           ? local
-          : AutoMovieEngineMatrix4.multiply(read(element.parent), local);
-      matrices.set(id, world);
+          : AutoMovieEngineMatrix4.multiply(
+              read(
+                environment.elements.findIndex(
+                  (candidate: IAutoMovieBuiltElement): boolean =>
+                    candidate.id === element.parent,
+                ),
+              ),
+              local,
+            );
+      matrices[place] = world;
+      order.push(place);
       return world;
     }
-    for (const element of environment.elements) read(element.id);
+    environment.elements.forEach(
+      (_: IAutoMovieBuiltElement, place: number): number[] => read(place),
+    );
     return matrices;
   }
 
@@ -2999,7 +3026,7 @@ interface IResolveBodiesResult {
 function operationDeltas(
   environment: IAutoMovieBuiltEnvironment,
   stateId: IAutoMovieBuiltEnvironment.StateSelection | undefined,
-): Map<string, number[]> {
+): (number[] | undefined)[] {
   function choose(
     member: IAutoMovieBuiltEnvironment.IOperatingMember,
     current: string,
@@ -3008,7 +3035,7 @@ function operationDeltas(
       ? stateId(member)
       : (stateId ?? current);
   }
-  const deltas: Map<string, number[]> = new Map();
+  const deltas: (number[] | undefined)[] = [];
   for (const opening of environment.openings) {
     const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
     if (operation === undefined) continue;
@@ -3016,7 +3043,7 @@ function operationDeltas(
     const state: IAutoMovieOperationState | undefined = operation.states.find(
       (candidate: IAutoMovieOperationState): boolean => candidate.id === wanted,
     );
-    if (state !== undefined) applyPanelState(operation.panels, state, deltas);
+    if (state !== undefined) applyPanelState(environment.elements, operation.panels, state, deltas);
   }
   for (const connector of environment.connectors) {
     const operation: IAutoMovieBuiltConnector["operation"] =
@@ -3027,7 +3054,12 @@ function operationDeltas(
       (candidate: IAutoMovieConnectorState): boolean => candidate.id === wanted,
     );
     if (state !== undefined)
-      applyCarriageState(operation.carriages, state, deltas);
+      applyCarriageState(
+        environment.elements,
+        operation.carriages,
+        state,
+        deltas,
+      );
   }
   return deltas;
 }
@@ -3036,17 +3068,20 @@ function operationDeltas(
  * Place every panel of one opening at the travel a state gives it.
  */
 function applyPanelState(
+  elements: readonly IAutoMovieBuiltElement[],
   panels: readonly IAutoMovieMovablePanel[],
   state: IAutoMovieOperationState,
-  deltas: Map<string, number[]>,
+  deltas: (number[] | undefined)[],
 ): void {
-  const values: Map<string, IAutoMoviePanelValue> = new Map();
-  for (const entry of state.panels)
-    if (!values.has(entry.panel)) values.set(entry.panel, entry);
   for (const panel of panels) {
-    const entry: IAutoMoviePanelValue | undefined = values.get(panel.id);
-    if (entry !== undefined)
-      deltas.set(panel.element, travelDelta(panel.motion, entry.value));
+    const entry: IAutoMoviePanelValue | undefined = state.panels.find(
+      (candidate: IAutoMoviePanelValue): boolean => candidate.panel === panel.id,
+    );
+    if (entry === undefined) continue;
+    const place: number = elements.findIndex(
+      (element: IAutoMovieBuiltElement): boolean => element.id === panel.element,
+    );
+    if (place >= 0) deltas[place] = travelDelta(panel.motion, entry.value);
   }
 }
 
@@ -3054,17 +3089,22 @@ function applyPanelState(
  * Place every carriage of one run at the travel a state gives it.
  */
 function applyCarriageState(
+  elements: readonly IAutoMovieBuiltElement[],
   carriages: readonly IAutoMovieConnectorCarriage[],
   state: IAutoMovieConnectorState,
-  deltas: Map<string, number[]>,
+  deltas: (number[] | undefined)[],
 ): void {
-  const values: Map<string, IAutoMovieCarriageValue> = new Map();
-  for (const entry of state.carriages)
-    if (!values.has(entry.carriage)) values.set(entry.carriage, entry);
   for (const carriage of carriages) {
-    const entry: IAutoMovieCarriageValue | undefined = values.get(carriage.id);
-    if (entry !== undefined)
-      deltas.set(carriage.element, travelDelta(carriage.motion, entry.value));
+    const entry: IAutoMovieCarriageValue | undefined = state.carriages.find(
+      (candidate: IAutoMovieCarriageValue): boolean =>
+        candidate.carriage === carriage.id,
+    );
+    if (entry === undefined) continue;
+    const place: number = elements.findIndex(
+      (element: IAutoMovieBuiltElement): boolean =>
+        element.id === carriage.element,
+    );
+    if (place >= 0) deltas[place] = travelDelta(carriage.motion, entry.value);
   }
 }
 
@@ -3187,7 +3227,7 @@ function prototypeOffsetBounds(
   const variationRotation: IAutoMovieQuaternion =
     rotationRange === undefined
       ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.fromEuler({
+      : AutoMovieEngineQuaternion.prepareFromEuler()({
           x: rotationRange.x.min,
           y: rotationRange.y.min,
           z: rotationRange.z.min,

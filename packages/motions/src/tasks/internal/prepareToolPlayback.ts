@@ -295,7 +295,7 @@ function trajectory(
       bases: knots.map(({ pose, goal, site }) =>
         motionHumanArmBase(pose, [goal], [site !== undefined]),
       ),
-      share: (t) => reaching(t) - recovering(t),
+      ratio: (t) => reaching(t) - recovering(t),
     };
     const laid = HumanArmTrajectoryLaid.admitted(problem, [
       knots.map(({ pose, site }) =>

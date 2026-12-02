@@ -151,11 +151,10 @@ export namespace stiltWalk {
     };
 
     // The way: from the feet's middle to the stop, short steps.
-    const start: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const start: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       context.entry.feet.left.ankle,
       context.entry.feet.right.ankle,
-      0.5,
-    );
+    )(0.5);
     const way: IAutoMovieVector3 = {
       x: p.to.x - start.x,
       y: 0,
@@ -166,8 +165,7 @@ export namespace stiltWalk {
       length > 1e-6
         ? AutoMovieEngineVector3.normalize(way)
         : AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
+            AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
               entry.yaw,
             ),
             {

@@ -13,7 +13,7 @@ import type {
 
 import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
-import { HumanArmTrajectoryClusters } from "./HumanArmTrajectoryClusters";
+import { prepareHumanArmTrajectoryClusters } from "./HumanArmTrajectoryClusters";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
@@ -769,7 +769,7 @@ export namespace HumanArmTrajectoryOverlap {
             const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
               reached.some((met: boolean): boolean => met)
                 ? part.shapes.map((shape: number) =>
-                    HumanArmShapes.fixedSolid(frame, shape),
+                    HumanArmShapes.prepareFixedSolid(frame, shape),
                   )
                 : [];
             const certificates: (number | undefined)[] = reached.map(
@@ -845,7 +845,7 @@ function prepareReverseFrame(
   const bounds: readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[] =
     boundsOf(frame);
   return {
-    clusters: HumanArmTrajectoryClusters(frame.body),
+    clusters: prepareHumanArmTrajectoryClusters(frame.body),
     overhang: OWNERS.map((owner: HumanArmSegment, o: number): number => {
       const screen: IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry =
         bounds[o]!;

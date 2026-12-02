@@ -39,7 +39,7 @@ export function prepareHumanRiseFoot(
       side,
       "mtp",
     )(
-      prepareHumanFootPoint(body, side, "mtp")(flat),
+      prepareHumanFootPoint(body, side, "mtp")()(flat),
       humanFootHeading(flat.rotation),
     );
   return (degrees: number): IAutoMovieMotionHumanFoot.IPlacement =>

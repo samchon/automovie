@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { prepareHumanTouchEffectorLocal } from "./humanTouchEffectorLocal";
 
 /*
@@ -46,13 +46,15 @@ export function prepareHumanTouchEffectorGoal(
   };
   const contact: Pick<IAutoMovieHumanLimbGoal, "contact"> =
     length < 1e-9 ? {} : { contact: rest.point };
+  const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+    prepareAlignHumanHandSurface(surface);
   return (
     at: IAutoMovieVector3,
     normal: IAutoMovieVector3,
     tangent: IAutoMovieVector3,
     bend: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
-    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(surface, {
+    const rotation: IAutoMovieQuaternion = align({
       normal: AutoMovieEngineVector3.scale(normal, -1),
       forward: tangent,
     });

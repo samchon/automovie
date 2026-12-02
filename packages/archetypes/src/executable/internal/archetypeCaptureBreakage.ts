@@ -68,8 +68,8 @@ export function archetypeCaptureBreakage(): Readonly<
       members: [
         {
           name: "actual-bottle-fracture",
-          at: (seconds: number): IArchetypeCaptureBreakageAtResult => {
-            if (seconds < event)
+          at: (t: number): IArchetypeCaptureBreakageAtResult => {
+            if (t < event)
               return {
                 archetype: AutoMovieArchetypeAssembly.of(
                   "capture-intact-bottle",
@@ -85,7 +85,7 @@ export function archetypeCaptureBreakage(): Readonly<
               members.remainder = { archetype: broken.remainder, placement };
             for (const fragment of fragments) {
               const state: IAutoMovieProjectileState = fragment.flight(
-                seconds - event,
+                t - event,
               );
               members[`fragment-${fragment.piece.id}`] = {
                 archetype: fragment.piece.archetype,

@@ -110,8 +110,9 @@ export namespace QuadrupedStridePlan {
         species.archetype,
         phases[i]!,
         step,
-        clock.timing(current.gait, clock.filmAt(clock.start + (i + 0.5) * step))
-          .stride,
+        clock.prepareTiming(current.gait)(
+          clock.filmAt(clock.start + (i + 0.5) * step),
+        ).stride,
         STEPS,
       );
       for (let n: number = Math.floor(phases[i]!) + 1; n <= next; n++)
@@ -157,12 +158,10 @@ export namespace QuadrupedStridePlan {
             species,
             strides[n - 1]!,
             strides[n]!,
-            clock.timing(
-              strides[n - 1]!.gait,
+            clock.prepareTiming(strides[n - 1]!.gait)(
               secondsAtPhase(Math.min(n, phases[STEPS]!)),
             ),
-            clock.timing(
-              strides[n]!.gait,
+            clock.prepareTiming(strides[n]!.gait)(
               secondsAtPhase(Math.min(n, phases[STEPS]!)),
             ),
           ),

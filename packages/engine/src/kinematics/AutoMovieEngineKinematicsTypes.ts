@@ -16,10 +16,9 @@ export namespace AutoMovieEngineKinematicsTypes {
    * The solver's props: the interface chain and target with the engine's
    * certificates and prepared geometry.
    */
-  export interface IAutoMovieEngineKinematicsHingedArmArticulationProps extends Pick<
-    IAutoMovieHingedArmArticulation.IProps,
-    "excluded" | "near"
-  > {
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationProps<
+    Branch = undefined,
+  > extends Pick<IAutoMovieHingedArmArticulation.IProps, "excluded" | "near"> {
     /**
      * A seed the caller holds for a cold fit, a branch and swivel it chose for
      * a nearby target: never the answer by itself, only a legal candidate whose
@@ -51,7 +50,17 @@ export namespace AutoMovieEngineKinematicsTypes {
       lower: IAutoMovieQuaternion,
       swivel: number,
       certified: ((swivel: number) => boolean) | undefined,
+      branch: Branch,
     ) => IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult;
+
+    /**
+     * Prepare what a bend branch gives every candidate of it, once a branch
+     * (its mid joint's one rotation and what is read of it); `score` is given
+     * it at each candidate. Absent, `score` is given `undefined`.
+     */
+    branch?: (
+      posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,
+    ) => Branch;
 
     /**
      * Prepare a bend branch's certificate of its candidates, once a branch;

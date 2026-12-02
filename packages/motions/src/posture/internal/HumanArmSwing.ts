@@ -14,16 +14,16 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { standStance } from "../../compose/locomotion/standStance";
+import { prepareStandStance } from "../../compose/locomotion/standStance";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmRoom } from "./prepareHumanArmRoom";
 import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
 import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
 import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
@@ -44,7 +44,7 @@ import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
  * the posture, the arms' joints set and their goals absent, the cold resolve of
  * this very posture, when its caller already holds it (`resolveHumanPosture` or
  * `fit` of its assembly), the posture resolved there when absent, and an
- * abduction bracket of the current second.
+ * abduction bracket of the current time.
  */
 export function prepareHumanArmSwing(
   body: IAutoMovieMotionHumanBody,
@@ -85,8 +85,8 @@ export function prepareSwingHumanArmTrajectory(
     sides,
   );
   const read: (t: number) => number[] = prepareHumanSampledTrajectory({
-    from: start,
-    to: end,
+    start,
+    end,
     sample: (t: number): number[] => {
       const raw: IAutoMovieMotionHumanPosture = posture(t);
       const clear: IAutoMovieMotionHumanPosture = swing(raw);
@@ -295,16 +295,19 @@ function prepareCleared(
   maxima?: Readonly<Record<AutoMovieHumanSide, number>>,
   hinted?: HumanArmSwingAngles,
 ) => IAutoMovieMotionHumanPosture {
-  const standingBones: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(
-      body,
-      standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed),
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const placement: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  const standingBones: IAutoMovieResolvedBones = posing(
+    resolve(
+      prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
     ).pose,
   );
   const standing: IPrepareHumanArmRoomRead = {
     bones: standingBones,
-    placed: HumanColliderPlacement(body, standingBones),
+    placed: placement(standingBones),
   };
   const precision: number = humanArmSwingPrecision(body);
   const arms: readonly ISwungArm[] = sides.map(
@@ -319,7 +322,6 @@ function prepareCleared(
       const handed: IAutoMovieMotionHumanArmClearance.IBaseline | undefined =
         left ? entered?.left : entered?.right;
       return {
-        side,
         left,
         upper: left ? "leftUpperArm" : "rightUpperArm",
         baseline:
@@ -331,6 +333,7 @@ function prepareCleared(
               },
         read: prepareReadArm(side),
         posed: HumanArmClearance.preparePosed(side),
+        roomed: prepareHumanArmRoom(body, side),
       };
     },
   );
@@ -340,13 +343,12 @@ function prepareCleared(
     maxima?: Readonly<Record<AutoMovieHumanSide, number>>,
     hinted?: HumanArmSwingAngles,
   ): IAutoMovieMotionHumanPosture => {
-    let pose: IAutoMoviePose =
-      resolved ?? resolveHumanPosture(body, posture).pose;
+    let pose: IAutoMoviePose = resolved ?? resolve(posture).pose;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
     for (let index: number = 0; index < arms.length; index++) {
-      const { side, left, upper, baseline, read, posed }: ISwungArm =
+      const { left, upper, baseline, read, posed, roomed }: ISwungArm =
         arms[index]!;
       if ((left ? posture.limbs.leftArm : posture.limbs.rightArm) !== undefined)
         continue;
@@ -380,14 +382,12 @@ function prepareCleared(
       // Every candidate turns this arm alone, so the rest of the body is
       // posed and placed once for the search (`prepareHumanArmRoom`), which
       // reads each candidate's room as `HumanArmClearance.prepareRoom` does.
-      const bones: IAutoMovieResolvedBones = poseBones(body, pose);
-      const room: ReturnType<typeof prepareHumanArmRoom> = prepareHumanArmRoom(
-        body,
+      const bones: IAutoMovieResolvedBones = posing(pose);
+      const room: ReturnType<ReturnType<typeof prepareHumanArmRoom>> = roomed(
         pose,
-        side,
         [],
         baseline,
-        { bones, placed: HumanColliderPlacement(body, bones) },
+        { bones, placed: placement(bones) },
         HUMAN_ARM_SWING_TOLERANCE,
       );
 
@@ -424,11 +424,6 @@ function prepareCleared(
  */
 interface ISwungArm {
   /*
-   * The side.
-   */
-  side: AutoMovieHumanSide;
-
-  /*
    * Whether it is the left.
    */
   left: boolean;
@@ -452,6 +447,11 @@ interface ISwungArm {
    * A pose with its joints replaced.
    */
   posed: ReturnType<typeof HumanArmClearance.preparePosed>;
+
+  /*
+   * Its room in a pose.
+   */
+  roomed: ReturnType<typeof prepareHumanArmRoom>;
 }
 
 /*
@@ -528,7 +528,10 @@ function stance(
         placed,
       ),
     )(bones[lower]!.worldPosition, bones[hand]!.worldPosition),
-    segments: AutoMovieMotionHumanAuditTangle.arm(body, bones, side, placed),
+    segments: AutoMovieMotionHumanAuditTangle.prepareArm(body, side)(
+      bones,
+      placed,
+    ),
   };
 }
 

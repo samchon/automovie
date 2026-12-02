@@ -12,14 +12,14 @@ import type {
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import type { HumanMountedSeats } from "./HumanMountedSeats";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * The out-of-saddle seats of a mounted performance: the two-point seat, the
@@ -181,53 +181,42 @@ export namespace HumanMountedStirrups {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = {
-      left: humanFootPivot(
-        body,
-        "left",
-        { type: "socket", socket: "ball" },
-        context.point(supports.leftFoot!),
-        facing,
-        0,
-      ),
-      right: humanFootPivot(
-        body,
-        "right",
-        { type: "socket", socket: "ball" },
-        context.point(supports.rightFoot!),
-        facing,
-        0,
-      ),
+      left: prepareHumanFootPivotPlacement(body, "left", {
+        type: "socket",
+        socket: "ball",
+      })(context.point(supports.leftFoot!), facing, 0),
+      right: prepareHumanFootPivotPlacement(body, "right", {
+        type: "socket",
+        socket: "ball",
+      })(context.point(supports.rightFoot!), facing, 0),
     };
-    const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       feet.left.ankle,
       feet.right.ankle,
-      0.5,
-    );
-    const behind: IAutoMovieVector3 = humanFramePoint(
-      { origin: ankles, yaw: facing },
-      { x: 0, y: 0, z: -shape.back * m.thigh },
-    );
+    )(0.5);
+    const behind: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: ankles,
+      yaw: facing,
+    })({ x: 0, y: 0, z: -shape.back * m.thigh });
 
     // The height: the socket's clearance, or the hips where the knee's flexion leaves them over the ankles, and never higher than a leg can hold its stirrup through the carrier's rise and fall.
     const [near, far]: readonly [number, number] = HumanMount.span(body);
-    const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
       { x: 0, y: 0, z: 0 },
       turn,
       entry.joints.hips,
     );
 
     // The root stands where the hips' middle lies `back` behind the stirrups, or where the socket's clearance puts it, never less than clears the saddle's rise.
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       rest.left,
       rest.right,
-      0.5,
-    );
+    )(0.5);
     const lifted: IAutoMovieVector3 | undefined =
       shape.clear === undefined
         ? undefined
-        : seated.root(
-            body,
+        : seated.prepareRoot(body)(
             {
               x: 0,
               y: Math.max(shape.clear * m.thigh, CLEAR + slack),
@@ -271,8 +260,7 @@ export namespace HumanMountedStirrups {
       ...anchor,
       y: lifted === undefined ? top : Math.min(lifted.y, top),
     };
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
       root,
       turn,
       entry.joints.hips,
@@ -306,7 +294,7 @@ export namespace HumanMountedStirrups {
       ...attitude,
       root,
     };
-    const socket: number = seated.socket(body, posture).y;
+    const socket: number = seated.prepareSocket(body)(posture).y;
     if (socket < CLEAR + slack)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -330,7 +318,7 @@ export namespace HumanMountedStirrups {
           AutoMovieEngineVector3.scale(humanFrameForward(facing), m.thigh),
         ),
         planted: true,
-        contact: humanFootOffset(body, side, "ball"),
+        contact: prepareHumanFootOffset(body, side, "ball")(),
       };
     }
     return {

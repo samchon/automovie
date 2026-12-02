@@ -1058,12 +1058,16 @@ export namespace AutoMovieEngineKinematics {
           )
         : undefined;
     const coupling: number | null = input.coupling ?? null;
+    // The bones a source overlay answers: the digit's joints, which the soft
+    // target reads, and the effector.
+    const sourceDemand: readonly AutoMovieHumanoidBone[] = [
+      ...input.bones,
+      input.effector.bone,
+    ];
     const soften:
       | ((
           target: IAutoMovieVector3,
-          read: (
-            demand: readonly AutoMovieHumanoidBone[],
-          ) => IAutoMovieResolvedBones,
+          read: () => IAutoMovieResolvedBones,
         ) => IAutoMovieVector3)
       | undefined =
       input.rate === undefined
@@ -1186,18 +1190,16 @@ export namespace AutoMovieEngineKinematics {
       const source: IAutoMovieSkeletonPoseResolution.IOverlayReader | undefined =
         input.rig === undefined || input.rate === undefined
           ? undefined
-          : input.rig.preparePose(posed, requested);
+          : input.rig.preparePose(posed, sourceDemand);
       const target: IAutoMovieVector3 =
         soften === undefined
           ? point
           : soften(
               point,
-              (
-                demand: readonly AutoMovieHumanoidBone[],
-              ): IAutoMovieResolvedBones =>
+              (): IAutoMovieResolvedBones =>
                 source === undefined
                   ? indexResolvedBones(raw!(posed))
-                  : source.resolveMap([], demand),
+                  : source.resolveMap([]),
             );
 
       // A full-source baseline needs no second non-digit prefix.
@@ -1909,6 +1911,8 @@ export namespace AutoMovieEngineKinematics {
     const a: number = Math.exp(w0 * step);
     const caught: number = reach + props.margin;
     const capturable: number = (caught * a) / (a - 1);
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     return (
       moment: IBalanceMoment,
     ): IAutoMovieResolveBalanceOutcome.IOutcome => {
@@ -1941,9 +1945,7 @@ export namespace AutoMovieEngineKinematics {
       moment.centre,
       velocity,
     );
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
-      moment.support,
-    );
+    const hull: IAutoMovieVector3[] = hullOf(moment.support);
     const exit: IExitHull = prepareExit(hull);
     const push: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
       moment.impulse,
@@ -3153,48 +3155,50 @@ export namespace AutoMovieEngineKinematics {
   ) => IAutoMovieMark[] {
     const comPath: string = `${path}/com`;
     const supportPath: string = `${path}/support`;
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     return (
       centre: IAutoMovieMarkBalance.IProps["centre"],
       support: IAutoMovieMarkBalance.IProps["support"],
     ): IAutoMovieMark[] => {
-    if (support.length === 0)
-      throw new Error("markAutoMovieBalance: there is no support point");
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
-    const margin: number =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
-        support,
-      )(centre);
-    const points: number[] = hull.flatMap(
-      (point: IAutoMovieVector3): number[] => [point.x, point.y, point.z],
-    );
-    return [
-      {
-        path: comPath,
-        kind: "com",
-        label: "centre of mass",
-        color: 0x6b8e23,
-        shape: {
-          type: "points",
-          points: [centre.x, centre.y, centre.z],
+      if (support.length === 0)
+        throw new Error("markAutoMovieBalance: there is no support point");
+      const hull: IAutoMovieVector3[] = hullOf(support);
+      const margin: number =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+          support,
+        )(centre);
+      const points: number[] = hull.flatMap(
+        (point: IAutoMovieVector3): number[] => [point.x, point.y, point.z],
+      );
+      return [
+        {
+          path: comPath,
+          kind: "com",
+          label: "centre of mass",
+          color: 0x6b8e23,
+          shape: {
+            type: "points",
+            points: [centre.x, centre.y, centre.z],
+          },
+          flagged: margin < 0,
+          anchor: null,
         },
-        flagged: margin < 0,
-        anchor: null,
-      },
-      {
-        path: supportPath,
-        kind: "support",
-        label: "base of support",
-        color: 0xa0522d,
-        shape:
-          hull.length === 1
-            ? { type: "points", points }
-            : hull.length === 2
-              ? { type: "segments", points }
-              : { type: "polyline", points, closed: true },
-        flagged: false,
-        anchor: null,
-      },
-    ];
+        {
+          path: supportPath,
+          kind: "support",
+          label: "base of support",
+          color: 0xa0522d,
+          shape:
+            hull.length === 1
+              ? { type: "points", points }
+              : hull.length === 2
+                ? { type: "segments", points }
+                : { type: "polyline", points, closed: true },
+          flagged: false,
+          anchor: null,
+        },
+      ];
     };
   }
 
@@ -3991,8 +3995,8 @@ export namespace AutoMovieEngineKinematics {
     const continueNear: (
       props: IHingedSwivelNearProps<IHingedArmScored>,
     ) => IHingedArmScored = prepareHingedSwivelNear<IHingedArmScored>(better);
-    return (
-      props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps,
+    return <Branch = undefined>(
+      props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps<Branch>,
     ): IAutoMovieHingedArticulation | null => {
     // The bend branches toward the target, each stopped inside the mid joint's
     // own range (`AutoMovieEngineHingedArmSwivel.prepare`): a hinge angle outside the range
@@ -4037,10 +4041,11 @@ export namespace AutoMovieEngineKinematics {
     ): ((angle: number) => IHingedArmScored) => {
       const certified: ((swivel: number) => boolean) | undefined =
         props.certify?.(posed);
+      const given: Branch = props.branch?.(posed) as Branch;
       return (angle: number): IHingedArmScored => {
         const { upper, lower } = posed(angle);
         const scored: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult =
-          props.score(upper, lower, angle, certified);
+          props.score(upper, lower, angle, certified, given);
         const deferred: hingedSwivelAhead.IDeferred =
           hingedSwivelAhead.settle(scored);
 
@@ -5969,7 +5974,7 @@ export namespace AutoMovieEngineKinematics {
           ),
       );
       const hull: IAutoMovieVector3[] =
-        AutoMovieEngineMath.convexHull2D(points);
+        AutoMovieEngineMath.prepareConvexHull2D()(points);
       // Each collider's exact bounds, prepared once; the turn is each edge's.
       const colliders: readonly {
         part: IAutoMoviePhysicalSegment;
@@ -7123,7 +7128,8 @@ export namespace AutoMovieEngineKinematics {
   ): (point: IAutoMovieVector3) => number {
     if (support.length === 0)
       throw new Error("The margin of stability needs a support point");
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
+    const hull: IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D()(support);
     const nearest: ReturnType<typeof AutoMovieEngineMath.prepareNearestHullEdge> =
       AutoMovieEngineMath.prepareNearestHullEdge(hull);
     const inside: (point: IAutoMovieVector3) => boolean =
@@ -7698,8 +7704,8 @@ interface ISwivelRange {
 /*
  * A prepared two-bone solve at one target.
  */
-type IHingedArmSolve = (
-  props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps,
+type IHingedArmSolve = <Branch = undefined>(
+  props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps<Branch>,
 ) => IAutoMovieHingedArticulation | null;
 
 /*
@@ -7737,9 +7743,7 @@ function prepareSoftTarget(
   rate: number,
 ): (
   target: IAutoMovieVector3,
-  read: (
-    requested: readonly AutoMovieHumanoidBone[],
-  ) => IAutoMovieResolvedBones,
+  read: () => IAutoMovieResolvedBones,
 ) => IAutoMovieVector3 {
   const indices: readonly number[] = bones.map(
     (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
@@ -7747,56 +7751,54 @@ function prepareSoftTarget(
   const tip: number = AutoMovieEngineVector3.length(effector.point);
   return (
     target: IAutoMovieVector3,
-    read: (
-      requested: readonly AutoMovieHumanoidBone[],
-    ) => IAutoMovieResolvedBones,
+    read: () => IAutoMovieResolvedBones,
   ): IAutoMovieVector3 => {
-  const posed: IAutoMovieResolvedBones = read(bones);
-  const points: IAutoMovieVector3[] = indices.map(
-    (index: number, k: number): IAutoMovieVector3 => {
-      const frame: IAutoMovieResolvedBone | undefined = posed[index];
-      if (frame === undefined)
-        throw new Error(`A digit fit cannot resolve ${bones[k]}`);
-      return frame.worldPosition;
-    },
-  );
-  const links: number[] = points
-    .slice(1)
-    .map((point: IAutoMovieVector3, i: number): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(point, points[i]!),
-      ),
+    const posed: IAutoMovieResolvedBones = read();
+    const points: IAutoMovieVector3[] = indices.map(
+      (index: number, k: number): IAutoMovieVector3 => {
+        const frame: IAutoMovieResolvedBone | undefined = posed[index];
+        if (frame === undefined)
+          throw new Error(`A digit fit cannot resolve ${bones[k]}`);
+        return frame.worldPosition;
+      },
     );
-  links.push(tip);
-  const reach: number = links.reduce(
-    (sum: number, link: number): number => sum + link,
-    0,
-  );
-  let left: number = 0;
-  const curvatures: number[] = links
-    .slice(0, -1)
-    .map((link: number): number => {
-      left += link;
-      return ((left * (reach - left)) / (2 * reach)) * (Math.PI / 180) ** 2;
-    })
-    .filter((k: number): boolean => k > 0);
-  if (curvatures.length === 0) return target;
-  const width: number = Math.min(
-    reach,
-    1 / (4 * Math.min(...curvatures) * rate ** 2),
-  );
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    target,
-    points[0]!,
-  );
-  const distance: number = AutoMovieEngineVector3.length(delta);
-  if (distance === 0 || distance <= reach - width) return target;
-  const eased: number =
-    reach - width * Math.exp(-(distance - (reach - width)) / width);
-  return AutoMovieEngineVector3.add(
-    points[0]!,
-    AutoMovieEngineVector3.scale(delta, eased / distance),
-  );
+    const links: number[] = points
+      .slice(1)
+      .map((point: IAutoMovieVector3, i: number): number =>
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(point, points[i]!),
+        ),
+      );
+    links.push(tip);
+    const reach: number = links.reduce(
+      (sum: number, link: number): number => sum + link,
+      0,
+    );
+    let left: number = 0;
+    const curvatures: number[] = links
+      .slice(0, -1)
+      .map((link: number): number => {
+        left += link;
+        return ((left * (reach - left)) / (2 * reach)) * (Math.PI / 180) ** 2;
+      })
+      .filter((k: number): boolean => k > 0);
+    if (curvatures.length === 0) return target;
+    const width: number = Math.min(
+      reach,
+      1 / (4 * Math.min(...curvatures) * rate ** 2),
+    );
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target,
+      points[0]!,
+    );
+    const distance: number = AutoMovieEngineVector3.length(delta);
+    if (distance === 0 || distance <= reach - width) return target;
+    const eased: number =
+      reach - width * Math.exp(-(distance - (reach - width)) / width);
+    return AutoMovieEngineVector3.add(
+      points[0]!,
+      AutoMovieEngineVector3.scale(delta, eased / distance),
+    );
   };
 }
 

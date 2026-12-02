@@ -10,8 +10,8 @@ import type { IHumanStrokeClock } from "./IHumanStrokeClock";
  */
 export function humanStrokeShared(props: {
   count: number;
-  at: number;
-  until: number;
+  start: number;
+  end: number;
   envelope?: "flat" | "sine2";
 }): IHumanStrokeClock {
   if (!Number.isInteger(props.count) || props.count < 1)
@@ -23,14 +23,14 @@ export function humanStrokeShared(props: {
         "a repeated stroke makes a whole number of cycles, at least one",
       fix: "give a positive whole count",
     });
-  if (!(props.until > props.at))
+  if (!(props.end > props.start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "until",
-      value: props.until,
+      value: props.end,
       feasible: {
         kind: "range",
-        minimum: props.at,
+        minimum: props.start,
         maximum: null,
         unit: "s",
         open: "minimum",
@@ -38,8 +38,8 @@ export function humanStrokeShared(props: {
       reason: "a repeated stroke's last cycle ends after its first begins",
       fix: "name an end instant after the start instant",
     });
-  const start: number = props.at;
-  const end: number = props.until;
+  const start: number = props.start;
+  const end: number = props.end;
   const bounds: number[] = [];
   const amplitudes: number[] = [];
   for (let n: number = 0; n < props.count; ++n) {

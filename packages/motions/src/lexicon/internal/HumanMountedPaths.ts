@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountedFrame } from "./HumanMountedFrame";
@@ -23,8 +23,8 @@ import type { HumanMountedSeats } from "./HumanMountedSeats";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { HumanMountedStride } from "./HumanMountedStride";
 import type { HumanMountedTimeline } from "./HumanMountedTimeline";
-import { hangMountedLeg } from "./hangMountedLeg";
-import { heelMountedFoot } from "./heelMountedFoot";
+import { prepareHangMountedLeg } from "./hangMountedLeg";
+import { prepareHeelMountedFoot } from "./heelMountedFoot";
 
 /*
  * The paths a mounted performance (`HumanMounted`) prepares between its key
@@ -47,14 +47,14 @@ export namespace HumanMountedPaths {
   export function prepareHips(
     body: IAutoMovieMotionHumanBody,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+    const hips: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
-      const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-        body,
+      const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hips(
         posture.root,
         humanPostureHeading(posture),
         posture.joints.hips,
       );
-      return AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5);
+      return AutoMovieEngineVector3.prepareLerp(joints.left, joints.right)(0.5);
     };
   }
 
@@ -84,7 +84,7 @@ export namespace HumanMountedPaths {
         return undefined;
       ankles.push(b.point);
     }
-    return AutoMovieEngineVector3.lerp(ankles[0]!, ankles[1]!, 0.5);
+    return AutoMovieEngineVector3.prepareLerp(ankles[0]!, ankles[1]!)(0.5);
   }
 
   /*
@@ -101,23 +101,21 @@ export namespace HumanMountedPaths {
     to: IAutoMovieVector3,
     about: IAutoMovieVector3 | undefined,
   ): (ratio: number) => IAutoMovieVector3 {
-    if (about === undefined)
-      return (ratio: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.lerp(from, to, ratio);
+    const straight: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from, to);
+    if (about === undefined) return straight;
     const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(from, about);
     const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, about);
     const ra: number = AutoMovieEngineVector3.length(a);
     const rb: number = AutoMovieEngineVector3.length(b);
     const unitA: IAutoMovieVector3 = AutoMovieEngineVector3.scale(a, 1 / ra);
     const unitB: IAutoMovieVector3 = AutoMovieEngineVector3.scale(b, 1 / rb);
+    const direction: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(unitA, unitB);
     return (ratio: number): IAutoMovieVector3 => {
-      const turned: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        unitA,
-        unitB,
-        ratio,
-      );
+      const turned: IAutoMovieVector3 = direction(ratio);
       const length: number = AutoMovieEngineVector3.length(turned);
-      if (length < 1e-6) return AutoMovieEngineVector3.lerp(from, to, ratio);
+      if (length < 1e-6) return straight(ratio);
       return AutoMovieEngineVector3.add(
         about,
         AutoMovieEngineVector3.scale(turned, (ra + (rb - ra) * ratio) / length),
@@ -135,11 +133,18 @@ export namespace HumanMountedPaths {
   export function prepareHeels(
     body: IAutoMovieMotionHumanBody,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    const hips: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const heeling: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHeelMountedFoot>
+    > = {
+      left: prepareHeelMountedFoot(body, "left"),
+      right: prepareHeelMountedFoot(body, "right"),
+    };
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => {
-      const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-        body,
+      const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hips(
         posture.root,
         humanPostureHeading(posture),
         posture.joints.hips,
@@ -149,9 +154,7 @@ export namespace HumanMountedPaths {
         const goal: IAutoMovieHumanLimbGoal | undefined =
           side === "left" ? limbs.leftLeg : limbs.rightLeg;
         if (goal?.planted === true && goal.on === undefined) {
-          const heeled: IAutoMovieHumanLimbGoal = heelMountedFoot(
-            body,
-            side,
+          const heeled: IAutoMovieHumanLimbGoal = heeling[side](
             goal,
             joints[side],
           );
@@ -321,7 +324,10 @@ export namespace HumanMountedPaths {
           ? figure.supports?.leftFoot
           : figure.supports?.rightFoot;
       if (planted[side] && named === undefined) {
-        const hung: IAutoMovieHumanLimbGoal = hangMountedLeg(body, entry, side);
+        const hung: IAutoMovieHumanLimbGoal = prepareHangMountedLeg(
+          body,
+          side,
+        )(entry);
         if (side === "left") limbs.leftLeg = hung;
         else limbs.rightLeg = hung;
       }
@@ -525,13 +531,12 @@ export namespace HumanMountedPaths {
             rested(i === 0 ? entry : keys[i - 1]!, key, side) !== undefined
           )
             continue;
+          const chord: (ratio: number) => IAutoMovieVector3 =
+            AutoMovieEngineVector3.prepareLerp(a, b);
           let clear: boolean = true;
           for (let k: number = 0; k < 4 && clear; ++k)
             clear =
-              seats.clear(
-                AutoMovieEngineVector3.lerp(a, b, k / 4),
-                AutoMovieEngineVector3.lerp(a, b, (k + 1) / 4),
-              ) >= m.shankRadius;
+              seats.clear(chord(k / 4), chord((k + 1) / 4)) >= m.shankRadius;
           if (!clear)
             out[side] = {
               x: b.x,

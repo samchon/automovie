@@ -23,16 +23,12 @@ export function prepareHumanPlacedWrist(
   surface: IAutoMovieMotionHumanHand.Surface = "palm",
   shape: IAutoMovieMotionHumanHand.Shape = "flat",
 ): (place: IAutoMovieMotionHumanPlaced.IWristPlace) => IAutoMovieVector3 {
+  const reach: ReturnType<typeof HumanHand.prepareReach> =
+    HumanHand.prepareReach(body, side, surface, shape);
   return (place: IAutoMovieMotionHumanPlaced.IWristPlace): IAutoMovieVector3 =>
-    HumanHand.reach(
-      body,
-      side,
-      surface,
-      {
-        point: place.point,
-        normal: place.facing,
-        forward: place.forward,
-      },
-      shape,
-    ).point;
+    reach({
+      point: place.point,
+      normal: place.facing,
+      forward: place.forward,
+    }).point;
 }

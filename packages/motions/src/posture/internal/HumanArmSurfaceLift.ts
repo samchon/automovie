@@ -39,16 +39,14 @@ export function prepareHumanArmSurfaceLift(
     shape.pose,
     shape.shape,
   );
+  const touch: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+  > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
   const above: number = Math.max(0, height);
   const resolution: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   return (contact: IAutoMovieVector3): IHumanArmSurfaceLiftReading => {
     const nearest: IAutoMoviePhysicalShapeNearest.IResult =
-      AutoMovieEnginePhysics.physicalShapeNearest(
-        shape.pose,
-        shape.shape,
-        contact,
-        contact,
-      );
+      touch(shape.pose, contact, contact);
     function local(): IHumanArmSurfaceLiftReading {
       return {
         metres: nearest.distance - height,
@@ -73,12 +71,7 @@ export function prepareHumanArmSurfaceLift(
       );
     }
     const deepest: IAutoMoviePhysicalShapeNearest.IResult =
-      AutoMovieEnginePhysics.physicalShapeNearest(
-        shape.pose,
-        shape.shape,
-        contact,
-        point(high),
-      );
+      touch(shape.pose, contact, point(high));
     if (deepest.distance >= height) return local();
     let low: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(deepest.at, contact),

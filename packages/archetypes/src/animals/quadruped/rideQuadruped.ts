@@ -535,10 +535,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       const now: AutoMovieArchetypeQuadrupedGait.Gait = strides.strideOf(
         Math.floor(phase),
       ).gait;
-      const timing: AutoMovieArchetypeQuadrupedGait.ITiming = clock.timing(
-        now,
-        seconds,
-      );
+      const timing: AutoMovieArchetypeQuadrupedGait.ITiming = clock.prepareTiming(now)(seconds);
       const lame: AutoMovieArchetypeQuadrupedLameness.IOffset | undefined =
         limp?.(strides, phase, timing);
       const placement: IAutoMovieTransform = place(state, seconds, lame?.tilt);

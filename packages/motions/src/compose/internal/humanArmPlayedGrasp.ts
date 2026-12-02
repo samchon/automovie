@@ -104,14 +104,18 @@ function prepareFingers(
   side: AutoMovieHumanSide,
 ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanPosture["joints"] {
   // The hand's digit bones, each read from the pose.
-  const wanted: readonly AutoMovieHumanoidBone[] =
+  const wanted: readonly { bone: AutoMovieHumanoidBone; place: number }[] =
     HUMAN_ARM_PLAYED_FINGERS.flatMap(
-      (name: string): AutoMovieHumanoidBone[] =>
-        readHumanDigitBones(side, name),
+      (name: string): { bone: AutoMovieHumanoidBone; place: number }[] =>
+        readHumanDigitBones(side, name).map(
+          (
+            bone: AutoMovieHumanoidBone,
+          ): { bone: AutoMovieHumanoidBone; place: number } => ({
+            bone,
+            place: AutoMovieEngineBoneIndex[bone],
+          }),
+        ),
     );
-  const places: readonly number[] = wanted.map(
-    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
-  );
   return (pose: IAutoMoviePose): IAutoMovieMotionHumanPosture["joints"] => {
     // The pose's joints by the place of their bone, the first of a bone kept.
     const posed: (IAutoMovieJointPose | undefined)[] = [];
@@ -120,8 +124,8 @@ function prepareFingers(
       if (posed[place] === undefined) posed[place] = j;
     }
     const out: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const [at, bone] of wanted.entries()) {
-      const joint: IAutoMovieJointPose | undefined = posed[places[at]!];
+    for (const { bone, place } of wanted) {
+      const joint: IAutoMovieJointPose | undefined = posed[place];
       if (joint !== undefined)
         out[bone] = [
           joint.flexion ?? 0,

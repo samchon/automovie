@@ -83,10 +83,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       members: [
         {
           name: `${kind}-arm`,
-          at: (seconds: number): IArchetypeCaptureExtendedArmouryAtResult => ({
+          at: (t: number): IArchetypeCaptureExtendedArmouryAtResult => ({
             archetype: engine.articulate({
-              arm: arm.at(seconds).value,
-              pin: pin.at(seconds).value,
+              arm: arm.at(t).value,
+              pin: pin.at(t).value,
             }),
           }),
         },
@@ -127,10 +127,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       {
         name: "field-gun-and-shot",
         at: (
-          seconds: number,
+          t: number,
         ): IArchetypeCaptureExtendedArmouryAtResultShape => {
           const state: IAutoMovieProjectileState = shotAt(
-            Math.max(0, seconds - fire),
+            Math.max(0, t - fire),
           );
           return {
             archetype: AutoMovieArchetypeAssembly.of(

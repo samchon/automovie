@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Drive a visible rope on the clock of a placed two-foot skip.
@@ -67,7 +67,7 @@ export function prepareRopeSkip(
   function ratioOf(name: string): number | undefined {
     return anchored?.plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )?.share;
+    )?.ratio;
   }
   const lift: number | undefined = ratioOf("takeoff");
   const pass: number | undefined = ratioOf("ropeUnder");
@@ -112,7 +112,9 @@ export function prepareRopeSkip(
   );
   const floor: number = Math.min(
     ...sides.flatMap((side) =>
-      humanFootSockets(body, opened, side).map((socket) => socket.point.y),
+      prepareHumanFootSockets(body, side)(opened).map(
+        (socket) => socket.point.y,
+      ),
     ),
   );
   const outlineDrop: number = Math.max(
@@ -152,6 +154,13 @@ export function prepareRopeSkip(
   // its sagitta, leaves no window for the cable to pass.
   if (depth >= orbit)
     refuse(subject, under, "the hop cannot clear the cable across the soles");
+  const gripOf: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanHand.prepareFrame>
+  > = {
+    left: HumanHand.prepareFrame(body, "left", "grip"),
+    right: HumanHand.prepareFrame(body, "right", "grip"),
+  };
   const sagitta: number = orbit - Math.sqrt(orbit ** 2 - depth ** 2);
   const flight: number = (land - lift) * segment.plan.duration;
   const g: number = AutoMovieEngineGravity.STANDARD;
@@ -179,18 +188,8 @@ export function prepareRopeSkip(
     )
       return undefined;
     const bones: ReturnType<ReturnType<typeof performance.bones>> = bonesAt(t);
-    const leftGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
-      body,
-      bones,
-      "left",
-      "grip",
-    );
-    const rightGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
-      body,
-      bones,
-      "right",
-      "grip",
-    );
+    const leftGrip: IAutoMovieMotionHumanHand.IFrame = gripOf.left(bones);
+    const rightGrip: IAutoMovieMotionHumanHand.IFrame = gripOf.right(bones);
     const leftHandle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       leftGrip.point,
       AutoMovieEngineVector3.scale(leftGrip.normal, gripOffset),
@@ -219,7 +218,10 @@ export function prepareRopeSkip(
       chord,
       1 / span,
     );
-    const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(l, r, 0.5);
+    const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      l,
+      r,
+    )(0.5);
     const before: boolean = t < under;
     const u: number = Math.max(
       0,
@@ -405,14 +407,15 @@ function prepareSolePoints(
     (frame: IAutoMovieHumanoidSurfaces.IFrame): number =>
       AutoMovieEngineBoneIndex[frame.bone],
   );
+  const places: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  >[] = outline.map((frame: IAutoMovieHumanoidSurfaces.IFrame) =>
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      frame,
+    ),
+  );
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] =>
-    outline.map(
-      (frame, k: number) =>
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          bones[indices[k]!]!,
-        ).point,
-    );
+    places.map((place, k: number) => place(bones[indices[k]!]!).point);
 }
 
 /*

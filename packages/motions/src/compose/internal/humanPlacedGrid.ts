@@ -14,7 +14,7 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanTargetFallback } from "./humanTargetFallback";
-import { placeHumanTargetGrid } from "./placeHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
 
 /*
  * A named grid place of the air around a posture, world metres: the heights
@@ -42,11 +42,10 @@ export function prepareHumanPlacedGrid(
   const place: ReturnType<typeof prepareHumanTargetFallback> =
     prepareHumanTargetFallback(
       body,
-      placeHumanTargetGrid(
+      preparePlaceHumanTargetGrid(
         body,
         side,
-        nudge === undefined ? grid : { at: grid, nudge },
-      ),
+      )(nudge === undefined ? grid : { at: grid, nudge }),
     );
   return (
     posture: Pick<

@@ -51,7 +51,7 @@ export function prepareHumanReachVariationAimed(
   const duration: number = props.end - props.start;
   if (distance < HUMAN_REACH_VARIATION_LEAST || !(duration > 0))
     return {
-      progress: AutoMovieEngineMotionSampling.minimumJerkShare,
+      progress: AutoMovieEngineMotionSampling.prepareMinimumJerk().share,
       uses: [],
       variations: [],
     };

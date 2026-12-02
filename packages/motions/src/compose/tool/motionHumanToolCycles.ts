@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { prepareMotionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanGripFingers } from "../internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -217,22 +217,21 @@ export function motionHumanToolCycles(
     );
   // The reach brings the tool's face onto the work: aimed at the face's
   // own width where the tool declares one, else the timing law's rule for
-  // a target of no measured width (`motionHumanTiming`).
-  const travel: number = motionHumanTiming(
+  // a target of no measured width (`prepareMotionHumanTiming`).
+  const travel: number = prepareMotionHumanTiming({
+    solid: true,
+    width: context
+      .prop(subject)
+      .prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === "face",
+      )?.width,
+  })(
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         pose.grip,
         prepareHumanArmTargetPoint(origin)(context.entry.posture),
       ),
     ),
-    {
-      solid: true,
-      width: context
-        .prop(subject)
-        .prop.affordances?.find(
-          (a: IAutoMovieAffordance): boolean => a.id === "face",
-        )?.width,
-    },
   );
   const clock: IAutoMovieMotionClock = useToolClock({
     kind,

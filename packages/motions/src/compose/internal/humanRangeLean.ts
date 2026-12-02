@@ -7,15 +7,21 @@ import { prepareHumanRangeChecked } from "./humanRangeChecked";
 
 /*
  * The trunk's lean by an amount: a share of the reach's lean limit.
- * Parameter input: The amount, on any rung.
- * Returns: Degrees, not negative.
+ * Returns: The reader, from the amount on any rung, of degrees, not negative.
  * When explicit degrees are negative or past the limit, or an
  * explicit source is empty.
  */
-export function humanRangeLean(input: IAutoMovieMotionHumanRange.Amount): number {
+export function prepareHumanRangeLean(): (
+  input: IAutoMovieMotionHumanRange.Amount,
+) => number {
   const end: number = HUMAN_REACH_LEAN_LIMIT;
-  const amount: IAutoMovieMotionHumanRange.IAmountSource = humanRangeAdmitAmount(input);
-  if (amount.type !== "explicit") return humanRangeShareOf(amount) * end;
-  prepareHumanRangeChecked(end, "the trunk's lean")(amount);
-  return amount.degrees;
+  const check: ReturnType<typeof prepareHumanRangeChecked> =
+    prepareHumanRangeChecked(end, "the trunk's lean");
+  return (input: IAutoMovieMotionHumanRange.Amount): number => {
+    const amount: IAutoMovieMotionHumanRange.IAmountSource =
+      humanRangeAdmitAmount(input);
+    if (amount.type !== "explicit") return humanRangeShareOf(amount) * end;
+    check(amount);
+    return amount.degrees;
+  };
 }

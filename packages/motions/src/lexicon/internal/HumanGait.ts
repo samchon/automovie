@@ -47,12 +47,13 @@ import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
  * The walk and the run as the actions the named rows are rows of: each one's
  * name, cancel table, yields and plan.
  */
-const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParams> = {
-  name: "walk",
-  interrupts: walkCuts,
-  yields: WALK_YIELDS,
-  plan: planWalk,
-};
+export const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParams> =
+  {
+    name: "walk",
+    interrupts: walkCuts,
+    yields: WALK_YIELDS,
+    plan: planWalk,
+  };
 const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> = {
   name: RUN_NAME,
   interrupts: RUN_INTERRUPTS,

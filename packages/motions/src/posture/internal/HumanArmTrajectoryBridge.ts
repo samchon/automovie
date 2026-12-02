@@ -25,8 +25,11 @@ export function prepareHumanArmTrajectoryBridge(
   const last: number = times.length - 1;
   const start: number = times[0]!;
   const end: number = times[last]!;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const ratios: readonly number[] = times.map((t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / (end - start)),
+    share((t - start) / (end - start)),
   );
   return (
     ends: readonly (readonly [readonly number[], readonly number[]])[],

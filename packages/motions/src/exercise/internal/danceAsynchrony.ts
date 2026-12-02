@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDanceBeats,
 } from "@automovie/interface";
 
-import { humanVariationDrawNormals } from "../../compose/internal/humanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "../../compose/internal/humanVariationDrawNormals";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*
@@ -54,12 +54,14 @@ export function danceAsynchrony(
   // The knots: score seconds and the movement's seconds, both increasing.
   const score: number[] = [0];
   const moved: number[] = [0];
+  const normals: ReturnType<typeof prepareHumanVariationDrawNormals> =
+    prepareHumanVariationDrawNormals(1);
   for (let k: number = 1; k <= beats.count; k++) {
     const beat: number = beats.at(k);
-    const z: number = humanVariationDrawNormals(
-      { random: context.random(`asynchrony${k}`), index: 0 },
-      1,
-    )[0]!;
+    const z: number = normals({
+      random: context.random(`asynchrony${k}`),
+      index: 0,
+    })[0]!;
     const room: number = (beat - moved[moved.length - 1]!) / 4;
     score.push(beat);
     moved.push(beat - Math.min(room, mean + spread * z));

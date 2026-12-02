@@ -128,22 +128,36 @@ export namespace AutoMovieEngineBuiltRoute {
       if (open(connector, props.at))
         stops.push(...connectorNodes(connector, floorsOf, faults));
     const nodes: IRouteNode[] = [start.node, goal.node, ...stops];
-    const byFloor: Map<builtRouteFloor.IFloor, IRouteNode[]> = new Map();
-    const byConnector: Map<IAutoMovieBuiltConnector, IRouteNode[]> = new Map();
+    nodes.forEach((node: IRouteNode, place: number): void => {
+      node.place = place;
+    });
+    const floors: builtRouteFloor.IFloor[] = [];
+    const connectorsSeen: IAutoMovieBuiltConnector[] = [];
+    const byFloor: IRouteNode[][] = [];
+    const byConnector: IRouteNode[][] = [];
     for (const node of [...nodes].sort((a: IRouteNode, b: IRouteNode): number =>
       AutoMovieEngineText.compareCodeUnits(a.key, b.key),
     )) {
-      byFloor.set(node.floor, [...(byFloor.get(node.floor) ?? []), node]);
-      if (node.stop !== null)
-        byConnector.set(node.stop.connector, [
-          ...(byConnector.get(node.stop.connector) ?? []),
-          node,
-        ]);
+      node.floorGroup = floors.indexOf(node.floor);
+      if (node.floorGroup < 0) {
+        node.floorGroup = floors.push(node.floor) - 1;
+        byFloor.push([]);
+      }
+      byFloor[node.floorGroup]!.push(node);
+      if (node.stop !== null) {
+        node.connectorGroup = connectorsSeen.indexOf(node.stop.connector);
+        if (node.connectorGroup < 0) {
+          node.connectorGroup = connectorsSeen.push(node.stop.connector) - 1;
+          byConnector.push([]);
+        }
+        byConnector[node.connectorGroup]!.push(node);
+      }
     }
 
-    const cost: Map<IRouteNode, number> = new Map([[start.node, 0]]);
-    const back: Map<IRouteNode, IRouteStep> = new Map();
-    const settled: Set<IRouteNode> = new Set();
+    const cost: number[] = nodes.map((): number => Infinity);
+    cost[start.node.place] = 0;
+    const back: (IRouteStep | undefined)[] = [];
+    const settled: boolean[] = nodes.map((): boolean => false);
     const heap: builtRouteHeap.IHeap<IRouteEntry> = builtRouteHeap(
       (a: IRouteEntry, b: IRouteEntry): boolean =>
         a.cost < b.cost || (a.cost === b.cost && a.node.key < b.node.key),
@@ -152,20 +166,20 @@ export namespace AutoMovieEngineBuiltRoute {
      * Offer a node a cost through one step, keeping only a strictly cheaper one.
      */
     function relax(node: IRouteNode, reach: number, step: IRouteStep): void {
-      if (reach >= (cost.get(node) ?? Infinity)) return;
-      cost.set(node, reach);
-      back.set(node, step);
+      if (reach >= cost[node.place]!) return;
+      cost[node.place] = reach;
+      back[node.place] = step;
       heap.push({ node, cost: reach });
     }
     heap.push({ node: start.node, cost: 0 });
     while (heap.size() > 0) {
       const entry: IRouteEntry = heap.pop();
       const node: IRouteNode = entry.node;
-      if (settled.has(node)) continue;
-      settled.add(node);
+      if (settled[node.place]) continue;
+      settled[node.place] = true;
       if (node === goal.node) break;
-      for (const next of byFloor.get(node.floor)!) {
-        if (next === node || settled.has(next)) continue;
+      for (const next of byFloor[node.floorGroup]!) {
+        if (next === node || settled[next.place]) continue;
         const path: IAutoMovieVector3[] | null = builtRouteFloorSearch(
           node.floor,
           node.point,
@@ -179,8 +193,8 @@ export namespace AutoMovieEngineBuiltRoute {
       }
       if (node.stop === null) continue;
       const here: IRouteStop = node.stop;
-      for (const next of byConnector.get(here.connector)!) {
-        if (next === node || settled.has(next)) continue;
+      for (const next of byConnector[node.connectorGroup]!) {
+        if (next === node || settled[next.place]) continue;
         const there: IRouteStop = next.stop!;
         if (!permits(here.connector, here.index, there.index)) continue;
         const span: IConnectorSpan = connectorSpan(here, there);
@@ -201,7 +215,7 @@ export namespace AutoMovieEngineBuiltRoute {
         );
       }
     }
-    if (!settled.has(goal.node))
+    if (!settled[goal.node.place])
       return unreachable(
         environment,
         props,
@@ -214,7 +228,7 @@ export namespace AutoMovieEngineBuiltRoute {
 
     const steps: IRouteStep[] = [];
     for (let node: IRouteNode = goal.node; node !== start.node; ) {
-      const step: IRouteStep = back.get(node)!;
+      const step: IRouteStep = back[node.place]!;
       steps.push(step);
       node = step.from;
     }
@@ -261,6 +275,14 @@ interface IRouteNode {
    * The connector stop it stands beside, or null for an end.
    */
   stop: IRouteStop | null;
+
+  /*
+   * Its place among all the nodes, and its group among those sharing its floor
+   * and its connector, each -1 until the search gathers the nodes.
+   */
+  place: number;
+  floorGroup: number;
+  connectorGroup: number;
 }
 
 /*
@@ -405,10 +427,12 @@ function floorReader(
   connectors: readonly IAutoMovieBuiltConnector[],
   props: IAutoMovieBuiltRoute.IProps,
 ): (space: string) => ISpaceFloors {
-  const walkable: Set<string> = new Set(environment.walkable);
-  const prepared: Map<string, ISpaceFloors> = new Map();
+  const prepared: (ISpaceFloors | undefined)[] = [];
   return (space: string): ISpaceFloors => {
-    const known: ISpaceFloors | undefined = prepared.get(space);
+    const place: number = environment.spaces.findIndex(
+      (candidate: IAutoMovieBuiltSpace): boolean => candidate.id === space,
+    );
+    const known: ISpaceFloors | undefined = prepared[place];
     if (known !== undefined) return known;
     const record: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, space);
     const bounded: boolean = AutoMovieEngineBuiltEnvironment.spaceStatesVolume(record);
@@ -430,7 +454,8 @@ function floorReader(
     for (const entry of environment.surfaces
       .filter(
         (entry: IAutoMovieBuiltSurface): boolean =>
-          entry.space === space && walkable.has(entry.surface.id),
+          entry.space === space &&
+          environment.walkable.includes(entry.surface.id),
       )
       .sort((a: IAutoMovieBuiltSurface, b: IAutoMovieBuiltSurface): number =>
         AutoMovieEngineText.compareCodeUnits(a.surface.id, b.surface.id),
@@ -460,7 +485,7 @@ function floorReader(
       if (availableFrom <= props.at) floors.available.push(floor);
       else floors.later.push({ floor, availableFrom });
     }
-    prepared.set(space, floors);
+    prepared[place] = floors;
     return floors;
   };
 }
@@ -573,7 +598,15 @@ function placeEnd(
     (candidate: builtRouteFloor.IFloor): boolean => candidate.headroom(point),
   );
   if (floor !== undefined)
-    return { success: true, node: { key: end, floor, point, stop: null } };
+    return { success: true, node: {
+        key: end,
+        floor,
+        point,
+        stop: null,
+        place: -1,
+        floorGroup: -1,
+        connectorGroup: -1,
+      } };
   return {
     success: false,
     type: "low-headroom",
@@ -659,6 +692,9 @@ function connectorNodes(
         floor,
         point: stand,
         stop: { connector, index, at, point },
+        place: -1,
+        floorGroup: -1,
+        connectorGroup: -1,
       });
       return;
     }
@@ -901,22 +937,27 @@ function unreachable(
   props: IAutoMovieBuiltRoute.IProps,
   connectors: readonly IAutoMovieBuiltConnector[],
   nodes: readonly IRouteNode[],
-  settled: ReadonlySet<IRouteNode>,
+  settled: readonly boolean[],
   goal: IRouteNode,
   faults: readonly IStopFault[],
 ): IAutoMovieBuiltRouteUnreachable {
   const radius: number = props.radius;
-  const reached: Set<string> = new Set(
-    [...settled].map((node: IRouteNode): string => node.floor.space),
-  );
+  const reachedSpace: boolean[] = environment.spaces.map((): boolean => false);
+  const spaceAt = (space: string): number =>
+    environment.spaces.findIndex(
+      (candidate: IAutoMovieBuiltSpace): boolean => candidate.id === space,
+    );
+  for (const node of nodes)
+    if (settled[node.place]) reachedSpace[spaceAt(node.floor.space)] = true;
+  const reached = (space: string): boolean => reachedSpace[spaceAt(space)] === true;
   /*
    * Does the connector lead from a reached space to an unreached one?
    */
   function frontier(connector: IAutoMovieBuiltConnector): boolean {
     const stops: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(connector);
     return (
-      stops.some((space: string): boolean => reached.has(space)) &&
-      stops.some((space: string): boolean => !reached.has(space))
+      stops.some((space: string): boolean => reached(space)) &&
+      stops.some((space: string): boolean => !reached(space))
     );
   }
   /*
@@ -926,10 +967,10 @@ function unreachable(
     const stops: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(connector);
     return stops.some(
       (here: string, from: number): boolean =>
-        reached.has(here) &&
+        reached(here) &&
         stops.some(
           (there: string, to: number): boolean =>
-            !reached.has(there) && permits(connector, from, to),
+            !reached(there) && permits(connector, from, to),
         ),
     );
   }
@@ -962,8 +1003,8 @@ function unreachable(
     if (frontier(fault.connector)) blockers.push(fault.blocker);
   for (const node of nodes)
     if (
-      !settled.has(node) &&
-      reached.has(node.floor.space) &&
+      !settled[node.place] &&
+      reached(node.floor.space) &&
       (node === goal || (node.stop !== null && frontier(node.stop.connector)))
     )
       blockers.push({ type: "floor-split", space: node.floor.space });
@@ -976,7 +1017,7 @@ function unreachable(
     if (boundary === undefined || boundary.spaces.length !== 2) continue;
     const a: string = boundary.spaces[0]!;
     const b: string = boundary.spaces[1]!;
-    if (reached.has(a) === reached.has(b)) continue;
+    if (reached(a) === reached(b)) continue;
     if (
       connectors.some((connector: IAutoMovieBuiltConnector): boolean => {
         const stops: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(connector);
@@ -985,28 +1026,33 @@ function unreachable(
     )
       continue;
     blockers.push(
-      reached.has(a)
+      reached(a)
         ? openingBlocker(opening, a, b)
         : openingBlocker(opening, b, a),
     );
   }
-  const unique: Map<string, IAutoMovieBuiltRoute.IBlocker> = new Map();
-  for (const blocker of blockers) unique.set(blockerKey(blocker), blocker);
-  const sorted: IAutoMovieBuiltRoute.IBlocker[] = [...unique.entries()]
-    .sort(
-      (
-        a: [string, IAutoMovieBuiltRoute.IBlocker],
-        b: [string, IAutoMovieBuiltRoute.IBlocker],
-      ): number => AutoMovieEngineText.compareCodeUnits(a[0], b[0]),
+  const keyed: { key: string; blocker: IAutoMovieBuiltRoute.IBlocker }[] =
+    blockers
+      .map(
+        (
+          blocker: IAutoMovieBuiltRoute.IBlocker,
+        ): { key: string; blocker: IAutoMovieBuiltRoute.IBlocker } => ({
+          key: blockerKey(blocker),
+          blocker,
+        }),
+      )
+      .sort((a, b): number => AutoMovieEngineText.compareCodeUnits(a.key, b.key));
+  // Of blockers sharing a key, the last listed stands.
+  const sorted: IAutoMovieBuiltRoute.IBlocker[] = keyed
+    .filter(
+      (entry, index: number): boolean =>
+        index === keyed.length - 1 || keyed[index + 1]!.key !== entry.key,
     )
-    .map(
-      (
-        entry: [string, IAutoMovieBuiltRoute.IBlocker],
-      ): IAutoMovieBuiltRoute.IBlocker => entry[1],
-    );
-  const spaces: string[] = [...reached].sort(
-    AutoMovieEngineText.compareCodeUnits,
-  );
+    .map((entry): IAutoMovieBuiltRoute.IBlocker => entry.blocker);
+  const spaces: string[] = environment.spaces
+    .filter((_, place: number): boolean => reachedSpace[place]!)
+    .map((space: IAutoMovieBuiltSpace): string => space.id)
+    .sort(AutoMovieEngineText.compareCodeUnits);
   const remedies: string[] = sorted.map(
     (blocker: IAutoMovieBuiltRoute.IBlocker): string => remedy(blocker, props),
   );

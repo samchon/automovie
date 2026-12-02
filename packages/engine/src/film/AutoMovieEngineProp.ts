@@ -508,7 +508,7 @@ export namespace AutoMovieEngineProp {
     return {
       polygon: {
         outer: AutoMovieEngineSpace.footprintRing(
-          AutoMovieEngineMath.convexHull2D(
+          AutoMovieEngineMath.prepareConvexHull2D()(
             affordance.extent.map(
               (corner: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieEngineMatrix4.transformPoint(matrix, {

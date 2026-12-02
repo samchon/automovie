@@ -32,9 +32,9 @@ import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * Street grooves on the dance law's beat clock.
@@ -179,6 +179,8 @@ export namespace streetDance {
       at: (k: number): number => clock.at(k) + offset,
     };
     const end: number = beats.at(beats.count) + beats.period;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const envelope: (t: number) => number = danceGrooveEnvelope.prepare(
       beats,
       end,
@@ -189,12 +191,14 @@ export namespace streetDance {
     instants.push({ name: "relax", time: beats.at(beats.count) });
     function compose(
       trajectory: IAutoMovieMotionHumanDanceTrajectory,
+      feet?: Readonly<Record<AutoMovieHumanSide, DanceFootwork.IFoot>>,
     ): IAutoMovieMotionHumanActionPlan {
       const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
         body,
         entry,
         trajectory,
         { kind: "ground" },
+        feet,
       );
       return drawn === undefined
         ? plan
@@ -258,10 +262,7 @@ export namespace streetDance {
               ? 0
               : t <= time
                 ? Math.pow((t - (time - rise)) / rise, 3)
-                : 1 -
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
-                    (t - time) / fall,
-                  );
+                : 1 - share((t - time) / fall);
           best = Math.max(best, v);
         }
         return best;
@@ -307,10 +308,10 @@ export namespace streetDance {
 
     // The moonwalk: each beat, the flat foot slides back past the one on
     // its ball; then they change.
-    const back: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 0, y: 0, z: -1 },
-    );
+    const back: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.yaw,
+    })({ x: 0, y: 0, z: -1 });
     const step: number = STEP * body.measure.footLength;
     const clearance: number = 0.03 * body.measure.stature;
     const first: AutoMovieHumanSide = p.side ?? "right";
@@ -327,15 +328,32 @@ export namespace streetDance {
         rotation: place.rotation,
       };
     }
+    const balls: Record<
+      AutoMovieHumanSide,
+      ReturnType<ReturnType<typeof prepareHumanFootPoint>>
+    > = {
+      left: prepareHumanFootPoint(body, "left", "ball")(),
+      right: prepareHumanFootPoint(body, "right", "ball")(),
+    };
+    const pivots: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanFootPivotPlacement>
+    > = {
+      left: prepareHumanFootPivotPlacement(body, "left", {
+        type: "socket",
+        socket: "ball",
+      }),
+      right: prepareHumanFootPivotPlacement(body, "right", {
+        type: "socket",
+        socket: "ball",
+      }),
+    };
     function ball(
       side: AutoMovieHumanSide,
       place: IAutoMovieMotionHumanFoot.IPlacement,
     ): IAutoMovieMotionHumanFoot.IPlacement {
-      return humanFootPivot(
-        body,
-        side,
-        { type: "socket", socket: "ball" },
-        prepareHumanFootPoint(body, side, "ball")(place),
+      return pivots[side](
+        balls[side](place),
         humanFootHeading(place.rotation),
         -HEEL,
         HEEL,
@@ -398,14 +416,14 @@ export namespace streetDance {
         [slider]: [
           ...closed(keys[slider], start),
           {
-            at: start + roll,
+            time: start + roll,
             leave: start + roll,
             place: ground[slider],
             bears: false,
             clearance: 0,
           },
           {
-            at: stop - roll,
+            time: stop - roll,
             leave: last ? end : stop - roll,
             place: behind,
             bears: last,
@@ -415,7 +433,7 @@ export namespace streetDance {
             ? []
             : [
                 {
-                  at: stop,
+                  time: stop,
                   leave: Infinity,
                   place: ball(slider, behind),
                   bears: true,
@@ -435,7 +453,7 @@ export namespace streetDance {
       [standingLast]: [
         ...closed(keys[standingLast], end - 0.3 * beats.period),
         {
-          at: end - 0.1 * beats.period,
+          time: end - 0.1 * beats.period,
           leave: end,
           place: ground[standingLast],
           bears: true,
@@ -460,34 +478,35 @@ export namespace streetDance {
     const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
     )({}, { shoulder: 10, raise: 15, elbow: 50 }).joints;
-    return compose({
-      end: end,
-      left: keys.left,
-      right: keys.right,
-      hips: (t: number): IAutoMovieVector3 => {
-        const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          left.placed(t).ankle,
-          right.placed(t).ankle,
-          0.5,
-        );
-        const start: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          context.entry.feet.left.ankle,
-          context.entry.feet.right.ankle,
-          0.5,
-        );
-        // The hips sink to the crouch by the first beat and rise after the
-        // last, on the groove's envelope, as the rock's bounce does: sunk
-        // at once, the knees jumped as the groove began.
-        return {
-          x: standing.x + mid.x - start.x,
-          y: standing.y - CROUCH * body.measure.stature * envelope(t),
-          z: standing.z + mid.z - start.z,
-        };
+    const start: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      context.entry.feet.left.ankle,
+      context.entry.feet.right.ankle,
+    )(0.5);
+    return compose(
+      {
+        end: end,
+        left: keys.left,
+        right: keys.right,
+        hips: (t: number): IAutoMovieVector3 => {
+          const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+            left.placed(t).ankle,
+            right.placed(t).ankle,
+          )(0.5);
+          // The hips sink to the crouch by the first beat and rise after the
+          // last, on the groove's envelope, as the rock's bounce does: sunk
+          // at once, the knees jumped as the groove began.
+          return {
+            x: standing.x + mid.x - start.x,
+            y: standing.y - CROUCH * body.measure.stature * envelope(t),
+            z: standing.z + mid.z - start.z,
+          };
+        },
+        yaw: (): number => entry.yaw,
+        joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
+        instants,
       },
-      yaw: (): number => entry.yaw,
-      joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
-      instants,
-    });
+      { left, right },
+    );
   }
 
   /*

@@ -21,12 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanElbowPole } from "../../compose/internal/motionHumanElbowPole";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A workout's writer whose fists are hung on two grips, as still rings are hung
@@ -72,10 +72,14 @@ export function hangRings(
   const second: IAutoMovieVector3 = point(on.other);
   // The grip on each hand's own side: the one farther toward the left.
   const yaw: number = humanFrameHeading(placed.rotation);
-  const left: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw },
-    { x: 1, y: 0, z: 0 },
-  );
+  const left: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw,
+  })({ x: 1, y: 0, z: 0 });
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const leftmost: boolean =
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(first, second),
@@ -108,25 +112,21 @@ export function hangRings(
     fists.push({
       side,
       limb: side === "left" ? "leftArm" : "rightArm",
-      hand,
-      lower,
       bonesOf: preparePoseBones(context.body, [hand, lower]),
       handAt: AutoMovieEngineBoneIndex[hand],
       lowerAt: AutoMovieEngineBoneIndex[lower],
+      goalOf: prepareHumanArmTargetGoal(context.body, side),
+      poleOf: prepareHumanElbowPole(context.body, side),
       grip: grips[side],
       weight: (t: number): number => {
         let w: number = 0;
         for (const span of spans) {
           const ratio: number =
             t < span.start
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                  Math.max(0, 1 - (span.start - t) / REACH),
-                )
+              ? share(Math.max(0, 1 - (span.start - t) / REACH))
               : t < span.end
                 ? 1
-                : AutoMovieEngineMotionSampling.minimumJerkShare(
-                    Math.max(0, 1 - (t - span.end) / REACH),
-                  );
+                : share(Math.max(0, 1 - (t - span.end) / REACH));
           w = Math.max(w, ratio);
         }
         return w;
@@ -159,38 +159,30 @@ export function hangRings(
             : { ...keyed.limbs, rightArm: undefined },
       };
       const bones: IAutoMovieResolvedBones = fist.bonesOf(
-        resolveHumanPosture(context.body, free).pose,
+        resolve(free).pose,
       );
       const from: IAutoMovieResolvedBone =
         bones[fist.handAt]!;
-      const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
-        context.body,
-        fist.side,
-        {
-          surface: "grip",
-          shape: "fist",
-          point: fist.grip,
-          rotation: from.worldRotation,
-          bend: motionHumanElbowPole(
-            context.body,
-            free,
-            fist.lower,
-            fist.hand,
-            from.worldPosition,
-            bones[fist.lowerAt]!.worldPosition,
-          ),
-        },
-      );
+      const goal: IAutoMovieHumanLimbGoal = fist.goalOf({
+        surface: "grip",
+        shape: "fist",
+        point: fist.grip,
+        rotation: from.worldRotation,
+        bend: fist.poleOf(
+          free,
+          from.worldPosition,
+          bones[fist.lowerAt]!.worldPosition,
+        ),
+      });
       const laid: IAutoMovieHumanLimbGoal =
         w >= 1
           ? goal
           : {
               ...goal,
-              point: AutoMovieEngineVector3.lerp(
+              point: AutoMovieEngineVector3.prepareLerp(
                 from.worldPosition,
                 goal.point,
-                w,
-              ),
+              )(w),
             };
       limbs =
         fist.side === "left"
@@ -226,17 +218,17 @@ interface IFist {
   limb: FistLimb;
 
   /*
-   * The hand and forearm bones.
-   */
-  hand: AutoMovieHumanoidBone;
-  lower: AutoMovieHumanoidBone;
-
-  /*
-   * The two bones of a pose, prepared once.
+   * The two bones of a pose, prepared once, and where each stands among them.
    */
   bonesOf: ReturnType<typeof preparePoseBones>;
   handAt: number;
   lowerAt: number;
+
+  /*
+   * The fist's arm goal and the elbow's pole, prepared once for the side.
+   */
+  goalOf: ReturnType<typeof prepareHumanArmTargetGoal>;
+  poleOf: ReturnType<typeof prepareHumanElbowPole>;
 
   /*
    * The grip's world point.

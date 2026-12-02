@@ -81,6 +81,8 @@ export function prepareHumanTouchDrinkHeld(
     );
     const tip: (lean: number) => IAutoMovieQuaternion =
       prepareHumanTouchUprightTip(place.normal);
+    // The fitted-arm reader on the posture the search is made on.
+    const reader: ReturnType<typeof read> = read(posture);
 
     // The same vessel in the drinking phase: the hand keeps the turn
     // and the vessel's point follows the region.
@@ -93,8 +95,7 @@ export function prepareHumanTouchDrinkHeld(
         phase.place,
         hint,
       );
-      return read(
-        phase.posture,
+      return read(phase.posture)(
         {
           ...there,
           rotation: turned,
@@ -127,15 +128,14 @@ export function prepareHumanTouchDrinkHeld(
             AutoMovieEngineQuaternion.rotateVector(turned, contact),
           ),
         };
-        const arm: IAutoMovieMotionHumanDrinkingArm.IArm = read(
-          posture,
+        const arm: IAutoMovieMotionHumanDrinkingArm.IArm = reader(
           goal,
           false,
           axis,
         );
         const held: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
           humanTouchDrinkHolds(arm) &&
-          humanTouchDrinkHolds(read(posture, goal, true, axis)) &&
+          humanTouchDrinkHolds(reader(goal, true, axis)) &&
           (after === undefined ||
             later(after, turned).tilt <= HUMAN_TOUCH_DRINK_LEAN_STEP)
             ? { lean, goal }

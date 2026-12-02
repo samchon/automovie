@@ -144,16 +144,14 @@ export namespace HumanArmTrajectoryModel {
    */
   export function prepareStepLimit(c: IContext): (k: number) => number {
     const { times, speed }: IContext = c;
-    const limits: number[] = [];
-    for (let k: number = 0; k + 1 < times.length; ++k) {
+    return (k: number): number => {
       const start: number = times[k]!;
       const end: number = times[k + 1]!;
-      limits.push(
+      return (
         1000 * speed((start + end) / 2) * (end - start) -
-          HUMAN_ARM_TRAJECTORY_TOLERANCE,
+        HUMAN_ARM_TRAJECTORY_TOLERANCE
       );
-    }
-    return (k: number): number => limits[k]!;
+    };
   }
 
   /*

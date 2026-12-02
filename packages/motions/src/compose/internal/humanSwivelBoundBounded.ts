@@ -92,7 +92,7 @@ export function prepareHumanSwivelBoundBounded(
       if (arc !== null) refused.push(arc);
     }
     const merged: IAutoMovieSwivelArcs.IArc[] | "all" = AutoMovieEngineSwivelArcs.union(refused);
-    const end: number | null = AutoMovieEngineSwivelArcs.nearest(merged, 0);
+    const end: number | null = AutoMovieEngineSwivelArcs.prepareNearest(merged)(0);
     if (end === null || end === 0) return hint;
 
     // The nearest end lies on a bound, where a fit that keeps the hint's
@@ -101,8 +101,7 @@ export function prepareHumanSwivelBoundBounded(
     // the refused arc, unless that enters another.
     const inside: number =
       end + Math.sign(end) * AutoMovieEngineHingedArmSwivel.RESOLUTION;
-    const swivel: number = AutoMovieEngineSwivelArcs.covers(
-      merged,
+    const swivel: number = AutoMovieEngineSwivelArcs.prepareCovers(merged)(
       inside,
       inside,
     )

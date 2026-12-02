@@ -247,7 +247,7 @@ export namespace HumanArmTrajectoryPairs {
           const least: number = humanLinkCertificateCertify(
             link.solids,
             link.offset,
-            HumanArmShapes.fixedSolid(frame, shape),
+            HumanArmShapes.prepareFixedSolid(frame, shape),
             floor,
           );
           if (least > floor) {

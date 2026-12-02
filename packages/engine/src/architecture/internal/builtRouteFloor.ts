@@ -1,6 +1,5 @@
 import type {
   AutoMovieRingPlacement,
-  IAutoMovieFootprintRing,
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -83,28 +82,24 @@ export function builtRouteFloor(
         }),
       ),
   );
-  const outerRing: IAutoMovieFootprintRing =
-    AutoMovieEngineSpace.footprintRing(outer);
-  const cutRings: IAutoMovieFootprintRing[] = cuts.map(
-    (ring: IAutoMovieVector3[]): IAutoMovieFootprintRing =>
-      AutoMovieEngineSpace.footprintRing(ring),
+  const cutPlaces: builtRouteFloor.ICut[] = cuts.map(
+    (ring: IAutoMovieVector3[], index: number): builtRouteFloor.ICut => ({
+      place: AutoMovieEngineSpace.prepareFootprintRingPlacement(
+        AutoMovieEngineSpace.footprintRing(ring),
+      ),
+      rimmed: index < rimmed.length,
+    }),
   );
   const floor: builtRouteFloor.IFloor = {
     space: props.space,
     surface: props.surface,
     radius: props.radius,
     headroom: props.headroom,
-    outer: outerRing,
-    cuts: cutRings,
-    placeOuter: AutoMovieEngineSpace.prepareFootprintRingPlacement(outerRing),
-    placeCuts: cutRings.map(
-      (
-        ring: IAutoMovieFootprintRing,
-      ): ((x: number, z: number) => AutoMovieRingPlacement) =>
-        AutoMovieEngineSpace.prepareFootprintRingPlacement(ring),
+    placeOuter: AutoMovieEngineSpace.prepareFootprintRingPlacement(
+      AutoMovieEngineSpace.footprintRing(outer),
     ),
+    cuts: cutPlaces,
     ground: prepareSurfaceGround(props.surface),
-    rimmed: rimmed.length,
     edges,
     grid: edgeGrid(edges, props.radius),
     corners: [],
@@ -169,33 +164,21 @@ export namespace builtRouteFloor {
     headroom: (point: IAutoMovieVector3) => boolean;
 
     /*
-     * The surface's outer ring, wound with the free side to its left.
+     * Where a plan point lies against the surface's outer ring, wound with the
+     * free side to its left.
      */
-    outer: IAutoMovieFootprintRing;
+    placeOuter: (x: number, z: number) => AutoMovieRingPlacement;
 
     /*
      * Holes, flights and then obstacles, wound with the free side to their
      * left.
      */
-    cuts: IAutoMovieFootprintRing[];
-
-    /*
-     * How many leading cuts keep their rim on the floor: the holes and the
-     * flights.
-     */
-    placeOuter: (x: number, z: number) => AutoMovieRingPlacement;
-
-    /*
-     * The placement readers of the cuts, aligned to them.
-     */
-    placeCuts: ((x: number, z: number) => AutoMovieRingPlacement)[];
+    cuts: ICut[];
 
     /*
      * The surface ground reader.
      */
     ground: (x: number, z: number) => number;
-
-    rimmed: number;
 
     /*
      * Every ring edge, directed with the free side to its left.
@@ -222,6 +205,18 @@ export namespace builtRouteFloor {
   /*
    * One directed ring edge in plan.
    */
+  export interface ICut {
+    /*
+     * Where a plan point lies against the cut's ring.
+     */
+    place: (x: number, z: number) => AutoMovieRingPlacement;
+
+    /*
+     * Does the cut keep its rim on the floor, as the holes and the flights do?
+     */
+    rimmed: boolean;
+  }
+
   export interface IEdge {
     from: IAutoMovieVector3;
     to: IAutoMovieVector3;
@@ -285,13 +280,10 @@ export namespace builtRouteFloor {
   export function holds(floor: IFloor, point: IAutoMovieVector3): boolean {
     if (floor.placeOuter(point.x, point.z) === "outside")
       return false;
-    return floor.placeCuts.every(
-      (
-        place: (x: number, z: number) => AutoMovieRingPlacement,
-        index: number,
-      ): boolean => {
-        const placement: AutoMovieRingPlacement = place(point.x, point.z);
-        return index < floor.rimmed
+    return floor.cuts.every(
+      (cut: builtRouteFloor.ICut): boolean => {
+        const placement: AutoMovieRingPlacement = cut.place(point.x, point.z);
+        return cut.rimmed
           ? placement !== "inside"
           : placement === "outside";
       },

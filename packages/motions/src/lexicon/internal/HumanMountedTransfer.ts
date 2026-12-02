@@ -52,8 +52,7 @@ export function prepareHumanMountedTransfer(
     if (a?.rotation === undefined || b?.rotation === undefined) continue;
     turns.push({
       limb: held,
-      from: a.rotation,
-      to: b.rotation,
+      turn: AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation),
       ball:
         limb === "leftLeg"
           ? pivot.left
@@ -103,11 +102,10 @@ export function prepareHumanMountedTransfer(
       limb: prepareLimb("leftLeg"),
       rise: AutoMovieEngineVector3.subtract(
         arc.left,
-        AutoMovieEngineVector3.lerp(
+        AutoMovieEngineVector3.prepareLerp(
           from.limbs.leftLeg!.point,
           to.limbs.leftLeg!.point,
-          0.5,
-        ),
+        )(0.5),
       ),
     });
   if (arc.right !== undefined)
@@ -115,11 +113,10 @@ export function prepareHumanMountedTransfer(
       limb: prepareLimb("rightLeg"),
       rise: AutoMovieEngineVector3.subtract(
         arc.right,
-        AutoMovieEngineVector3.lerp(
+        AutoMovieEngineVector3.prepareLerp(
           from.limbs.rightLeg!.point,
           to.limbs.rightLeg!.point,
-          0.5,
-        ),
+        )(0.5),
       ),
     });
   return (
@@ -133,11 +130,7 @@ export function prepareHumanMountedTransfer(
         out.limbs,
       );
       if (goal === undefined) continue;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        turn.from,
-        turn.to,
-        ratio,
-      );
+      const rotation: IAutoMovieQuaternion = turn.turn(ratio);
       out = {
         ...out,
         limbs: turn.limb.write(out.limbs, {
@@ -237,8 +230,7 @@ function prepareLimb(limb: AutoMovieHumanLimb): ILimb {
  */
 interface ITurn {
   limb: ILimb;
-  from: IAutoMovieQuaternion;
-  to: IAutoMovieQuaternion;
+  turn: (ratio: number) => IAutoMovieQuaternion;
   ball: IAutoMovieVector3 | undefined;
 }
 

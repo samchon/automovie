@@ -33,15 +33,16 @@ import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs"
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
+import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_ARM_SWING_PHASES,
-  carryHumanArmSwing,
-  humanArmCarriage,
+  prepareCarryHumanArmSwing,
+  prepareHumanArmCarriage,
 } from "../../posture/internal/HumanArmSwing";
-import { hipJoints } from "../../posture/internal/hipJoints";
-import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
-import { humanHangingGoals } from "../../posture/internal/humanHangingGoals";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareHumanHangingGoals } from "../../posture/internal/humanHangingGoals";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOffSupports } from "./HumanMountOffSupports";
@@ -49,15 +50,14 @@ import { HumanMountPush } from "./HumanMountPush";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { standRoot } from "../../compose/locomotion/standRoot";
-import { readUpright } from "../../compose/locomotion/standUpright";
+import { prepareStandRoot } from "../../compose/locomotion/standRoot";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
@@ -104,6 +104,15 @@ export namespace HumanMountOff {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const entry: IAutoMovieMotionHumanEntryState = context.entry;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const socketOf: ReturnType<typeof seated.prepareSocket> =
+      seated.prepareSocket(body);
+    const rootOf: ReturnType<typeof seated.prepareRoot> =
+      seated.prepareRoot(body);
+    const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+      prepareHumanTrunkPoseIncline();
     const pitch0: number = entry.posture.pitch;
     const sat: IAutoMovieMotionHumanBase.ISeat | undefined =
       entry.base.kind === "seated" ? entry.base.seat : undefined;
@@ -166,15 +175,13 @@ export namespace HumanMountOff {
     const start: IAutoMovieVector3 =
       carriedSeat === undefined || exitHeading === undefined
         ? entered
-        : seated.socket(body, {
+        : socketOf({
             ...entry.posture,
             ...exitHeading,
             root: carriedSeat.end.position,
           });
-    const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
-      body,
-      yaw,
-    );
+    const legged: ReturnType<ReturnType<typeof prepareStandingLegs>> =
+      prepareStandingLegs(body)(yaw);
 
     const carriedFeet: ReturnType<typeof HumanMountOffSupports.prepareFeet> =
       sat?.astride === true
@@ -183,19 +190,18 @@ export namespace HumanMountOff {
 
     // Where it stands afterwards: the pelvis clear of the seat, the feet at their rest places under it.
     const under: IAutoMovieMotionHumanFrame = {
-      origin: { ...start, y: seated.floor(body, entry) },
+      origin: { ...start, y: HumanSupportFrame.floor(body, entry) },
       yaw,
     };
     const nearAnkle: IAutoMovieVector3 =
       carriedFeet[near]?.end.point ?? entry.feet[near].ankle;
     const stood: IAutoMovieMotionHumanFrame = {
-      origin: humanFramePoint(
-        under,
+      origin: prepareHumanFramePoint(under)(
         sideways
           ? {
               x:
                 (near === "left" ? 1 : -1) *
-                (Math.abs(humanFrameLocal(under, nearAnkle).x) +
+                (Math.abs(prepareHumanFrameLocal(under)(nearAnkle).x) +
                   HumanMount.BESIDE * m.thigh),
               y: 0,
               z: 0,
@@ -204,6 +210,8 @@ export namespace HumanMountOff {
       ),
       yaw,
     };
+    const stoodAt: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint(stood);
     function floorPlace(side: AutoMovieHumanSide): IAutoMovieVector3 {
       const rest: IAutoMovieVector3 =
         body.rest[
@@ -211,7 +219,7 @@ export namespace HumanMountOff {
             ? AutoMovieEngineBoneIndex.leftFoot
             : AutoMovieEngineBoneIndex.rightFoot
         ]!;
-      return humanFramePoint(stood, {
+      return stoodAt({
         x: rest.x,
         y: m.ankleHeight,
         z: rest.z,
@@ -221,8 +229,8 @@ export namespace HumanMountOff {
       left: floorPlace("left"),
       right: floorPlace("right"),
     };
-    const goal: IAutoMovieVector3 = seated.socket(body, {
-      root: standRoot(body, landing, yaw),
+    const goal: IAutoMovieVector3 = socketOf({
+      root: prepareStandRoot(body)(landing, yaw),
       yaw,
       pitch: 0,
       roll: 0,
@@ -235,7 +243,7 @@ export namespace HumanMountOff {
     const hop: number = sideways ? HumanMount.HOP * m.thigh : 0;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...body.relaxed,
-      ...readUpright(body).joints,
+      ...body.upright.joints,
     };
     const crossing: readonly [number, number] = sideways
       ? [0.3 * duration, 0.8 * duration]
@@ -253,18 +261,13 @@ export namespace HumanMountOff {
       carriedSeat === undefined
         ? undefined
         : HumanMountOffSupports.prepareDeparture(carriedSeat, leanAt - seatOff);
-    const peak: IPlanFrameAtTilt = humanTrunkPoseIncline(
-      relaxed,
-      HumanMount.LEAN,
-    );
+    const peak: IPlanFrameAtTilt = incline(relaxed, HumanMount.LEAN);
     const trunk =
       carriedSeat === undefined
         ? []
         : TRUNK.map((bone: AutoMovieHumanoidBone) => ({
             bone,
-            read: blendHumanJointBetween(
-              body,
-              bone,
+            read: prepareBlendHumanJointBetween(body, bone)(
               enteredJoints[bone] ?? [0, 0, 0],
               peak.joints[bone] ?? [0, 0, 0],
             ),
@@ -274,6 +277,13 @@ export namespace HumanMountOff {
       pitch: peak.pitch,
       roll: 0,
     });
+    const rising: ((u: number) => IAutoMovieQuaternion) | undefined =
+      carriedSeat === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.prepareSlerp(
+            carriedSeat.end.rotation,
+            peakRotation,
+          );
     function frameAt(t: number): Frame {
       if (carriedSeat !== undefined && t < seatOff) {
         const frame: IAutoMovieRigidTransform = carriedSeat.at(t);
@@ -283,34 +293,22 @@ export namespace HumanMountOff {
           joints: enteredJoints,
         };
       }
-      const across: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      const across: number = share(
         (t - crossing[0]) / (crossing[1] - crossing[0]),
       );
       const socket: IAutoMovieVector3 = {
         x: start.x + (goal.x - start.x) * across,
         y:
           start.y +
-          hop *
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - seatOff) / (0.2 * duration),
-            ) +
+          hop * share((t - seatOff) / (0.2 * duration)) +
           (goal.y - start.y - hop) *
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - 0.35 * duration) / (0.5 * duration),
-            ),
+            share((t - 0.35 * duration) / (0.5 * duration)),
         z: start.z + (goal.z - start.z) * across,
       };
       if (carriedSeat !== undefined && t < leanAt) {
-        const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - seatOff) / (leanAt - seatOff),
-        );
-        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-          carriedSeat.end.rotation,
-          peakRotation,
-          u,
-        );
-        const root: IAutoMovieVector3 = seated.root(
-          body,
+        const u: number = share((t - seatOff) / (leanAt - seatOff));
+        const rotation: IAutoMovieQuaternion = rising!(u);
+        const root: IAutoMovieVector3 = rootOf(
           socket,
           humanPostureHeadingAngles(rotation),
         );
@@ -336,17 +334,11 @@ export namespace HumanMountOff {
       }
       const lean: number =
         t < leanAt
-          ? pitch0 +
-            (HumanMount.LEAN - pitch0) *
-              AutoMovieEngineMotionSampling.minimumJerkShare(t / leanAt)
-          : HumanMount.LEAN *
-            (1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - leanAt) / (0.6 * duration),
-              ));
-      const tilt: IPlanFrameAtTilt = humanTrunkPoseIncline(relaxed, lean);
+          ? pitch0 + (HumanMount.LEAN - pitch0) * share(t / leanAt)
+          : HumanMount.LEAN * (1 - share((t - leanAt) / (0.6 * duration)));
+      const tilt: IPlanFrameAtTilt = incline(relaxed, lean);
       return {
-        root: seated.root(body, socket, { yaw, pitch: tilt.pitch, roll: 0 }),
+        root: rootOf(socket, { yaw, pitch: tilt.pitch, roll: 0 }),
         yaw,
         pitch: tilt.pitch,
         roll: 0,
@@ -363,8 +355,7 @@ export namespace HumanMountOff {
       return AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           ankle,
-          hipJoints(
-            body,
+          hipsOf(
             frame.root,
             humanPostureHeading(frame),
             frame.joints.hips,
@@ -459,14 +450,14 @@ export namespace HumanMountOff {
       AutoMovieHumanSide,
       HumanMountOffSupports.Offset | undefined
     > = { left: motionOf("left"), right: motionOf("right") };
-    const over: IAutoMovieVector3 = humanFramePoint(
-      { origin: start, yaw },
-      {
-        x: 0,
-        y: HumanMount.OVER.above * m.thigh,
-        z: -HumanMount.OVER.behind * m.thigh,
-      },
-    );
+    const over: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: start,
+      yaw,
+    })({
+      x: 0,
+      y: HumanMount.OVER.above * m.thigh,
+      z: -HumanMount.OVER.behind * m.thigh,
+    });
 
     const contacts: IAutoMovieMotionHumanContactWindow[] =
       seat === undefined ? [] : [{ ...seat, start: 0, end: seatOff / duration }];
@@ -532,12 +523,7 @@ export namespace HumanMountOff {
       // Both hips are read once, when either side needs them.
       const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
         needsHip("left") || needsHip("right")
-          ? hipJoints(
-              body,
-              frame.root,
-              humanPostureHeading(frame),
-              frame.joints.hips,
-            )
+          ? hipsOf(frame.root, humanPostureHeading(frame), frame.joints.hips)
           : undefined;
       for (const side of ["left", "right"] as const) {
         // One leg's goal is written to its own field.
@@ -579,15 +565,11 @@ export namespace HumanMountOff {
             tipOf[side](
               hip,
               legOf[side](holds[side], entry.feet[side].planted),
-              entry.feet[side].planted
-                ? AutoMovieEngineMotionSampling.minimumJerkShare(t / departs)
-                : 1,
+              entry.feet[side].planted ? share(t / departs) : 1,
             ),
           );
         else {
-          const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - departs) / (arrives - departs),
-          );
+          const u: number = share((t - departs) / (arrives - departs));
           const flightGoal: IAutoMovieHumanLimbGoal = legOf[side](
             HumanMount.prepareBetween(
               holds[side],
@@ -610,17 +592,15 @@ export namespace HumanMountOff {
             lay(tipped);
             continue;
           }
-          const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
             flightGoal.point,
             tipped.point,
-            u,
-          );
+          )(u);
           const rotation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.slerp(
+            AutoMovieEngineQuaternion.prepareSlerp(
               carried.end.rotation,
               tipped.rotation!,
-              u,
-            );
+            )(u);
           const moving: IAutoMovieRigidTransform | undefined = footMotion[
             side
           ]?.(t - departs);
@@ -676,15 +656,23 @@ export namespace HumanMountOff {
         lower,
       ),
     };
+    // The goals without the legs that are dropped: none, the left, the right,
+    // both.
+    const omitting: readonly ReturnType<typeof prepareOmitHumanLimbs>[] = [
+      prepareOmitHumanLimbs([]),
+      prepareOmitHumanLimbs(["leftLeg"]),
+      prepareOmitHumanLimbs(["rightLeg"]),
+      prepareOmitHumanLimbs(["leftLeg", "rightLeg"]),
+    ];
     function flying(t: number): IAutoMovieMotionHumanPosture {
       const at: IAutoMovieMotionHumanPosture = lower(t, plants);
-      const dropped: PlanLowerLimb[] = [];
+      let which: number = 0;
       for (const side of ["left", "right"] as const) {
         const [off, on]: readonly [number, number] = flight[side];
         if (t >= on || (carriedFeet[side] !== undefined && t < off))
-          dropped.push(side === "left" ? "leftLeg" : "rightLeg");
+          which += side === "left" ? 1 : 2;
       }
-      return { ...at, limbs: omitHumanLimbs(at.limbs, dropped) };
+      return { ...at, limbs: omitting[which]!(at.limbs) };
     }
     const legs: TrajectoryHumanLegsSeeded = trajectoryHumanLegs({
       body,
@@ -735,7 +723,7 @@ export namespace HumanMountOff {
       lastLanding < duration ? Math.max(standing, lastLanding) : standing;
     const phases: readonly number[] = [
       ...[
-        ...AutoMovieEngineMotionSampling.windowSampleTimes(
+        ...AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
           firstRelease,
           lastLanding,
           HUMAN_ARM_SWING_PHASES / (lastLanding - firstRelease),
@@ -747,32 +735,29 @@ export namespace HumanMountOff {
           list.indexOf(value) === at,
       ),
     ];
-    const carried: ReturnType<typeof humanArmCarriage> = humanArmCarriage(
-      body,
-      phases,
-      swung.posture,
-      ["left", "right"],
-    );
+    const carried: ReturnType<ReturnType<typeof prepareHumanArmCarriage>> =
+      prepareHumanArmCarriage(body, ["left", "right"])(phases, swung.posture);
     const palms: ReturnType<typeof prepareSeatedPalms> = prepareSeatedPalms(
       body,
       entry.posture,
     );
+    const arms: ReturnType<typeof seatedHands.prepareArms> =
+      seatedHands.prepareArms(body, palms);
+    const hangingGoals: ReturnType<typeof prepareHumanHangingGoals> =
+      prepareHumanHangingGoals(body);
     function hung(
       t: number,
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture {
       const weight: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(t / firstRelease) *
-        (1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - settle) / (duration - settle),
-          ));
+        share(t / firstRelease) *
+        (1 - share((t - settle) / (duration - settle)));
       return weight === 0
         ? posture
-        : carryHumanArmSwing(posture, {
+        : prepareCarryHumanArmSwing({
             left: weight * carried.left,
             right: weight * carried.right,
-          });
+          })(posture);
     }
     // The hands' goals over the release: eased from the palms on the thighs
     // to the hanging hands, met at its end (`humanHangingGoals`), hanging
@@ -790,17 +775,8 @@ export namespace HumanMountOff {
           swung.posture(clamped, channels, projection),
         );
         if (clamped > handRelease) return hanging;
-        if (clamped === handRelease) return humanHangingGoals(body, hanging);
-        return seated.arms(
-          body,
-          hanging,
-          1 -
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              clamped / handRelease,
-            ),
-          projection,
-          palms,
-        );
+        if (clamped === handRelease) return hangingGoals(hanging);
+        return arms(hanging, 1 - share(clamped / handRelease));
       },
     };
     // Both hands leave the arms the entry shows (the grips a ride ends on)
@@ -852,7 +828,7 @@ export namespace HumanMountOff {
       const hung: number = swing === undefined ? 0 : (travels[swing.id] ?? 0);
       if (swing === undefined || hung === 0) continue;
       returns.push(
-        prepareMountHang.drive(
+        prepareMountHang.prepareDrive(
           reader!.prop.subject,
           swing.id,
           flight[side],
@@ -891,11 +867,6 @@ type Frame2 = "root" | "yaw" | "pitch" | "roll" | "joints";
  * pelvis pitch and the set joints.
  */
 type Frame = Pick<IAutoMovieMotionHumanPosture, Frame2>;
-
-/*
- * The alternatives of `PlanLowerLimb`'s site.
- */
-type PlanLowerLimb = "leftLeg" | "rightLeg";
 
 /*
  * The alternatives of `PlanPart`'s site.

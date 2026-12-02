@@ -32,9 +32,8 @@ export function prepareHumanCarriedCouplingPosePosture(
   coupling: IAutoMovieMotionCoupling,
   row: IAutoMovieMotionHumanCarried.IRow,
 ): (
-  bearers: Readonly<
-    Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>
-  >,
+  bearer: IAutoMovieMotionHumanCarriedCouplingPose.IBearer,
+  second?: IAutoMovieMotionHumanCarriedCouplingPose.IBearer,
 ) => IAutoMovieMotionHumanPosture {
   const { anchor, bearer: carrier, key } = coupling;
   const keyPose: IAutoMovieMotionHumanPosture =
@@ -48,6 +47,7 @@ export function prepareHumanCarriedCouplingPosePosture(
       const left: boolean = part === "leftHand";
       return {
         role: on.role,
+        onSecond: on.role === SECOND,
         region: on.region,
         left,
         palm: prepareHumanHandGoal(body, left ? "left" : "right", {
@@ -75,13 +75,13 @@ export function prepareHumanCarriedCouplingPosePosture(
     AutoMovieEngineQuaternion.inverse(humanPostureHeading(keyed)),
   );
   const index: number = AutoMovieEngineBoneIndex[anchor];
+  const carriedBySecond: boolean = carrier === SECOND;
   return (
-    bearers: Readonly<
-      Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>
-    >,
+    bearer: IAutoMovieMotionHumanCarriedCouplingPose.IBearer,
+    second?: IAutoMovieMotionHumanCarriedCouplingPose.IBearer,
   ): IAutoMovieMotionHumanPosture => {
     const anchored: IAutoMovieResolvedBone | undefined = given(
-      bearers,
+      carriedBySecond ? second : bearer,
       carrier,
     ).bones[index];
     if (anchored === undefined)
@@ -114,17 +114,17 @@ export function prepareHumanCarriedCouplingPosePosture(
     if (grips.length !== 0) {
       const back: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.inverse(turn);
-      for (const { role, region, left, palm } of grips) {
-        const bearer: IAutoMovieMotionHumanCarriedCouplingPose.IBearer = given(
-          bearers,
+      for (const { role, onSecond, region, left, palm } of grips) {
+        const holder: IAutoMovieMotionHumanCarriedCouplingPose.IBearer = given(
+          onSecond ? second : bearer,
           role,
         );
         const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-          bearer.body.surfaces.regions[region];
+          holder.body.surfaces.regions[region];
         const at: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
             surface,
-            bearer.bones[AutoMovieEngineBoneIndex[surface.bone]]!,
+            holder.bones[AutoMovieEngineBoneIndex[surface.bone]]!,
           );
         const goal: IAutoMovieHumanLimbGoal = palm(placed, {
           point: AutoMovieEngineVector3.add(
@@ -148,13 +148,9 @@ export function prepareHumanCarriedCouplingPosePosture(
  * The bearer of a role, refused when it is not given.
  */
 function given(
-  bearers: Readonly<
-    Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>
-  >,
+  found: IAutoMovieMotionHumanCarriedCouplingPose.IBearer | undefined,
   role: string,
 ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer {
-  const found: IAutoMovieMotionHumanCarriedCouplingPose.IBearer | undefined =
-    bearers[role];
   if (found === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
@@ -172,7 +168,13 @@ function given(
  */
 interface ICling {
   role: string;
+  onSecond: boolean;
   region: AutoMovieHumanoidRegion;
   left: boolean;
   palm: ReturnType<typeof prepareHumanHandGoal>;
 }
+
+/*
+ * The role of the second bearer.
+ */
+const SECOND: string = "second";

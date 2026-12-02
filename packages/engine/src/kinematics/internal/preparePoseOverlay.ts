@@ -35,33 +35,15 @@ export function preparePoseOverlay(
           translation: { ...source.root.translation },
           rotation: { ...source.root.rotation },
         };
-  function readersOf(
-    names?: readonly AutoMovieHumanoidBone[],
-  ): prepareReadPreparedPoseBones.IReaders {
-    const demand: IPreparedPoseDemand = preparePoseDemand(rig, names);
-    return prepareReadPreparedPoseBones(rig, demand);
-  }
-  const bound: prepareReadPreparedPoseBones.IReaders = readersOf(requested);
+  const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
+  const bound: prepareReadPreparedPoseBones.IReaders =
+    prepareReadPreparedPoseBones(rig, demand);
   return {
     resolve: (
       edits: readonly IAutoMovieJointPose[],
-      names?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieResolvedBone[] => {
-      const articulations: Float64Array = admit(edits);
-      return (names === undefined ? bound : readersOf(names)).list(
-        articulations,
-        root,
-      );
-    },
+    ): IAutoMovieResolvedBone[] => bound.list(admit(edits), root),
     resolveMap: (
       edits: readonly IAutoMovieJointPose[],
-      names?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieResolvedBones => {
-      const articulations: Float64Array = admit(edits);
-      return (names === undefined ? bound : readersOf(names)).map(
-        articulations,
-        root,
-      );
-    },
+    ): IAutoMovieResolvedBones => bound.map(admit(edits), root),
   };
 }

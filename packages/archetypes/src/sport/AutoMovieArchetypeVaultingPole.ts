@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeVaultingPole {
       n *= 2;
     const link: number = top / n;
     const deepest: number = AutoMovieEngineMath.pinnedElasticaCurvature(
-      AutoMovieEngineMath.pinnedElasticaParameter(
+      AutoMovieEngineMath.preparePinnedElasticaParameter()(
         AutoMovieArchetypeVaultingPole.BREAK,
       ),
       top,

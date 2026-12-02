@@ -30,64 +30,25 @@ export function prepareHumanPartnerClearOnto(
   clear: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   rests?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ) => IAutoMovieMotionHumanPosture {
-  const { read, write }: ILimb = limbOf(limb);
   return (
     posture: IAutoMovieMotionHumanPosture,
     clear: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     rests: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
   ): IAutoMovieMotionHumanPosture => {
-    const goal: IAutoMovieHumanLimbGoal | undefined = read(posture.limbs);
+    const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
     if (goal === undefined) return posture;
     return {
       ...posture,
-      limbs: write(posture.limbs, {
-        ...goal,
-        clear: [...(goal.clear ?? []), ...clear],
-        ...(rests.length === 0 && goal.rests === undefined
-          ? {}
-          : { rests: [...(goal.rests ?? []), ...rests] }),
-      }),
+      limbs: {
+        ...posture.limbs,
+        [limb]: {
+          ...goal,
+          clear: [...(goal.clear ?? []), ...clear],
+          ...(rests.length === 0 && goal.rests === undefined
+            ? {}
+            : { rests: [...(goal.rests ?? []), ...rests] }),
+        },
+      },
     };
   };
-}
-
-/*
- * A limb's goal in a posture's goals: its reader and the goals with it set.
- */
-interface ILimb {
-  read: (
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-  ) => IAutoMovieHumanLimbGoal | undefined;
-  write: (
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-    goal: IAutoMovieHumanLimbGoal,
-  ) => IAutoMovieMotionHumanPosture["limbs"];
-}
-
-/*
- * A limb's place among a posture's goals.
- */
-function limbOf(limb: AutoMovieHumanLimb): ILimb {
-  switch (limb) {
-    case "leftArm":
-      return {
-        read: ({ leftArm }) => leftArm,
-        write: (limbs, leftArm) => ({ ...limbs, leftArm }),
-      };
-    case "rightArm":
-      return {
-        read: ({ rightArm }) => rightArm,
-        write: (limbs, rightArm) => ({ ...limbs, rightArm }),
-      };
-    case "leftLeg":
-      return {
-        read: ({ leftLeg }) => leftLeg,
-        write: (limbs, leftLeg) => ({ ...limbs, leftLeg }),
-      };
-    case "rightLeg":
-      return {
-        read: ({ rightLeg }) => rightLeg,
-        write: (limbs, rightLeg) => ({ ...limbs, rightLeg }),
-      };
-  }
 }

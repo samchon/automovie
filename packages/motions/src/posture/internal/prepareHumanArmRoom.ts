@@ -36,7 +36,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * other arm are read, once; another body's placed colliders in the arm's way,
  * none when absent; what each of the two readings may keep, degrees, none when
  * absent; the pose's bones and placed segments, where the caller holds them for
- * this very pose's values (`HumanArmSwing.of`'s second arm, posed as the first
+ * this very pose's values (`prepareHumanArmSwing`'s second arm, posed as the first
  * left it), read here when absent; and an optional decision boundary, over
  * which a witness suffices and without which the complete numeric maximum is
  * returned. Its reader gives the room of the arm at given joint angles,

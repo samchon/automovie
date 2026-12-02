@@ -174,7 +174,7 @@ export namespace AutoMovieArchetypePassageSearch {
         "an outline has at least one point",
       );
     return {
-      points: AutoMovieEngineMath.convexHull2D(
+      points: AutoMovieEngineMath.prepareConvexHull2D()(
         body.footprint.outline.map(
           (point: IAutoMovieVector3): IAutoMovieVector3 => ({
             x: point.x,

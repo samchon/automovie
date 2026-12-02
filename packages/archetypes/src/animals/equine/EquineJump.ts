@@ -465,8 +465,7 @@ export namespace EquineJump {
         ): number => strides.landing(a, next(a)) - strides.landing(b, next(b)),
       );
     const first: number = strides.landing(leading!, next(leading!));
-    const timing: AutoMovieArchetypeQuadrupedGait.ITiming = trial.clock.timing(
-      stride.gait,
+    const timing: AutoMovieArchetypeQuadrupedGait.ITiming = trial.clock.prepareTiming(stride.gait)(
       strides.secondsAt(first),
     );
     const takeoff: number = first + GAP + (timing.hindDuty ?? timing.duty);

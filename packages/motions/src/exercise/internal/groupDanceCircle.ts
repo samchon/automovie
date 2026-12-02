@@ -135,6 +135,9 @@ export namespace groupDanceCircle {
         fix: "draw the circle tighter or add members",
       });
 
+    const turnAbout: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     // The station's angle on a clock: a step pair a sweep.
     function prepareStation(
       clock: IAutoMovieMotionHumanDanceBeats,
@@ -244,10 +247,7 @@ export namespace groupDanceCircle {
         surface: "palm",
         shape: "relaxed",
         point,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          yaw,
-        ),
+        rotation: turnAbout(yaw),
         bend: { ...point, y: point.y - 0.3 },
       };
     }
@@ -276,8 +276,8 @@ export namespace groupDanceCircle {
                 side: "left" as const,
                 subject: p.left,
                 bone: "rightHand" as const,
-                from: 0,
-                to: 1,
+                start: 0,
+                end: 1,
               },
             ]),
         ...(p.right === undefined
@@ -287,8 +287,8 @@ export namespace groupDanceCircle {
                 side: "right" as const,
                 subject: p.right,
                 bone: "leftHand" as const,
-                from: 0,
-                to: 1,
+                start: 0,
+                end: 1,
               },
             ]),
       ],

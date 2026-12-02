@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Read a held tool in the hand's rest frame.
@@ -28,7 +28,7 @@ export function HumanPoloHand(
   const asked: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(
-      HumanHand.rotation(side, {
+      HumanHand.prepareRotation(side)({
         fingers: asked,
         palm: { x: 0, y: -1, z: 0 },
       }),
@@ -45,7 +45,7 @@ export function HumanPoloHand(
     ),
   );
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(body, side, "grip").point,
+    HumanHand.prepareOffset(body, side, "grip")().point,
     tool.tip,
   );
   return {
@@ -170,6 +170,11 @@ export namespace HumanPoloHand {
       plane.normal,
       -hand.across,
     );
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface({
+        normal: hand.fingers,
+        forward: hand.shaft,
+      });
     return (
       shoulder: IAutoMovieVector3,
       wrist: number,

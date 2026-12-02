@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
@@ -17,17 +20,25 @@ export function prepareHumanReachTrajectory(holds: readonly IHumanReachTrajector
     (hold: IHumanReachTrajectoryHold, i: number): IPiece[] => [
       ...(i === 0
         ? []
-        : [{ end: hold.from, read: prepareMove(holds[i - 1]!, hold) }]),
-      { end: hold.to, read: hold.read },
+        : [{ end: hold.start, read: prepareMove(holds[i - 1]!, hold) }]),
+      { end: hold.end, read: hold.read },
     ],
   );
   const last: HumanReachTrajectoryRead = holds[holds.length - 1]!.read;
+  // The first piece that ends after the second, by the one search of a curve's
+  // segment.
+  const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    pieces.length,
+    (index: number): number => pieces[index]!.end,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieHumanLimbGoal => {
-    for (const { end, read } of pieces) if (t < end) return read(posture, t);
-    return last(posture, t);
+    const place: number = after(t);
+    return place < pieces.length
+      ? pieces[place]!.read(posture, t)
+      : last(posture, t);
   };
 }
 
@@ -39,10 +50,12 @@ function prepareMove(
   from: IHumanReachTrajectoryHold,
   to: IHumanReachTrajectoryHold,
 ): HumanReachTrajectoryRead {
-  const start: number = from.to;
-  const duration: number = to.from - start;
-  const progress: (u: number) => number =
-    to.progress ?? AutoMovieEngineMotionSampling.minimumJerkShare;
+  const start: number = from.end;
+  const end: number = to.start;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const progress: (u: number) => number = to.progress ?? share;
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
     prepareHumanReachTrajectoryBlend();
   return (
@@ -52,7 +65,7 @@ function prepareMove(
     blend(
       from.read(posture, t),
       to.read(posture, t),
-      progress((t - start) / duration),
+      progress((t - start) / (end - start)),
     );
 }
 

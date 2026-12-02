@@ -34,9 +34,11 @@ export function prepareHumanForceExchangeSite(
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[at.region];
   const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const surface: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    frame,
+  );
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      frame,
-      bones[index]!,
-    );
+    surface(bones[index]!);
 }

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { humanTracePathLength } from "./humanTracePathLength";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
-import { humanStrokeTraceTimed } from "./humanStrokeTraceTimed";
+import { prepareHumanStrokeTraceTimed } from "./humanStrokeTraceTimed";
 
 /*
  * How long one cycle of a trace stroke takes at a pace, seconds: the
@@ -20,6 +20,6 @@ export function humanStrokeTraceCycle(
   const closed: IAutoMovieVector3[] = humanStrokeTraceLoop(context, stroke);
   return Math.max(
     humanTracePathLength(closed) / speed,
-    humanStrokeTraceTimed(context, closed, undefined).duration,
+    prepareHumanStrokeTraceTimed(context)(closed).timed.end,
   );
 }

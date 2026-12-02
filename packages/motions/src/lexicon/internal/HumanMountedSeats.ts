@@ -17,16 +17,16 @@ import type {
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { HumanMountedPaths } from "./HumanMountedPaths";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * The key postures of the mounted seat kinds
@@ -218,18 +218,14 @@ export namespace HumanMountedSeats {
       pitch: entry.pitch,
       roll: 0,
     };
-    const root: IAutoMovieVector3 = seated.root(
-      body,
-      seated.socket(body, entry),
+    const root: IAutoMovieVector3 = seated.prepareRoot(body)(
+      seated.prepareSocket(body)(entry),
       attitude,
     );
     const turn: IAutoMovieQuaternion = humanPostureHeading(attitude);
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = prepareHipJoints(
       body,
-      root,
-      turn,
-      entry.joints.hips,
-    );
+    )(root, turn, entry.joints.hips);
 
     // The right thigh lies over the fixed head's top, the knee beyond it.
     const headId: string = supports.rightThigh!;
@@ -265,14 +261,11 @@ export namespace HumanMountedSeats {
 
     // The ball of the left foot on its stirrup, the knee forward and out under the leaping head: each support's reach is admitted before the hanging shank is solved.
     const footId: string = supports.leftFoot!;
-    const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-      body,
-      "left",
-      { type: "socket", socket: "ball" },
-      context.point(footId),
-      facing,
-      0,
-    );
+    const placed: IAutoMovieMotionHumanFoot.IPlacement =
+      prepareHumanFootPivotPlacement(body, "left", {
+        type: "socket",
+        socket: "ball",
+      })(context.point(footId), facing, 0);
     const [near, far]: readonly [number, number] = HumanMount.span(body);
     const reach: number = AutoMovieEngineVector3.distance(
       placed.ankle,
@@ -324,7 +317,7 @@ export namespace HumanMountedSeats {
         AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(
             knee,
-            AutoMovieEngineVector3.lerp(hips.right, ankle, 0.5),
+            AutoMovieEngineVector3.prepareLerp(hips.right, ankle)(0.5),
           ),
         ),
         0.1,
@@ -334,12 +327,13 @@ export namespace HumanMountedSeats {
     const leftLeg: IAutoMovieHumanLimbGoal = {
       point: placed.ankle,
       rotation: placed.rotation,
-      bend: humanFramePoint(
-        { origin: hips.left, yaw: facing },
-        { x: 0.35 * m.thigh, y: -0.3 * m.thigh, z: m.thigh },
-      ),
+      bend: prepareHumanFramePoint({ origin: hips.left, yaw: facing })({
+        x: 0.35 * m.thigh,
+        y: -0.3 * m.thigh,
+        z: m.thigh,
+      }),
       planted: true,
-      contact: humanFootOffset(body, "left", "ball"),
+      contact: prepareHumanFootOffset(body, "left", "ball")(),
     };
     return {
       ...entry,
@@ -389,24 +383,22 @@ export namespace HumanMountedSeats {
       right: context.point(supports.rightHand!),
     };
     const kneeY: number = pad.y + m.shankRadius;
-    const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
       { x: 0, y: 0, z: 0 },
       turn,
       entry.joints.hips,
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       rest.left,
       rest.right,
-      0.5,
-    );
+    )(0.5);
     const ahead: number = (handles.left.z + handles.right.z) / 2;
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       { x: 0, y: kneeY + m.thigh, z: ahead - m.thigh },
       middle,
     );
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
       root,
       turn,
       entry.joints.hips,
@@ -435,22 +427,17 @@ export namespace HumanMountedSeats {
         ankle: { x: 0, y: m.ankleHeight, z: 0 },
         rotation: humanFrameTurn(facing),
       };
-      const toe: number = prepareHumanFootPoint(body, side, "mtp")(flat).y;
-      const foot: kneelKeys.IFoot = kneelKeys.tucked(
-        body,
-        side,
+      const toe: number = prepareHumanFootPoint(body, side, "mtp")()(flat).y;
+      const foot: kneelKeys.IFoot = kneelKeys.prepareTucked(body, side)(
         knee,
         facing,
         pad.y + toe,
       );
-      const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-        body,
-        side,
-        { type: "socket", socket: "mtp" },
-        foot.at,
-        foot.heading,
-        foot.pitch,
-      );
+      const placed: IAutoMovieMotionHumanFoot.IPlacement =
+        prepareHumanFootPivotPlacement(body, side, {
+          type: "socket",
+          socket: "mtp",
+        })(foot.at, foot.heading, foot.pitch);
       const leg: IAutoMovieHumanLimbGoal = {
         point: placed.ankle,
         rotation: placed.rotation,
@@ -472,7 +459,7 @@ export namespace HumanMountedSeats {
       pitch: BENCH.pitch + BENCH.spine,
     });
     const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(hips.left, hips.right, 0.5),
+      AutoMovieEngineVector3.prepareLerp(hips.left, hips.right)(0.5),
       AutoMovieEngineQuaternion.rotateVector(lean, {
         x: 0,
         y: m.shoulderHeight - m.hipHeight,

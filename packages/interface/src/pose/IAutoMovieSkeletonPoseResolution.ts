@@ -57,7 +57,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     resolveMap(
       edits: readonly IAutoMovieJointPose[],
-      requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieResolvedBones;
 
     /**
@@ -66,7 +65,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     resolve(
       edits: readonly IAutoMovieJointPose[],
-      requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieResolvedBone[];
   }
 
@@ -190,21 +188,20 @@ export namespace IAutoMovieSkeletonPoseResolution {
     >;
 
     /**
-     * Admit the current pose in order and return fresh requested frames by
-     * index.
+     * Admit the current pose in order and return every reachable bone's fresh
+     * frame by index. A reader of fewer bones prepares its demand once
+     * (`prepareBones`).
      */
     resolveMap(
       pose: IAutoMoviePose,
-      requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieResolvedBones;
 
     /**
-     * Admit the current pose in order and return fresh requested model-metre
-     * frames, all when names are absent.
+     * Admit the current pose in order and return every reachable bone's fresh
+     * model-metre frame, parent-first.
      */
     resolve(
       pose: IAutoMoviePose,
-      requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieResolvedBone[];
   }
 }

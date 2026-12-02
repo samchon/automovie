@@ -47,11 +47,13 @@ export function prepareHumanMountedTimeline(
       starts.length,
       (index: number): number => starts[index]!,
     );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const at = (t: number): IAutoMovieMotionHumanMounted.IPhase => {
     const index: number = Math.max(0, find(t) - 1);
     return {
       index,
-      ratio: AutoMovieEngineMotionSampling.minimumJerkShare(
+      ratio: share(
         Math.max(0, Math.min(1, (t - starts[index]!) / spans[index]!)),
       ),
     };
@@ -125,7 +127,7 @@ export function prepareHumanMountedTimeline(
             } else
               out.push({
                 ...one.support.window,
-                start: one.from,
+                start: one.start,
                 end: starts[i]! / duration,
               });
           open = kept;
@@ -138,7 +140,7 @@ export function prepareHumanMountedTimeline(
               open.push({
                 support,
                 id,
-                from:
+                start:
                   i === 0 && entering[id] === true
                     ? 0
                     : arrivals[i]! / duration,
@@ -156,10 +158,10 @@ export function prepareHumanMountedTimeline(
             last[lastNumbers[k]!] = support;
         },
       );
-      for (const { id, from } of open)
+      for (const { id, start } of open)
         out.push({
           ...last[id]!.window,
-          start: from,
+          start,
           end: 1,
         });
       return out;
@@ -223,5 +225,5 @@ export interface HumanMountedTimeline {
 interface IOpen {
   support: HumanMountedMembers.ISupport;
   id: number;
-  from: number;
+  start: number;
 }

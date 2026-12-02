@@ -67,9 +67,9 @@ export namespace grappleStances {
   }
 
   /*
-   * Author the support keys over the two actors' shared scene duration.
+   * Author the support keys over the two actors' shared scene length.
    * Parameter p: The scene.
-   * Parameter duration: The scene's seconds.
+   * Parameter end: The scene's length, seconds.
    * Parameter body: The performer's body.
    * Parameter partner: The partner's body, which a sumo tachiai's contact gap
    * reads.
@@ -79,28 +79,22 @@ export namespace grappleStances {
    */
   export function keys(
     p: IAutoMovieMotionHumanGrapple.IParams,
-    duration: number,
+    end: number,
     body: IAutoMovieMotionHumanBody,
     partner: IAutoMovieMotionHumanBody,
     pitch?: number,
   ): readonly IAutoMovieMotionHumanSupport.IStance[] {
     if (grappleSumo.is(p.kind))
-      return grappleSumo.keys(
-        { ...p, kind: p.kind },
-        duration,
-        body,
-        partner,
-        pitch,
-      );
+      return grappleSumo.keys({ ...p, kind: p.kind }, end, body, partner, pitch);
     if (p.kind === "seoiNage" && p.outcome !== "denied")
-      return shoulderKeys(p.role, p.side ?? "right", duration);
+      return shoulderKeys(p.role, p.side ?? "right", end);
     const row: IRow = rows[p.kind];
     const lead: AutoMovieHumanSide = p.side ?? "right";
     const receiver: boolean = p.role === "receiver";
     const step: AutoMovieHumanSide = receiver ? other(lead) : lead;
     const direction: number = lead === "right" ? 1 : -1;
     const entry: IEntry = receiver ? row.receiver : row.initiator;
-    const stanceOf: (share: number) => IAutoMovieMotionHumanLieDown.IPose =
+    const stanceOf: (ratio: number) => IAutoMovieMotionHumanLieDown.IPose =
       prepareStance(entry, direction);
     const turn: number = direction * entry.turn;
     const complete: boolean = p.outcome !== "denied";
@@ -135,7 +129,7 @@ export namespace grappleStances {
     return timed(
       [
         {
-          share: SHARES.ready,
+          ratio: SHARES.ready,
           key: {
             event: "ready",
             contacts: feet(),
@@ -143,7 +137,7 @@ export namespace grappleStances {
           },
         },
         {
-          share: SHARES.entry,
+          ratio: SHARES.entry,
           key: {
             event: "entry",
             contacts: feet(step),
@@ -152,7 +146,7 @@ export namespace grappleStances {
           },
         },
         {
-          share: SHARES.transfer,
+          ratio: SHARES.transfer,
           key: down
             ? {
                 event: "matTransfer",
@@ -168,7 +162,7 @@ export namespace grappleStances {
               },
         },
         {
-          share: SHARES.settled,
+          ratio: SHARES.settled,
           key: down
             ? { event: "settled", contacts: back, prefer: floorPose, turn }
             : kneeling
@@ -185,7 +179,7 @@ export namespace grappleStances {
                 },
         },
         {
-          share: SHARES.recovered,
+          ratio: SHARES.recovered,
           key:
             down || kneeling
               ? {
@@ -204,7 +198,7 @@ export namespace grappleStances {
                 },
         },
       ],
-      duration,
+      end,
     );
   }
 
@@ -305,7 +299,7 @@ export namespace grappleStances {
   };
 
   /*
-   * Unscaled shares at which the paired floor keys arrive.
+   * Unscaled ratios at which the paired floor keys arrive.
    */
   const SHARES = {
     ready: 0.18,
@@ -342,32 +336,32 @@ export namespace grappleStances {
    * separately.
    * Parameter entry: The actor's entry.
    * Parameter direction: 1 for a right lead, -1 for a left.
-   * Returns: The reader of the stance by the share of the entry.
+   * Returns: The reader of the stance by the ratio of the entry.
    */
   function prepareStance(
     entry: IEntry,
     direction: number,
-  ): (share: number) => IAutoMovieMotionHumanLieDown.IPose {
+  ): (ratio: number) => IAutoMovieMotionHumanLieDown.IPose {
     const tilt: number = direction * entry.roll;
     const twist: number = direction * entry.twist;
     const spread: number = entry.armSpread ?? 0;
-    return (share: number): IAutoMovieMotionHumanLieDown.IPose => {
-      const depth: number = entry.depth * share;
-      const armSpread: number = 12 + spread * share;
+    return (ratio: number): IAutoMovieMotionHumanLieDown.IPose => {
+      const depth: number = entry.depth * ratio;
+      const armSpread: number = 12 + spread * ratio;
       return {
-        pitch: entry.pitch * share,
-        roll: tilt * share,
+        pitch: entry.pitch * ratio,
+        roll: tilt * ratio,
         joints: {
-          spine: [0, 0, twist * share * 0.4],
-          chest: [0, 0, twist * share * 0.6],
+          spine: [0, 0, twist * ratio * 0.4],
+          chest: [0, 0, twist * ratio * 0.6],
           leftUpperLeg: [depth, 7, 0],
           rightUpperLeg: [depth, 7, 0],
           leftLowerLeg: [depth, 0, 0],
           rightLowerLeg: [depth, 0, 0],
-          leftUpperArm: [16 * share, armSpread, 0],
-          rightUpperArm: [16 * share, armSpread, 0],
-          leftLowerArm: [35 * share, 0, 0],
-          rightLowerArm: [35 * share, 0, 0],
+          leftUpperArm: [16 * ratio, armSpread, 0],
+          rightUpperArm: [16 * ratio, armSpread, 0],
+          leftLowerArm: [35 * ratio, 0, 0],
+          rightLowerArm: [35 * ratio, 0, 0],
         },
       };
     };
@@ -379,7 +373,7 @@ export namespace grappleStances {
   function shoulderKeys(
     role: IAutoMovieMotionHumanGrapple.Role,
     lead: AutoMovieHumanSide,
-    duration: number,
+    end: number,
   ): readonly IAutoMovieMotionHumanSupport.IStance[] {
     const receiver: boolean = role === "receiver";
     const direction: number = lead === "right" ? 1 : -1;
@@ -389,7 +383,7 @@ export namespace grappleStances {
       depth: receiver ? 20 : 28,
       pitch: receiver ? 8 : 22,
     };
-    const stanceOf: (share: number) => IAutoMovieMotionHumanLieDown.IPose =
+    const stanceOf: (ratio: number) => IAutoMovieMotionHumanLieDown.IPose =
       prepareStance(entry, direction);
     const ready: IAutoMovieMotionHumanSupport.IStance = {
       event: "ready",
@@ -405,10 +399,10 @@ export namespace grappleStances {
     if (!receiver)
       return timed(
         [
-          { share: 0.12, key: ready },
-          { share: SHOULDER_ENTRY, key: loaded },
+          { ratio: 0.12, key: ready },
+          { ratio: SHOULDER_ENTRY, key: loaded },
           {
-            share: 0.61,
+            ratio: 0.61,
             key: {
               ...loaded,
               event: "transfer",
@@ -416,7 +410,7 @@ export namespace grappleStances {
             },
           },
           {
-            share: 0.79,
+            ratio: 0.79,
             key: {
               ...loaded,
               event: "supportRegained",
@@ -425,7 +419,7 @@ export namespace grappleStances {
             },
           },
           {
-            share: 1,
+            ratio: 1,
             key: {
               ...ready,
               event: "recovered",
@@ -433,7 +427,7 @@ export namespace grappleStances {
             },
           },
         ],
-        duration,
+        end,
       );
 
     // The arms clear the floor during the roll, so they cannot lift the pelvis.
@@ -464,10 +458,10 @@ export namespace grappleStances {
     };
     return timed(
       [
-        { share: 0.12, key: ready },
-        { share: SHOULDER_ENTRY, key: loaded },
+        { ratio: 0.12, key: ready },
+        { ratio: SHOULDER_ENTRY, key: loaded },
         {
-          share: 0.56,
+          ratio: 0.56,
           key: {
             event: "matTransfer",
             contacts: [{ part: "seat", kind: "bear" }, ...feet()],
@@ -475,41 +469,41 @@ export namespace grappleStances {
             turn,
           },
         },
-        { share: 0.79, key: settled },
-        { share: 1, key: { ...settled, event: "recoveredOnMat" } },
+        { ratio: 0.79, key: settled },
+        { ratio: 1, key: { ...settled, event: "recoveredOnMat" } },
       ],
-      duration,
+      end,
     );
   }
 
   /*
-   * Convert cumulative phase shares to the support owner's durations.
-   * Parameter keys: The support keys, each with the cumulative share at which it
+   * Convert cumulative phase ratios to the support owner's durations.
+   * Parameter keys: The support keys, each with the cumulative ratio at which it
    * ends.
-   * Parameter duration: The scene's seconds.
+   * Parameter end: The scene's length, seconds.
    * Returns: The support keys with their durations.
    */
   function timed(
     keys: readonly ITimed[],
-    duration: number,
+    end: number,
   ): readonly IAutoMovieMotionHumanSupport.IStance[] {
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
     let before: number = 0;
-    for (const { key, share } of keys) {
-      stances.push({ ...key, duration: duration * (share - before) });
-      before = share;
+    for (const { key, ratio } of keys) {
+      stances.push({ ...key, duration: end * (ratio - before) });
+      before = ratio;
     }
     return stances;
   }
 
   /*
-   * A support key with the cumulative share at which it ends.
+   * A support key with the cumulative ratio at which it ends.
    */
   interface ITimed {
     /*
-     * The cumulative share at which the key ends.
+     * The cumulative ratio at which the key ends.
      */
-    share: number;
+    ratio: number;
     /*
      * The support key.
      */

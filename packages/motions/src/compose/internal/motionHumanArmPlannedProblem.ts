@@ -246,7 +246,7 @@ export function motionHumanArmPlannedProblem(
   )
     ? { material: { at: base, bones: carries.map((arm) => arm.on) } }
     : {};
-  const weight: HumanArmTrajectory.IProblem["share"] = carries[0]!.weight;
+  const weight: HumanArmTrajectory.IProblem["ratio"] = carries[0]!.weight;
   return {
     waypoints,
     problem: (
@@ -256,7 +256,7 @@ export function motionHumanArmPlannedProblem(
       body,
       times,
       ...material,
-      share: weight,
+      ratio: weight,
       arms: placed.map(
         (
           { carry: c, end, located }: IPlaced,

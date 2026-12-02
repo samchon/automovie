@@ -23,10 +23,10 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
   const moment: number = props.inertia + mass * radius * radius;
   const k: number = (mass * gravity * radius) / moment;
   const span: number = 1 / Math.sqrt(k);
-  const until: number = props.until ?? 0;
+  const end: number = props.end ?? 0;
   const rate: ReturnType<typeof prepareRate> = prepareRate(
     k,
-    until,
+    end,
     (props.torque ?? 0) / moment,
   );
   const spans: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
@@ -42,13 +42,13 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
         h: AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
       });
     spans.push(trajectory);
-    const end: readonly number[] = trajectory.at(t0 + span).x;
-    if (end[0]! >= Math.PI / 2) break;
+    const ended: readonly number[] = trajectory.at(t0 + span).x;
+    if (ended[0]! >= Math.PI / 2) break;
     // While the pull still drives it, a body carried the other way by the
     // momentum it broke with is turned back; with the pull gone, a rate
     // fallen to none is a swing that has stopped.
-    if (end[1]! <= 0 && t0 + span >= until) return null;
-    start = end;
+    if (ended[1]! <= 0 && t0 + span >= end) return null;
+    start = ended;
     t0 += span;
   }
   const at: (t: number) => readonly number[] = prepareAt(spans, span);
@@ -75,7 +75,7 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
  */
 function prepareRate(
   k: number,
-  until: number,
+  end: number,
   drive: number,
 ): (
   t: number,
@@ -85,7 +85,7 @@ function prepareRate(
     t: number,
     x: readonly number[],
   ): IAutoMovieIntegrateMotionTrajectory.IRate => ({
-    dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
+    dx: [x[1]!, k * Math.sin(x[0]!) + (t < end ? drive : 0)],
   });
 }
 

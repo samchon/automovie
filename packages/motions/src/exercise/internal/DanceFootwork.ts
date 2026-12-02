@@ -316,6 +316,8 @@ export namespace DanceFootwork {
    * Parameter entry: The entry posture, the plan's base.
    * Parameter trajectory: The trajectory.
    * Parameter support: What a bearing foot stands on.
+   * Parameter feet: The feet the caller already built from the trajectory's keys
+   * and its end under the same support (`foot`); built here when absent.
    * Returns: The plan.
    */
   export function compose(
@@ -323,21 +325,14 @@ export namespace DanceFootwork {
     entry: IAutoMovieMotionHumanPosture,
     trajectory: IAutoMovieMotionHumanDanceTrajectory,
     support: IAutoMovieMotionHumanContactWindow["support"],
+    feet?: Readonly<Record<AutoMovieHumanSide, IFoot>>,
   ): IAutoMovieMotionHumanActionPlan {
-    const left: IFoot = foot(
-      body,
-      "left",
-      trajectory.left,
-      trajectory.end,
-      support,
-    );
-    const right: IFoot = foot(
-      body,
-      "right",
-      trajectory.right,
-      trajectory.end,
-      support,
-    );
+    const left: IFoot =
+      feet?.left ??
+      foot(body, "left", trajectory.left, trajectory.end, support);
+    const right: IFoot =
+      feet?.right ??
+      foot(body, "right", trajectory.right, trajectory.end, support);
     return composeMotionHumanAction({
       base: humanBaseStill(trajectory.end, entry, [
         ...left.contacts,

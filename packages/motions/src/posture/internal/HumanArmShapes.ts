@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import type { HumanArmPart } from "./HumanArmPart";
@@ -123,7 +123,7 @@ export namespace HumanArmShapes {
   }
 
   /*
-   * A placed shape with its bounding sphere (`humanShapeFramingSphere`).
+   * A placed shape with its bounding sphere (`prepareHumanShapeFramingSphere`).
    * Parameter bone: The bone its segment rides on.
    * Parameter part: The audit's part, -1 for another body's.
    * Parameter shape: The shape.
@@ -136,7 +136,10 @@ export namespace HumanArmShapes {
     shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
     hullBox?: IAutoMovieMotionHumanArmGeometry.IShape["hullBox"],
   ): Bounded {
-    // Its bounding sphere is the clearance reading's own (`humanShapeFramingSphere`).
+    // Its bounding sphere is the clearance reading's own
+    // (`prepareHumanShapeFramingSphere`).
+    const sphere: ReturnType<typeof prepareHumanShapeFramingSphere> =
+      prepareHumanShapeFramingSphere(shape);
     return (
       pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
     ): IAutoMovieMotionHumanArmGeometry.IShape => ({
@@ -145,7 +148,7 @@ export namespace HumanArmShapes {
       pose,
       shape,
       ...(hullBox === undefined ? {} : { hullBox }),
-      ...humanShapeFramingSphere(pose, shape),
+      ...sphere(pose),
     });
   }
 
@@ -314,7 +317,7 @@ export namespace HumanArmShapes {
    * placement owns their lifetime; changing arm coordinates only moves the
    * opposing solid. Prepare when a certificate first reaches this shape.
    */
-  export function fixedSolid(
+  export function prepareFixedSolid(
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
     index: number,
   ): AutoMovieEnginePhysicsGjkTypes.ISolid {

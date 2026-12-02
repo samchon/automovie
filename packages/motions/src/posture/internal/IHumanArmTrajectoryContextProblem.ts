@@ -39,11 +39,11 @@ export interface IHumanArmTrajectoryContextProblem {
   still?: boolean;
 
   /*
-   * The share of the reach made at a second, 0 at rest and 1 on the hold
-   * (`HumanArmTrajectory.IProblem.share`); a grasp's closing and parting keep
+   * The ratio of the reach made at `t`, 0 at rest and 1 on the hold
+   * (`HumanArmTrajectory.IProblem.ratio`); a grasp's closing and parting keep
    * its depth on the hold by it. Nothing is kept when absent.
-   * Parameter t: Seconds of the problem.
-   * Returns: The share, 0 to 1.
+   * Parameter t: The problem's time.
+   * Returns: The ratio, 0 to 1.
    */
-  share?: (t: number) => number;
+  ratio?: (t: number) => number;
 }

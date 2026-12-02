@@ -243,7 +243,7 @@ export namespace HumanArmTrajectorySweep {
         const solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
           rested || link.solids.length === 0
             ? undefined
-            : HumanArmShapes.fixedSolid(frame, shape);
+            : HumanArmShapes.prepareFixedSolid(frame, shape);
 
         // The cast's certified clearance, metres; negative infinity where
         // no cast is read.

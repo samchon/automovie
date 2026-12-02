@@ -85,7 +85,7 @@ export function prepareHumanArmSweepGradient(
       return nearest.normal;
     return AutoMovieEngineQuaternion.rotateVector(
       rotation,
-      AutoMovieEngineVector3.lerp(negative, positive, -low / (high - low)),
+      AutoMovieEngineVector3.prepareLerp(negative, positive)(-low / (high - low)),
     );
   };
 }

@@ -135,7 +135,7 @@ export function motionHumanBearingCouple<Instant extends string>(
       ? AutoMovieMotionHumanDefaults.number(context, { key: "carry.elbow" })
       : undefined;
 
-  // The window: the hands leave at `reach`, hold from `from` to `to`, and are
+  // The window: the hands leave at `reach`, hold from `start` to `end`, and are
   // back at `back`.
   const reach: Instant = props.reach ?? props.start;
   const back: Instant = props.back ?? props.end;
@@ -192,17 +192,17 @@ export function motionHumanBearingCouple<Instant extends string>(
       fix: "place every named performer in the scene at the action's start",
     });
 
-  const duration: number = props.phases.end;
+  const end: number = props.phases.end;
   const made: ICoupled =
     role === "borne"
-      ? borne(context, props, coupling, at, duration, members)
+      ? borne(context, props, coupling, at, end, members)
       : bearer(
           context,
           props,
           coupling,
           at,
-          duration,
-          prepareWeight(props, at, duration),
+          end,
+          prepareWeight(props, at, end),
           members,
         );
   return prepareHumanPlan(
@@ -219,15 +219,15 @@ export function motionHumanBearingCouple<Instant extends string>(
 function prepareWeight(
   props: IAutoMovieMotionHumanBearing.ICouple<string>,
   at: IWindow,
-  duration: number,
+  end: number,
 ): (t: number) => number {
-  const { phases, start: from, end: to } = props;
-  const reach: string = props.reach ?? from;
-  const back: string = props.back ?? to;
-  const held: (t: number) => boolean = prepareHeld(at, duration);
+  const { phases } = props;
+  const reach: string = props.reach ?? props.start;
+  const back: string = props.back ?? props.end;
+  const held: (t: number) => boolean = prepareHeld(at, end);
   const returns: boolean = at.back > at.end;
-  const taking: (t: number) => number = phases.ratio(reach, from);
-  const giving: (t: number) => number = phases.ratio(to, back);
+  const taking: (t: number) => number = phases.ratio(reach, props.start);
+  const giving: (t: number) => number = phases.ratio(props.end, back);
   return (t: number): number =>
     !held(t)
       ? 0
@@ -242,10 +242,10 @@ function prepareWeight(
  * Prepare whether a second is the window's, whose end is the action's own last
  * instant where it lasts as long.
  */
-function prepareHeld(at: IWindow, duration: number): (t: number) => boolean {
+function prepareHeld(at: IWindow, end: number): (t: number) => boolean {
   const start: number = at.reach;
-  const end: number = at.back < duration ? at.back : Infinity;
-  return (t: number): boolean => start <= t && t < end;
+  const stop: number = at.back < end ? at.back : Infinity;
+  return (t: number): boolean => start <= t && t < stop;
 }
 
 /*
@@ -256,12 +256,12 @@ function borne(
   props: IAutoMovieMotionHumanBearing.ICouple<string>,
   coupling: IAutoMovieMotionCoupling,
   at: IWindow,
-  duration: number,
+  end: number,
   members: IMembers,
 ): ICoupled {
-  const carried: (
-    bearers: Readonly<Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer>>,
-  ) => IAutoMovieMotionHumanPosture = prepareHumanCarriedCouplingPosePosture(
+  const carried: ReturnType<
+    typeof prepareHumanCarriedCouplingPosePosture
+  > = prepareHumanCarriedCouplingPosePosture(
     context.body,
     coupling,
     row(props.key),
@@ -303,10 +303,7 @@ function borne(
   // The ride at a second: the key pose on the bearers' displayed bones.
   function ridden(t: number): IAutoMovieMotionHumanPosture {
     const film: number = began + t;
-    return carried({
-      bearer: bearer(film),
-      ...(second === undefined ? {} : { second: second(film) }),
-    });
+    return carried(bearer(film), second?.(film));
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = coupling.contacts.map(
     (
@@ -315,8 +312,8 @@ function borne(
       part: contact.part,
       kind: contact.kind,
       region: contact.region,
-      start: at.start / duration,
-      end: at.end / duration,
+      start: at.start / end,
+      end: at.end / end,
       load: contact.load,
       support:
         contact.on.role === GROUND
@@ -339,12 +336,12 @@ function borne(
     at.reach < at.start
       ? prepareLift(context, props, coupling, at, first, ridden)
       : undefined;
-  const held: (t: number) => boolean = prepareHeld(at, duration);
+  const held: (t: number) => boolean = prepareHeld(at, end);
   const stance: Posture = prepareReadHumanStance(context);
   return {
     channels: ALL,
     plan: {
-      duration,
+      end,
       events: [],
       contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture =>
@@ -378,8 +375,8 @@ function prepareDown(
   bearer: IAutoMovieMotionHumanPerformerReader,
   ridden: Posture,
 ): Posture {
-  const { phases, end: to }: typeof props = props;
-  const back: string = props.back ?? to;
+  const { phases }: typeof props = props;
+  const back: string = props.back ?? props.end;
   const leaving: IAutoMovieMotionHumanPosture = ridden(at.end);
   const bearerRoot: IAutoMovieMotionHumanActionContext.IRoot =
     bearer.root(context.offset + at.end);
@@ -468,7 +465,7 @@ function prepareDown(
     before: ridden,
     start: at.end,
     end: at.back,
-    ratio: phases.ratio(to, back),
+    ratio: phases.ratio(props.end, back),
   });
 }
 
@@ -487,8 +484,8 @@ function prepareLift(
   bearer: IAutoMovieMotionHumanPerformerReader,
   ridden: Posture,
 ): ILift {
-  const { phases, start: from }: typeof props = props;
-  const reach: string = props.reach ?? from;
+  const { phases }: typeof props = props;
+  const reach: string = props.reach ?? props.start;
   const landing: IAutoMovieMotionHumanPosture = ridden(at.start);
   const anchor: IAutoMovieResolvedBone = bearer
     .bones(context.offset + at.start)[AutoMovieEngineBoneIndex[coupling.anchor]]!;
@@ -548,7 +545,7 @@ function prepareLift(
       before: (): IAutoMovieMotionHumanPosture => lifting,
       start: at.reach,
       end: at.start,
-      ratio: phases.ratio(reach, from),
+      ratio: phases.ratio(reach, props.start),
     }),
   };
 }
@@ -633,7 +630,7 @@ function bearer(
   props: IAutoMovieMotionHumanBearing.ICouple<string>,
   coupling: IAutoMovieMotionCoupling,
   at: IWindow,
-  duration: number,
+  end: number,
   weight: (t: number) => number,
   members: IMembers,
 ): ICoupled {
@@ -880,8 +877,8 @@ function bearer(
               {
                 part,
                 kind: "grip",
-                start: at.start / duration,
-                end: at.end / duration,
+                start: at.start / end,
+                end: at.end / end,
                 load: 0,
                 support: {
                   kind: "person",
@@ -906,8 +903,8 @@ function bearer(
             ): IAutoMovieMotionHumanContactWindow => ({
               part,
               kind: "grip",
-              start: at.start / duration,
-              end: at.end / duration,
+              start: at.start / end,
+              end: at.end / end,
               load: 0,
               support: {
                 kind: "person",
@@ -950,7 +947,7 @@ function bearer(
   );
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
-      end: duration,
+      end,
       events: [],
       contacts: [],
       posture: prepareReadHumanStance(context),
@@ -960,7 +957,7 @@ function bearer(
   });
   composed.prepare?.();
   const plan: IHumanPlan = {
-    end: duration,
+    end,
     events: [],
     contacts: composed.contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => composed.posture(t),

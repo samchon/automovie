@@ -21,7 +21,7 @@ import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
-import { placeHumanTargetGrid } from "./placeHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
 
 /*
  * What an authoring spec is on a body: a place in shares and in metres, an
@@ -53,7 +53,7 @@ function placeHumanResolve(
 ): IAutoMovieMotionHumanResolve.IPlace {
   const m = body.measure;
   const shares: IAutoMovieMotionHumanTarget.IDefault =
-    placeHumanTargetGrid(body, side, place);
+    preparePlaceHumanTargetGrid(body, side)(place);
   return {
     shares,
     metres: {

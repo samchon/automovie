@@ -437,6 +437,8 @@ export namespace AutoMovieEngineDrawing {
     // cancel, which catches the open cells a vertex count cannot.
     let closure: IAutoMovieVector3 = AutoMovieEngineVector3.create();
     let facing: number = 0;
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     for (const plane of scaled) {
       const basis: IDrawingCellVolumeBasis = faceBasis(plane.normal);
       const flattened: IAutoMovieVector3[] = vertices
@@ -456,8 +458,7 @@ export namespace AutoMovieEngineDrawing {
       // A redundant plane touching the solid at one vertex or along one edge
       // bounds no face, and neither does a plane whose vertices are collinear;
       // the hull collapses in both cases and the cone contributes nothing.
-      const hull: IAutoMovieVector3[] =
-        AutoMovieEngineMath.convexHull2D(flattened);
+      const hull: IAutoMovieVector3[] = hullOf(flattened);
       if (hull.length < 3) continue;
       let doubled: number = 0;
       for (let index: number = 0; index < hull.length; ++index) {

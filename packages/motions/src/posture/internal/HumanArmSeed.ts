@@ -365,15 +365,15 @@ function preparePath(
 
 /*
  * Whether hold knot `k` reads what hold knot `j` read: the same base and every
- * arm's same site. A share of a grasp's or a rest's depth also changes with
+ * arm's same site. A ratio of a grasp's or a rest's depth also changes with
  * the time wherever an arm is off its site, so such a knot is never still.
  */
 function prepareStill(
   problem: HumanArmSeed.IProblem,
 ): (j: number, k: number) => boolean {
-  const { bases, arms, share }: HumanArmSeed.IProblem = problem;
+  const { bases, arms, ratio }: HumanArmSeed.IProblem = problem;
   return (j: number, k: number): boolean =>
-    (share === undefined ||
+    (ratio === undefined ||
       arms.every(
         (arm: HumanArmSeed.IProblem["arms"][number]): boolean =>
           arm.sites[k] !== undefined,

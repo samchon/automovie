@@ -145,7 +145,8 @@ export namespace AutoMovieEnginePopulationRuntime {
   }
 
   /**
-   * Regenerate one member from the compact instance set's deterministic laws.
+   * Prepare one compact instance set's deterministic laws and return a reader
+   * that regenerates one member by slot.
    *
    * A grid, lattice, scatter or explicit member is laid out in the set's local
    * frame and turned by the set's heading about its anchor. A route member

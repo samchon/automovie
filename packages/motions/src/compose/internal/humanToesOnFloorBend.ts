@@ -27,9 +27,9 @@ export function prepareHumanToesOnFloorBend(
   side: AutoMovieHumanSide,
 ): (at: IAutoMovieMotionHumanFoot.IPlacement, floor: number) => number {
   const ballOf: (at: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
-    prepareHumanFootPoint(body, side, "ball");
+    prepareHumanFootPoint(body, side, "ball")();
   const toeOf: (at: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
-    prepareHumanFootPoint(body, side, "toe");
+    prepareHumanFootPoint(body, side, "toe")();
   return (at: IAutoMovieMotionHumanFoot.IPlacement, floor: number): number => {
     const lift: number = -humanFootPitch(at.rotation);
     const ball: IAutoMovieVector3 = ballOf(at);

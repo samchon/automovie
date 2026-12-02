@@ -45,10 +45,9 @@ export namespace QuadrupedRideClock {
      * Read an already committed gait's clock at a film second. Unsupported gaps
      * and speed-availability handover gaps remain refusals.
      */
-    timing: (
+    prepareTiming: (
       gait: AutoMovieArchetypeQuadrupedGait.Gait,
-      t: number,
-    ) => AutoMovieArchetypeQuadrupedGait.ITiming;
+    ) => (t: number) => AutoMovieArchetypeQuadrupedGait.ITiming;
   }
 
   /*
@@ -202,99 +201,100 @@ export namespace QuadrupedRideClock {
         return t + elapsed;
       },
       at,
-      timing: (
+      prepareTiming: (
         gait: AutoMovieArchetypeQuadrupedGait.Gait,
-        t: number,
-      ): AutoMovieArchetypeQuadrupedGait.ITiming => {
-        const state: AutoMovieArchetypeTrajectory.IState = at(t);
+      ): ((t: number) => AutoMovieArchetypeQuadrupedGait.ITiming) => {
         const index: number = order.indexOf(gait);
+        const unsupported: boolean =
+          index < 0 && species.table.gaits[gait] === undefined;
+        const limits: ICreateLimits | undefined = ranges[index];
+        return (t: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
+          const state: AutoMovieArchetypeTrajectory.IState = at(t);
 
-        // Keep unsupported-gait refusals owned by the strict table reader.
-        if (index < 0 && species.table.gaits[gait] === undefined)
+          // Keep unsupported-gait refusals owned by the strict table reader.
+          if (unsupported)
+            return AutoMovieArchetypeQuadrupedGait.timing(
+              species,
+              gait,
+              state.speed,
+              tempo,
+              withers,
+            );
+
+          // A collected gait entered from its parent's speeds holds its fastest declared clock.
+          if (limits === undefined)
+            return AutoMovieArchetypeQuadrupedGait.timing(
+              species,
+              gait,
+              collectedQuadrupedSpeed(species, gait, state.speed, withers),
+              tempo,
+              withers,
+            );
+          let speed: number = state.speed;
+          if (speed < limits.minimum) {
+            const departing: boolean =
+              trajectory.acceleration !== undefined &&
+              departures.some(
+                (distance: number): boolean =>
+                  state.distance >= distance &&
+                  state.distance - distance <=
+                    limits.minimum ** 2 / (2 * trajectory.acceleration!),
+              );
+            const stopping: boolean =
+              trajectory.deceleration !== undefined &&
+              arrivals.some(
+                (distance: number): boolean =>
+                  state.distance <= distance &&
+                  distance - state.distance <=
+                    limits.minimum ** 2 / (2 * trajectory.deceleration!),
+              );
+            if (departing || stopping) speed = limits.minimum;
+            // Below the slowest gait's slowest measured row and above zero, a horse still walks: the slowest gait keeps that row's cadence and shortens its stride, as the halt bridge above does, extended to any slow stretch (provisional; real horses walk slower than the measured rows). A stride caught in a faster gait when the speed falls below every gait's floor bridges to its own boundary, and its next footfall takes the slowest gait.
+            const floor: number = ranges[0]?.minimum ?? limits.minimum;
+            const named: boolean =
+              trajectory.legs[QuadrupedRideAdmission.legIndex(plan, state.distance)]
+                ?.gait !== undefined;
+            if (speed > 0 && speed < floor && (index === 0 || !named))
+              speed = limits.minimum;
+          }
+          if (index >= 0 && (speed < limits.minimum || speed > limits.maximum)) {
+            const adjacent: number =
+              speed < limits.minimum ? index - 1 : index + 1;
+            // A stride keeps its gait to its next footfall: a speed that leaves the gait toward any gait beyond, even past the adjacent one within the stride, holds the gait's boundary clock until the next stride takes the gait the speed calls for.
+            const beyond: readonly ICreateBeyondItem[] =
+              speed < limits.minimum
+                ? ranges.slice(0, index)
+                : ranges.slice(index + 1);
+            const neighbour: ICreateNeighbour | undefined =
+              ranges[adjacent] === undefined
+                ? undefined
+                : beyond.find(
+                    (range: { minimum: number; maximum: number }): boolean =>
+                      speed >= range.minimum && speed <= range.maximum,
+                  );
+            const high: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
+              order[Math.max(index, adjacent)];
+            const change: IAutoMovieGaitTable.IChange | undefined =
+              high === undefined
+                ? undefined
+                : AutoMovieArchetypeQuadrupedGait.of(species, high).change;
+            if (
+              neighbour !== undefined &&
+              change !== undefined &&
+              change.type !== "speed" &&
+              speed >= neighbour.minimum &&
+              speed <= neighbour.maximum
+            )
+              speed = speed < limits.minimum ? limits.minimum : limits.maximum;
+          }
           return AutoMovieArchetypeQuadrupedGait.timing(
             species,
             gait,
-            state.speed,
+            speed,
             tempo,
             withers,
           );
-
-        // A collected gait entered from its parent's speeds holds its fastest declared clock.
-        if (index < 0)
-          return AutoMovieArchetypeQuadrupedGait.timing(
-            species,
-            gait,
-            collectedQuadrupedSpeed(species, gait, state.speed, withers),
-            tempo,
-            withers,
-          );
-        const limits: ICreateLimits =
-          ranges[index] ??
-          AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
-        let speed: number = state.speed;
-        if (speed < limits.minimum) {
-          const departing: boolean =
-            trajectory.acceleration !== undefined &&
-            departures.some(
-              (distance: number): boolean =>
-                state.distance >= distance &&
-                state.distance - distance <=
-                  limits.minimum ** 2 / (2 * trajectory.acceleration!),
-            );
-          const stopping: boolean =
-            trajectory.deceleration !== undefined &&
-            arrivals.some(
-              (distance: number): boolean =>
-                state.distance <= distance &&
-                distance - state.distance <=
-                  limits.minimum ** 2 / (2 * trajectory.deceleration!),
-            );
-          if (departing || stopping) speed = limits.minimum;
-          // Below the slowest gait's slowest measured row and above zero, a horse still walks: the slowest gait keeps that row's cadence and shortens its stride, as the halt bridge above does, extended to any slow stretch (provisional; real horses walk slower than the measured rows). A stride caught in a faster gait when the speed falls below every gait's floor bridges to its own boundary, and its next footfall takes the slowest gait.
-          const floor: number = ranges[0]?.minimum ?? limits.minimum;
-          const named: boolean =
-            trajectory.legs[QuadrupedRideAdmission.legIndex(plan, state.distance)]
-              ?.gait !== undefined;
-          if (speed > 0 && speed < floor && (index === 0 || !named))
-            speed = limits.minimum;
-        }
-        if (index >= 0 && (speed < limits.minimum || speed > limits.maximum)) {
-          const adjacent: number =
-            speed < limits.minimum ? index - 1 : index + 1;
-          // A stride keeps its gait to its next footfall: a speed that leaves the gait toward any gait beyond, even past the adjacent one within the stride, holds the gait's boundary clock until the next stride takes the gait the speed calls for.
-          const beyond: readonly ICreateBeyondItem[] =
-            speed < limits.minimum
-              ? ranges.slice(0, index)
-              : ranges.slice(index + 1);
-          const neighbour: ICreateNeighbour | undefined =
-            ranges[adjacent] === undefined
-              ? undefined
-              : beyond.find(
-                  (range: { minimum: number; maximum: number }): boolean =>
-                    speed >= range.minimum && speed <= range.maximum,
-                );
-          const high: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
-            order[Math.max(index, adjacent)];
-          const change: IAutoMovieGaitTable.IChange | undefined =
-            high === undefined
-              ? undefined
-              : AutoMovieArchetypeQuadrupedGait.of(species, high).change;
-          if (
-            neighbour !== undefined &&
-            change !== undefined &&
-            change.type !== "speed" &&
-            speed >= neighbour.minimum &&
-            speed <= neighbour.maximum
-          )
-            speed = speed < limits.minimum ? limits.minimum : limits.maximum;
-        }
-        return AutoMovieArchetypeQuadrupedGait.timing(
-          species,
-          gait,
-          speed,
-          tempo,
-          withers,
-        );
+        };
       },
     };
   }

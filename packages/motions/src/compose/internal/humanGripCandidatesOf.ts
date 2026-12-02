@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { closeHumanGrip } from "./closeHumanGrip";
+import { prepareCloseHumanGrip } from "./closeHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "./HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_GRIP_CANDIDATES_TURNS } from "./HUMAN_GRIP_CANDIDATES_TURNS";
 import { humanGripCandidatesTilts } from "./humanGripCandidatesTilts";
@@ -27,15 +27,17 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
       : [0];
   // A straight bar's declared end first, its other end kept apart.
   const bar: boolean = props.length !== undefined && props.length > 0;
+  const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
+    body,
+    props.side,
+    props.grip,
+  );
   return {
     turns: HUMAN_GRIP_CANDIDATES_TURNS[props.symmetry],
     tilts: own,
     other: bar ? own.map((tilt: number): number => tilt + 180) : [],
     closed: (wrist: IAutoMovieMotionHumanHand.IWrist): IHumanGripCandidatesClosed | null => {
-      const result: IAutoMovieMotionHumanGrip.ICloseResult = closeHumanGrip(
-        body,
-        props.side,
-        props.grip,
+      const result: IAutoMovieMotionHumanGrip.ICloseResult = close(
         wrist,
         props.target.colliders,
         props.from,

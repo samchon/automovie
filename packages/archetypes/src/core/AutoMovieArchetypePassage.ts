@@ -397,7 +397,7 @@ export namespace AutoMovieArchetypePassage {
       });
     return {
       footprint: AutoMovieArchetypePassageSearch.mitre(
-        AutoMovieEngineMath.convexHull2D(
+        AutoMovieEngineMath.prepareConvexHull2D()(
           participant.footprint.outline.map(
             (p: IAutoMovieVector3): IAutoMovieVector3 => ({
               x: p.x,

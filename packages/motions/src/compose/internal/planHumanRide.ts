@@ -57,7 +57,7 @@ export function planHumanRide(
     site.rotation,
   );
   const offset: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.relative(site, {
+    AutoMovieEngineRigidTransform.prepareRelative(site)({
       position: entry.root,
       rotation: humanPostureHeading(entry),
     });

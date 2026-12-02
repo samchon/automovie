@@ -23,22 +23,13 @@ export namespace danceGrooveEnvelope {
   export function prepare(beats: IBeats, end: number): (t: number) => number {
     const rise: number = setupEnd(beats);
     const fall: number = Math.max(rise, beats.at(beats.count));
+    const rising: (value: number) => number =
+      AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: rise });
+    const falling: (value: number) => number =
+      AutoMovieMotionHumanPhases.prepareProgress({ from: fall, to: end });
     return (t: number): number => {
-      if (t <= rise)
-        return AutoMovieMotionHumanPhases.progress({
-          from: 0,
-          to: rise,
-          value: t,
-        });
-      if (t >= fall)
-        return (
-          1 -
-          AutoMovieMotionHumanPhases.progress({
-            from: fall,
-            to: end,
-            value: t,
-          })
-        );
+      if (t <= rise) return rising(t);
+      if (t >= fall) return 1 - falling(t);
       return 1;
     };
   }

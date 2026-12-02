@@ -9553,7 +9553,7 @@ interface ISurfaceUvFrameResult {
 function profileHull(
   profile: readonly IAutoMovieProfilePoint[],
 ): IAutoMovieProfilePoint[] {
-  const hull: IAutoMovieProfilePoint[] = AutoMovieEngineMath.convexHull2D(
+  const hull: IAutoMovieProfilePoint[] = AutoMovieEngineMath.prepareConvexHull2D()(
     profile.map(
       (point: IAutoMovieProfilePoint): IAutoMovieVector3 => ({
         x: point.x,

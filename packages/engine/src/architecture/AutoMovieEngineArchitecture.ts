@@ -558,7 +558,7 @@ export namespace AutoMovieEngineArchitecture {
     polygon: readonly IAutoMoviePatternPoint[],
     label: string,
   ): IAutoMoviePatternPoint[] {
-    const hull: IAutoMoviePatternPoint[] = AutoMovieEngineMath.convexHull2D(
+    const hull: IAutoMoviePatternPoint[] = AutoMovieEngineMath.prepareConvexHull2D()(
       polygon.map(
         (point: IAutoMoviePatternPoint): IAutoMovieVector3 => ({
           x: point.u,

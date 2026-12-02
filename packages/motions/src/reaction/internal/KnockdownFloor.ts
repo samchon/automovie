@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { humanRangeLean } from "../../compose/internal/humanRangeLean";
+import { prepareHumanRangeLean } from "../../compose/internal/humanRangeLean";
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -302,7 +302,7 @@ export namespace KnockdownFloor {
    * The law's unchanged provisional clinical angle levels, degrees.
    */
   const ANGLES: Record<ANGLESEntry, number> = {
-    recline: humanRangeLean("half"),
+    recline: prepareHumanRangeLean()("half"),
     hip: humanRangeDegrees("leftUpperLeg", "flexion", {
       level: "deep",
       scale: 1.1,

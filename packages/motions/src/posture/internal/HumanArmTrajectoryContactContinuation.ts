@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { solveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
-import { decodeHumanArm } from "./decodeHumanArm";
-import { placeHumanArm } from "./placeHumanArm";
-import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareSolveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
+import { prepareDecodeHumanArm } from "./decodeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
@@ -19,7 +19,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { preparePinnedHumanArmContact } from "./HumanArmTrajectoryContactCircle";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -192,36 +192,7 @@ export function HumanArmTrajectoryContactContinuation(
           times: [0, Math.abs(c.times[k]! - c.times[from]!)],
           speed: (): number => pace,
         };
-        return {
-          evaluate: prepareHumanArmTrajectoryEvaluate(local),
-          local,
-          circles: x.map(
-            (
-              _arm: number[][],
-              a: number,
-            ): ReturnType<typeof prepareHumanArmTrajectoryContactCircle> =>
-              prepareHumanArmTrajectoryContactCircle(c, a, k, from),
-          ),
-          fastest: prepareFastest(c, from, k),
-          // The original path's speed as it leaves the interval's end.
-          departure:
-            next >= 0 && next < c.n
-              ? prepareFastest(
-                  c,
-                  k,
-                  next,
-                )(
-                  previous.placed.map(
-                    (
-                      arm: IAutoMovieMotionHumanArmGeometry.IPlaced[],
-                    ): IAutoMovieMotionHumanArmGeometry.IPlaced[] => [
-                      arm[k]!,
-                      arm[next]!,
-                    ],
-                  ),
-                )
-              : 0,
-        };
+        return { local, from, k, next };
       },
     );
     // Each disconnected component gets an independent continuation.

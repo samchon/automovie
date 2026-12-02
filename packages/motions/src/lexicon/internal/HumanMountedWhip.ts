@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { HumanMountedTimeline } from "./HumanMountedTimeline";
 
@@ -136,10 +136,12 @@ export namespace HumanMountedWhip {
           time: stroke.time,
         }),
       );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number => {
       for (const stroke of own)
         if (stroke.start <= t && t < stroke.end)
-          return AutoMovieEngineMotionSampling.minimumJerkShare(1 - Math.abs(t - stroke.time) / REACH);
+          return share(1 - Math.abs(t - stroke.time) / REACH);
       return 0;
     };
   }
@@ -217,7 +219,10 @@ export namespace HumanMountedWhip {
           ...out,
           leftArm: {
             ...out.leftArm,
-            point: AutoMovieEngineVector3.lerp(out.leftArm.point, leftTarget(posture), left),
+            point: AutoMovieEngineVector3.prepareLerp(
+              out.leftArm.point,
+              leftTarget(posture),
+            )(left),
             planted: false,
           },
         };
@@ -227,7 +232,10 @@ export namespace HumanMountedWhip {
           ...out,
           rightArm: {
             ...out.rightArm,
-            point: AutoMovieEngineVector3.lerp(out.rightArm.point, rightTarget(posture), right),
+            point: AutoMovieEngineVector3.prepareLerp(
+              out.rightArm.point,
+              rightTarget(posture),
+            )(right),
             planted: false,
           },
         };
@@ -252,10 +260,10 @@ export namespace HumanMountedWhip {
       y: TARGET.y * body.measure.thigh,
       z: TARGET.z * body.measure.thigh,
     };
+    const hips: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
       const turn: IAutoMovieQuaternion = humanPostureHeading(posture);
-      const hip: IAutoMovieVector3 = hipJoints(
-        body,
+      const hip: IAutoMovieVector3 = hips(
         posture.root,
         turn,
         posture.joints.hips,

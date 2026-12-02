@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGroupDance,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
@@ -72,14 +73,10 @@ export namespace groupDanceConga {
     const p: IAutoMovieMotionHumanGroupDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const forward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
-    const left: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw });
+    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
+    const left: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
     const step: number = STEP * body.measure.footLength;
     const kick: number = KICK * body.measure.stature;
     const travel: number = TRAVEL * beats.period;
@@ -239,6 +236,10 @@ export namespace groupDanceConga {
           fix: "close up behind the member ahead",
         });
     }
+    const turned: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        entry.yaw,
+      );
     function target(
       bones: IAutoMovieResolvedBones,
       side: AutoMovieHumanSide,
@@ -248,10 +249,7 @@ export namespace groupDanceConga {
         surface: "palm",
         shape: "relaxed",
         point,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          entry.yaw,
-        ),
+        rotation: { ...turned },
         bend: { ...point, y: point.y - 0.3 },
       };
     }

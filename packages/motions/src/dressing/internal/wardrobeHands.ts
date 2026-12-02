@@ -23,7 +23,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -466,11 +466,8 @@ export namespace wardrobeHands {
   ): number {
     return Math.max(
       0.23,
-      motionHumanTiming(
+      humanTimingTransport(
         AutoMovieEngineVector3.distance(a.position, b.position),
-        {
-          solid: false,
-        },
       ),
     );
   }

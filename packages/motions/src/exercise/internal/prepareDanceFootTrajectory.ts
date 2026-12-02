@@ -45,12 +45,13 @@ export function prepareDanceFootTrajectory(
       pair(index, index + 1),
   );
   const half: number = period / 2;
-  function read(t: number): IReading {
-    const lo: number = AutoMovieEngineKeyframeSearch.firstAfter(
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       path.length,
       (i: number): number => path[i]!.beat,
-      t,
     );
+  function read(t: number): IReading {
+    const lo: number = firstAfter(t);
     const next: IPrepareDanceFootTrajectoryReadNext | undefined = path[lo];
     return next !== undefined && t > next.beat - half
       ? {

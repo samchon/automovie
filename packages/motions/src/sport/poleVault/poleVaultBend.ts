@@ -48,9 +48,11 @@ export function poleVaultBend(
         ? (lower + ends[j + 1]!) / 2
         : lower + (lower - ends[j - 1]!) / 2,
   );
+  const parameterOf: (ratio: number) => number =
+    AutoMovieEngineMath.preparePinnedElasticaParameter();
   const parameters: readonly number[] = swing.samples.map(
     (sample: poleVaultSwing.ISample): number =>
-      AutoMovieEngineMath.pinnedElasticaParameter(
+      parameterOf(
         Math.min(
           1,
           Math.hypot(sample.position.forward, sample.position.up) / length,
@@ -81,23 +83,26 @@ export function poleVaultBend(
     if (run <= 0) break;
     runs.push(run);
   }
-  // A link's direction from the elastica's chord, toward the bow.
-  function direction(m: number, j: number): number {
-    return AutoMovieEngineMath.pinnedElasticaSlope(m, fractions[j]!);
+  // A link's direction from the elastica's chord, toward the bow, at a
+  // parameter.
+  function prepareDirection(m: number): (j: number) => number {
+    const slope: (ratio: number) => number =
+      AutoMovieEngineMath.preparePinnedElasticaSlope(m);
+    return (j: number): number => slope(fractions[j]!);
   }
   return {
     hinges: hinges.map((h: IAutoMovieAffordance): string => h.id),
     turn: (k: number, t: number): number => {
-      const m: number = parameter(t);
-      return ((direction(m, k) - direction(m, k + 1)) * 180) / Math.PI;
+      const direction: (j: number) => number = prepareDirection(parameter(t));
+      return ((direction(k) - direction(k + 1)) * 180) / Math.PI;
     },
     chain: (t: number): poleVaultBend.IChain => {
-      const m: number = parameter(t);
+      const direction: (j: number) => number = prepareDirection(parameter(t));
       let along: number = 0;
       let across: number = 0;
       let grip: number = 0;
       for (let j: number = 0; j < runs.length; j++) {
-        const angle: number = direction(m, j);
+        const angle: number = direction(j);
         along += runs[j]! * Math.cos(angle);
         across += runs[j]! * Math.sin(angle);
         grip = angle;

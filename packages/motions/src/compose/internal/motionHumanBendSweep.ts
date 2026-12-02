@@ -1,6 +1,7 @@
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineDefaultJointAxes,
+  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsJointRotation,
@@ -227,10 +228,12 @@ export function prepareHumanBendSweep(
   // clear at every twist and only the upper arm is read; elsewhere the twist
   // is solved and both are read.
   const m: IAutoMovieMotionHumanBody["tangle"] = body.tangle;
-  // The trunk's and the legs' spheres, fixed over the search.
+  // The trunk's and the legs' spheres, fixed over the search and read only by
+  // the twist test of a distally twisting forearm.
+  const distal: boolean = lowerAxes.twistPlacement === "distal";
   const walls: readonly IWall[] = profile.flatMap(
     (part: IAutoMovieMotionHumanColliders.IPlaced, j: number): IWall[] =>
-      obstacles.some((bone): boolean => bone === part.bone)
+      distal && obstacles.some((bone): boolean => bone === part.bone)
         ? [
             {
               index: j,
@@ -244,7 +247,7 @@ export function prepareHumanBendSweep(
   );
   const fores: readonly IFore[] = profile.flatMap(
     (part: IAutoMovieMotionHumanColliders.IPlaced, i: number): IFore[] =>
-      part.bone === lowerBone
+      distal && part.bone === lowerBone
         ? [
             {
               index: i,
@@ -385,8 +388,7 @@ export function prepareHumanBendSweep(
       handAxes ?? AutoMovieEngineDefaultJointAxes,
       "AutoMovieMotionHumanBendSearch axes",
     );
-  const twist: ITwist | undefined =
-    lowerAxes.twistPlacement === "distal" ? prepareTwist() : undefined;
+  const twist: ITwist | undefined = distal ? prepareTwist() : undefined;
   function prepareTwist(): ITwist {
     const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
       AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
@@ -452,6 +454,26 @@ export function prepareHumanBendSweep(
       }),
     };
   }
+  // The chain's geometry and the solver fixed over every target
+  // (`AutoMovieEngineHingedArmSwivel.prepare`).
+  const swivel: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare>> =
+    AutoMovieEngineHingedArmSwivel.prepare({
+      midOffset: prepared.lowerOffset,
+      midRest: prepared.lowerRotation,
+      endOffset: prepared.effectorOffset,
+      hinge: lowerAxes.flexion,
+    })(prepared.upper);
+  const solve: ReturnType<typeof AutoMovieEngineKinematics.prepareHingedArmArticulation> =
+    AutoMovieEngineKinematics.prepareHingedArmArticulation({});
+  // The lower joint's clinical angles and overshoot of a branch's lower
+  // rotation.
+  function midOf(lower: IAutoMovieQuaternion): IMid {
+    const joint: IAutoMovieJointPose = {
+      bone: lowerBone,
+      ...lowerAngles(lower),
+    };
+    return { joint, overshoot: lowerOvershoot(joint) };
+  }
   // The strain's certified bound over a bracket of swivels, for a cold sweep
   // ranked by the strain itself.
   const wrist: IHumanBendStrainHand = humanBendStrainHandOf(chain, body, side);
@@ -487,6 +509,7 @@ export function prepareHumanBendSweep(
     function read(
       upper: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
+      mid: IMid,
     ): IHumanBendSearchCandidate {
       const u: IAutoMovieResolvedJointAngles = upperAngles(upper);
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -497,10 +520,7 @@ export function prepareHumanBendSweep(
         chain.shoulder,
         AutoMovieEngineQuaternion.rotateVector(turned, prepared.lowerOffset),
       );
-      const joint: IAutoMovieJointPose = {
-        bone: lowerBone,
-        ...lowerAngles(lower),
-      };
+      const joint: IAutoMovieJointPose = mid.joint;
       const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         turned,
         prepared.lowerRotation,
@@ -512,18 +532,23 @@ export function prepareHumanBendSweep(
       // With a hand rotation the strain's costly share is the hand's, read only
       // when a comparison asks for it; the shoulder's share bounds it from
       // below meanwhile (`humanBendStrainLeast`).
+      // Each of a candidate's costly readings is made once, as the first
+      // comparison that asks for it makes it.
+      let strainAt: number | undefined;
       function exact(): number {
-        return strained(u, (): IAutoMovieQuaternion => hinged);
+        return (strainAt ??= strained(u, (): IAutoMovieQuaternion => hinged));
       }
+      let forearmAt: IAutoMovieQuaternion | undefined;
       function twisted(): IAutoMovieQuaternion {
-        return forearm(above, lower, joint);
+        return (forearmAt ??= forearm(above, lower, joint));
       }
+      let overshootAt: number | undefined;
       // The joints' overshoot is cheap and bounds the whole from below; the
       // clearance is read only when a comparison needs the whole
       // (`hingedSwivelAhead`), so a place whose ranking key cannot beat an
       // admitted one is never posed.
       const floor: number =
-        upperOvershoot({ bone: upperBone, ...u }) + lowerOvershoot(joint);
+        upperOvershoot({ bone: upperBone, ...u }) + mid.overshoot;
       const whole: () => number =
         rotation === undefined || twist === undefined
           ? (): number => floor + clearHinged(elbow, turned, hinged)
@@ -544,7 +569,7 @@ export function prepareHumanBendSweep(
             },
             floor,
             get overshoot(): number {
-              return whole();
+              return (overshootAt ??= whole());
             },
             positive,
             strain: exact(),
@@ -557,7 +582,7 @@ export function prepareHumanBendSweep(
             },
             floor,
             get overshoot(): number {
-              return whole();
+              return (overshootAt ??= whole());
             },
             positive,
             get strain(): number {
@@ -592,19 +617,19 @@ export function prepareHumanBendSweep(
                   },
           })
         : undefined;
-    const solved: IAutoMovieHingedArticulation | null =
-      AutoMovieEngineKinematics.hingedArmArticulation({
-        upper: prepared.upper,
-        midOffset: prepared.lowerOffset,
-        midRest: prepared.lowerRotation,
-        endOffset: prepared.effectorOffset,
-        hinge: lowerAxes.flexion,
-        target: point,
+    const solved: IAutoMovieHingedArticulation | null = solve({
+        prepared: swivel.target(point),
         excluded,
+        // A branch's candidates share its one lower rotation: its joint's
+        // angles and overshoot are read once a branch.
+        branch: (posed): IMid => midOf(posed(0).lower),
         score: (
           upper: IAutoMovieQuaternion,
           lower: IAutoMovieQuaternion,
-        ): IHumanBendSearchScore => score(read(upper, lower)),
+          _swivel: number,
+          _certified: ((swivel: number) => boolean) | undefined,
+          mid: IMid,
+        ): IHumanBendSearchScore => score(read(upper, lower, mid)),
 
         // A solve continued from a nearby one refines that one's swivel on
         // its branch, with no sweep (`IAutoMovieSwivelNear`).
@@ -614,7 +639,7 @@ export function prepareHumanBendSweep(
     return solved === null
       ? null
       : {
-          candidate: read(solved.upper, solved.lower),
+          candidate: read(solved.upper, solved.lower, midOf(solved.lower)),
           seed: { swivel: solved.swivel, branch: solved.branch },
         };
   };
@@ -625,6 +650,15 @@ export function prepareHumanBendSweep(
  */
 function excess(degrees: number): boolean {
   return degrees > 0;
+}
+
+/*
+ * What a bend branch's candidates share: the lower joint's angles and their
+ * overshoot.
+ */
+interface IMid {
+  joint: IAutoMovieJointPose;
+  overshoot: number;
 }
 
 /*

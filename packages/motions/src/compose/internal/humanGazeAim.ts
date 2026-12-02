@@ -130,12 +130,11 @@ export function prepareHumanGazeAim(
       (Math.atan2(-facing.y, Math.hypot(facing.x, facing.z)) * 180) / Math.PI,
       (Math.atan2(facing.x, facing.z) * 180) / Math.PI,
     );
-    let neck: IAutoMovieJointPose | undefined;
-    let head: IAutoMovieJointPose | undefined;
-    for (const joint of chain) {
-      if (joint.bone === "neck" && neck === undefined) neck = joint;
-      if (joint.bone === "head" && head === undefined) head = joint;
-    }
+    // The chain is the neck, where it carries anything, then the head: the
+    // joints of the aim pose, parent first (`prepareGazeChainJoints`).
+    const head: IAutoMovieJointPose = chain[chain.length - 1]!;
+    const neck: IAutoMovieJointPose | undefined =
+      chain.length === 2 ? chain[0] : undefined;
     const turned: IAutoMovieMotionHumanPosture["joints"] = {
       ...trunk,
       neck: blendGazeJoint(
@@ -147,9 +146,9 @@ export function prepareHumanGazeAim(
       ),
       head: blendGazeJoint(
         trunk.head,
-        head!.flexion ?? 0,
+        head.flexion ?? 0,
         0,
-        head!.twist ?? 0,
+        head.twist ?? 0,
         weights.head,
       ),
     };

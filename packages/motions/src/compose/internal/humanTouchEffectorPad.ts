@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { prepareHumanTouchEffectorLocal } from "./humanTouchEffectorLocal";
 
 /*
@@ -40,10 +40,14 @@ export function prepareHumanTouchEffectorPad(
     side === "left"
       ? AutoMovieEngineBoneIndex.leftHand
       : AutoMovieEngineBoneIndex.rightHand;
+  const boneOf: ReturnType<typeof HumanHand.prepareBone> =
+    HumanHand.prepareBone(side);
+  const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
+    prepareHumanCollidersDistance(body);
   return (effector: IAutoMovieMotionHumanTouchEffector.IEffector): number => {
     humanTouchEffectorAdmit(effector);
     if (effector.tool !== undefined) return 0;
-    const own: AutoMovieHumanoidBone = HumanHand.bone(side, effector.surface);
+    const own: AutoMovieHumanoidBone = boneOf(effector.surface);
     const rest: IAutoMovieVector3 | undefined =
       body.rest[AutoMovieEngineBoneIndex[own]];
 
@@ -69,7 +73,7 @@ export function prepareHumanTouchEffectorPad(
       body.rest[hand]!,
       localOf(effector).point,
     );
-    return Math.max(0, -humanCollidersDistance(body, bones, at).distance);
+    return Math.max(0, -distanceOf(bones)(at).distance);
   };
 }
 

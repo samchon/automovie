@@ -552,6 +552,8 @@ function planWallJoints(
   }
   const trims: (IWallTrim | undefined)[] = [];
   const hulls: { key: string; hull: IAutoMovieVector3[] }[] = [];
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
   for (const { key, list } of ends) {
     const sides = (end: IWallEnd, from: number): IAutoMovieVector3[] => {
       const center: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -572,7 +574,7 @@ function planWallJoints(
     const faces: IAutoMovieVector3[] = list.flatMap(
       (end: IWallEnd): IAutoMovieVector3[] => sides(end, 0),
     );
-    if (AutoMovieEngineMath.convexHull2D(faces).length < 3) continue;
+    if (hullOf(faces).length < 3) continue;
     const caps: IAutoMovieVector3[] = [];
     for (const end of list) {
       let stop: number = 0;
@@ -593,7 +595,7 @@ function planWallJoints(
     }
     hulls.push({
       key,
-      hull: AutoMovieEngineMath.convexHull2D([...faces, ...caps]),
+      hull: hullOf([...faces, ...caps]),
     });
   }
   return { trims, hulls };

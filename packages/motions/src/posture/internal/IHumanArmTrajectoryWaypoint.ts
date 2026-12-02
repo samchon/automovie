@@ -41,7 +41,7 @@ export interface IHumanArmTrajectoryWaypoint {
   normals: (IAutoMovieVector3 | undefined)[];
   /*
    * Each arm's frame's shapes any placement of the arm can come within the
-   * pairs' reach of, ascending (`HumanArmShapes.reachable`).
+   * pairs' reach of, ascending (`HumanArmShapes.prepareReachable`).
    */
   reachable: number[][];
 }

@@ -935,16 +935,24 @@ export namespace AutoMovieEngineMath {
    * canonicalized to counter-clockwise order, so callers never have to assume
    * the input points were given convex or correctly ordered.
    */
-  export function convexHull2D(
+  export function prepareConvexHull2D(): (
     points: readonly IAutoMovieVector3[],
-  ): IAutoMovieVector3[] {
-    const unique: IAutoMovieVector3[] = dedupeXZ(points);
-    if (unique.length <= 2) return unique;
+  ) => IAutoMovieVector3[] {
+    const hullVerticesXZ: (
+      points: readonly IAutoMovieVector3[],
+    ) => IAutoMovieVector3[] = AutoMovieEnginePlanarHull.prepareVertices(
+      "x",
+      "z",
+    );
+    return (points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] => {
+      const unique: IAutoMovieVector3[] = dedupeXZ(points);
+      if (unique.length <= 2) return unique;
 
-    const hull: IAutoMovieVector3[] = hullVerticesXZ(unique);
+      const hull: IAutoMovieVector3[] = hullVerticesXZ(unique);
 
-    // All input points collinear → the chain collapses to the two extremes.
-    return hull.length >= 3 ? hull : dedupeXZ(hull);
+      // All input points collinear → the chain collapses to the two extremes.
+      return hull.length >= 3 ? hull : dedupeXZ(hull);
+    };
   }
 
   /**
@@ -5231,9 +5239,9 @@ export namespace AutoMovieEngineMath {
     return AutoMovieEngineMathPinnedElastica.pinnedElasticaChord(m);
   }
 
-  /** Find the pinned elastica parameter for a chord-to-arc ratio. */
-  export function pinnedElasticaParameter(ratio: number): number {
-    return AutoMovieEngineMathPinnedElastica.pinnedElasticaParameter(ratio);
+  /** Prepare the pinned elastica parameter of chord-to-arc ratios. */
+  export function preparePinnedElasticaParameter(): (ratio: number) => number {
+    return AutoMovieEngineMathPinnedElastica.preparePinnedElasticaParameter();
   }
 
   /** Prepare the tangent angle at a ratio of the arc of a pinned elastica. */
@@ -5252,7 +5260,7 @@ export namespace AutoMovieEngineMath {
   export const PINNED_ELASTICA_HIGHEST: number =
     AutoMovieEngineMathPinnedElastica.PINNED_ELASTICA_HIGHEST;
 
-  /** Root-solving tolerance for `pinnedElasticaParameter`. */
+  /** Root-solving tolerance for `preparePinnedElasticaParameter`. */
   export const PINNED_ELASTICA_TOLERANCE: number =
     AutoMovieEngineMathPinnedElastica.PINNED_ELASTICA_TOLERANCE;
 
@@ -5383,19 +5391,19 @@ export namespace AutoMovieEngineMath {
       const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
       const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
       for (const { x, y, z } of corners) {
-            const wx: number =
-              matrix[0]! * x + matrix[4]! * y + matrix[8]! * z + matrix[12]!;
-            const wy: number =
-              matrix[1]! * x + matrix[5]! * y + matrix[9]! * z + matrix[13]!;
-            const wz: number =
-              matrix[2]! * x + matrix[6]! * y + matrix[10]! * z + matrix[14]!;
-            min.x = Math.min(min.x, wx);
-            min.y = Math.min(min.y, wy);
-            min.z = Math.min(min.z, wz);
-            max.x = Math.max(max.x, wx);
-            max.y = Math.max(max.y, wy);
-            max.z = Math.max(max.z, wz);
-          }
+        const wx: number =
+          matrix[0]! * x + matrix[4]! * y + matrix[8]! * z + matrix[12]!;
+        const wy: number =
+          matrix[1]! * x + matrix[5]! * y + matrix[9]! * z + matrix[13]!;
+        const wz: number =
+          matrix[2]! * x + matrix[6]! * y + matrix[10]! * z + matrix[14]!;
+        min.x = Math.min(min.x, wx);
+        min.y = Math.min(min.y, wy);
+        min.z = Math.min(min.z, wz);
+        max.x = Math.max(max.x, wx);
+        max.y = Math.max(max.y, wy);
+        max.z = Math.max(max.z, wz);
+      }
       return { min, max };
     };
   }
@@ -5620,13 +5628,6 @@ function firstOccurrences(texts: readonly string[]): number[] {
         : text;
   return first;
 }
-
-/*
- * The convex boundary of points projected on the floor.
- */
-const hullVerticesXZ: (
-  points: readonly IAutoMovieVector3[],
-) => IAutoMovieVector3[] = AutoMovieEnginePlanarHull.prepareVertices("x", "z");
 
 /*
  * Retain the first original point at each projected floor coordinate.

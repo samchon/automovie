@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { encodeHumanArm } from "./encodeHumanArm";
-import { placeHumanArm } from "./placeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
@@ -340,7 +340,7 @@ export function HumanArmTrajectoryAllowances(
   // A grasp both hands share: on the hold a pair of segments each arm
   // declares is the grasp's contact, not a collision; as the hands close
   // on the object and part from it the pair keeps its depth on the hold
-  // by the share of the reach still made, down to the margin every pair
+  // by the ratio of the reach still made, down to the margin every pair
   // keeps at rest, so a parting hand leaves the other arm, never passes
   // through it. That depth is the grasping segment's deepest probe in the
   // other arm's shape with both arms at the goal's own solution (`guess`),
@@ -348,9 +348,9 @@ export function HumanArmTrajectoryAllowances(
   // hold lies near, not on, the guess. It is read only at the waypoints a
   // grasp closes or parts at, for each segment an arm grasps with. A rest
   // one arm declares on a segment of the other (crossed arms' forearm over
-  // the other forearm) is the same pair contact, kept by the share as the
+  // the other forearm) is the same pair contact, kept by the ratio as the
   // arms close into it and part from it; on the hold it rests no deeper
-  // than where the segments meet at the goal's own solution (the share's
+  // than where the segments meet at the goal's own solution (the ratio's
   // whole depth, `IRest`), where a shared grasp's segments close on the
   // object between them unbounded.
   const grasping: boolean =
@@ -400,14 +400,14 @@ export function HumanArmTrajectoryAllowances(
   const ratios: readonly number[] = problem.times.map(
     (t: number, k: number): number =>
       joining && !holding[k]!
-        ? Math.min(1, Math.max(0, problem.share?.(t) ?? 0))
+        ? Math.min(1, Math.max(0, problem.ratio?.(t) ?? 0))
         : 0,
   );
   const guessed: number[][] | undefined =
     joining &&
     problem.arms.every((arm: Arm): boolean => arm.guess !== undefined)
       ? problem.arms.map((arm: Arm, a: number): number[] =>
-          encodeHumanArm(setups[a]!, arm.guess!),
+          prepareEncodeHumanArm(setups[a]!)(arm.guess!),
         )
       : undefined;
   const depths: (Float64Array | undefined)[][][] = problem.times.map(
@@ -422,7 +422,7 @@ export function HumanArmTrajectoryAllowances(
           setup: IAutoMovieMotionHumanArmGeometry.ISetup,
           b: number,
         ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-          placeHumanArm(setup, frames[b]![k]!, guessed[b]!),
+          preparePlaceHumanArm(setup)(frames[b]![k]!)(guessed[b]!),
       );
       return held.map(
         (

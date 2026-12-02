@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 
 /*
@@ -28,13 +28,14 @@ export function prepareHumanForceExchangeStance(
         body.measure.hipHeight,
       ),
     );
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+  const feet: ReturnType<typeof prepareReadHumanFoot> =
+    prepareReadHumanFoot(body);
   return (bones: IAutoMovieResolvedBones): IHumanForceExchangeStance => {
-    const centre: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        model,
-        bones,
-      );
-    const base: IAutoMovieVector3[] = readHumanFoot(body, bones).base();
+    const centre: IAutoMovieVector3 = place(bones);
+    const base: IAutoMovieVector3[] = feet(bones).base();
     const left: IAutoMovieResolvedBone | undefined =
       bones[AutoMovieEngineBoneIndex.leftFoot];
     const right: IAutoMovieResolvedBone | undefined =

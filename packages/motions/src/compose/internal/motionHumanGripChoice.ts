@@ -69,7 +69,7 @@ export function motionHumanGripChoice(
 ): IHumanGripChoiceChosen {
   const { body } = context;
   const { side } = props;
-  const closure: number = context.offset + props.seconds;
+  const closure: number = context.offset + props.time;
   const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(
     context,
     props.prop,
@@ -158,6 +158,12 @@ export function motionHumanGripChoice(
   const search: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
     prepareHumanGraspSearch(body, side, true)(posture, bend);
   const rides: readonly IAutoMovieRigidTransform[] = props.rides ?? [];
+  // Each later placement the prop rides to, as the frame its wrist is placed in.
+  const riders: readonly ((
+    local: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform)[] = rides.map(
+    AutoMovieEngineRigidTransform.prepareCompose,
+  );
   const stroke:
     | ((
         wrist: IAutoMovieMotionHumanHand.IWrist,
@@ -173,12 +179,11 @@ export function motionHumanGripChoice(
           // The prop rides the asked wrist rigidly to each later placement,
           // as an attached body rides its link (MoveIt `AttachedBody`): the
           // same grasp must hold the hand there too.
-          for (const ride of rides) {
-            const carried: IAutoMovieRigidTransform =
-              AutoMovieEngineRigidTransform.compose(ride, {
-                position: wrist.point,
-                rotation: wrist.rotation,
-              });
+          for (const ride of riders) {
+            const carried: IAutoMovieRigidTransform = ride({
+              position: wrist.point,
+              rotation: wrist.rotation,
+            });
             yield {
               posture,
               wrist: { point: carried.position, rotation: carried.rotation },
@@ -267,12 +272,11 @@ export function motionHumanGripChoice(
       : AutoMovieEngineBoneIndex.rightLowerArm;
     return (reach: IAutoMovieMotionHumanGrasp.IReach): number => {
       let sum: number = 0;
-      for (const ride of rides) {
-        const placed: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.compose(ride, {
-            position: reach.wrist.point,
-            rotation: reach.wrist.rotation,
-          });
+      for (const ride of riders) {
+        const placed: IAutoMovieRigidTransform = ride({
+          position: reach.wrist.point,
+          rotation: reach.wrist.rotation,
+        });
         const strain:
           | ((
               upper: IAutoMovieQuaternion,

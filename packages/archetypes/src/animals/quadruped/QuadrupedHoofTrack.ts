@@ -109,10 +109,7 @@ export namespace QuadrupedHoofTrack {
     ): IStance => {
       const t: number = timeAt(phase);
       const route: AutoMovieArchetypeTrajectory.IState = onward(plan, t);
-      const timing: AutoMovieArchetypeQuadrupedGait.ITiming = clock.timing(
-        stride.gait,
-        t,
-      );
+      const timing: AutoMovieArchetypeQuadrupedGait.ITiming = clock.prepareTiming(stride.gait)(t);
       const observed: number = fore
         ? timing.duty
         : (timing.hindDuty ?? timing.duty);

@@ -18,16 +18,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { humanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
-import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { exercise } from "./exercise";
 import { exerciseLunge } from "./exerciseLunge";
@@ -35,9 +37,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
 import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Plan an exercise.
@@ -121,24 +122,17 @@ export function exercisePlan(
     origin: { x: 0, y: 0, z: 0 },
     yaw: entry.yaw,
   };
-  const forward: IAutoMovieVector3 = humanFramePoint(frame, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
-  const left: IAutoMovieVector3 = humanFramePoint(frame, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint(frame);
+  const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
+  const left: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
   const lead: AutoMovieHumanSide = p.side ?? "right";
   const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
   // The ratio of the way into repetition i's low (or open) position.
   const envelopes: ((t: number) => number)[] = Array.from(
     { length: reps },
     (_: unknown, index: number): ((t: number) => number) =>
-      prepareMotionClockEnvelope(
-        clock,
+      clock.envelope(
         [`eccentricStart${index + 1}`, `bottom${index + 1}`],
         [`concentricStart${index + 1}`, `top${index + 1}`],
       ),
@@ -218,12 +212,12 @@ export function exercisePlan(
   switch (p.kind) {
     case "squat": {
       const depth: IAutoMovieMotionHumanExercise.Depth = p.depth ?? "parallel";
-      const hips: ReturnType<typeof hipJoints> = hipJoints(
-        body,
-        entry.root,
-        humanPostureHeading(entry),
-        entry.joints.hips,
-      );
+      const hips: ReturnType<ReturnType<typeof prepareHipJoints>> =
+        prepareHipJoints(body)(
+          entry.root,
+          humanPostureHeading(entry),
+          entry.joints.hips,
+        );
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(
           AutoMovieEngineVector3.add(hips.left, hips.right),
@@ -262,7 +256,7 @@ export function exercisePlan(
             window,
           ),
         );
-      contacts.push(...AutoMovieMotionHumanBase.plants());
+      contacts.push(...humanBasePlants());
       break;
     }
     case "lunge": {
@@ -281,11 +275,12 @@ export function exercisePlan(
       break;
     }
     case "highKnees": {
+      const aboutRoot: ReturnType<typeof prepareHumanFramePoint> =
+        prepareHumanFramePoint({ origin: entry.root, yaw: entry.yaw });
       function raised(
         side: AutoMovieHumanSide,
       ): IAutoMovieMotionHumanFoot.IPlacement {
-        const hip: IAutoMovieVector3 = humanFramePoint(
-          { origin: entry.root, yaw: entry.yaw },
+        const hip: IAutoMovieVector3 = aboutRoot(
           body.rest[
             side === "left"
               ? AutoMovieEngineBoneIndex.leftUpperLeg
@@ -336,6 +331,8 @@ export function exercisePlan(
       );
       for (const side of ["left", "right"] as const) {
         const knee: IAutoMovieMotionHumanFoot.IPlacement = raised(side);
+        const between: ReturnType<typeof prepareHumanLegPhraseBetween> =
+          prepareHumanLegPhraseBetween(stance[side], knee);
         primitives.push(
           placeHumanLeg({
             body,
@@ -346,7 +343,7 @@ export function exercisePlan(
               _: IAutoMovieMotionHumanPosture,
               t: number,
             ): IAutoMovieMotionHumanFoot.IPlacement =>
-              humanLegPhraseBetween(stance[side], knee, lifted[side](t)),
+              between(lifted[side](t)),
             planted: (t: number): boolean => lifted[side](t) <= 0,
           }),
         );
@@ -399,6 +396,14 @@ export function exercisePlan(
               ),
           ),
         );
+        const between: ReturnType<typeof prepareHumanLegPhraseBetween> =
+          prepareHumanLegPhraseBetween(stance[side], out);
+        const gridAt: ReturnType<typeof prepareHumanPlacedGrid> =
+          prepareHumanPlacedGrid(body, side, {
+            height: "overhead",
+            lateral: "outside",
+            distance: "close",
+          });
         primitives.push(
           placeHumanLeg({
             body,
@@ -411,7 +416,7 @@ export function exercisePlan(
             ): IAutoMovieMotionHumanFoot.IPlacement => {
               const ratio: number = any(t);
               const placed: IAutoMovieMotionHumanFoot.IPlacement =
-                humanLegPhraseBetween(stance[side], out, ratio);
+                between(ratio);
               return {
                 ...placed,
                 ankle: { ...placed.ankle, y: placed.ankle.y + hop(ratio) },
@@ -422,23 +427,19 @@ export function exercisePlan(
               return ratio <= 0 || ratio >= 1;
             },
           }),
-          ...AutoMovieMotionHumanPlaced.arm({
+          ...humanPlacedArm({
             body,
             side,
-            from: 0,
-            to: clock.end,
-            rest: humanArmAnglesAngles(context.entry.pose, side),
+            start: 0,
+            end: clock.end,
+            rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
             weight: any,
             place: (posture: IAutoMovieMotionHumanPosture) => ({
-              point: humanPlacedGrid(body, posture, side, {
-                height: "overhead",
-                lateral: "outside",
-                distance: "close",
-              }),
-              facing: humanFramePoint(
-                { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-                { x: side === "left" ? -1 : 1, y: 0, z: 0 },
-              ),
+              point: gridAt(posture),
+              facing: prepareHumanFramePoint({
+                origin: { x: 0, y: 0, z: 0 },
+                yaw: posture.yaw,
+              })({ x: side === "left" ? -1 : 1, y: 0, z: 0 }),
             }),
             bend: "raised",
           }),

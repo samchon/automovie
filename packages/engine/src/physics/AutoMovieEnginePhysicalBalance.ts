@@ -878,6 +878,8 @@ export namespace AutoMovieEnginePhysicalBalance {
     // holds its centre of pressure inside (Koolen et al., Corollary 3).
     const inset: number = fixed.inset ?? 0;
     const held: ReturnType<typeof prepareHeld> = prepareHeld({ inset });
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     return (
       moment: Omit<
         IAutoMoviePhysicalBalance.IAssessInput,
@@ -902,7 +904,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       y: input.floor,
       z: input.center.z + input.velocity.z / omega + (input.spin?.z ?? 0),
     };
-    const polygon: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    const polygon: IAutoMovieVector3[] = hullOf(
       input.supports.flatMap(
         (support: (typeof input.supports)[number]): IAutoMovieVector3[] =>
           support.points,

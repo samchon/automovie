@@ -68,13 +68,13 @@ export namespace grappleSumo {
   }
 
   /*
-   * A support key with the scene's share at which it ends.
+   * A support key with the scene's ratio at which it ends.
    */
   interface ITimed {
     /*
-     * The scene's share at which the key ends.
+     * The scene's ratio at which the key ends.
      */
-    share: number;
+    ratio: number;
 
     /*
      * The support key.
@@ -158,7 +158,7 @@ export namespace grappleSumo {
    * the staged judo pair's marks are staggered): head on, the heads overlapped
    * 59 mm while the belt still lay 16 mm beyond the arm.
    * Parameter p: The scene.
-   * Parameter duration: The scene's seconds.
+   * Parameter end: The scene's length, seconds.
    * Parameter body: The performer's body.
    * Parameter partner: The partner's body.
    * Parameter pitch: The trunk's pitch at the tachiai, degrees: the charge pose's
@@ -168,7 +168,7 @@ export namespace grappleSumo {
    */
   export function keys(
     p: grappleSumo.IParams,
-    duration: number,
+    end: number,
     body: IAutoMovieMotionHumanBody,
     partner: IAutoMovieMotionHumanBody,
     pitch: number = CHARGE.pitch,
@@ -181,12 +181,13 @@ export namespace grappleSumo {
     // The charge closes the gap from the lines, each root a foot's length
     // behind its line, to the trunks' contact, half each.
     const start: number = LINES + 0.15 * (stature + partner.measure.stature);
+    const chest: ReturnType<typeof grappleFront.prepareChest> =
+      grappleFront.prepareChest(body);
+    const partnerChest: ReturnType<typeof grappleFront.prepareChest> =
+      grappleFront.prepareChest(partner);
     const charge: number = Math.max(
       0,
-      (start -
-        grappleFront.chest(body, pitch) -
-        grappleFront.chest(partner, pitch)) /
-        2,
+      (start - chest(pitch) - partnerChest(pitch)) / 2,
     );
     // The heads pass on the wrestler's own left.
     const aside: number = body.measure.headRadius;
@@ -252,7 +253,7 @@ export namespace grappleSumo {
     const trail: number = charge - foot / 2;
     const timed: ITimed[] = [
       {
-        share: SHIKIRI,
+        ratio: SHIKIRI,
         key: {
           event: "shikiri",
           contacts: [at("left", 0, false), at("right", 0, false), ...fists],
@@ -260,7 +261,7 @@ export namespace grappleSumo {
         },
       },
       {
-        share: (SHIKIRI + TACHIAI) / 2,
+        ratio: (SHIKIRI + TACHIAI) / 2,
         key: {
           event: "charge",
           contacts: [at("left", lead), at("right", 0, false)],
@@ -268,7 +269,7 @@ export namespace grappleSumo {
         },
       },
       {
-        share: TACHIAI,
+        ratio: TACHIAI,
         key: {
           event: "tachiai",
           contacts: [at("left", lead), at("right", trail)],
@@ -280,7 +281,7 @@ export namespace grappleSumo {
     if (p.kind === "uwateNage" && complete) {
       timed.push(
         {
-          share: 0.6,
+          ratio: 0.6,
           key: receiver
             ? {
                 event: "matTransfer",
@@ -296,7 +297,7 @@ export namespace grappleSumo {
               },
         },
         {
-          share: FINISH,
+          ratio: FINISH,
           key: receiver
             ? {
                 event: "thrown",
@@ -324,7 +325,7 @@ export namespace grappleSumo {
         // The foot that stays bears where it last stepped: its place in the
         // step before, or where it stepped into the tachiai.
         timed.push({
-          share: TACHIAI + ((FINISH - TACHIAI) * k) / count,
+          ratio: TACHIAI + ((FINISH - TACHIAI) * k) / count,
           key: {
             event:
               k === count ? (complete ? "pushedOut" : "held") : `drive.${k}`,
@@ -342,7 +343,7 @@ export namespace grappleSumo {
     }
     const thrown: boolean = p.kind === "uwateNage" && complete && receiver;
     timed.push({
-      share: 1,
+      ratio: 1,
       key: thrown
         ? {
             event: "recoveredOnMat",
@@ -361,9 +362,9 @@ export namespace grappleSumo {
     });
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
     let before: number = 0;
-    for (const { key, share } of timed) {
-      stances.push({ ...key, duration: duration * (share - before) });
-      before = share;
+    for (const { key, ratio } of timed) {
+      stances.push({ ...key, duration: end * (ratio - before) });
+      before = ratio;
     }
     return stances;
   }
