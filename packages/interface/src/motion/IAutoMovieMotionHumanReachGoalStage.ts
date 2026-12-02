@@ -14,7 +14,7 @@ export interface IAutoMovieMotionHumanReachGoalStage<
   /** The instant the limb leaves it; the next stage's opening when absent. */
   end?: Instant;
   /**
-   * Whether the goal is a touch met exactly at `at`: one shared contact two
+   * Whether the goal is a touch met exactly at `start`: one shared contact two
    * hands meet (a low five, a high five, a fist bump), or a ball the hand
    * pushes off. The arm planner meets the site to the touch's precision at
    * that instant (`IAutoMovieHumanLimbGoal.touch`, the defaults key

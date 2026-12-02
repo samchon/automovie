@@ -1,6 +1,6 @@
 ---
 name: multi-agent
-description: Resumes an interrupted production worker.
+description: Resumes an interrupted Claude Code worker.
 ---
 
 # Multi-agent

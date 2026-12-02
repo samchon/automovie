@@ -59,11 +59,12 @@ interface IBroken {
  *    `website/` hold no broken link.
  * 3. The files `AutoMovieTemplateScaffold.create` returns for a production,
  *    and for a workspace with one member production at `movies/shorts/`, hold
- *    no broken link, and no link leaves the installed tree.
+ *    no broken link. Every installed skill page is reachable from `AGENTS.md`
+ *    and no chain of links leads back to a page already on it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the link and anchor rules, the repository and installed trees, and the cases that distinguish their behavior.
- * @evidence contracts/development/testing.md#behavioral-verification Visits the actual tracked instruction pages and both generated trees. The fixture exercises parsing and path resolution without running the installer.
- * @evidence contracts/development/testing.md#independent-expectations The fixture declares its files, headings and three exact failures independently of the traversal. Installed links resolve only against the files returned by the scaffold.
+ * @evidence contracts/development/testing.md#behavioral-verification Visits the tracked and installed pages. The fixtures expose broken links, an unindexed skill and a cycle. Both installed file maps must pass.
+ * @evidence contracts/development/testing.md#independent-expectations The fixtures declare their exact broken links, cycle and unreachable skill independently of traversal. Installed links resolve only against the files returned by the scaffold.
  */
 export function test_instructions_markdown_links(): void {
   // 1. The check itself, on a tree whose broken links are known.
@@ -96,6 +97,19 @@ export function test_instructions_markdown_links(): void {
       "6 ../../outside.md outside the tree",
     ],
   );
+  TestValidator.equals(
+    "broken navigation",
+    instructionNavigation({
+      "AGENTS.md": "[A][start]\n\n[start]: .agents/skills/a.md\n[unused]: .agents/skills/c.md\n",
+      ".agents/skills/a.md": "[B](b.md)\n",
+      ".agents/skills/b.md": "[A](a.md)\n",
+      ".agents/skills/c.md": "# Unindexed\n",
+    }),
+    [
+      "Cycle: .agents/skills/a.md -> .agents/skills/b.md -> .agents/skills/a.md",
+      "Unreachable from AGENTS.md: .agents/skills/c.md",
+    ],
+  );
 
   // 2. The repository's skills and AGENTS.md files.
   expectNone(
@@ -104,13 +118,12 @@ export function test_instructions_markdown_links(): void {
   );
 
   // 3. The installed trees.
-  expectNone(
-    "broken links in a production",
-    broken(
-      mapTree(
-        AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
-      ),
+  TestValidator.equals(
+    "navigation in a production",
+    instructionNavigation(
+      AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
     ),
+    [],
   );
   const workspace: Record<string, string> = {
     ...AutoMovieTemplateScaffold.create({ kind: "workspace", name: "links" }),
@@ -122,10 +135,57 @@ export function test_instructions_markdown_links(): void {
     }),
   ))
     workspace[`movies/shorts/member/${file}`] = text;
-  expectNone(
-    "broken links in a workspace and its member",
-    broken(mapTree(workspace)),
+  TestValidator.equals(
+    "navigation in a workspace and its member",
+    instructionNavigation(workspace),
+    [],
   );
+}
+
+/** Report broken links, cycles and unindexed pages in one installed tree. */
+function instructionNavigation(files: Record<string, string>): string[] {
+  const tree: ITree = mapTree(files);
+  const graph: Map<string, Set<string>> = new Map(
+    tree.pages
+      .filter(
+        (page: string): boolean =>
+          page === "AGENTS.md" || page.startsWith(".agents/skills/"),
+      )
+      .map((page: string): [string, Set<string>] => [page, new Set()]),
+  );
+  return [
+    ...broken(tree, graph).map(
+      (link: IBroken): string =>
+        `${link.page}:${link.line} ${link.url} (${link.reason})`,
+    ),
+    ...navigationDefects(graph),
+  ];
+}
+
+/** Trace instruction links in order and report cycles and unreachable pages. */
+function navigationDefects(
+  graph: ReadonlyMap<string, ReadonlySet<string>>,
+): string[] {
+  const seen: Set<string> = new Set();
+  const active: string[] = [];
+  const defects: string[] = [];
+  function walk(page: string): void {
+    const cycle: number = active.indexOf(page);
+    if (cycle !== -1) {
+      defects.push(`Cycle: ${[...active.slice(cycle), page].join(" -> ")}`);
+      return;
+    }
+    if (seen.has(page)) return;
+    seen.add(page);
+    active.push(page);
+    for (const target of graph.get(page) ?? []) walk(target);
+    active.pop();
+  }
+  if (graph.has("AGENTS.md")) walk("AGENTS.md");
+  else defects.push("Missing AGENTS.md");
+  for (const page of graph.keys())
+    if (!seen.has(page)) defects.push(`Unreachable from AGENTS.md: ${page}`);
+  return defects;
 }
 
 /** Fail with every broken link named, one per line. */
@@ -220,7 +280,7 @@ function mapTree(files: Record<string, string>): ITree {
  * `lib/index.js`: the `visit` over each tree, `urlToPath` and `normalize`),
  * reduced to relative files.
  */
-function broken(tree: ITree): IBroken[] {
+function broken(tree: ITree, graph?: Map<string, Set<string>>): IBroken[] {
   const parsed: Map<string, Root> = new Map();
   const parse = (page: string): Root | undefined => {
     let root: Root | undefined = parsed.get(page);
@@ -259,6 +319,11 @@ function broken(tree: ITree): IBroken[] {
   for (const page of tree.pages) {
     const root: Root | undefined = parse(page);
     if (root === undefined) continue;
+    const references: Set<string> = new Set();
+    if (graph !== undefined)
+      visit(root, (node: Nodes): void => {
+        if (node.type === "linkReference") references.add(node.identifier);
+      });
     visit(root, (node: Nodes): void => {
       if (!("url" in node) || node.url.length === 0) return;
       const reason: IBroken["reason"] | null = follow(
@@ -267,6 +332,10 @@ function broken(tree: ITree): IBroken[] {
         node.url,
         node.type === "image",
         anchors,
+        node.type === "link" ||
+          (node.type === "definition" && references.has(node.identifier))
+          ? graph
+          : undefined,
       );
       if (reason !== null)
         found.push({
@@ -290,6 +359,7 @@ function follow(
   url: string,
   image: boolean,
   anchors: (page: string) => Set<string>,
+  graph: Map<string, Set<string>> | undefined,
 ): IBroken["reason"] | null {
   if (/^[a-z][a-z\d+.-]*:/iu.test(url) || url.startsWith("//")) return null;
 
@@ -318,6 +388,8 @@ function follow(
         : path.posix.join(path.posix.dirname(page), file);
   if (target === ".." || target.startsWith("../")) return "outside the tree";
   if (!tree.exists(target)) return "missing file";
+  if (!image && target !== page && graph?.has(target))
+    graph.get(page)?.add(target);
   if (sign === -1 || !target.endsWith(".md")) return null;
   return anchors(target).has(value.slice(sign + 1).toLowerCase())
     ? null

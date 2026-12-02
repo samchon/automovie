@@ -5,7 +5,7 @@ description: Generates, conditions, edits and finishes images with an external m
 
 # Image diffusion
 
-Generate and edit the images that image work needs. The input method determines how references and rendered structure reach the model; accepted images follow the image skill's rules for every image.
+Generate or edit an image using the controls its intended use requires.
 
 | Read | To |
 | --- | --- |
@@ -18,6 +18,6 @@ Generate and edit the images that image work needs. The input method determines 
 
 ## Model documentation
 
-Choose the model with the user and record it in [project context](../../production/project-context.md). Check the exact checkpoint and endpoint's input roles, reference limits, masks, controls, output size and alpha support before planning requests.
+Choose the model and endpoint within the recorded [authority](../../production/project-context.md#authority-and-open-choices). Record the choice. Check the checkpoint's input roles, reference limits, masks, controls, output size and alpha support before planning requests.
 
 Its current documentation owns prompt syntax, rewriting and grounding, seed behavior, usage terms and price. A hosted endpoint and downloadable weights can expose different controls and licenses.

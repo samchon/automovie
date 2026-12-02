@@ -17,10 +17,10 @@ Commit instructions, bodies and Evidence answers. Keep review records local. Ide
 | `docs/body/screenplay/<film>/NNN-<scene>.md` | Final audiovisual scene text |
 | `docs/research/index.md` | The source index |
 | `docs/research/<discipline>/<topic>.md` | Studies of practices and styles |
-| `references/` | Retained research originals that are permitted copies |
-| Ignored `references/private/` | Retained originals with unconfirmed rights |
+| `references/` | Permitted study originals other than acquired media |
+| Ignored `references/private/` | Originals with unconfirmed rights |
 | `docs/contracts/work/...`, `docs/contracts/language/...` | Story contracts |
-| `docs/acceptance/<film>.md` | The film's tracked acceptance record |
+| `docs/acceptance/<output>.md` | The output's tracked acceptance record |
 | `docs/acceptance/catalog.md` | The catalog's accepted cases |
 | `docs/evidence/construction/{units,files}/<layer>/...` | Evidence answers |
 | Ignored `docs/review/draft/<layer>/<relative-file>.md` | Unit reviews |
@@ -34,15 +34,15 @@ Unit review files mirror the manuscript, and the current verdict covers the full
 
 The verdict file also holds the findings and the author's decisions on them.
 
-The screenplay takes one folder per delivered video, from whose path the [film name](../development/source-layout.md#source) derives, and one file per scene, ordered by its number. On the long route the file is `NNN-part/NNN-episode/NNN-<scene>.md`.
+Group scenes by source film, planned or built, and give each scene a numbered file. The [film name](../development/source-layout.md#source) derives from the folder path. On the long route the file is `NNN-part/NNN-episode/NNN-<scene>.md`.
 
 The research studies hold laws, limits and measurable targets. Their construction answers are whole-file answers, in `files/research/` of the evidence location.
 
 The production's own story contracts supplement the shared ones and are cited as `work/...` and `language/...`. Discovery writes `work/discovery/results.md` among them.
 
-Use the film acceptance record and catalog review for their respective verdicts. Project context owns `PROJECT.md`, and [media records](../production/media-records.md) own generation requests.
+Use the output's acceptance record for its verdict and the catalog record for its cases. Project context owns `PROJECT.md`. [Media records](../production/media-records.md) own generation requests.
 
-A part can be an act, a release block or another division suited to the format. An episode can hold a sequence of a continuous film without forcing an episodic release. Narrative partition and [source organization](../development/source-layout.md) are separate choices.
+A part can group episodes by act, release block or another division suited to the format. For one continuous source film, keep its movements in one episode folder.
 
 ## Canon records
 
@@ -60,4 +60,6 @@ Keep identity through changes of holder, appearance or camera. Link new subjects
 
 ## Intake of existing work
 
-Identify supplied work by revision or retained reference. Record requirements, fixed quotations and reinterpretation limits in instructions. Apply the chosen route to any work adapted from it. Store a fixed screenplay verbatim in its designated location.
+Keep the supplied revision or retained reference. Record its identity, requirements, fixed quotations and limits on reinterpretation in the instructions. Apply the chosen writing route to authorized adaptations.
+
+For a fixed screenplay, copy each identifiable scene verbatim to its screenplay file and record the source span. Refer ambiguous boundaries and missing text to the user.

@@ -1,29 +1,33 @@
 # Conditioning
 
-Conditioning uses a render to guide an image's pose, camera and shape, while frozen canon references supply appearance. Choose the inputs the chosen model's documentation admits.
+Conditioning uses a render to guide an image's pose, camera and shape, while frozen canon references supply appearance. Choose inputs the endpoint's documentation admits.
 
 ## Routes
 
-When an endpoint accepts a render as an ordinary reference image, label its role as pose and camera and name what must match. Use a clear pose with every limb visible. This reference and any layout boxes guide the result without imposing exact geometry.
+<!-- @reference [ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) documents structural controls. [IC-Light](https://github.com/lllyasviel/IC-Light#text-conditioned-model) illustrates relighting inputs. -->
 
-Choose compatible controls, checkpoint, endpoint and adapter. Render controls from the scene in the adapter's convention under [channel alignment](../../motion/control-channels.md#channel-alignment). Match output size and use supported masks and strengths. See [dense channels](../../motion/control-channels.md#dense-channels) for coarse shapes.
+Use an ordinary render reference when an approximate composition serves the shot. Label it as the pose and camera reference. For a neutral pose reference, show the required hands or feet. For a shot frame, preserve the intended occlusion.
 
-To restyle the render itself, combine image-to-image strength with structural controls where supported. Neither controls nor a fixed seed guarantee identical pixels; compare the output's pose, silhouette and camera against the render under shot frames.
+Use a supported structural control when an ordinary reference cannot carry required geometry. Render it in the adapter's convention under [channel alignment](../../motion/control-channels.md#channel-alignment). Match the output size and use supported masks and strengths.
+
+When a prompt misses the required light direction, use a supported relighting input and check the cast shadows.
+
+When restyling the render, use the documented image-to-image control and add structural controls if the result drifts. Compare one frame at a time, changing the conflicting input or control before increasing its influence.
 
 ## Shot frames
 
-A video model that starts from a frame takes the look from it while the hint gives the motion. The take drifts where the two disagree on pose or camera.
+Prepare first, last or key frames when the shot calls for them and the endpoint supports their roles. Align each anchor to its corresponding instant. When the endpoint also takes a motion guide, keep their poses and cameras consistent.
 
-Render the hint's first frame at the video model's output size and aspect, cropping when image-model sizes differ. Align the canon references' aspect where the generator uses an input to set it.
+Render the hint frame for that instant in the video input aspect. If the image endpoint needs another size or aspect, choose a mapping that preserves the intended composition. Verify the frame after mapping it back to the video input.
 
-Generate the shot frame from the render and canon references through a route above, with the canon references' prompt wording. [Overlay](../../visual-debugging/comparison.md#reading-the-difference) the result on the render and repair displaced silhouettes, horizon or facing.
+Generate the frame from the render and canon references through the matching route. [Overlay](../../visual-debugging/comparison.md#reading-the-difference) it on the render. Check silhouettes, facing, horizon and which forms hide required details. Preserve each planned reveal.
 
-When supported, derive needed last frames or keyframes from matching hint frames for cuts, still-frame outcomes, later entrances or appearance in loose-reference requests.
+For a loose reference to a later entrance or reveal, use the hint frame at that state.
 
 ## Place angles
 
-Make a place's view at each camera angle a scene uses from the set's coarse form, rendered from that shot's camera. Restyle it against the canon plate, so every angle keeps one layout.
+When a request needs a view-specific location reference, render the coarse set from the shot's camera. Restyle it against the canon plate to preserve the layout.
 
 ## Control images
 
-For shapes a model renders poorly by default, add a neutral control render from the entity beside its canon reference. Apply it loosely under [dense channels](../../motion/control-channels.md#dense-channels).
+If a model misses a required shape, supply a neutral render of the entity alongside its canon reference in supported roles. If the adapter exposes strength, adjust it against the required shape and retained canon appearance.

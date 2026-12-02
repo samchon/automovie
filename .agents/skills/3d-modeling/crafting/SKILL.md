@@ -5,7 +5,7 @@ description: Builds a form in code, by lofting or by mesh recovery.
 
 # Crafting
 
-Craft the form in code when dimensions or parameters must control it. Otherwise propose a generated or found mesh to the user.
+Craft the form in code when controlled dimensions, functional parts or a designed silhouette guide it. Use the commissioned constraints and the available sources to choose the method.
 
 | Read | For |
 | --- | --- |

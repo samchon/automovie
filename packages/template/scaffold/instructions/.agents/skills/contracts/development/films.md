@@ -6,23 +6,23 @@ Each exported function and method of a screenplay film in `src/composition/films
 
 Does the film play every scene file of its screenplay folder in screenplay order, with their transitions, titles and subtitles?
 
-Cite each scene file in the order the film plays it, as `@evidence docs/body/screenplay/<film folder>/<scene file> <what it plays>`. Every scene file belongs to a film. An `OMITTED` scene file is covered by an `@evidenceExclude` on the film. Ask the user to add a missing scene file to a fixed screenplay before citing it.
+Cite each scene file in the order the film plays it, as `@evidence docs/body/screenplay/<film folder>/<scene file> <what it plays>`. Every scene file belongs to a film. Record an authorized whole-scene omission with `@evidenceExclude` on the film. For fixed text, keep the omitted [scene file](../../story/document-layout.md#intake-of-existing-work) verbatim.
 
-Keep transitions specified in the screenplay in the film's `playback` sequence. Preserve the words and placement of required screen text. Draw it in the film's picture or [composite](../../video/finishing.md#compositing) it from a clean render where the picture is generated.
+Keep transitions specified in the screenplay in the film's `playback` sequence. Preserve the words and placement of required screen text. Draw it in the film or [composite](../../video/diffusion/finishing.md#compositing) it from a clean render.
 
 ## Delivery profile
 
-Does the film take its raster, frame rate and running time from the delivery profile? Does a direct 3D film's loudness record take the profile's targets?
+Does the film take its raster, frame rate and running time from the delivery profile? Does its commissioned sound meet the profile's loudness targets?
 
-Use the [delivery profile](../../production/project-context.md#the-delivery-profile) for raster, frame rate and running time. The film keeps the profile's values outside a [channel render](../../video/requests.md#inputs).
+Use the [delivery profile](../../production/project-context.md#the-delivery-profile) for raster, frame rate and running time. A [channel render](../../video/diffusion/requests.md#request-render) may use the model's format.
 
-A direct 3D film's [loudness record](../../audio/soundtrack.md#loudness-record) takes the delivery profile's targets. Check `delivery.loudness` against the profile.
+Verify adopted sound against the profile. For sound mixed from a declared list, check the [loudness record](../../audio/soundtrack.md#loudness-record) in `delivery.loudness` against the same targets.
 
 ## Camera response
 
-For a direct 3D film, do its camera response choices follow its adopted look, finishing approach and metering?
+Where a direct 3D film declares camera response, do its choices follow the adopted look, finishing approach and metering?
 
-Check the grade, tone curve and each scene's `ev100` under [camera response](../../video/direct-film.md#camera-response). For each deliberate exposure change, locate its staging choice or screenplay cue. For each `change: true`, cite the screenplay cue that authorizes the diagnostic exemption.
+Check the grade, tone curve and each scene's `ev100` under [camera response](../../video/rendering/optics.md#camera-response). For each deliberate exposure change, locate its staging choice or screenplay cue. For each `change: true`, cite the screenplay cue that authorizes the diagnostic exemption.
 
 ## Sound list
 

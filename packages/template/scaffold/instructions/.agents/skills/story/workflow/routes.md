@@ -43,4 +43,8 @@ Start an authorized fresh context with the author's model. Pass the job and inpu
 
 ## Completion
 
-For each narrative pass, read the unfiltered Evidence report while its required stages are active. Check parent coverage and the reviewer's unit records and verdict against the manuscript revision. Finish the route's repairs and hand off the revision reviewed, subsequent changes and any open diagnostics under [closed passes](../correction/repair.md#closed-passes).
+For each Evidence pass, read the unfiltered report while its required stages are active. Resolve its findings, record the checked revision in `docs/acceptance/<output>.md`, and disable the finished stages before independent review.
+
+If an Evidence pass serves several outputs, record its closure once with the checked revision and all affected outputs. Link to the closure from their other acceptance records.
+
+Check the reviewer's unit records and verdict against the revision read. Report later changes and open findings under [closed passes](../correction/repair.md#closed-passes).

@@ -10,10 +10,12 @@ Verify each answer against its [contract item](../contracts/items.md#item-struct
 
 ## The actual consumer
 
-Test changed and preserved behavior in the actual consumer. Trace displayed poses and joins to their supplying actions and overriding layers. Inspect the relevant surfaces in [diagnostic stills](../visual-debugging/capture.md#times). Use [video review](delivery-review.md#video) for media approval.
+Test changed and preserved behavior in the actual consumer. Use [video review](delivery-review.md#video) for media approval. Attribute any playback or [listening observations](../audio/listening.md#listening-and-acceptance) to the person who watched or listened. Report unavailable hosts or platforms.
+
+### Scenes and films
+
+Trace affected poses and joins to the actions and overriding layers that supply them. Inspect the relevant surfaces in [diagnostic stills](../visual-debugging/capture.md#times).
 
 Check each scene's beat citations and stated choices against the screenplay and studies. Follow those choices to their implementations. Check the played scene under [segment review](../motion/segment-review.md#what-to-look-at).
 
 Send omissions, bad comments and incorrect values to the film author, misperformed values to the action owner and writing defects through [film repairs](delivery-review.md#repairs).
-
-Attribute playback and [listening observations](../audio/listening.md#user-listening) to the person who watched or listened. Report unavailable hosts or platforms.

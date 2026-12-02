@@ -20,6 +20,6 @@ Record reference digest, conditioning mode and transcript when used under [media
 
 ## Performance conversion
 
-When the words and delivery already work but the voice drifts, convert the existing speech to the accepted voice. [Separate](../film-sound.md#separation) dialogue from the mix first so music and effects are not converted with it.
+When the words and delivery already work but the voice drifts, convert the existing speech to the accepted voice. For a mixed take, [isolate](../film-sound.md#separation) the dialogue being converted.
 
-Compare duration and word boundaries with the source, and have the user [listen](../listening.md#user-listening) for retained expression, voice identity and artifacts. Replace the dialogue stem, recheck synchronization under [partial repair](../../video/finishing.md#partial-repair), and finish the affected [mix](../film-sound.md).
+Compare duration and word boundaries with the source. [Listen](../listening.md#listening-and-acceptance) for retained expression, voice identity and artifacts. For a film, replace the affected dialogue and recheck synchronization against the picture. Finish any affected [mix](../film-sound.md).

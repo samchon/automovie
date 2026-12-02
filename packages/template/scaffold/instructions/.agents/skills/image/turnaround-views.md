@@ -1,17 +1,17 @@
 # Turnaround views
 
-Turnaround views show a subject's sides for a commissioned [detail option](../development/entities.md#detail) or standalone asset under 3D modeling. A coarse entity needs none.
+Make turnaround views for a modeler or image-to-3D endpoint when the commissioned asset or [detail option](../development/entities.md#detail) needs reference views.
 
-Keep this set separate from the subject's frozen canon references. [Image hints](../3d-modeling/diffusion/image-hints.md) sets the required views and their form.
+Keep the turnaround set separate from the frozen canon references.
 
 ## Making the views
 
-Pose the coarse form under [image hints](../3d-modeling/diffusion/image-hints.md#pose). Render the required views with matched framing and even light, then restyle them from the same canon references through [conditioning](diffusion/conditioning.md#routes).
+For a modeler, provide the agreed views and poses. For image-to-3D, follow the endpoint's [input views](../3d-modeling/diffusion/image-hints.md). When preparing a rigging input, use the [pose](../3d-modeling/diffusion/image-hints.md#pose) the skeleton needs.
 
-Generate views together where supported, using the accepted front view and mesh in their documented roles. Otherwise give the accepted front view beside the canon references for each further angle.
+When a coarse form guides the set, render the required angles with matched framing and even light. Apply the canon appearance through [conditioning](diffusion/conditioning.md#routes). For generated views, use a supported related-set mode. Supply the accepted front view or available mesh only in documented input roles.
 
 Lay the views side by side and check that they agree on proportions, parts and colors before handing them on.
 
 ## Limits
 
-Generated views carry no camera calibration or scale and disagree with each other at pixel level, so they are never measurements. Real dimensions come from the research and the entity's code.
+Use generated views as visual guides. Take dimensions from measured or researched references. Check the views for mismatches before modeling.

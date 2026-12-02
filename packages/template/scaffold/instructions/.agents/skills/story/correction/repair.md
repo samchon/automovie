@@ -26,11 +26,11 @@ For a user-fixed screenplay, record the limits of delegated staging in the instr
 
 ### Closed passes
 
-Keep completed layers closed after body or parent changes. While their stage is enabled, remove answers for deleted H2s and answer new ones. Keep and report other diagnostics without repairing them.
+Keep an accepted Evidence stage disabled when a later review or production repair changes the layer. Preserve the checked revision in its record. Recheck the changed manuscript and its consumers under the applicable review.
 
 Closure records the revision reviewed. Revisit a story decision when observed performance exposes a defect in it, new source evidence changes its basis or the user directs a revision. The director rereads the affected passages in sequence. Reread the complete screenplay if the repair changes the work's causal sequence or overall rhythm. For commissioned performance, inspect the rebuilt film. A prior verdict covers only its recorded revision.
 
-If a unit is rewritten from scratch, replace its obsolete answers, reviews and descendants. Start the new unit's own cycle and preserve unrelated work.
+If a closed unit is rewritten, replace its current review and update its descendants. Keep its Evidence answer with the revision it checked. Run a new Evidence pass for newly commissioned scope under its adopted route.
 
 ### Scope expansion
 

@@ -1,6 +1,6 @@
 # Sound effects
 
-Build effects for a requested voice preview, a commissioned soundtrack, or a bed or effect a generated film's sound needs beyond its takes. A generated film's own effects come first from its prompts.
+Build separately sourced effects for standalone delivery, a requested preview or a soundtrack. For generated video, follow this page when the adopted sound route needs a separate effect or bed.
 
 Match the event, material, action, intensity, distance and space with recorded sound, Foley or generation. Keep close effects separate from ambience and speech.
 
@@ -10,14 +10,14 @@ Check each recording's origin, recording method and license under [acquisition](
 
 Record Foley when the required material or movement is missing, capturing isolated variations that differ usefully in intensity and perspective.
 
-Choose a purpose-built generator under [effects and ambience](diffusion/models.md#effects-and-ambience) and write its [prompt](diffusion/prompts.md#effects-and-ambience). Have the user audition a short result, and select variations before expanding.
+Choose a purpose-built generator under [effects and ambience](diffusion/models.md#effects-and-ambience) and write its [prompt](diffusion/prompts.md#effects-and-ambience). Audition a short result under [listening](listening.md#listening-and-acceptance) before expanding.
 
 ## Editing to picture
 
-Pick dry takes. Layer and trim them to distinguish contact and intensity. Set measured onsets and natural decay. Match gain, pan and room sound to the scene.
+Use dry takes when building the acoustic space in the mix. Set measured onsets and preserve useful decay. Match gain, pan and room sound to the scene.
 
-Cap overlapping instances per sound and per source, and duck beds and effects under speech. Measure the mix's loudness as [film sound](film-sound.md#loudness) sets.
+Where overlapping sounds mask a required cue, reduce the overlap or duck the competing material. Measure the mix under [loudness](film-sound.md#loudness).
 
-At a mixed passage's [listening](listening.md#user-listening), the user hears the complete working passage with moving picture at normal speed. The user replays uncertain contacts and transitions, and reports synchronization, repetition, perspective and balance against speech and ambience.
+In a mixed passage, [listen](listening.md#listening-and-acceptance) for the effects' synchronization, repetition, perspective and balance against speech and ambience. Replay uncertain contacts and transitions.
 
 For a commissioned soundtrack, hand accepted bytes and measured cues to assembly, and ask for the affected listening again after picture or sound changes.

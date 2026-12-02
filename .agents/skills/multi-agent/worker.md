@@ -12,7 +12,7 @@ A worker sends its assigned supervisor only results and these needs:
 
 Message only live workers. A message to a stopped or replaced worker's thread revives it, and a revived replaced worker overwrites live work.
 
-A worker follows the [workflow](../development/workflow.md) and never stops before its mission is complete, as [no waiting](../development/workflow.md#no-waiting) states. An open need never pauses it either.
+Follow the [development workflow](../development/workflow.md), including its rules for [pending dependencies](../development/workflow.md#no-waiting).
 
 ## Shared checkout
 

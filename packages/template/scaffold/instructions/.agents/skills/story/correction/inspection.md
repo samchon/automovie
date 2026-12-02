@@ -1,6 +1,6 @@
 # Inspection
 
-On the long route, use this method for construction inspection, Evidence gaps and independent review. Apply the selected contracts' failure criteria and exceptions.
+On the long route, use this method during construction and to investigate Evidence gaps. In independent review, use it after locking the first reading. Apply the selected contracts' failure criteria and exceptions.
 
 ## Independent classification
 

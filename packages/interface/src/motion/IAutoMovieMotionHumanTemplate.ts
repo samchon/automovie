@@ -12,30 +12,8 @@ import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepa
  * Modeled on ozz-animation `744eb9d`, `runtime/animation.h` (the motion as
  * data) and `runtime/sampling_job.h` (one job that samples it).
  *
- * @example
- *   export namespace AutoMovieMotionHumanHostage {
- *     export function disarm(
- *       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IParams>,
- *     ): IAutoMovieMotionHumanPrepared {
- *       const { partner, weapon } = context.params;
- *       const phases = AutoMovieMotionHumanPhases.sequence(context, {
- *         phases: [
- *           { name: "reach", length: 0.5 },
- *           { name: "taken", length: 0.3, event: true },
- *         ],
- *       });
- *       return AutoMovieMotionHumanAuthoring.prepare(context, {
- *         phases,
- *         base: AutoMovieMotionHumanBase.entered(context, { phases }),
- *         parts: [
- *           AutoMovieMotionHumanCustody.seize(context, {
- *             phases, prop: weapon, from: partner, hand: "right", at: "taken",
- *           }),
- *         ],
- *         decisive: "taken",
- *       });
- *     }
- *   }
+ * See the authored action in `AutoMovieMotionHumanAuthoring` in
+ * `@automovie/motions` for phase, base and part composition.
  *
  * @template P The template's parameters.
  * @param context The occurrence, with the parameters bound.

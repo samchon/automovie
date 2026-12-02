@@ -1,12 +1,12 @@
 # Retargeting
 
-Retarget external motion before use and after proportion or rig changes. Read the source, [rig](../3d-modeling/rigging.md), screenplay and installed import and kinematics APIs. Derive timing, contacts and meaning from clip data.
+Check a supplied clip against the prepared [rig](../3d-modeling/rigging.md) and its intended use. Retarget it when rest pose, proportions or target channels differ. Read the installed import and kinematics APIs.
 
 ## Source and target meanings
 
 <!-- @reference [Motion Graphs](https://graphics.cs.wisc.edu/Papers/2002/KGP02/mograph.pdf), Sections 3–4, and [parameterized motions](https://research.cs.wisc.edu/graphics/Gallery/kovar.vol/ParamMotion/motionFamilies.pdf), Section 1.1.2, on reusable transitions and bounded parameters for captured motion. -->
 
-Freeze source and conversion settings. Record skeleton, rest pose, time convention, root path, scale, rights and bone, axis, unit and frame maps. Run motion diffusion's clip checks first for generated or captured clips.
+Freeze the clip under [media records](../production/media-records.md#records). Record conversion settings, skeleton, rest pose, time convention and any root, bone, axis or unit maps.
 
 Convert rotations using supported operations. Preserve warnings, refusals and rig limits.
 
@@ -26,4 +26,4 @@ Follow [frame evaluation](frame-evaluation.md) to check interpolation, root path
 
 Under the [behaviors contract](../contracts/development/behaviors.md), compare the whole source and result from matched and scene views. Use tolerances from the commission. Record the accepted clip, rig, diagnostics and inputs. Recheck after clip or rig changes.
 
-Inspect foot sliding, self-penetration and physically infeasible motion yourself, rather than expecting a downstream tracker or generator to repair them ([General Motion Retargeting](https://arxiv.org/abs/2510.02252)). Kinematic similarity does not show a dynamically feasible contact. When the task needs that contact, take it from supported contact or physics evidence ([Shooting for Contact](https://arxiv.org/abs/2608.03116)).
+Inspect sliding, self-penetration and infeasible motion in the played clip. For a contact that must bear weight or produce a response, verify it with a supported physical check.

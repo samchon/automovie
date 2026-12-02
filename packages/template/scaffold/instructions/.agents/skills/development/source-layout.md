@@ -11,7 +11,7 @@ Pair each source module by path with the document it realizes.
 | `src/composition/scenes/catalog/<module>/` | Module case for review catalog |
 | `src/composition/films/<film>.ts` | One delivered video |
 | `src/composition/films/catalog.ts` | The review catalog, never delivered |
-| `src/laws/<discipline>/` | Registered rows and laws, when a film needs one |
+| `src/laws/<discipline>/` | Reusable custom actions, rules and tables |
 | `src/interactions/<discipline>/` | A relation shared by several film scenes |
 | `src/consequences/` | Commissioned effects and sound cues |
 | `src/*.ts` | Page entries, capture subject list and film selector |
@@ -28,9 +28,9 @@ Entities, scenes and films are every film's base. Add the laws, interactions and
 
 ### Scenes and films
 
-A scene realizes its screenplay file, sections and beats.
+A scene realizes its screenplay file.
 
-A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response and grade, its sound list and its loudness record. A film's delivered render implements the [delivery profile](../production/project-context.md#the-delivery-profile), and a channel render departs from it.
+A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns any commissioned or declared camera response, grade and sound. The delivered render follows the [delivery profile](../production/project-context.md#the-delivery-profile). A hint render follows the format its consumer needs.
 
 Register every film in `src/composition/films/index.ts`. Derive `<film>` from its path under `docs/body/screenplay/` by replacing `/` with `--`, and `<scene>` from its file name without `.md`. Keep the film's media in `media/automovie/<film>/` under [media records](../production/media-records.md).
 
@@ -38,7 +38,7 @@ A catalog case is a function or public method its implementation module exports.
 
 ### Laws, interactions and consequences
 
-Besides registered rows and laws, `src/laws/<discipline>/` holds laws for bodies the vocabulary does not support and rules or tables of practice.
+Keep a custom template made from public commands and its playing in the composition while only that scene uses them. Put reusable custom templates and rules in `src/laws/<discipline>/`. Send missing package primitives to their package owner.
 
 A relation stays in its scene until a second scene, a catalog case included, uses it.
 

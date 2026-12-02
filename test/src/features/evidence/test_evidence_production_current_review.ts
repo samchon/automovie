@@ -20,8 +20,8 @@ import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture
  * 1. The highest numeric legacy round remains valid without current files.
  * 2. A current unit or verdict selects the direct root without legacy backfill.
  * 3. Invalid current bytes and changed authored action remain unapproved.
- * 4. Disabled passes preserve their native selection flags; absent reviews remain
- *    an inactive population.
+ * 4. Disabled passes leave old review files unread, even malformed ones.
+ *    Active passes select nothing before a review exists.
  * 5. Out-of-scope pilot files do not replace legacy; missing H2 coverage fails.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Uses actual native graph evaluation to check current versus legacy review selection, unreadable captures, fingerprint staleness and missing H2 coverage, with exact selected-root assertions.
@@ -94,7 +94,12 @@ export async function test_evidence_production_current_review(): Promise<void> {
       path.join(base, "round-10", verdict),
       path.join(base, verdict),
     );
-    assert.equal((await inspect()).report.success, true);
+    const current: IEvidenceCheckAnalysis = await inspect();
+    assert.equal(
+      current.report.success,
+      true,
+      JSON.stringify(current.report.diagnostics),
+    );
 
     // A valid old population cannot conceal unreadable current input or staleness.
     fs.writeFileSync(path.join(base, unit), Buffer.from([0xff]));
@@ -127,11 +132,7 @@ export async function test_evidence_production_current_review(): Promise<void> {
 
     // Scope and stage remain independent of the selected review representation.
     props.construction.screenplay = "disabled";
-    assert.ok(
-      selected().every(
-        (claim: IEvidenceClaim): boolean => claim.disabled === true,
-      ),
-    );
+    assert.equal(selected().length, 0);
     props.construction.screenplay = "evidence";
     for (const round of ["round-1", "round-2", "round-10"])
       fs.rmSync(path.join(base, round), { recursive: true });
@@ -141,6 +142,15 @@ export async function test_evidence_production_current_review(): Promise<void> {
       "A file is not a review round.",
     );
     assert.throws((): IEvidenceClaim[] => selected(), /must be a directory/);
+    props.construction.screenplay = "disabled";
+    assert.equal(selected().length, 0);
+    props.construction.brief = "disabled";
+    const closed: IEvidenceCheckAnalysis = await inspect();
+    assert.equal(
+      closed.report.success,
+      true,
+      JSON.stringify(closed.report.diagnostics),
+    );
 
     // Canonical admission observes the pilot's exact file population.
     const pilot: IProductionConfigProps =

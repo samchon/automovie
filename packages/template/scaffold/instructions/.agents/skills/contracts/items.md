@@ -4,7 +4,7 @@ A respondent is the declaration, document or record that answers a contract. Sou
 
 ## Item structure
 
-Each H2 asks one question about an achievement and the loss if it is missed. Put the criteria, failure cases and exceptions in the body of that H2. Give it one answer.
+Each H2 asks one question about an achievement and the loss if it is missed. Put the criteria, failure cases and exceptions in the body of that H2. Answer each item once per selected respondent.
 
 Keep conditions together when the same respondent can establish them with the same evidence. Give a different judgment its own item when it needs separate proof or repair. Links may identify sources and repair procedures.
 

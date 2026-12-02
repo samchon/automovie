@@ -1,16 +1,16 @@
 # Consistency
 
-How a subject stays the same person, place or prop across every image made of it. Each image starts from the frozen canon references; the techniques below keep the result faithful to them.
+Carry the subject's identity across new views, lighting and poses. Use accepted canon references as the source of identity.
 
 ## Words
 
-Repeat each subject's defining appearance from its record in every prompt.
+In requests featuring a subject, reuse the defining wording for its current accepted state.
 
 ## References
 
-Supply separate canon images with [roles](prompting.md#input-images). Supplement missing angles with accepted views alongside canon. Bind each figure to its own references.
+Use applicable frozen canon images in [roles](prompting.md#input-images) the endpoint admits. Add accepted angles when the request needs them. Bind each figure to its own references where supported.
 
-Generate related views together when the model supports it.
+Use a related-set mode for a planned family of views where supported. Compare the same landmarks across outputs. If a face, prop or wardrobe changes between angles, fix the assigned input or restore an accepted reference.
 
 ## Adapters
 
@@ -18,7 +18,7 @@ Match the adapter's strength, masks and identity or style controls to their role
 
 ## Character LoRA
 
-A recurring character can take a LoRA matched to the base checkpoint, trained on its frozen canon references and accepted images, never the coarse hint. Include varied poses, angles and light, with close-ups and full shots.
+Consider a LoRA when supported reference conditioning repeatedly loses a recurring character's identity. Match it to the base checkpoint and train it on frozen canon references and accepted images. Include varied poses, angles, light and shot size.
 
 The checkpoint's training guide owns resolution, captions, trigger tokens and regularization. Compare samples for identity and variation, and stop before they merely copy the training images.
 

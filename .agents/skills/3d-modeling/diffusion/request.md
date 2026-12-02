@@ -1,23 +1,18 @@
 # Request
 
-Ask for these settings where the model offers them:
+Specify the properties the asset needs. Use the endpoint's settings where available.
 
-| Ask for | Otherwise expect |
+| Ask for | Check for |
 | --- | --- |
-| One subject per generation | Several subjects fused into one surface |
-| Rest pose | Fused limbs or failed automatic rigging |
-| Parts generated apart | Moving parts fused into one surface |
-| The final triangle count | Far more triangles than any view needs |
-| Separate material channels and unlit base color | Baked light or shadows |
-| A real-world size and an origin at the base | An arbitrary scale and origin |
+| One subject per generation | A distinct subject |
+| Rest pose | Limbs separated where the rig needs them |
+| Parts generated apart | Each moving part as a separate piece |
+| The triangle budget | Counts within the required budget |
+| Separate material channels | Unlit base color and usable maps |
+| Required units, facing, placement and pivots | Measured scale and alignment |
 
 Set deforming bodies' [rest pose](image-hints.md#pose). Separate moving parts by generation or segmentation. Use [Conditioning](../conditioning.md#reduction) for the final triangle budget.
 
-No request prevents these, so expect them in every result:
+Inspect thin parts, loose pieces, holes and interior faces where they affect the required form. If the asset needs a rig, verify its joints and weights against the required skeleton and motions.
 
-- a size that is only the model's estimate;
-- an arbitrary facing;
-- melted thin parts, loose pieces, holes and inner surfaces;
-- a rig that is a first guess on the model's own skeleton.
-
-Accept the mesh before requesting texture if the service separates those steps. On failure, try a cleaner input or another seed. Record the accepted result under [Conditioning](../conditioning.md#frozen-source).
+Accept the mesh before requesting texture if the endpoint separates those steps. Repair an input or setting that caused the failure. Try another seed when the endpoint exposes it and the failure plausibly varies by take. Record the accepted result under [Conditioning](../conditioning.md#frozen-source).

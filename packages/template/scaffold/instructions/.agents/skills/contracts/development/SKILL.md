@@ -5,20 +5,25 @@ description: Maps the development checklists onto the declarations that answer t
 
 # Development contracts
 
-Every respondent here is an exported declaration that answers in its own doc comment, citing an item as `contracts/development/<file>.md#<anchor>`.
+Each selected declaration answers in its own doc comment. Cite each item as `contracts/development/<file>.md#<anchor>`.
+
+## Default engineering
 
 | Contract | Respondent |
 | --- | --- |
-| [Common](common.md) | Every declaration outside `src/composition/`, tests included |
-| [Design](design.md) | Each type, interface, type alias and class |
-| [Implementation](implementation.md) | Each function and class method |
-| [Testing](testing.md) | Each test function |
-| [Entities](entities.md) | Each declaration under `src/entities/` |
-| [Behaviors](behaviors.md) | Functions and methods in law, interaction and consequence code |
-| [Catalog](catalog.md) | Each function and method of a selected review catalog |
-| [Composition](composition.md) | Functions and methods in screenplay scene compositions |
-| [Films](films.md) | Functions and methods in screenplay film compositions |
+| [Common](common.md) | Source types and functions outside composition, and tests |
+| [Design](design.md) | Exported source types, interfaces, type aliases and classes |
+| [Implementation](implementation.md) | Exported source functions and public methods |
+| [Testing](testing.md) | Exported functions in `test/**/test_*.ts` |
 
-The behavior respondents live in `src/laws/`, `src/interactions/` and `src/consequences/`. Scene compositions live under `src/composition/scenes/` and film compositions under `src/composition/films/`.
+## Selected development stages
+
+| Contract | Respondent |
+| --- | --- |
+| [Entities](entities.md) | Exported types, functions and methods in `src/entities/` |
+| [Behaviors](behaviors.md) | Law, interaction and consequence functions and methods |
+| [Catalog](catalog.md) | Exported functions and methods of the review catalog |
+| [Composition](composition.md) | Screenplay scene functions and methods |
+| [Films](films.md) | Exported functions and methods of screenplay film compositions |
 
 Use `@evidence` for selected contract items, subject records, screenplay sections or instructions. Cite other documents by path and anchor in the answer text.

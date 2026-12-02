@@ -10,4 +10,16 @@ In the performer's chain, play `AutoMovieMotionHumanHandling.pickUp` with the pr
 
 In the played intervals, check `gripClosed`, `placed` and `release`. Verify that the hand carries the bottle between grip and placement. Confirm the bottle stays at its destination after release.
 
-Recheck reach, custody and visibility when the performer, support, prop or camera changes. Use the [law route](../laws/declaring.md) when the beat needs a new arrangement of installed parts.
+Recheck reach, custody and visibility when the performer, support, prop or camera changes.
+
+## Press a bell and leave
+
+<!-- @reference `AutoMovieMotionHumanAuthoring` documents a doorbell reach using an entered base and a timed index-tip goal. `AutoMovieMotionHumanHand.press` documents button travel and the `pressed` event. -->
+
+Use a gait template to approach a reachable mark. If the installed templates lack the index-tip press the beat needs, [author that interval](../laws/declaring.md#preparing-with-commands). Play it between approach and departure. Use the `AutoMovieMotionHumanAuthoring` doorbell example to find the phase, base and reach commands.
+
+Play both joins. Check that the entering support holds through contact and release, and that the departing gait continues from the displayed posture. If the button must visibly move, check the `drive` and `pressed` contracts on `AutoMovieMotionHumanHand.press`. Time the bell cue from the action that actually triggers it.
+
+## Tilt the head while walking
+
+Play `AutoMovieMotionHumanGait.walk`. Use `over` to play `AutoMovieMotionHumanEveryday.headTilt` on its yielded head channel. Inspect the gait and head movement together and check that the head movement reads in the delivery camera. If the beat depends on a visible eyeline, use a supported gaze action or layer.

@@ -4,6 +4,8 @@ Build surfaces from related sections and guides. Choose lofting by [representati
 
 ## One section family
 
+<!-- @reference `AutoMovieEngineLoftParameter` in `@automovie/engine` defines polar, sagittal and arclength phase correspondence. -->
+
 Define the path, section planes, frames and stations from independent [dimensions](construction.md#dimensions). Derive guides from the family and spans from corresponding feature parameters. Constrain the joins.
 
 Declare each section's plane and frame. A bone-relative family can take sections normal to its path, carried along it by a rotation-minimizing frame, the frame that twists least.
@@ -14,7 +16,7 @@ Define a conic loft by front and side outlines, an axis and fullness, which cont
 
 Preserve grooves, creases and valleys with longitudinal inflection lines. Fit each section to the actual surface and preserve its concavities.
 
-Each section must be star-shaped about the path point: every ray from it meets the section once. Join a feature that folds back as a separate family under [connections](#connections). Check the section types and literature before assuming a limitation.
+Choose correspondence by the section. `polar` requires a star-shaped section. `sagittal` admits non-star-shaped sections when its plane crossings mark the intended front and back. `arclength` follows the whole outline from the front crossing. When the section cannot keep a valid correspondence in the family, use a separate family under [connections](#connections).
 
 Fit and reflect one half of a symmetric section, with both endpoints constrained to the symmetry plane.
 
