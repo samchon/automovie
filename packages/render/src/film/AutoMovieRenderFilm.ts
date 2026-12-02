@@ -40,9 +40,9 @@ import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProdu
 import { assertSingleGuidePass } from "./internal/assertSingleGuidePass";
 import { clampProductionSeconds } from "./internal/clampProductionSeconds";
 import { inspectFilmProduction } from "./internal/inspectFilmProduction";
-import { prepareMarkFilmProduction } from "./internal/markFilmProduction";
 import { normalizeAudioAssets } from "./internal/normalizeAudioAssets";
 import { normalizeRenderTier } from "./internal/normalizeRenderTier";
+import { prepareMarkFilmProduction } from "./internal/prepareMarkFilmProduction";
 import { resolveProductionRenderTierFrameFormat } from "./internal/resolveProductionRenderTierFrameFormat";
 import { traceFilmPath } from "./internal/traceFilmPath";
 import { validDigest } from "./internal/validDigest";

@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieRenderSceneMotion } from "./AutoMovieRenderSceneMotion";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import { prepareApplyPose } from "./internal/applyPose";
+import { prepareApplyPose } from "./internal/prepareApplyPose";
 
 /**
  * Drives a motion clip onto a built model: given an elapsed time it samples the

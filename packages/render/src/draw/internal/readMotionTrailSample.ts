@@ -92,11 +92,13 @@ interface IRouteAdmission {
   readonly [ROUTE_ADMISSION]: IAdmittedRoute;
 }
 
-/* Bind admission to a fixed descriptor supplied by its producer. */
-export function prepareMotionTrailRoute(
-  route: IAutoMovieInspectionTrail.IAuthoredRoute,
-): IRouteAdmission {
-  return { route, [ROUTE_ADMISSION]: { route, valid: admitsRoute(route) } };
+export namespace readMotionTrailSample {
+  /* Bind admission to a fixed descriptor supplied by its producer. */
+  export function prepareRoute(
+    route: IAutoMovieInspectionTrail.IAuthoredRoute,
+  ): IRouteAdmission {
+    return { route, [ROUTE_ADMISSION]: { route, valid: admitsRoute(route) } };
+  }
 }
 
 function admitsRoute(route: IAutoMovieInspectionTrail.IAuthoredRoute): boolean {

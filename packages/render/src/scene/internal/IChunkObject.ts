@@ -1,10 +1,10 @@
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationLod,
-  IAutoMovieFormationSlot,
 } from "@automovie/interface";
-import type { AutoMovieEnginePopulationFormation } from "@automovie/engine";
 import type * as THREE from "three";
+
+import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 
 /*
  * Describes one compiled chunk and its resident display-selection state.
@@ -59,12 +59,4 @@ export interface IChunkObject {
    * Members of this chunk a cue has taken out at the current time.
    */
   removed: number;
-}
-
-/** An anonymous member and its fixed reform endpoints. */
-export interface IFormationChunkSlot extends IAutoMovieFormationSlot {
-  /** Base instance orientation shared by slots with this heading. */
-  baseMatrix: THREE.Matrix4;
-
-  positionAt: ReturnType<AutoMovieEnginePopulationFormation.IFormationSlots["prepareMember"]>;
 }

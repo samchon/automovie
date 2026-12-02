@@ -15,7 +15,7 @@ import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatc
 import { sampleFormationCycleMatrix } from "../../internal/sampleFormationCycleMatrix";
 import type { readCollisionMesh } from "./readCollisionMesh";
 import { readCollisionTopology } from "./readCollisionTopology";
-import { placeDisplayedBox, readDisplayedBox } from "./readDisplayedBox";
+import { readDisplayedBox } from "./readDisplayedBox";
 
 /*
  * Read each drawn instance of a batch, named by the generator's slot when it
@@ -74,7 +74,7 @@ export function readCollisionInstances(
     if (cycle === undefined) {
       if (localBox === undefined) localBox = readDisplayedBox(mesh.geometry);
       const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
-        localBox === null ? null : placeDisplayedBox(id, localBox, placement);
+        localBox === null ? null : readDisplayedBox.place(id, localBox, placement);
       if (box !== null) {
         add({
           ...owner,

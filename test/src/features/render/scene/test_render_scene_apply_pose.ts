@@ -9,7 +9,7 @@ import { type IAutoMovieRenderModelObject } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Bone, Group, type Object3D, Vector3 } from "three";
 
-import { applyPose } from "../../../../../packages/render/src/scene/internal/applyPose";
+import { prepareApplyPose } from "../../../../../packages/render/src/scene/internal/prepareApplyPose";
 import { qclose, vclose } from "../../internal/predicates";
 
 /** Pose root and staged translations are copied, exactly in these coordinates. */
@@ -87,10 +87,11 @@ export function test_render_scene_apply_pose(): void {
     },
     joints: [],
   };
+  const apply = prepareApplyPose(target, skeleton);
 
   TestValidator.equals(
     "only the missing resolved bone is reported",
-    applyPose(target, pose, skeleton),
+    apply(pose),
     ["spine"],
   );
   TestValidator.predicate(
@@ -106,7 +107,7 @@ export function test_render_scene_apply_pose(): void {
       ),
   );
 
-  applyPose(target, { ...pose, root: null }, skeleton);
+  apply({ ...pose, root: null });
   TestValidator.predicate(
     "null root returns to the staged base",
     () =>

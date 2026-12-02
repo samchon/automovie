@@ -9,7 +9,7 @@ import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderIns
 import { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { readCollisionTopology } from "./readCollisionTopology";
-import { placeDisplayedBox, readDisplayedBox } from "./readDisplayedBox";
+import { readDisplayedBox } from "./readDisplayedBox";
 
 /*
  * Read one ordinary drawn mesh: an exact box, a closed static surface or a
@@ -69,7 +69,9 @@ export function readCollisionMesh(
   }
   const localBox: THREE.Box3 | null = readDisplayedBox(mesh.geometry);
   const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
-    localBox === null ? null : placeDisplayedBox(identity.id, localBox, world);
+    localBox === null
+      ? null
+      : readDisplayedBox.place(identity.id, localBox, world);
   if (box !== null)
     return add(
       {

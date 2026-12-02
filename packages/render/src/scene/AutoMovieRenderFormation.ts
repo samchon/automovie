@@ -25,16 +25,17 @@ import type { IAutoMovieRenderFormationViewerObject } from "./IAutoMovieRenderFo
 import type { IAutoMovieRenderFormationViewerStats } from "./IAutoMovieRenderFormationViewerStats";
 import { AutoMovieRenderSceneDeliveryCrop } from "./deliveryCrop";
 import type { IBuildInstancedFormationProps } from "./internal/IBuildInstancedFormationProps";
-import type { IChunkObject, IFormationChunkSlot } from "./internal/IChunkObject";
+import type { IChunkObject } from "./internal/IChunkObject";
+import type { IFormationChunkSlot } from "./internal/IFormationChunkSlot";
 import type { IFormationTierRepresentation } from "./internal/IFormationTierRepresentation";
 import type { ISlotException } from "./internal/ISlotException";
 import { bindFormationTierCycle } from "./internal/bindFormationTierCycle";
 import { createFormationRepresentations } from "./internal/createFormationRepresentations";
 import { describeFormationTextureSources } from "./internal/describeFormationTextureSources";
 import { disposeFormationRepresentations } from "./internal/disposeFormationRepresentations";
-import { prepareFormationSpacingOffset } from "./internal/formationSpacingOffset";
 import { objectTransform } from "./internal/objectTransform";
-import { prepareSlotMatrix } from "./internal/slotMatrix";
+import { prepareFormationSpacingOffset } from "./internal/prepareFormationSpacingOffset";
+import { prepareSlotMatrix } from "./internal/prepareSlotMatrix";
 import { vector } from "./internal/vector";
 
 /** Public operations for Auto Movie Render Formation. */

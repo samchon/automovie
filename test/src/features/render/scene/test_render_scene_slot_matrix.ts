@@ -1,14 +1,14 @@
-import {
-  slotMatrix
-} from "../../../../../packages/render/src/scene/internal/slotMatrix";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
+
+import { prepareFormationSpacingOffset } from "../../../../../packages/render/src/scene/internal/prepareFormationSpacingOffset";
+import { prepareSlotMatrix } from "../../../../../packages/render/src/scene/internal/prepareSlotMatrix";
 
 /** Tolerance of the composed transform. */
 const MATRIX_TOLERANCE: number = 1e-9;
 
 /**
- * `slotMatrix` places a formation slot relative to the formation anchor.
+ * The prepared slot heading and spacing offset place a slot relative to its anchor.
  *
  * Scenarios:
  *
@@ -20,17 +20,12 @@ const MATRIX_TOLERANCE: number = 1e-9;
  * @evidence contracts/development/testing.md#independent-expectations Subtracts the anchor `(1, 1, 1)` from the slot `(3, 1, 5)` to expect `(2, 0, 4)` and supplies a 90 degree rotation about +Y.
  */
 export function test_render_scene_slot_matrix(): void {
-  const matrix: THREE.Matrix4 = slotMatrix(
-    {
-      slot: 0,
-      node: "n",
-      actor: null,
-      model: "m",
-      position: { x: 3, y: 1, z: 5 },
-      facingDeg: 90,
-      motionPhase: 0,
-    },
-    { x: 1, y: 1, z: 1 },
+  const offset = prepareFormationSpacingOffset({ x: 1, y: 1, z: 1 }, 0)({
+    lateral: 1,
+    depth: 1,
+  });
+  const matrix: THREE.Matrix4 = prepareSlotMatrix(90).setPosition(
+    offset({ x: 3, y: 1, z: 5 }),
   );
   const position: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
@@ -39,9 +34,11 @@ export function test_render_scene_slot_matrix(): void {
     "translation",
     position.distanceTo(new THREE.Vector3(2, 0, 4)) < MATRIX_TOLERANCE,
   );
-  const quarter: THREE.Quaternion = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(0, 1, 0),
-    Math.PI / 2,
+  const quarter: THREE.Quaternion = new THREE.Quaternion(
+    0,
+    Math.SQRT1_2,
+    0,
+    Math.SQRT1_2,
   );
   TestValidator.predicate(
     "quarter turn",

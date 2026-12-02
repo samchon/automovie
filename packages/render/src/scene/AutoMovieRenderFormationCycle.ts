@@ -23,12 +23,9 @@ import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormati
 import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "./IAutoMovieRenderFormationCycleTake";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { prepareApplyPose } from "./internal/applyPose";
-import {
-  formationCycleCadence,
-  prepareAddFormationCycleCadence,
-} from "./internal/formationCycleCadence";
+import { formationCycleCadence } from "./internal/formationCycleCadence";
 import { formationCycleStride } from "./internal/formationCycleStride";
+import { prepareApplyPose } from "./internal/prepareApplyPose";
 
 // A member's own radius comes out of the instance matrix it already carries,
 // which is stated relative to the unit's origin: the pivot a turning cue turns
@@ -226,8 +223,8 @@ export namespace AutoMovieRenderFormationCycle {
    * cycle) or, without them, come from {@link gaitMotion}, whose keyframe `i` of
    * `samples` sits exactly at cycle position `i / samples`. The loop-closing
    * duplicate is omitted because texture playback wraps the last column to the
-   * first. Each sample passes through the same {@link applyPose} used by named
-   * performers. This bake passes default joint axes and no clinical rest
+   * first. This bake uses the pose writer from {@link prepareApplyPose}, as
+   * named performers do, with default joint axes and no clinical rest
    * frames; a caller using different explicit axes/rest frames may therefore
    * obtain a different attitude at the same phase.
    *
@@ -459,7 +456,7 @@ export namespace AutoMovieRenderFormationCycle {
   ): (t: number) => void {
     const read = segments.prepareFold(
       { take: cycle.fallback, advance: 0, turn: 0 },
-      prepareAddFormationCycleCadence(cycle),
+      formationCycleCadence.prepareAddSegment(cycle),
     );
     return (t) => {
       writeFormationCycleCadence(cycle, read(t));
