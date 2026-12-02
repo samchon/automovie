@@ -153,13 +153,16 @@ export namespace AutoMovieEngineMotionSampling {
   }
 
   /**
-   * Prepare the quintic displacement per unit initial velocity, in seconds.
+   * Prepare the quintic displacement per unit initial velocity.
    *
-   * Sample at seconds since the cut. The value and acceleration vanish at
-   * both ends. The slope is one at the cut and zero at a finite end.
-   * With infinite duration, displacement grows linearly after the cut.
+   * Read at seconds since the cut to get a displacement factor in seconds.
+   * The right-hand limits at the cut are unit slope and zero acceleration.
+   * At a finite end, both derivatives are zero. The factor is zero before
+   * and at the cut and from the finite end onward.
    *
-   * @throws {Error} When sampling a reader with a non-positive duration.
+   * @param duration Carry time in seconds. Infinity keeps the unit slope
+   *   after the cut.
+   * @throws {Error} When reading a carry prepared with a nonpositive duration.
    */
   export function prepareCarriedRate(duration: number): (t: number) => number {
     const remaining: (t: number) => number = prepareCarriedClockShare(
@@ -175,19 +178,26 @@ export namespace AutoMovieEngineMotionSampling {
     };
   }
 
-  /** The peak of {@link prepareCarriedRate}, in durations. */
+  /**
+   * Return the peak of {@link prepareCarriedRate} divided by its finite duration.
+   *
+   * The peak occurs one third of the way through the carry.
+   */
   export function carriedRatePeak(): number {
     return 16 / 81;
   }
 
   /**
-   * Prepare the quintic displacement per unit initial acceleration, in seconds squared.
+   * Prepare the quintic displacement per unit initial acceleration.
    *
-   * Sample at seconds since the cut. The value and slope vanish at both ends.
-   * Acceleration is one at the cut and zero at a finite end. With infinite
-   * duration, displacement is half the squared elapsed seconds after the cut.
+   * Read at seconds since the cut to get a displacement factor in seconds
+   * squared. The right-hand limits at the cut are zero slope and unit acceleration.
+   * At a finite end, both derivatives are zero. The factor is zero before
+   * and at the cut and from the finite end onward.
    *
-   * @throws {Error} When sampling a reader with a non-positive duration.
+   * @param duration Carry time in seconds. Infinity keeps the unit acceleration
+   *   after the cut.
+   * @throws {Error} When reading a carry prepared with a nonpositive duration.
    */
   export function prepareCarriedAcceleration(
     duration: number,
@@ -206,7 +216,12 @@ export namespace AutoMovieEngineMotionSampling {
     };
   }
 
-  /** The peak of {@link prepareCarriedAcceleration}, in squared durations. */
+  /**
+   * Return the peak of {@link prepareCarriedAcceleration} divided by its
+   * squared finite duration.
+   *
+   * The peak occurs two fifths of the way through the carry.
+   */
   export function carriedAccelerationPeak(): number {
     return 54 / 3125;
   }
