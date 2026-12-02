@@ -30,7 +30,8 @@ import { radiansHumanCurve } from "./radiansHumanCurve";
  * Swivels are unwrapped along the keys the short way round, as angular key
  * curves are, so the limb turns through the smaller arc between keys. A
  * velocity key declares the place's rate; the rotation, the swivel and the
- * twist pass through it.
+ * twist pass through it. A prescribed position curve supplies the place
+ * between keys.
  *
  * A law with a pace of its own has the track refused where the hand moves
  * faster (`admitHumanLimbSpeed`).
@@ -57,10 +58,12 @@ export function prepareHumanLimbTrack(
     ...prepareHumanTrackBase(props),
     limb: props.limb,
     ...(props.input === undefined ? {} : { input: props.input }),
-    position: prepareHumanCurve({
-      type: "vector",
-      keys: props.keys.map(keyHumanLimbPoint),
-    }),
+    position:
+      props.position?.(props.keys) ??
+      prepareHumanCurve({
+        type: "vector",
+        keys: props.keys.map(keyHumanLimbPoint),
+      }),
     rotation: prepareHumanCurve({
       type: "rotation",
       keys: fitted.map(

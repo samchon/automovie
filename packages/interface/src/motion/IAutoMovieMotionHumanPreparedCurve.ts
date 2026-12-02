@@ -9,8 +9,8 @@ export interface IAutoMovieMotionHumanPreparedCurve {
   /** Values per key: 1 for a number, 3 for a vector, 4 for a quaternion. */
   width: 1 | 3 | 4;
 
-  /** Degree of every segment: a held, linear, cubic or quintic one. */
-  degree: 0 | 1 | 3 | 5;
+  /** Degree of every segment, including degree six for an integrated quintic rate. */
+  degree: 0 | 1 | 3 | 5 | 6;
 
   /**
    * Coefficients by segment, then by value, then by ascending power of the

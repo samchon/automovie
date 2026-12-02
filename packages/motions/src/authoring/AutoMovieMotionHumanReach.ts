@@ -30,6 +30,7 @@ import type {
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
@@ -58,9 +59,11 @@ import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
 import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/HUMAN_ARM_PLANNED_PEAK";
 import { prepareCheckHumanReach } from "../compose/internal/checkHumanReach";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { polynomialThroughReads } from "../compose/prepared/polynomialThroughReads";
 import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "../compose/prepared/IHumanLimbTrackKeys";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -1157,11 +1160,11 @@ export namespace AutoMovieMotionHumanReach {
    * The limb is one limb track keyed where these laws place it: at rest on its
    * entry place at `start` and at the path's onset, at rest on the wind-up, on
    * the contact point at `time`, which it passes through, at rest at the
-   * follow-through's end and back on its entry place at `end`, each read on the
-   * body as the action is entered and fitted there once. Between two rests a
-   * segment is the minimum-jerk quintic (Flash and Hogan 1985); the contact's
-   * tangent is the monotone modified Akima one of its neighbours. The part
-   * emits `contact` at `time`.
+   * follow-through's end and back on its entry place at `end`. Each goal is
+   * fitted on the posture beneath at its key. The position curve integrates
+   * the declared drive and joins offsets between keys with rest-to-rest
+   * minimum-jerk units (Flash and Hogan 1985). The attitude places the effector
+   * on the target at contact. The part emits `contact` at `time`.
    *
    * Refuses as `arm` does, with `parameter` (axis `drive.speed`) for a stated
    * speed that is not positive; (axis `follow`) for a follow-through that does
@@ -1380,6 +1383,10 @@ export namespace AutoMovieMotionHumanReach {
           trajectory,
           end: props.phases.end,
           command: "AutoMovieMotionHumanReach.strike",
+          position: (
+            keys: readonly IHumanLimbKey[],
+          ): IAutoMovieMotionHumanPreparedCurve =>
+            prepareStrikePosition(keys, { windup, time, through, direction, profile }),
         }).track,
       ],
       events: [{ name: "contact", ratio: time / props.phases.end }],
@@ -2741,6 +2748,7 @@ function keyedLimb(
     trajectory: ITrajectory;
     end: number;
     command: string;
+    position?: IHumanLimbTrackKeys["position"];
     entry?: IHumanLimbKey["goal"];
     on?: AutoMovieHumanoidBone;
     keep?: (
@@ -2836,6 +2844,7 @@ function keyedLimb(
       limb: props.limb,
       ...(input === undefined ? {} : { input: input.name }),
       keys: times.map(keyAt),
+      ...(props.position === undefined ? {} : { position: props.position }),
       command: props.command,
       ...(context.work === undefined ? {} : { work: context.work }),
     }),
@@ -2969,7 +2978,78 @@ function risen(u: number): number {
 interface IStrikeProfile {
   before: number;
   after: number;
+  degree: 5 | 6;
   along(fromContact: number): number;
+}
+
+interface IStrikePosition {
+  windup: number;
+  time: number;
+  through: number;
+  direction: IAutoMovieVector3;
+  profile: IStrikeProfile;
+}
+
+/*
+ * Keep the drive's polynomial through contact. Add a rest-to-rest unit for
+ * the difference between the prescribed travel and each pair of wrist keys,
+ * as Henis and Flash (1991) superpose point-to-point movements. Such offsets
+ * include a target or attitude that changes between the keys. The unit has
+ * zero endpoint velocity, preserving the drive's tangent at each join.
+ * Each local power basis is written once, as in SciPy's PPoly.
+ */
+function prepareStrikePosition(
+  keys: readonly IHumanLimbKey[],
+  { windup, time, through, direction, profile }: IStrikePosition,
+): IAutoMovieMotionHumanPreparedCurve {
+  const degree: 5 | 6 = profile.degree;
+  const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const ease: number[] = polynomialThroughReads(
+    Array.from({ length: 6 }, (_: unknown, i: number): number => share(i / 5)),
+    1,
+  );
+  const coefficients: number[] = [];
+  for (let i: number = 0; i < keys.length - 1; ++i) {
+    const first: IHumanLimbKey = keys[i]!;
+    const last: IHumanLimbKey = keys[i + 1]!;
+    const span: number = last.time - first.time;
+    const scales: readonly number[] = Array.from(
+      { length: degree + 1 },
+      (_: unknown, power: number): number => Math.pow(span, power),
+    );
+    const start: number = first.time - time;
+    const runs: boolean =
+      first.time === windup || (first.time === time && last.time === through);
+    const initial: number = runs ? profile.along(start) : 0;
+    const travel: number = runs ? profile.along(last.time - time) - initial : 0;
+    const drive: readonly number[] = runs
+      ? polynomialThroughReads(
+          Array.from(
+            { length: degree + 1 },
+            (_: unknown, j: number): number =>
+              j === 0 ? 0 : j === degree ? travel : profile.along(start + (span * j) / degree) - initial,
+          ),
+          1,
+        )
+      : [];
+    const from: IAutoMovieVector3 = first.goal.point;
+    const to: IAutoMovieVector3 = last.goal.point;
+    for (const axis of ["x", "y", "z"] as const) {
+      const remainder: number = to[axis] - from[axis] - direction[axis] * travel;
+      coefficients.push(from[axis]);
+      for (let p: number = 1; p <= degree; ++p)
+        coefficients.push(
+          ((drive[p] ?? 0) * direction[axis] + (ease[p] ?? 0) * remainder) / scales[p]!,
+        );
+    }
+  }
+  return {
+    times: keys.map(({ time }: IHumanLimbKey): number => time),
+    width: 3,
+    degree,
+    coefficients,
+  };
 }
 
 /*
@@ -2979,15 +3059,15 @@ interface IStrikeProfile {
  */
 function peaked(speed: number, rise: number, follow: number): IStrikeProfile {
   const fall: number = (2 * follow) / speed;
-  const windup: number = (-speed * rise) / 2;
   const back: number = -(speed * rise) / 2;
   const risingLength: number = speed * rise;
   const fallingLength: number = speed * fall;
   return {
     before: rise,
     after: fall,
+    degree: 6,
     along: (t: number): number => {
-      if (t <= -rise) return windup;
+      if (t <= -rise) return back;
       if (t <= 0) return back + risingLength * risen((t + rise) / rise);
       if (t <= fall) return fallingLength * (t / fall - risen(t / fall));
       return follow;
@@ -3031,6 +3111,7 @@ function landed(speed: number, impact: number, follow: number): IStrikeProfile {
   return {
     before: contact * duration,
     after: (1 - contact) * duration,
+    degree: 5,
     along: (t: number): number =>
       length * (share(contact + t / duration) - covered),
   };

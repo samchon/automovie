@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanWork,
 } from "@automovie/interface";
 
@@ -22,6 +23,9 @@ export interface IHumanLimbTrackKeys extends IHumanTrackKeys {
 
   /* The keys, their times strictly increasing. */
   keys: readonly IHumanLimbKey[];
+
+  /* Prepare the prescribed position through the fitted keys. */
+  position?: (keys: readonly IHumanLimbKey[]) => IAutoMovieMotionHumanPreparedCurve;
 
   /*
    * The law's own pace for the hand, metres per second; unbounded when absent.

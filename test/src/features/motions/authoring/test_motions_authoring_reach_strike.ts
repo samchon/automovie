@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -37,29 +38,21 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. A target within reach takes one right arm track and meets the fist at
  *    the fixed contact time, with the fist's normal along +Y. No lean or step
- *    is needed. For a 5 m/s drive, the wind-up and follow-through displacements
- *    are half the drive times their durations. The prepared pass key has a
- *    tangent of 2.5 m/s along +Z, the shared secant of those two segments.
- *    The wind-up and follow-through are stop keys.
+ *    is needed. The wrist reaches 5 m/s along +Z at contact. It gains and
+ *    loses speed with minimum-jerk profiles. The wind-up and follow-through
+ *    distances are half the drive speed times their durations.
  * 2. A wound hand turns by the attitude channel's gain while its fist stays
  *    on the target. The part reports the coordination draws.
- * 3. An impact at 0.78 of peak places the wind-up and follow-through keys
- *    around the fixed contact, at the times and distances derived from
- *    minimum-jerk travel. The follow-through ends at rest 0.1 m past contact.
+ * 3. An impact at 0.78 of peak meets the contact at 5 m/s after a 5 / 0.78 m/s
+ *    peak. Its wind-up and follow-through keys bound one minimum-jerk stroke.
+ *    Both profiles stop 0.1 m past contact and drift less than 1 micrometre
+ *    in the first millisecond of the return.
  * 4. A zero stated speed and an oversized follow-through give typed
  *    parameter refusals on their respective inputs.
  *
- * Open evidence obligation for the original speed profile: witness a 5 m/s
- * +Z contact velocity in both cases, the minimum-jerk rise and fall, and a
- * peak of 5 / 0.78 m/s before contact in the impact case. Reach prepares the
- * run's boundary positions and a fitted pass tangent, so those keys cannot
- * establish the original continuous profile. The stop key witnesses rest
- * at the stop instant. The original displacement bound of 1 micrometre
- * over the following millisecond on the written goal also remains open.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the scope of the prepared keys, contact, attitude and refusals and record the open speed-profile obligation.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public reach measurement and strike part on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations Derives the tangent and boundary displacements from the requested drive and the travel equations, and places the fist from the rig's socket.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the two speed profiles, contact, attitude and refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples the strike's public position curve and reads its contact, attitude and refusals on a stored body.
+ * @evidence contracts/development/testing.md#independent-expectations The quintic speed share at one quarter is 53 / 512, rising from and falling to rest. A rest-to-rest minimum-jerk position peaks after half its travel time at 1.875 times mean speed. The contact's fist position follows from its rig socket.
  */
 export async function test_motions_authoring_reach_strike(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -68,7 +61,7 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
     {},
     {
       posture: {
-        root: { x: 0, y: body.measure.hipHeight, z: 0 },
+        root: { x: 0, y: 0, z: 0 },
         yaw: 0,
         pitch: 0,
         roll: 0,
@@ -94,7 +87,11 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
   const target: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
     transform: {
-      position: { x: shoulder.x, y: shoulder.y - 0.23, z: shoulder.z + 0.28 },
+      position: {
+        x: shoulder.x - 0.12,
+        y: shoulder.y - 0.16,
+        z: shoulder.z + 0.37,
+      },
       rotation: AutoMovieEngineQuaternion.identity(),
     },
   };
@@ -168,10 +165,6 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
         z: 0,
       }),
   );
-  TestValidator.predicate(
-    "the contact tangent is the shared half-drive secant in the prepared curve",
-    vclose(positionCoefficient(limb, hit, 1), { x: 0, y: 0, z: speed / 2 }),
-  );
   const windup: number =
     Math.min(duration / 2, travel / speed) * coordinated.gains[0]!;
   const stopped: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -195,6 +188,22 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
         { x: 0, y: 0, z: props.follow },
       ) &&
       vclose(positionCoefficient(limb, hit + 1, 1), stopped),
+  );
+  const quarterShare: number = 53 / 512;
+  const wrist: (t: number) => IAutoMovieVector3 = preparePosition(limb);
+  TestValidator.predicate(
+    "the wrist hits at 5 m/s along +Z and gains and loses speed on minimum-jerk profiles",
+    vclose(velocityAt(wrist, at), { x: 0, y: 0, z: speed }, 1e-3) &&
+      vclose(
+        velocityAt(wrist, at - (3 * windup) / 4),
+        { x: 0, y: 0, z: speed * quarterShare },
+        1e-3,
+      ) &&
+      vclose(
+        velocityAt(wrist, at + fall / 4),
+        { x: 0, y: 0, z: speed * (1 - quarterShare) },
+        1e-3,
+      ),
   );
 
   const turned: IAutoMovieQuaternion =
@@ -228,8 +237,25 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
   );
 
   const impact: number = 0.78;
+  // The longer run starts near the shoulder's Z plane. Keep the folded wrist
+  // outboard and high enough for the fist-up attitude at that first key.
+  const landedTarget: IAutoMovieMotionFrameTargetWorld = {
+    type: "world",
+    transform: {
+      position: {
+        x: shoulder.x - 0.22,
+        y: shoulder.y - 0.05,
+        z: target.transform.position.z,
+      },
+      rotation: target.transform.rotation,
+    },
+  };
   const landing: IAutoMovieMotionHumanPreparedLimb = strikeLimb(
-    AutoMovieMotionHumanReach.strike(context, { ...props, impact }),
+    AutoMovieMotionHumanReach.strike(context, {
+      ...props,
+      impact,
+      goal: { ...props.goal, target: landedTarget },
+    }),
   );
   const landedHit: number = landing.position.times.indexOf(at);
   const fraction: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
@@ -237,6 +263,8 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
     fraction ** 3 * (10 - 15 * fraction + 6 * fraction ** 2);
   const distance: number = props.follow / (1 - covered);
   const transit: number = (1.875 * distance * impact) / speed;
+  const peakAt: number = at + (0.5 - fraction) * transit;
+  const stop: number = at + (1 - fraction) * transit;
   const landedContact: IAutoMovieVector3 = positionCoefficient(
     landing,
     landedHit,
@@ -248,7 +276,7 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
       landing.rotation.times[landedHit] === at &&
       vclose(
         fistPoint(landedContact, rotationAtKey(landing, landedHit), fistOffset),
-        target.transform.position,
+        landedTarget.transform.position,
       ) &&
       nclose(landing.position.times[landedHit - 1]!, at - fraction * transit) &&
       nclose(
@@ -270,6 +298,26 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
         { x: 0, y: 0, z: props.follow },
       ) &&
       vclose(positionCoefficient(landing, landedHit + 1, 1), stopped),
+  );
+  const aroundPeak: number = transit / 10;
+  const landedWrist: (t: number) => IAutoMovieVector3 = preparePosition(landing);
+  TestValidator.predicate(
+    "the past-peak wrist reaches 5 m/s along +Z after its 5 / 0.78 m/s peak",
+    vclose(velocityAt(landedWrist, at), { x: 0, y: 0, z: speed }, 1e-3) &&
+      vclose(
+        velocityAt(landedWrist, peakAt),
+        { x: 0, y: 0, z: speed / impact },
+        1e-3,
+      ) &&
+      velocityAt(landedWrist, peakAt - aroundPeak).z < speed / impact &&
+      velocityAt(landedWrist, peakAt + aroundPeak).z < speed / impact,
+  );
+  TestValidator.predicate(
+    "after each stop the wrist drifts less than one micrometre in one millisecond",
+    AutoMovieEngineVector3.distance(wrist(at + fall), wrist(at + fall + 1e-3)) <
+      1e-6 &&
+      AutoMovieEngineVector3.distance(landedWrist(stop), landedWrist(stop + 1e-3)) <
+        1e-6,
   );
   const speedRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -314,6 +362,42 @@ function positionCoefficient(
     y: coefficients[offset + stride]!,
     z: coefficients[offset + 2 * stride]!,
   };
+}
+
+function preparePosition(
+  limb: IAutoMovieMotionHumanPreparedLimb,
+): (t: number) => IAutoMovieVector3 {
+  const { times, degree, coefficients } = limb.position;
+  const segment: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+    times.length,
+    (index: number): number => times[index]!,
+    "next",
+  );
+  const stride: number = degree + 1;
+  return (t: number): IAutoMovieVector3 => {
+    const key: number = segment(t);
+    const local: number = t - times[key]!;
+    const first: number = 3 * key * stride;
+    function component(axis: number): number {
+      const offset: number = first + axis * stride;
+      let value: number = coefficients[offset + degree]!;
+      for (let power: number = degree - 1; power >= 0; --power)
+        value = local * value + coefficients[offset + power]!;
+      return value;
+    }
+    return { x: component(0), y: component(1), z: component(2) };
+  };
+}
+
+function velocityAt(
+  position: (t: number) => IAutoMovieVector3,
+  t: number,
+): IAutoMovieVector3 {
+  const h: number = 1e-5;
+  return AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.subtract(position(t + h), position(t - h)),
+    1 / (2 * h),
+  );
 }
 
 function rotationAtKey(
