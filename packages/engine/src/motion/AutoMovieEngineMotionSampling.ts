@@ -29,7 +29,7 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "../kinematics/AutoMovieEngineBoneNames";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
@@ -1364,14 +1364,97 @@ export namespace AutoMovieEngineMotionSampling {
    *
    * @param props The outgoing state, the fade and the halflife.
    * @returns The pose for the seconds since the cut and the incoming pose then.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function prepareDeadBlend(
     props: IDeadBlend,
   ): (t: number, pose: IAutoMoviePose) => IAutoMoviePose {
-    return pendingKernel("AutoMovieEngineMotionSampling.prepareDeadBlend", [
-      props,
-    ]);
+    const { source, duration } = props;
+    const cut: IPosed = posed(source.pose);
+    const codec = AutoMovieEngineKinematics.preparePoseJointCodec(props.rig);
+    const extrapolate = prepareDeadSeconds(props.halflife);
+    const root = source.pose.root ?? IDENTITY_TRANSFORM;
+    const rootRotation = prepareDeadRotation(
+      root.rotation,
+      source.velocity.angular,
+    );
+    const active: number[] = [];
+    const readers = AutoMovieEngineBoneNames.map((_, index: number) => {
+      const from: Angles = cut.angles[index] ?? NEUTRAL;
+      const rate: Angles = source.velocity.joints[index] ?? NEUTRAL;
+      const spin = source.velocity.spins[index] ?? ORIGIN;
+      if (
+        cut.angles[index] !== undefined ||
+        rate.some((r) => r !== 0) ||
+        spin.x !== 0 ||
+        spin.y !== 0 ||
+        spin.z !== 0
+      )
+        active.push(index);
+      if (codec.ball(index)) {
+        const rotate = prepareDeadRotation(codec.rotation(index, from), spin);
+        return (to: Angles, seconds: number, fade: number): Angles =>
+          codec.angles(index, rotate(seconds, codec.rotation(index, to), fade));
+      }
+      return (to: Angles, seconds: number, fade: number): Angles => {
+        const result: Angles = [0, 0, 0];
+        for (let i = 0; i < 3; ++i) {
+          const outgoing = from[i]! + rate[i]! * seconds;
+          result[i] =
+            outgoing +
+            fade * AutoMovieEngineMath.shortestDegrees(to[i]! - outgoing);
+        }
+        return result;
+      };
+    });
+    return (t, pose) => {
+      if (t <= 0) return source.pose;
+      if (t >= duration) return pose;
+      const seconds = extrapolate(t);
+      const fade = deadFade(t / duration);
+      const incoming = posed(pose);
+      const indices = incoming.order.concat(
+        active.filter((i) => incoming.angles[i] === undefined),
+      );
+      const target = pose.root ?? IDENTITY_TRANSFORM;
+      return {
+        skeleton: pose.skeleton,
+        joints: indices.map((index) => {
+          const [flexion, abduction, twist] = readers[index]!(
+            incoming.angles[index] ?? NEUTRAL,
+            seconds,
+            fade,
+          );
+          return {
+            bone: AutoMovieEngineBoneNames[index]!,
+            flexion,
+            abduction,
+            twist,
+          };
+        }),
+        root: {
+          translation: deadPosition(
+            root.translation,
+            source.velocity.linear,
+            seconds,
+            target.translation,
+            fade,
+          ),
+          rotation: rootRotation(seconds, target.rotation, fade),
+          scale: AutoMovieEngineVector3.prepareLerp(
+            root.scale,
+            target.scale,
+          )(fade),
+        },
+        ...(source.pose.compression !== undefined ||
+        pose.compression !== undefined
+          ? {
+              compression:
+                (1 - fade) * (source.pose.compression ?? 0) +
+                fade * (pose.compression ?? 0),
+            }
+          : {}),
+      };
+    };
   }
 
   /**
@@ -1387,15 +1470,79 @@ export namespace AutoMovieEngineMotionSampling {
    * @param props The outgoing state, the fade and the halflife.
    * @returns The frame for the seconds since the cut and the incoming frame
    *   then, metres.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function prepareDeadTransform(
     props: IDeadTransform,
   ): (t: number, frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    return pendingKernel("AutoMovieEngineMotionSampling.prepareDeadTransform", [
-      props,
-    ]);
+    const { source, duration } = props;
+    const extrapolate = prepareDeadSeconds(props.halflife);
+    const rotate = prepareDeadRotation(
+      source.transform.rotation,
+      source.angularVelocity,
+    );
+    return (t, frame) => {
+      if (t <= 0) return source.transform;
+      if (t >= duration) return frame;
+      const seconds = extrapolate(t);
+      const fade = deadFade(t / duration);
+      return {
+        position: deadPosition(
+          source.transform.position,
+          source.velocity,
+          seconds,
+          frame.position,
+          fade,
+        ),
+        rotation: rotate(seconds, frame.rotation, fade),
+      };
+    };
   }
+}
+
+/** Integral of the outgoing unit speed as it halves over each halflife. */
+function prepareDeadSeconds(halflife: number): (t: number) => number {
+  const decay = Math.LN2 / halflife;
+  return decay === 0 ? (t) => t : (t) => -Math.expm1(-decay * t) / decay;
+}
+
+/** Holden's smoothstep cross-fade on the open transition interval. */
+function deadFade(u: number): number {
+  return u * u * (3 - 2 * u);
+}
+
+function deadPosition(
+  from: IAutoMovieVector3,
+  velocity: IAutoMovieVector3,
+  seconds: number,
+  to: IAutoMovieVector3,
+  fade: number,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.prepareLerp(
+    AutoMovieEngineVector3.add(
+      from,
+      AutoMovieEngineVector3.scale(velocity, seconds),
+    ),
+    to,
+  )(fade);
+}
+
+/** Integrate the fixed spatial spin before fading toward the live orientation. */
+function prepareDeadRotation(
+  from: IAutoMovieQuaternion,
+  spin: IAutoMovieVector3,
+): (
+  seconds: number,
+  to: IAutoMovieQuaternion,
+  fade: number,
+) => IAutoMovieQuaternion {
+  const speed =
+    Math.hypot(spin.x, spin.y, spin.z) / AutoMovieEngineQuaternion.DEG2RAD;
+  const about = AutoMovieEngineQuaternion.prepareAxisAngle(spin);
+  return (seconds, to, fade) =>
+    AutoMovieEngineQuaternion.prepareSlerp(
+      AutoMovieEngineQuaternion.multiply(about(speed * seconds), from),
+      to,
+    )(fade);
 }
 
 /*
