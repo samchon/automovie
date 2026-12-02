@@ -141,5 +141,3 @@ export interface IResolvePreparedChainLowerSource extends Pick<
    */
   rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig;
 }
-
-/*
