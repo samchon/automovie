@@ -424,6 +424,12 @@ export namespace AutoMovieMotionHumanObject {
     return HumanPropHold.prepareFrame(body, grip);
   }
 
+  /** Bind the displayed grip at closure to measure a prop's fixed hand-local offset. */
+  export function prepareClosure(
+    hand: IAutoMovieRigidTransform,
+  ): (prop: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
+    return AutoMovieEngineRigidTransform.prepareRelative(hand);
+  }
   /**
    * Bind the fixed offsets for a two-handed prop fit.
    *

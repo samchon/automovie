@@ -1,4 +1,5 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -17,7 +18,7 @@ import type {
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropHold } from "../../perform/internal/HumanPropHold";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
@@ -62,10 +63,10 @@ export function prepareAdmitPuckContact(
   }
   const frames: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanPropHold.prepareFrame>
+    ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip>
   > = {
-    left: HumanPropHold.prepareFrame(body, { side: "left" }),
-    right: HumanPropHold.prepareFrame(body, { side: "right" }),
+    left: AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" }),
+    right: AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" }),
   };
   // The stick's frame in a hand that holds it from the entry.
   const held: Record<AutoMovieHumanSide, IAutoMovieRigidTransform | undefined> =
@@ -85,40 +86,26 @@ export function prepareAdmitPuckContact(
   };
   const halfWidth: number = (blade.width ?? 0) / 2;
   const halfDepth: number = (blade.depth ?? 0) / 2;
-  function contact(
-    side: AutoMovieHumanSide,
-  ): ReturnType<typeof HumanPropHold.prepareOffset<[IAutoMovieResolvedBones]>> {
-    const frame: ReturnType<typeof HumanPropHold.prepareFrame> = frames[side];
-    return HumanPropHold.prepareOffset<[IAutoMovieResolvedBones]>(
-      held[side] ??
-        ((_hand, entry): IAutoMovieRigidTransform =>
-          AutoMovieEngineRigidTransform.prepareRelative(frame(entry))(initial)),
-    );
-  }
-  const fit: ReturnType<typeof HumanPropHold.prepareFit<[IAutoMovieResolvedBones]>> =
-    HumanPropHold.prepareFit(contact("left"), contact("right"));
-  const needsClosure: boolean = held.left === undefined || held.right === undefined;
+  const distance = AutoMovieEnginePhysics.prepareFiniteFaceDistance(halfWidth, halfDepth);
   return (t: number, closureTime: number): void => {
-    const entry: IAutoMovieResolvedBones | undefined = needsClosure
-      ? fittedHands(closureTime)
-      : undefined;
-    const impact: IAutoMovieResolvedBones = fittedHands(t);
-    const fitted: IAutoMovieRigidTransform = fit(
-      frames.left(impact),
-      frames.right(impact),
-      entry ?? impact,
-    );
+    const needsClosure = held.left === undefined || held.right === undefined;
+    const entry = needsClosure ? fittedHands(closureTime) : undefined;
+    const prop = needsClosure && closureTime !== 0
+      ? context.prop(context.params.stick).frame(context.offset + closureTime)
+      : initial;
+    function offset(side: AutoMovieHumanSide): IAutoMovieRigidTransform {
+      return held[side] ?? AutoMovieMotionHumanObject.prepareClosure(frames[side](entry!))(prop);
+    }
+    const fit = AutoMovieMotionHumanObject.prepareHeld(offset("left"), offset("right"));
+    const impact = t === closureTime && entry !== undefined ? entry : fittedHands(t);
+    const fitted = fit(frames.left(impact), frames.right(impact));
     const face: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareCompose(fitted)(placed);
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(face.rotation),
       AutoMovieEngineVector3.subtract(rim, face.position),
     );
-    const miss: number = Math.hypot(
-      Math.max(0, Math.abs(local.x) - halfWidth),
-      local.y,
-      Math.max(0, Math.abs(local.z) - halfDepth),
-    );
+    const miss: number = distance(local);
     if (miss > PUCK_CONTACT_ALLOWANCE)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",

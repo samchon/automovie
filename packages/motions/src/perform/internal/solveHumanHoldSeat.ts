@@ -1,15 +1,11 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSharedCarry,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
 import { prepareSelectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPropFlight } from "./HumanPropFlight";
@@ -111,14 +107,5 @@ export function solveHumanHoldSeat(
     undefined,
     [...input.path, { subject, time: input.time }],
   );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    hand.rotation,
-  );
-  return {
-    position: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(before.position, hand.position),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, before.rotation),
-  };
+  return AutoMovieMotionHumanObject.prepareClosure(hand)(before);
 }

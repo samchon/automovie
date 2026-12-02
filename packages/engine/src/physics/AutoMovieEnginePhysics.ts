@@ -536,6 +536,13 @@ export namespace AutoMovieEnginePhysics {
     return best ?? preferred;
     };
   }
+  /** Measure unsigned distance in metres to an origin-centred local XZ rectangle. */
+  export function prepareFiniteFaceDistance(
+    halfWidth: number,
+    halfDepth: number,
+  ): (point: IAutoMovieVector3) => number {
+    return physicalShapeQueryImplementation.prepareFiniteFaceDistance(halfWidth, halfDepth);
+  }
   /**
    * Prepare segment distance against one admitted shape.
    *

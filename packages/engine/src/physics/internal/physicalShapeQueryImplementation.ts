@@ -24,12 +24,27 @@ import { prepareSolveHullSegment } from "./solveHullSegment";
  */
 export const physicalShapeQueryImplementation: IPhysicalShapeQueryImplementation =
   {
+    prepareFiniteFaceDistance,
     prepareDistance,
     prepareDistanceFromFrame,
     prepareNearest,
     preparePlacedQuery,
   };
 
+function exteriorDistance(x: number, y: number, z: number): number {
+  return Math.hypot(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0));
+}
+
+function prepareFiniteFaceDistance(
+  halfWidth: number,
+  halfDepth: number,
+): (point: IAutoMovieVector3) => number {
+  return (point) => exteriorDistance(
+    Math.abs(point.x) - halfWidth,
+    Math.abs(point.y),
+    Math.abs(point.z) - halfDepth,
+  );
+}
 /*
  * Form the untapered round shape's two axis endpoints.
  */
@@ -382,11 +397,7 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
     const qx: number = Math.abs(p.x) - h.x;
     const qy: number = Math.abs(p.y) - h.y;
     const qz: number = Math.abs(p.z) - h.z;
-    const outside: number = Math.hypot(
-      Math.max(qx, 0),
-      Math.max(qy, 0),
-      Math.max(qz, 0),
-    );
+    const outside: number = exteriorDistance(qx, qy, qz);
     const face: "x" | "y" | "z" =
       qx >= qy && qx >= qz ? "x" : qy >= qz ? "y" : "z";
     const depth: number = face === "x" ? qx : face === "y" ? qy : qz;
@@ -548,6 +559,7 @@ function zeroWidening(): number {
 }
 
 interface IPhysicalShapeQueryImplementation {
+  prepareFiniteFaceDistance: typeof prepareFiniteFaceDistance;
   prepareDistance: typeof prepareDistance;
   prepareDistanceFromFrame: typeof prepareDistanceFromFrame;
   prepareNearest: typeof prepareNearest;
