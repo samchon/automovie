@@ -40,6 +40,10 @@ export function humanLegPhraseSwing(
     "stroke",
     "strokeEnd",
   ]);
+  const envelope: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
   const extended: ReturnType<typeof prepareExtended> = prepareExtended(props);
   const cleared: ReturnType<typeof prepareCleared> = prepareCleared(
     props.stance,
@@ -57,11 +61,7 @@ export function humanLegPhraseSwing(
           t,
         );
         const p: number = through(t);
-        const weight: number = clock.envelope(
-          ["start", "ready"],
-          ["relax", "end"],
-          t,
-        );
+        const weight: number = envelope(t);
         return cleared(
           p <= 0
             ? chamber

@@ -13,7 +13,7 @@ import type {
 
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
 import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
-import { humanPosturePreparationTurned } from "../../posture/internal/humanPosturePreparationTurned";
+import { prepareHumanPosturePreparationTurned } from "../../posture/internal/humanPosturePreparationTurned";
 
 /*
  * A flight's turns as plan members: the somersault signed by its way, a side
@@ -53,10 +53,11 @@ export function prepareJumpAirborneTurning(
             twist,
             ...(sideways
               ? {
-                  frame: AutoMovieEngineQuaternion.fromAxisAngle(
-                    { x: 0, y: 1, z: 0 },
-                    rotation?.way === "left" ? 90 : -90,
-                  ),
+                  frame: AutoMovieEngineQuaternion.prepareAxisAngle({
+                    x: 0,
+                    y: 1,
+                    z: 0,
+                  })(rotation?.way === "left" ? 90 : -90),
                 }
               : {}),
           },
@@ -98,7 +99,7 @@ export function prepareJumpAirborneTurning(
           // At touchdown itself the landing's offset is the flight's whole
           // turn there, so the landing starts from the attitude flight ends on.
           start <= t && t < end
-            ? humanPosturePreparationTurned(placed, turn(t))
+            ? prepareHumanPosturePreparationTurned(placed)(turn(t))
             : placed,
         landed: settles
           ? prepareLanded(touchdownOf(turn(end)), end, settled)
@@ -142,18 +143,20 @@ function prepareLanded(
   posture: IAutoMovieMotionHumanPosture,
   t: number,
 ) => IAutoMovieMotionHumanPosture {
-  const span: number = end - start;
+  const decay: (t: number) => { value: number } =
+    AutoMovieEngineMotionSampling.prepareInertializeOffset(
+      touch.angle,
+      0,
+      end - start,
+    );
+  const rotate: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(touch.axis);
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture => {
     if (t < start || t >= end) return posture;
-    const decayed: number = AutoMovieEngineMotionSampling.inertializeOffset(
-      touch.angle,
-      0,
-      span,
-      t - start,
-    ).value;
+    const decayed: number = decay(t - start).value;
     return decayed === 0
       ? posture
       : {
@@ -161,7 +164,7 @@ function prepareLanded(
           rotation: {
             ...createHumanPostureRotation(
               touch.about,
-              AutoMovieEngineQuaternion.fromAxisAngle(touch.axis, decayed),
+              rotate(decayed),
             ),
             planted: true,
           },

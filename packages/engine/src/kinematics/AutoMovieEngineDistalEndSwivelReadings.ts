@@ -56,26 +56,6 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
 
     /** The direction's component on the joint's right-handed twist axis. */
     onTwist: IAutoMovieSwivelArcs.ISinusoid;
-
-    /**
-     * The abduction's interval, rest-relative degrees within a quarter turn
-     * either way; null when unbounded.
-     */
-    abduction: readonly [number, number] | null;
-
-    /**
-     * The flexion's interval, rest-relative degrees, no wider than a half turn;
-     * null when unbounded.
-     */
-    flexion: readonly [number, number] | null;
-
-    /**
-     * Whether the joint's rest carries the mid segment's axis onto its
-     * right-handed twist axis (1) or onto the opposite of it (-1); the three
-     * components are those of the direction times this sense, which is where
-     * the twist axis itself is carried.
-     */
-    sense: 1 | -1;
   }
 
   /** What the preparation is given: the end joint. */
@@ -103,12 +83,39 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
   }
 
   /**
-   * The reader of the mid segment's world long axis by swivel, degrees, in the
-   * requested end rotation's frame (`R^-1 u_world`), unit.
+   * What an end joint fixes of its readings, and the reader of the mid
+   * segment's world long axis by swivel, degrees, in the requested end
+   * rotation's frame (`R^-1 u_world`), unit.
    */
-  export type IReader = (
-    direction: (swivel: number) => IAutoMovieVector3,
-  ) => IReadings;
+  export interface IReader {
+    /**
+     * The abduction's interval, rest-relative degrees within a quarter turn
+     * either way; null when unbounded.
+     */
+    abduction: readonly [number, number] | null;
+
+    /**
+     * The flexion's interval, rest-relative degrees, no wider than a half turn;
+     * null when unbounded.
+     */
+    flexion: readonly [number, number] | null;
+
+    /**
+     * Whether the joint's rest carries the mid segment's axis onto its
+     * right-handed twist axis (1) or onto the opposite of it (-1); the three
+     * components are those of the direction times this sense, which is where
+     * the twist axis itself is carried.
+     */
+    sense: 1 | -1;
+
+    /**
+     * The readings over a turn of the swivel.
+     *
+     * @param direction The mid segment's world long axis by swivel, degrees.
+     * @returns The three components as sinusoids.
+     */
+    read: (direction: (swivel: number) => IAutoMovieVector3) => IReadings;
+  }
 
   /**
    * Prepare an end joint's reading over a turn of the swivel.
@@ -176,21 +183,21 @@ export namespace AutoMovieEngineDistalEndSwivelReadings {
     const onFlexion: IAlong = prepareAlong(sense, basis.flexion);
     const onAbduction: IAlong = prepareAlong(sense, basis.abduction);
     const onTwist: IAlong = prepareAlong(sense, twist);
-    return (
-      direction: (swivel: number) => IAutoMovieVector3,
-    ): IReadings => {
-      // The direction's three components on the basis, each a sinusoid of the swivel.
-      const zero: IAutoMovieVector3 = direction(0);
-      const quarter: IAutoMovieVector3 = direction(90);
-      const half: IAutoMovieVector3 = direction(180);
-      return {
-        onFlexion: onFlexion(zero, quarter, half),
-        onAbduction: onAbduction(zero, quarter, half),
-        onTwist: onTwist(zero, quarter, half),
-        abduction,
-        flexion,
-        sense,
-      };
+    return {
+      abduction,
+      flexion,
+      sense,
+      read: (direction: (swivel: number) => IAutoMovieVector3): IReadings => {
+        // The direction's three components on the basis, each a sinusoid of the swivel.
+        const zero: IAutoMovieVector3 = direction(0);
+        const quarter: IAutoMovieVector3 = direction(90);
+        const half: IAutoMovieVector3 = direction(180);
+        return {
+          onFlexion: onFlexion(zero, quarter, half),
+          onAbduction: onAbduction(zero, quarter, half),
+          onTwist: onTwist(zero, quarter, half),
+        };
+      },
     };
   }
 }

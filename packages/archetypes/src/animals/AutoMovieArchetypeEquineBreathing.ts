@@ -126,20 +126,22 @@ export namespace AutoMovieArchetypeEquineBreathing {
       (instant: Instant): boolean => instant.label.startsWith("gait:"),
     );
 
-    function breath(seconds: number): IBreath {
+    const clock: (t: number) => IBreath = prepareClock(efforts);
+
+    function breath(t: number): IBreath {
       let gait: string = options.gait;
       for (const change of changes)
-        if (change.seconds <= seconds) gait = change.label.split("-")[1]!;
+        if (change.seconds <= t) gait = change.label.split("-")[1]!;
       const previous: number | undefined = [...landings]
         .reverse()
-        .find((time: number): boolean => time <= seconds);
+        .find((time: number): boolean => time <= t);
       const next: number | undefined = landings.find(
-        (time: number): boolean => time > seconds,
+        (time: number): boolean => time > t,
       );
-      const free: IBreath = clock(efforts, seconds);
+      const free: IBreath = clock(t);
       if (LOCKED.has(gait) && previous !== undefined && next !== undefined)
         return {
-          phase: (seconds - previous) / (next - previous),
+          phase: (t - previous) / (next - previous),
           rate: 60 / (next - previous),
           depth: Math.max(STRIDE_DEPTH, free.depth),
           locked: true,
@@ -147,9 +149,9 @@ export namespace AutoMovieArchetypeEquineBreathing {
       return free;
     }
 
-    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
-      const now: IBreath = breath(seconds);
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
+      const now: IBreath = breath(t);
       const full: number = (1 + Math.cos(2 * Math.PI * now.phase)) / 2;
       const growth: number = now.depth * full;
       const flare: number =
@@ -247,8 +249,8 @@ export namespace AutoMovieArchetypeEquineBreathing {
       instants: ride.instants,
       at,
       breath,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -261,25 +263,30 @@ export namespace AutoMovieArchetypeEquineBreathing {
    * The free clock's breath: the rest rate raised by the active recovery, its
    * phase the closed-form integral of the rate.
    */
-  function clock(efforts: readonly IEffort[], seconds: number): IBreath {
-    let cycles: number = (REST_RATE * seconds) / 60;
-    let rate: number = REST_RATE;
-    let depth: number = REST_DEPTH;
-    for (const effort of efforts) {
-      if (seconds < effort.from) continue;
-      const u: number = Math.min(1, (seconds - effort.from) / effort.seconds);
+  function prepareClock(
+    efforts: readonly IEffort[],
+  ): (t: number) => IBreath {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): IBreath => {
+      let cycles: number = (REST_RATE * t) / 60;
+      let rate: number = REST_RATE;
+      let depth: number = REST_DEPTH;
+      for (const effort of efforts) {
+        if (t < effort.from) continue;
+        const u: number = Math.min(1, (t - effort.from) / effort.seconds);
 
-      // The integral of 1 - s(u), s the minimum-jerk share 10u³ - 15u⁴ + 6u⁵, is u - (2.5u⁴ - 3u⁵ + u⁶).
-      const integral: number = u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
-      cycles += ((effort.rate - REST_RATE) * effort.seconds * integral) / 60;
-      if (u < 1) {
-        const left: number =
-          1 - AutoMovieEngineMotionSampling.minimumJerkShare(u);
-        rate = REST_RATE + (effort.rate - REST_RATE) * left;
-        depth = REST_DEPTH + (effort.depth - REST_DEPTH) * left;
+        // The integral of 1 - s(u), s the minimum-jerk share 10u³ - 15u⁴ + 6u⁵, is u - (2.5u⁴ - 3u⁵ + u⁶).
+        const integral: number = u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
+        cycles += ((effort.rate - REST_RATE) * effort.seconds * integral) / 60;
+        if (u < 1) {
+          const left: number = 1 - share(u);
+          rate = REST_RATE + (effort.rate - REST_RATE) * left;
+          depth = REST_DEPTH + (effort.depth - REST_DEPTH) * left;
+        }
       }
-    }
-    return { phase: cycles - Math.floor(cycles), rate, depth, locked: false };
+      return { phase: cycles - Math.floor(cycles), rate, depth, locked: false };
+    };
   }
 
   /*

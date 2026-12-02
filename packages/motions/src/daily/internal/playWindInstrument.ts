@@ -88,13 +88,12 @@ function act(
     p.prepare === undefined
       ? {
           type: "transport",
-          reach: AutoMovieMotionHumanReach.measure(context, {
+          reach: AutoMovieMotionHumanReach.prepareMeasure(context, {
             limb: `${side}Arm`,
             side,
             target: { type: "site", site: "mouth" },
-            seconds: 0,
             effector: { type: "held", prop: p.prop, site: "mouthpiece" },
-          }).travel,
+          })(0).travel,
         }
       : AutoMovieMotionHumanRefusal.Bound.above("prepare", p.prepare, 0, "s");
   const lower: IAutoMovieMotionHumanPhases.Length =

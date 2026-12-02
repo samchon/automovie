@@ -43,7 +43,7 @@ export function prepareJumpTouchdownRotation(
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           centre,
-          prepareHumanFootPoint(body, "left", point)(landed.feet.left),
+          prepareHumanFootPoint(body, "left", point)()(landed.feet.left),
         ),
       ),
     );
@@ -52,7 +52,7 @@ export function prepareJumpTouchdownRotation(
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           centre,
-          prepareHumanFootPoint(body, "right", point)(landed.feet.right),
+          prepareHumanFootPoint(body, "right", point)()(landed.feet.right),
         ),
       ),
     );

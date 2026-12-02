@@ -63,6 +63,12 @@ export interface IAutoMovieMotionHumanPreparedPart {
   /** Capsules that strike. */
   weapons: readonly IAutoMovieMotionHumanPreparedWeapon[];
 
+  /**
+   * The names of the layers it adds that a weapon may ride, each unique in the
+   * motion. None when absent.
+   */
+  modifiers?: readonly string[];
+
   /** Joint ranges narrowed over windows; overlapping ones intersect. */
   limits: readonly IAutoMovieMotionHumanAuthoring.ILimit[];
 

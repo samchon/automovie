@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
 import { prepareJumpPushStanding } from "./jumpPush";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { JUMP_PUSH_HEEL } from "./jumpPush";
@@ -71,24 +71,18 @@ export function prepareJumpPushRocker(
   contact?: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanFoot.IPlacement) | undefined =
     lowered > 0
-      ? prepareHumanFootPivot(body, takeoff, "heel", heel, supportHeading)
+      ? prepareHumanFootPivot(body, takeoff, "heel")(heel, supportHeading)
       : undefined;
   const ballAt: (
   pitch: number,
   contact?: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanFoot.IPlacement =
-    prepareHumanFootPivot(body, takeoff, "mtp", ball, supportHeading);
+    prepareHumanFootPivot(body, takeoff, "mtp")(ball, supportHeading);
   const heelContact: IAutoMovieVector3 | undefined =
-    lowered > 0 ? humanFootOffset(body, takeoff, "heel") : undefined;
-  const ballContact: IAutoMovieVector3 = humanFootOffset(body, takeoff, "mtp");
+    lowered > 0 ? prepareHumanFootOffset(body, takeoff, "heel")() : undefined;
+  const ballContact: IAutoMovieVector3 = prepareHumanFootOffset(body, takeoff, "mtp")();
   const heelRise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
-    prepareWalkLegHeelRise(
-      body,
-      takeoff,
-      ball,
-      supportHeading,
-      WALK_LEG_ROCKER,
-    );
+    prepareWalkLegHeelRise(body, takeoff)(ball, supportHeading, WALK_LEG_ROCKER);
   // The flat foot's heel then rises by the rule a walking stance rises by:
   // asked from flat to its take-off pitch, and no later than the ankle's
   // dorsal limit asks. A foot the walk held by that rule is met by it.
@@ -96,18 +90,21 @@ export function prepareJumpPushRocker(
   const left: boolean = takeoff === "left";
   const terminal: number = Math.min(start, -JUMP_PUSH_HEEL);
   const standing: ReturnType<typeof prepareJumpPushStanding> =
-    prepareJumpPushStanding(prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE));
+    prepareJumpPushStanding(
+      prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE),
+    );
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+  const minimumJerk: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function ruled(t: number): number {
     const phase: IJumpPushPhase = sample(t);
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
-      body,
+    const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
       phase.root,
       humanPostureHeading({ yaw: phase.yaw, pitch: 0, roll: 0 }),
       phase.pelvis,
     );
-    const asked: number =
-      terminal *
-      AutoMovieEngineMotionSampling.minimumJerkShare((t - lowered) / span);
+    const asked: number = terminal * minimumJerk.share((t - lowered) / span);
     const stood: IAutoMovieVector3 | undefined = standing(
       left ? hips.left : hips.right,
       ballAt(asked).ankle,
@@ -130,8 +127,8 @@ export function prepareJumpPushRocker(
   // rise (Vitenti et al. 2024, arXiv:2412.13423) and read between them from
   // a knot trajectory (`prepareHumanSampledTrajectory`), so a read searches nothing.
   const rule: (t: number) => number[] = prepareHumanSampledTrajectory({
-    from: lowered,
-    to: lowered + span,
+    start: lowered,
+    end: lowered + span,
     sample: (t: number): number[] => [ruled(t)],
     tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
     step: HUMAN_ARM_TRAJECTORY_STEP,
@@ -144,22 +141,18 @@ export function prepareJumpPushRocker(
           -start / (AutoMovieEngineMotionSampling.carriedRatePeak() * excess),
         )
       : span;
+  const loweredRate: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedRate(lowered);
+  const carriedRate: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedRate(carried);
   function pitchAt(phase: IJumpPushPhase): number {
     const t: number = phase.time;
     return t < lowered
-      ? supportPitch *
-          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / lowered)) +
-          rolling * AutoMovieEngineMotionSampling.carriedRate(lowered, t)
+      ? supportPitch * (1 - minimumJerk.share(t / lowered)) +
+          rolling * loweredRate(t)
       : rule(t)[0]! +
-          gap *
-            (1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - lowered) / span,
-              )) +
-          (carried > CARRY
-            ? excess *
-              AutoMovieEngineMotionSampling.carriedRate(carried, t - lowered)
-            : 0);
+          gap * (1 - minimumJerk.share((t - lowered) / span)) +
+          (carried > CARRY ? excess * carriedRate(t - lowered) : 0);
   }
 
   return { lowered, heelAt, ballAt, heelContact, ballContact, pitchAt };

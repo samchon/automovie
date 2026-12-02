@@ -32,10 +32,9 @@ export function planTreeClimb(
   const p: IAutoMovieMotionHumanTreeClimb.IParams = context.params;
   const tree: treeLimbs.ITree = treeLimbs.read(context, p.tree);
   function entered(link: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return AutoMovieMotionHumanFrame.at(context, {
+    return AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "link", link },
-      seconds: 0,
-    }).position;
+    })(0).position;
   }
   const hips: IAutoMovieVector3 = entered("hips");
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({

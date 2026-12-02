@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -20,14 +20,14 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 export function prepareJumpTakeoff(
   body: IAutoMovieMotionHumanBody,
 ): (entry: IAutoMovieMotionHumanEntryState) => AutoMovieHumanSide {
+  const feet: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_FEET,
+  );
   return (entry: IAutoMovieMotionHumanEntryState): AutoMovieHumanSide => {
     const left: boolean = entry.feet.left.planted;
     if (left !== entry.feet.right.planted) return left ? "left" : "right";
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      { ...entry.pose, root: null },
-      HUMAN_BONES_FEET,
-    );
+    const bones: IAutoMovieResolvedBones = feet({ ...entry.pose, root: null });
     return bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.z >=
       bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.z
       ? "left"

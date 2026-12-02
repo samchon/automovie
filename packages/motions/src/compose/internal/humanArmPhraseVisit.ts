@@ -42,8 +42,7 @@ export function humanArmPhraseVisit(
           about(posture),
           props.target(posture, t, projection, evaluation),
         ),
-      weight: (t: number): number =>
-        props.clock.envelope(["start", "stroke"], ["relax", "end"], t),
+      weight: props.clock.envelope(["start", "stroke"], ["relax", "end"]),
       curvature: props.manner?.curvature ?? 0,
     }),
     contacts: humanArmPhraseBearing(props, "stroke", "relax"),

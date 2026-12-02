@@ -352,6 +352,10 @@ export namespace clinch {
               preparePoint(body, under.fulcrum)(context.entry.posture),
             );
       const drop: number = Math.max(0, -gap.y);
+      const entry: (t: number) => number = clock.ratio(
+        MOTION_CLOCK_START,
+        "ready",
+      );
       return {
         ...base,
         posture: (
@@ -366,11 +370,7 @@ export namespace clinch {
             projection,
             evaluation,
           );
-          const entered: number = clock.ratio(
-            MOTION_CLOCK_START,
-            "ready",
-            seconds,
-          );
+          const entered: number = entry(seconds);
           return {
             ...posture,
             root: {

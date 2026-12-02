@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeOx {
             kind: "surface",
             direction: "normal",
             frame: AutoMovieArchetypeFrame.upright(
-              AutoMovieEngineVector3.lerp(bases[0]!, bases[1]!, 0.5),
+              AutoMovieEngineVector3.prepareLerp(bases[0]!, bases[1]!)(0.5),
             ),
             extent: null,
             width: AutoMovieEngineVector3.distance(bases[0]!, bases[1]!),
@@ -134,11 +134,10 @@ export namespace AutoMovieArchetypeOx {
             kind: "surface",
             direction: "normal",
             frame: AutoMovieArchetypeFrame.upright(
-              AutoMovieEngineVector3.lerp(
+              AutoMovieEngineVector3.prepareLerp(
                 rig.limbs.leftHind[2]!,
                 rig.limbs.rightHind[2]!,
-                0.5,
-              ),
+              )(0.5),
             ),
             extent: null,
             width: AutoMovieEngineVector3.distance(

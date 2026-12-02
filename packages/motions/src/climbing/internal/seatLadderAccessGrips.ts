@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -18,14 +19,14 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { humanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
-import { hangHands } from "../../compose/locomotion/hangHands";
+import { prepareHangHands } from "../../compose/locomotion/hangHands";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
@@ -50,7 +51,13 @@ export function seatLadderAccessGrips(
   plan: IAutoMovieMotionHumanActionPlan,
   grips: readonly ILadderAccessGrip[],
 ): IAutoMovieMotionHumanActionPlan["posture"] {
-  const rung: ReturnType<typeof hangHands> = hangHands(body, normal);
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const hands: ReturnType<typeof prepareHangHands> = prepareHangHands(body);
+  const rung: ReturnType<typeof hands> = hands(normal);
   function rail(
     side: AutoMovieHumanSide,
   ): ReturnType<typeof prepareHumanHandTargetFrame> {

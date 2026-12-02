@@ -95,6 +95,10 @@ export function joinHumanParts(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["weapons"] =>
         part.weapons,
     ),
+    modifiers: parts.flatMap(
+      (part: IAutoMovieMotionHumanPreparedPart): readonly string[] =>
+        part.modifiers ?? [],
+    ),
     limits: parts.flatMap(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["limits"] =>
         part.limits,

@@ -29,7 +29,7 @@ import { humanLegPhraseSwing } from "../../compose/internal/humanLegPhraseSwing"
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { HumanBall } from "./HumanBall";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { planStand } from "../../compose/locomotion/stand";
@@ -38,10 +38,10 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareMotionClockThrough } from "../../compose/internal/motionClockThrough";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
@@ -67,7 +67,7 @@ import { humanFootPitch } from "../../posture/internal/humanFootPitch";
  * the phrase's `ready` (`backswing`), `strokeStart`, `stroke` (`contact`),
  * `strokeEnd` (`followThrough`), `relax`.
  *
- * With `speed`, the foot meets the prop at the stroke's film instant and
+ * With `speed`, the foot meets the prop at the stroke's time and
  * publishes the authored outgoing velocity for that same prop. Both uses retain
  * the planted support foot.
  */
@@ -114,32 +114,38 @@ export namespace kickBall {
   };
 
   /*
-   * The kicking foot's placement at contact.
+   * Prepare the kicking foot's placement at contact.
    * Parameter body: The body.
    * Parameter side: The kicking foot.
-   * Parameter centre: The ball's centre, world metres.
-   * Parameter radius: The ball's radius, metres.
-   * Parameter direction: The kick's horizontal unit direction.
-   * Returns: The placement.
+   * Returns: The reader of the placement by the ball's centre, world metres,
+   * its radius, metres, and the kick's horizontal unit direction.
    */
-  export function contact(
+  export function prepareContact(
     body: IHumanFootOffsetBody,
     side: AutoMovieHumanSide,
+  ): (
     centre: IAutoMovieVector3,
     radius: number,
     direction: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    return humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: "mtp" },
-      AutoMovieEngineVector3.subtract(
-        centre,
-        AutoMovieEngineVector3.scale(direction, radius),
-      ),
-      (Math.atan2(direction.x, direction.z) * 180) / Math.PI,
-      -POINT,
-    );
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
+    const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "mtp",
+      });
+    return (
+      centre: IAutoMovieVector3,
+      radius: number,
+      direction: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanFoot.IPlacement =>
+      pivot(
+        AutoMovieEngineVector3.subtract(
+          centre,
+          AutoMovieEngineVector3.scale(direction, radius),
+        ),
+        (Math.atan2(direction.x, direction.z) * 180) / Math.PI,
+        -POINT,
+      );
   }
 
   /*
@@ -192,10 +198,10 @@ export namespace kickBall {
     const ball: HumanBall.IBall = placed.read(ballFrame);
     const centre: IAutoMovieVector3 = ball.centre;
     const radius: number = ball.radius;
-    const heading: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: standing.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const heading: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: standing.yaw,
+    })({ x: 0, y: 0, z: 1 });
     const toward: IAutoMovieVector3 =
       context.params.target === undefined
         ? heading
@@ -208,18 +214,12 @@ export namespace kickBall {
       y: 0,
       z: toward.z,
     });
-    const hit: IAutoMovieMotionHumanFoot.IPlacement = contact(
+    const hit: IAutoMovieMotionHumanFoot.IPlacement = prepareContact(
       body,
       side,
-      centre,
-      radius,
-      direction,
-    );
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
-      body,
-      standing.root,
-      humanFrameTurn(standing.yaw),
-    );
+    )(centre, radius, direction);
+    const hips: ReturnType<ReturnType<typeof prepareHipJoints>> =
+      prepareHipJoints(body)(standing.root, humanFrameTurn(standing.yaw));
     const hip: IAutoMovieVector3 = side === "left" ? hips.left : hips.right;
     const leg: number = m.thigh + m.shank;
     if (
@@ -287,12 +287,12 @@ export namespace kickBall {
       ) *
         180) /
       Math.PI;
-    const duration: number = clock.end;
+    const end: number = clock.end;
     const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const stance: IAutoMovieHumanLimbGoal = (side === "left"
       ? standing.limbs.leftLeg
       : standing.limbs.rightLeg)!;
-    // The swing past the contact: its overshoot progress, its arc about the
+    // The swing past the contact: its overshoot ratio, its arc about the
     // hip, and the foot's turn back toward the chamber's.
     const through: ReturnType<typeof prepareMotionClockThrough> =
       prepareMotionClockThrough(clock, ["strokeStart", "stroke", "strokeEnd"]);
@@ -309,14 +309,14 @@ export namespace kickBall {
     // The body stands under the kick, its sway signed in the kicking side's
     // frame, so a left kick mirrors a right one (`stand.plan`).
     const base: IAutoMovieMotionHumanActionPlan = planStand(
-      { ...context, params: { hold: duration } },
+      { ...context, params: { hold: end } },
       side,
     );
     const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       // The kicking foot stands on its stance at the two ends of the swing
       // (`humanLegPhraseSwing`), so it is planted there:
       // the action after the kick keeps it where it landed.
-      base: humanBaseStill(duration, base.posture(0), [
+      base: humanBaseStill(end, base.posture(0), [
         {
           part: support === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
@@ -325,11 +325,11 @@ export namespace kickBall {
           support: { kind: "ground" },
         },
         ...[0, 1].map(
-          (at: number): IAutoMovieMotionHumanContactWindow => ({
+          (ratio: number): IAutoMovieMotionHumanContactWindow => ({
             part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
-            start: at,
-            end: at,
+            start: ratio,
+            end: ratio,
             support: { kind: "ground" },
           }),
         ),
@@ -352,9 +352,9 @@ export namespace kickBall {
           ): IAutoMovieMotionHumanFoot.IPlacement => {
             // Past the contact the swing reads its placement on the line
             // from the chamber through this target at its overshoot
-            // progress p; the target is set so that point lies on the
+            // ratio p; the target is set so that point lies on the
             // leg's arc about the hip, turned on by the swing's own angle
-            // per unit of progress.
+            // per unit of ratio.
             const p: number = through(t);
             if (p <= 1) return hit;
             const arc: IAutoMovieVector3 = AutoMovieEngineVector3.add(

@@ -31,12 +31,12 @@ import { ladderAccessSurface } from "./ladderAccessSurface";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";
 import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { standPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -225,8 +225,7 @@ export function planLadderAccess(
       staged: point,
     };
   }
-  const floor: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const floor: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     frame.point({ x: 0, y: 0, z: -planLadderAccessBounds.FLOOR_STANCE }),
     yaw,
   );
@@ -244,7 +243,7 @@ export function planLadderAccess(
       body,
       side,
       "mtp",
-    )({
+    )()({
       ankle: leg.point,
       rotation: leg.rotation!,
     });
@@ -259,7 +258,9 @@ export function planLadderAccess(
   };
   for (const side of planLadderAccessBounds.SIDES) {
     const sole: number = Math.min(
-      ...humanFootSockets(body, entered, side).map((socket) => socket.point.y),
+      ...prepareHumanFootSockets(body, side)(entered).map(
+        (socket) => socket.point.y,
+      ),
     );
     const expected: number = ladder.frame.origin.y + (down ? height : 0);
     if (Math.abs(sole - expected) > 0.025)
@@ -347,7 +348,7 @@ export function planLadderAccess(
         (side: AutoMovieHumanSide): ILadderPlacing => feet(side, false),
       ),
       event: "floor",
-      seconds: planLadderAccessBounds.SETTLE,
+      duration: planLadderAccessBounds.SETTLE,
       stood: true,
     },
     ...planLadderAccessBounds.SIDES.map(
@@ -384,14 +385,14 @@ export function planLadderAccess(
         place: [],
         release: side,
         event: side + "Release",
-        seconds: planLadderAccessBounds.RELEASE,
+        duration: planLadderAccessBounds.RELEASE,
         stood: true,
       }),
     ),
     {
       place: [],
       event: "landing",
-      seconds: planLadderAccessBounds.SETTLE,
+      duration: planLadderAccessBounds.SETTLE,
       stood: true,
     },
   ];
@@ -600,13 +601,13 @@ interface ILadderPlacing {
 
 /*
  * One stance of the ascent: the contacts it places, the hand it lets go, and
- * the event and seconds it is held for.
+ * the event and the duration it is held for.
  */
 interface ILadderStep {
   place: readonly ILadderPlacing[];
   release?: AutoMovieHumanSide;
   event: string;
-  seconds?: number;
+  duration?: number;
   stood?: boolean;
 }
 
@@ -641,7 +642,7 @@ function ladderStances(
           contact !== undefined,
       ),
       event: step.event,
-      duration: step.seconds ?? planLadderAccessBounds.BEAT,
+      duration: step.duration ?? planLadderAccessBounds.BEAT,
       ...(step.stood === true ? { prefer: GET_UP_POSES_POSES.stood } : {}),
     });
   }

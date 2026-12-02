@@ -238,9 +238,10 @@ export namespace ballSport {
       });
     const clock: IAutoMovieMotionClock = phases.clock;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    function into(t: number): number {
-      return clock.envelope(["start", "ready"], ["relax", "end"], t);
-    }
+    const into: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.time("start"),
@@ -248,9 +249,11 @@ export namespace ballSport {
       relax: clock.time("relax"),
       end: clock.time("end"),
     };
-    function stroke(t: number): number {
-      return clock.ratio("strokeStart", "stroke", t);
-    }
+    const stroke: (t: number) => number = clock.ratio("strokeStart", "stroke");
+    const strokeLinear: (t: number) => number = clock.linear(
+      "strokeStart",
+      "strokeEnd",
+    );
     const arm: number = m.upperArm + m.forearm;
     function local(
       posture: IAutoMovieMotionHumanPosture,
@@ -315,7 +318,7 @@ export namespace ballSport {
             // searching one at every second the ball's flight is swept.
             bend: "forward",
             place: (posture: IAutoMovieMotionHumanPosture, t: number) => {
-              const u: number = clock.linear("strokeStart", "strokeEnd", t);
+              const u: number = strokeLinear(t);
               const down: number =
                 0.25 *
                 arm *

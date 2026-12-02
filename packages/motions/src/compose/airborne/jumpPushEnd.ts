@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareJumpPushStanding } from "./jumpPush";
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
@@ -55,32 +55,32 @@ export function prepareJumpPushEnd(
   ];
   const standing: ReturnType<typeof prepareJumpPushStanding> =
     prepareJumpPushStanding(
-      prepareHumanPostureShort(props.body, HUMAN_POSTURE_KNEE),
+      prepareHumanPostureShort(props.body)(HUMAN_POSTURE_KNEE),
     );
-  const pivot: ReturnType<typeof prepareHumanFootPivot> = prepareHumanFootPivot(
-    props.body,
-    props.takeoff,
-    "mtp",
-    props.ball,
-    props.supportHeading,
-  );
-  const heelRise: ReturnType<typeof prepareWalkLegHeelRise> =
-    prepareWalkLegHeelRise(
+  const pivot: ReturnType<ReturnType<typeof prepareHumanFootPivot>> =
+    prepareHumanFootPivot(
       props.body,
       props.takeoff,
+      "mtp",
+    )(props.ball, props.supportHeading);
+  const heelRise: ReturnType<ReturnType<typeof prepareWalkLegHeelRise>> =
+    prepareWalkLegHeelRise(props.body, props.takeoff)(
       props.ball,
       props.supportHeading,
       WALK_LEG_ROCKER,
     );
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
+    props.body,
+  );
   // The push writer's own rule at its end, read at the hip the planted leg
   // stands from (`prepareJumpPushStanding`), so the end meets the push it ends.
   const asked: number = Math.min(props.supportPitch, 0, -JUMP_PUSH_HEEL);
   const ankle: IAutoMovieVector3 = pivot(asked).ankle;
-  const contact: IAutoMovieVector3 = humanFootOffset(
+  const contact: IAutoMovieVector3 = prepareHumanFootOffset(
     props.body,
     props.takeoff,
     "mtp",
-  );
+  )();
   const plantedKnee: ReturnType<typeof props.knee> = props.knee(
     props.takeoff,
     props.supportHeading,
@@ -98,8 +98,7 @@ export function prepareJumpPushEnd(
   return (
     root: IAutoMovieVector3,
   ): Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> => {
-    const joints: ReturnType<typeof hipJoints> = hipJoints(
-      props.body,
+    const joints: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
       root,
       turn,
       props.upright.joints.hips,

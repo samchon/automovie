@@ -209,6 +209,9 @@ export namespace AutoMovieArchetypeEquineStance {
       last = cue.from + cue.entry + cue.hold + cue.exit;
     }
 
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+
     function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
       let current: EquineStanceRows.IState = rest;
       for (const plan of plans) {
@@ -225,17 +228,17 @@ export namespace AutoMovieArchetypeEquineStance {
           return pose(plan.hold(seconds - held), seconds);
         const share: number =
           seconds < held
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(
+            ? jerk.share(
                 (seconds - cue.from) / cue.entry,
               )
             : seconds < settle
               ? 1
               : plan.end === plan.start
-                ? AutoMovieEngineMotionSampling.minimumJerkShare(
+                ? jerk.share(
                     (end - seconds) / cue.exit,
                   )
                 : 1 +
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                  jerk.share(
                     (seconds - settle) / cue.exit,
                   );
         return pose(plan.goal(share), seconds);

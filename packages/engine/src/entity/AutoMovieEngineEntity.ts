@@ -429,7 +429,7 @@ export namespace AutoMovieEngineEntity {
    * is the outward surface normal and its +Z follows the link's axis along the
    * surface when the two directions are independent. `rate` answers the root's
    * analytic derivatives where the plan has them and null otherwise, so
-   * `AutoMovieEngineMotionFrame.sample` differentiates links and sites
+   * `AutoMovieEngineMotionFrame.prepareSample` differentiates links and sites
    * centrally. The plan states no claims: `claims` is empty, and the
    * performance's ledger answers for occupancy. Rest is proven through any
    * time before its start, where the plan holds its first pose.
@@ -713,8 +713,9 @@ interface ISegmentColliders extends IAutoMoviePhysicalShapeBounds.IResult {
 function prepareSegmentColliders(
   shapes: readonly IAutoMoviePhysicalShape[],
 ): ISegmentColliders | undefined {
-  const reads: ReturnType<typeof physicalShapeQueryImplementation.prepare>[] =
-    [];
+  const reads: ReturnType<
+    ReturnType<typeof physicalShapeQueryImplementation.prepareDistance>
+  >[] = [];
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (const source of shapes) {
@@ -730,11 +731,15 @@ function prepareSegmentColliders(
     const shape: IAutoMoviePhysicalShape = structuredClone(source);
     try {
       const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-        physicalShapeBoundsImplementation.physicalShapeBounds(ORIGIN, shape);
+        physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape)(
+          ORIGIN,
+        );
       const axes = ["x", "y", "z"] as const;
       if (axes.some((axis): boolean => bounds.min[axis] >= bounds.max[axis]))
         continue;
-      reads.push(physicalShapeQueryImplementation.prepare(ORIGIN, shape));
+      reads.push(
+        physicalShapeQueryImplementation.prepareDistance(shape)(ORIGIN),
+      );
       for (const axis of axes) {
         min[axis] = Math.min(min[axis], bounds.min[axis]);
         max[axis] = Math.max(max[axis], bounds.max[axis]);

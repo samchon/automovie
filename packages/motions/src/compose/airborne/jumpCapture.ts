@@ -4,11 +4,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJump,
-  IAutoMovieMotionHumanStandUpright,
   IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { jumpLanding } from "./jumpLanding";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareJumpFlightSolve } from "./jumpFlight";
@@ -37,10 +36,8 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     context,
     l,
     rise,
-    to,
     landingHeading,
-    upright,
-    headingChange,
+    landing,
     endpoints,
     startState,
     endState,
@@ -52,16 +49,10 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
       (segment): AutoMovieHumanoidBone => segment.bone,
     ),
   );
-  const comT: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      readMassBones(startState.pose),
-    );
-  const comL: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      readMassBones(endState.pose),
-    );
+  const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+  const comT: IAutoMovieVector3 = centre(readMassBones(startState.pose));
+  const comL: IAutoMovieVector3 = centre(readMassBones(endState.pose));
   const solve: (comL: IAutoMovieVector3) => IJumpFlightFlight =
     prepareJumpFlightSolve(comT, context.params.apex, l, rise);
   const flight: IJumpFlightFlight = solve(comL);
@@ -84,21 +75,13 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     (comL.x - comT.x) * Math.sin((landingHeading * Math.PI) / 180) +
       (comL.z - comT.z) * Math.cos((landingHeading * Math.PI) / 180),
   );
-  const caught: IJumpLandingLanding = jumpLanding(
-    body,
-    to,
-    landingHeading,
-    rise,
-    upright.lean,
-    headingChange !== 0,
+  const caught: IJumpLandingLanding = landing(
     ahead / (flight.T + 1 / omega) / omega,
   );
   const caughtEnds: IJumpEndpointsEnds = endpoints(caught.touched);
-  const caughtCentre: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      readMassBones(caughtEnds.end.pose),
-    );
+  const caughtCentre: IAutoMovieVector3 = centre(
+    readMassBones(caughtEnds.end.pose),
+  );
   const { vy, T, launch, land }: IJumpFlightFlight = solve(caughtCentre);
 
   return { comT, caught, caughtEnds, caughtCentre, vy, T, launch, land };
@@ -138,24 +121,15 @@ export interface IJumpCaptureScope {
   rise: number;
 
   /*
-   * The destination on the floor.
-   */
-  to: IAutoMovieVector3;
-
-  /*
    * The landing's heading, degrees.
    */
   landingHeading: number;
 
   /*
-   * The upright stand's alignment.
+   * The landing's places, by how far behind the footprints' middle the root
+   * touches down, metres.
    */
-  upright: IAutoMovieMotionHumanStandUpright.IAlignment;
-
-  /*
-   * The turn from the take-off heading to the landing's, degrees.
-   */
-  headingChange: number;
+  landing: (back: number) => IJumpLandingLanding;
 
   /*
    * The endpoints' reader, at the unlowered touchdown root.

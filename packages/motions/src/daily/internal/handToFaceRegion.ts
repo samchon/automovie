@@ -18,9 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_TRUNK } from "../../compose/internal/HUMAN_TARGET_TRUNK";
-import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareTouchRegionFrame } from "../../compose/internal/touchRegionFrame";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { handToFaceSheet } from "./handToFaceSheet";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
@@ -83,33 +83,41 @@ export function prepareHandToFaceRegion(
     const posed: boolean =
       moving &&
       (placeCollider !== undefined || !HUMAN_TARGET_TRUNK.includes(bone));
+    const frameOf: ReturnType<typeof prepareTouchRegionFrame> =
+      prepareTouchRegionFrame(context, target);
+    const resolved: ReturnType<typeof prepareResolveHumanPosture> | undefined =
+      posed ? prepareResolveHumanPosture(body, asked) : undefined;
+    const posedBones: ReturnType<typeof preparePoseBones> | undefined = posed
+      ? preparePoseBones(body, asked)
+      : undefined;
+    const seated: ReturnType<typeof prepareSeated> | undefined =
+      placeCollider === undefined
+        ? undefined
+        : prepareSeated(
+            body.colliders.segments.find(
+              (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+                segment.bone === bone,
+            )?.shapes ?? [],
+          );
 
     return (posture: IAutoMovieMotionHumanPosture, t: number): Place => {
       // Resolve only the requested world's bone on this instant's posture.
       const shown: IAutoMovieResolvedBones = posed
-        ? poseBones(
-            body,
-            resolveHumanPosture(
-              body,
-              lateral ? posture : { ...posture, limbs: {} },
-              { requested: asked },
-            ).pose,
-            asked,
+        ? posedBones!(
+            resolved!(lateral ? posture : { ...posture, limbs: {} }).pose,
           )
         : bones;
-      const touched: Place = touchRegionFrame(
-        context,
-        target,
+      const touched: Place = frameOf(
         context.offset + t,
         posture,
-        (): IAutoMovieResolvedBones => shown,
+        shown,
       );
       const place: Place =
         placeCollider === undefined
           ? touched
           : {
               ...touched,
-              normal: seated(touched, placeCollider(shown)[0]),
+              normal: seated!(touched, placeCollider(shown)[0]),
             };
       const level: number = Math.hypot(place.normal.x, place.normal.z);
       return row.level === true && level > 1e-6
@@ -124,41 +132,68 @@ export function prepareHandToFaceRegion(
         : place;
     };
   };
+}
 
-  // The normal a flat face rests on at the region: the region's own turned
-  // onto the nearest supporting plane of its collider there
-  // (`AutoMovieEnginePhysics.physicalShapeSupportingNormal`). A plane rests
-  // on the collider only where it leaves every shape of it behind; the
-  // region's own normal is kept where none does, or the bone carries none.
-  function seated(
+/*
+ * The normal a flat face rests on at the region: the region's own turned onto
+ * the nearest supporting plane of its collider there
+ * (`AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal`). A plane rests
+ * on the collider only where it leaves every shape of it behind; the region's
+ * own normal is kept where none does, or the bone carries none.
+ * Parameter shapes: The shapes of the bone's collider.
+ * Returns: The normal at a place of the region on the collider's placement.
+ */
+function prepareSeated(
+  shapes: readonly IAutoMoviePhysicalShape[],
+): (
+  place: Place,
+  part: IAutoMovieMotionHumanColliders.IPlaced | undefined,
+) => IAutoMovieVector3 {
+  const supporting: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal
+  >[] = shapes.map(
+    (
+      shape: IAutoMoviePhysicalShape,
+    ): ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal
+    > => AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal(shape),
+  );
+  const support: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+  >[] = shapes.map(
+    (
+      shape: IAutoMoviePhysicalShape,
+    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport> =>
+      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
+  );
+  return (
     place: Place,
     part: IAutoMovieMotionHumanColliders.IPlaced | undefined,
-  ): IAutoMovieVector3 {
+  ): IAutoMovieVector3 => {
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       place.normal,
     );
     let rested: IAutoMovieVector3 = normal;
-    for (const shape of part?.shapes ?? []) {
-      const candidate: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.physicalShapeSupportingNormal(
-          part!.pose,
-          shape,
-          place.point,
-          normal,
-        );
+    if (part === undefined) return rested;
+    for (const toward of supporting) {
+      const candidate: IAutoMovieVector3 = toward(
+        part.pose,
+        place.point,
+        normal,
+      );
       if (
         (rested === normal ||
           AutoMovieEngineVector3.dot(candidate, normal) >
             AutoMovieEngineVector3.dot(rested, normal)) &&
-        part!.shapes.every(
-          (other: IAutoMoviePhysicalShape): boolean =>
+        support.every(
+          (
+            other: ReturnType<
+              typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+            >,
+          ): boolean =>
             AutoMovieEngineVector3.dot(
               AutoMovieEngineVector3.subtract(
-                AutoMovieEnginePhysics.physicalShapeSupport(
-                  part!.pose,
-                  other,
-                  candidate,
-                ),
+                other(part.pose, candidate),
                 place.point,
               ),
               candidate,
@@ -168,7 +203,7 @@ export function prepareHandToFaceRegion(
         rested = candidate;
     }
     return rested;
-  }
+  };
 }
 
 /*

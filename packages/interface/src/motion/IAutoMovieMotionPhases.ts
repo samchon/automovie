@@ -38,20 +38,20 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
    *
    * @param start The opening instant.
    * @param end The closing instant.
-   * @param t Seconds since the action's start.
-   * @returns 0 until `from`, 1 from `to`.
+   * @returns The reader of a time: seconds since the action's start, to 0 until
+   *   `start` and 1 from `end`.
    */
-  ratio(start: Instant, end: Instant, t: number): number;
+  ratio(start: Instant, end: Instant): (t: number) => number;
 
   /**
    * Uniform progress between two instants.
    *
    * @param start The opening instant.
    * @param end The closing instant.
-   * @param t Seconds since the action's start.
-   * @returns 0 until `from`, 1 from `to`, linear between.
+   * @returns The reader of a time: seconds since the action's start, to 0 until
+   *   `start`, 1 from `end` and linear between.
    */
-  linear(start: Instant, end: Instant, t: number): number;
+  linear(start: Instant, end: Instant): (t: number) => number;
 
   /**
    * The instants as plan events, each at its share of the duration; `start`,

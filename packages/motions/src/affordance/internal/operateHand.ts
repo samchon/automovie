@@ -409,14 +409,14 @@ export namespace operateHand {
       return [...refine(a, middle), middle, ...refine(middle, b)];
     }
     knots.splice(1, 0, ...refine(knots[0]!, knots[1]!));
-    // One record per segment between two knots: its start, its length and the
-    // place the elbow takes at each end.
+    // One record per segment between two knots: its ratios and the place the
+    // elbow takes along it.
     const segments: IKnotSegment[] = knots.slice(0, -1).map(
       (a: IKnot, k: number): IKnotSegment => {
         const b: IKnot = knots[k + 1]!;
         return {
           start: a.ratio,
-          length: b.ratio - a.ratio,
+          end: b.ratio,
           place: AutoMovieEngineVector3.prepareLerp(a.place, b.place),
         };
       },
@@ -440,18 +440,20 @@ export namespace operateHand {
       );
       const segment: IKnotSegment = segments[k]!;
       const u: number =
-        segment.length > 0 ? (p - segment.start) / segment.length : 0;
+        segment.end > segment.start
+          ? (p - segment.start) / (segment.end - segment.start)
+          : 0;
       return world(posture, wrist, segment.place(u));
     };
   }
 
   /*
-   * The elbow's place between two knots: the ratio the segment starts at, its
-   * length in ratio, and its place in the arm's frame along the segment.
+   * The elbow's place between two knots: the ratio the segment starts at, the
+   * ratio it ends at, and its place in the arm's frame along the segment.
    */
   interface IKnotSegment {
     start: number;
-    length: number;
+    end: number;
     place: (u: number) => IAutoMovieVector3;
   }
 

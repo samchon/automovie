@@ -177,26 +177,35 @@ export function solveHumanLeanInto(
     tip,
     primitive: (
       clock: IAutoMovieMotionClock,
-    ): IAutoMovieMotionHumanPrimitive => ({
-      channels: ["root", "trunk"],
-      start: 0,
-      end: clock.end,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        t: number,
-        _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      ): IAutoMovieMotionHumanPosture => {
-        const leaned: IAutoMovieMotionHumanPosture = tip(
-          posture,
-          clock.envelope(["start", "ready"], ["relax", "end"], t) *
-            pitch(posture, clock.ratio("strokeStart", "strokeEnd", t)),
-        );
-        return {
-          ...leaned,
-          root: lowerHumanPosture(body, leaned, undefined).root,
-        };
-      },
-    }),
+    ): IAutoMovieMotionHumanPrimitive => {
+      const envelope: (t: number) => number = clock.envelope(
+        ["start", "ready"],
+        ["relax", "end"],
+      );
+      const stroke: (t: number) => number = clock.ratio(
+        "strokeStart",
+        "strokeEnd",
+      );
+      return {
+        channels: ["root", "trunk"],
+        start: 0,
+        end: clock.end,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          t: number,
+          _before?: IAutoMovieMotionHumanPrimitive.Reader,
+        ): IAutoMovieMotionHumanPosture => {
+          const leaned: IAutoMovieMotionHumanPosture = tip(
+            posture,
+            envelope(t) * pitch(posture, stroke(t)),
+          );
+          return {
+            ...leaned,
+            root: lowerHumanPosture(body, leaned, undefined).root,
+          };
+        },
+      };
+    },
   };
 }
 

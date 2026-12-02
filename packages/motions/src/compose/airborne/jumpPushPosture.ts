@@ -21,8 +21,8 @@ export function prepareJumpPushPosture(
     props.body,
     props.upright.joints,
   );
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
-    prepareLowerHumanPosture(props.body);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(props.body)();
   return (t: number): IAutoMovieMotionHumanPosture => {
     const phase: IJumpPushPhase = paths.sample(
       Math.min(props.push, Math.max(0, t)),

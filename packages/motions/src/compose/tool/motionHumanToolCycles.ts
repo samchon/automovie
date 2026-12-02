@@ -337,6 +337,8 @@ export function motionHumanToolCycles(
    * Compose the unchanged transport around a current or prepared target
    * reader.
    */
+  const reaching: (t: number) => number = clock.ratio("reaching", "ready");
+  const recovering: (t: number) => number = clock.ratio("recover", "end");
   function compose(
     frame: IAutoMovieMotionHumanArmTarget.Frame,
   ): IAutoMovieMotionHumanActionPlan {
@@ -352,9 +354,7 @@ export function motionHumanToolCycles(
           end: duration,
           origin,
           target: frame,
-          weight: (t: number): number =>
-            clock.ratio("reaching", "ready", t) -
-            clock.ratio("recover", "end", t),
+          weight: (t: number): number => reaching(t) - recovering(t),
         }),
       ],
     });

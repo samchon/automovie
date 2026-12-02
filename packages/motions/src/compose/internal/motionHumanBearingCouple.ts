@@ -226,14 +226,16 @@ function prepareWeight(
   const back: string = props.back ?? to;
   const held: (t: number) => boolean = prepareHeld(at, duration);
   const returns: boolean = at.back > at.end;
+  const taking: (t: number) => number = phases.ratio(reach, from);
+  const giving: (t: number) => number = phases.ratio(to, back);
   return (t: number): number =>
     !held(t)
       ? 0
       : t < at.start
-        ? phases.ratio(reach, from, t)
+        ? taking(t)
         : t < at.end || !returns
           ? 1
-          : 1 - phases.ratio(to, back, t);
+          : 1 - giving(t);
 }
 
 /*
@@ -466,7 +468,7 @@ function prepareDown(
     before: ridden,
     start: at.end,
     end: at.back,
-    ratio: (t: number): number => phases.ratio(to, back, t),
+    ratio: phases.ratio(to, back),
   });
 }
 
@@ -546,7 +548,7 @@ function prepareLift(
       before: (): IAutoMovieMotionHumanPosture => lifting,
       start: at.reach,
       end: at.start,
-      ratio: (t: number): number => phases.ratio(reach, from, t),
+      ratio: phases.ratio(reach, from),
     }),
   };
 }

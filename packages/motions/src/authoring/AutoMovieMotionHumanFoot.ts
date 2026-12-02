@@ -566,12 +566,15 @@ export namespace AutoMovieMotionHumanFoot {
     // +X is the body's left, so a left foot turns outward with +yaw about +Y
     // and a right foot with -yaw.
     const outward: number = props.side === "left" ? 1 : -1;
+    const ratio: (t: number) => number = props.phases.ratio(
+      props.start,
+      props.end,
+    );
     return turned(context, props, {
       command: "AutoMovieMotionHumanFoot.pivot",
       axis: "heading",
       stops: [start, end, props.phases.end],
-      turn: (t: number): number =>
-        outward * props.yaw * props.phases.ratio(props.start, props.end, t),
+      turn: (t: number): number => outward * props.yaw * ratio(t),
     });
   }
 }

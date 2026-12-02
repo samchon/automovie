@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Parameter context: The action's context.
  * Parameter subject: The ball's prop subject.
  * Parameter axis: The parameter the ball was named by, for a refusal.
- * Returns: Its centre and radius at a film time.
+ * Returns: Its centre and radius at a time t.
  * When the prop declares no `grip` or that grip no
  * aperture.
  */

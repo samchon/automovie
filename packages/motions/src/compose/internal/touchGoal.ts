@@ -60,6 +60,10 @@ export function touchGoal(
       ["strokeStart", "strokeEnd"],
       props.count,
     );
+  const strokeLinear: (t: number) => number = clock.linear(
+    "strokeStart",
+    "strokeEnd",
+  );
   // The turn about the normal the planner chose for the hold, once it has
   // (`IAutoMovieMotionHumanTouch.ITouch.turn`); the preferred one before.
   let chosen: number = props.turn?.axis.from ?? 0;
@@ -92,7 +96,7 @@ export function touchGoal(
       direction,
       side,
     );
-    const u: number = clock.linear("strokeStart", "strokeEnd", t);
+    const u: number = strokeLinear(t);
     const lift: number = lifted * Math.sin(cycles * u) ** 2;
     const travel: number = still ? 0 : travelled * oscillation(t);
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(

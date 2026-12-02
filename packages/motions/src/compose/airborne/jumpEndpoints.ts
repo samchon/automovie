@@ -8,7 +8,7 @@ import { prepareJumpGroundPosture } from "./jumpGroundPosture";
 import { prepareJumpJoints } from "./jumpJoints";
 import { prepareJumpPushEnd } from "./jumpPushEnd";
 import { prepareJumpState } from "./jumpState";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
 import type { IJumpStateState } from "./jumpState";
@@ -47,7 +47,7 @@ export function prepareJumpEndpoints(
 ): (rootL: IAutoMovieVector3) => IJumpEndpointsEnds {
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(props.body);
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(props.body)();
   const joints: ReturnType<typeof prepareJumpJoints> = prepareJumpJoints(
     props.body,
     props.upright.joints,
@@ -79,16 +79,16 @@ export function prepareJumpEndpoints(
     "right",
     humanFootHeading(landing.right.rotation),
   );
-  const leftContact: IAutoMovieVector3 = humanFootOffset(
+  const leftContact: IAutoMovieVector3 = prepareHumanFootOffset(
     props.body,
     "left",
     "mtp",
-  );
-  const rightContact: IAutoMovieVector3 = humanFootOffset(
+  )();
+  const rightContact: IAutoMovieVector3 = prepareHumanFootOffset(
     props.body,
     "right",
     "mtp",
-  );
+  )();
   const ground: ReturnType<typeof prepareJumpGroundPosture> =
     prepareJumpGroundPosture(props.body, "landing");
   return (rootL: IAutoMovieVector3): IJumpEndpointsEnds => ({

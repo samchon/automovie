@@ -62,12 +62,21 @@ export namespace climbLadder {
   /*
    * The beat order of the four-beat lateral pattern.
    */
-  export const ORDER: readonly IAutoMovieMotionHumanClimbLadder.Limb[] = [
-    "rightHand",
-    "rightFoot",
-    "leftHand",
-    "leftFoot",
+  export const ORDER: readonly IPart[] = [
+    { limb: "rightHand", side: "right", hand: true },
+    { limb: "rightFoot", side: "right", hand: false },
+    { limb: "leftHand", side: "left", hand: true },
+    { limb: "leftFoot", side: "left", hand: false },
   ];
+
+  /*
+   * A limb, its side, and whether it is a hand.
+   */
+  export interface IPart {
+    limb: IAutoMovieMotionHumanClimbLadder.Limb;
+    side: AutoMovieHumanSide;
+    hand: boolean;
+  }
 
   /*
    * A rung's radius when the ladder declares none (`HumanLadder.RUNG`).
@@ -109,10 +118,12 @@ export namespace climbLadder {
     // the last arrival is the end.
     const moves: IMove[] = [];
     for (let n: number = 1; n <= count; ++n)
-      for (const [i, limb] of ORDER.entries()) moves.push({ limb, n, i });
+      for (const [i, part] of ORDER.entries()) moves.push({ part, n, i });
     const arrivals: string[] = [
       "handsOn",
-      ...moves.map((move: IMove): string => `${move.limb}Contact${move.n}`),
+      ...moves.map(
+        (move: IMove): string => `${move.part.limb}Contact${move.n}`,
+      ),
     ];
     // A beat is a quarter of a rung at the climber's cadence, read at their
     // skill between the slowest and the fastest measured.
@@ -135,10 +146,9 @@ export namespace climbLadder {
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): number =>
           AutoMovieEngineVector3.distance(
-            AutoMovieMotionHumanFrame.at(context, {
+            AutoMovieMotionHumanFrame.prepareAt(context, {
               target: { type: "link", link: `${side}Hand` },
-              seconds: 0,
-            }).position,
+            })(0).position,
             at(admitted.hands, admitted.lane[side]),
           ),
       ),
@@ -148,7 +158,7 @@ export namespace climbLadder {
       ...Object.fromEntries(
         moves.map((move: IMove, j: number): [string, string] => [
           arrivals[j]!,
-          `${move.limb}Release${move.n}`,
+          `${move.part.limb}Release${move.n}`,
         ]),
       ),
     };
@@ -176,8 +186,7 @@ export namespace climbLadder {
     // A level is the rung of each limb, in the order of `ORDER`.
     const levels: number[][] = [
       ORDER.map(
-        (limb: IAutoMovieMotionHumanClimbLadder.Limb): number =>
-          PARTS[limb].hand ? admitted.hands : 0,
+        (part: climbLadder.IPart): number => (part.hand ? admitted.hands : 0),
       ),
     ];
     for (const move of moves)
@@ -187,7 +196,7 @@ export namespace climbLadder {
           .map((rung: number, i: number): number =>
             i !== move.i
               ? rung
-              : PARTS[move.limb].hand
+              : move.part.hand
                 ? admitted.hands + move.n
                 : move.n,
           ),
@@ -200,10 +209,10 @@ export namespace climbLadder {
         time: arrival === arrivals.at(-1) ? "end" : arrival,
         holds: ORDER.map(
           (
-            limb: IAutoMovieMotionHumanClimbLadder.Limb,
+            part: climbLadder.IPart,
             i: number,
           ): IAutoMovieMotionHumanBase.IHold => {
-            const { side, hand }: IPart = PARTS[limb];
+            const { side, hand }: climbLadder.IPart = part;
             if (hand)
               return {
                 effector: { type: "hand", side },
@@ -267,7 +276,7 @@ export namespace climbLadder {
  * One beat's move: a limb up to its `n`-th new rung.
  */
 interface IMove {
-  limb: IAutoMovieMotionHumanClimbLadder.Limb;
+  part: climbLadder.IPart;
   n: number;
 
   /*
@@ -275,24 +284,6 @@ interface IMove {
    */
   i: number;
 }
-
-/*
- * A limb's side, and whether it is a hand.
- */
-interface IPart {
-  side: AutoMovieHumanSide;
-  hand: boolean;
-}
-
-/*
- * Each limb's part.
- */
-const PARTS: Record<IAutoMovieMotionHumanClimbLadder.Limb, IPart> = {
-  rightHand: { side: "right", hand: true },
-  rightFoot: { side: "right", hand: false },
-  leftHand: { side: "left", hand: true },
-  leftFoot: { side: "left", hand: false },
-};
 
 /*
  * The slowest and the fastest climbing cadences measured on short fixed

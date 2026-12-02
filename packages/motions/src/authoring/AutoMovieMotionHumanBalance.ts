@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BALANCE_RANGE } from "../compose/internal/HUMAN_BALANCE_RANGE";
-import { humanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
+import { prepareHumanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
 import { humanBalanceReadingProjected } from "../compose/internal/humanBalanceReadingProjected";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
 import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
@@ -25,10 +25,10 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../posture/internal/mixHumanPosture";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
-import { readHumanStance } from "./internal/readHumanStance";
+import { prepareReadHumanStance } from "./internal/readHumanStance";
 import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
@@ -242,10 +242,9 @@ export namespace AutoMovieMotionHumanBalance {
       return {
         ...weighed,
         support: { points: reading.hull },
-        margin: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-          weighed.extrapolated,
+        margin: AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
           reading.hull,
-        ),
+        )(weighed.extrapolated),
         offset: humanBalanceReadingProjected(
           reading.placed,
           props.posture.yaw,
@@ -315,9 +314,17 @@ export namespace AutoMovieMotionHumanBalance {
             peak: 1,
           }
         : instants.phases.influence({ start: instants.start, end: instants.end });
-    const admitKept: (t: number) => void = prepareAdmitKept(context, window);
+    const stance: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareReadHumanStance(context);
+    const admitKept: (t: number) => void = prepareAdmitKept(
+      context,
+      window,
+      stance,
+    );
     for (const t of [window.start, (window.start + window.end) / 2, window.end])
       admitKept(t);
+    const weigh: (t: number) => number =
+      AutoMovieEngineMotionStack.prepareWeight(influence);
     const grounded: ReturnType<typeof prepareGroundedBalance> =
       prepareGroundedBalance(context.body, {
         ...window,
@@ -328,27 +335,21 @@ export namespace AutoMovieMotionHumanBalance {
         context,
         influenceKeyTimes(influence, true).map(
           (key: IInfluenceKeyTime): IHumanChangeKey => {
-            const beneath: IAutoMovieMotionHumanPosture = readHumanStance(
-              context,
-              key.time,
-            );
+            const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
             context.work?.({
               kind: "solve",
               operation: "humanBalanceShift",
               command: "AutoMovieMotionHumanBalance.keep",
             });
+            const settled: IAutoMovieMotionHumanPosture = grounded(
+              beneath,
+              key.time,
+              (): IAutoMovieMotionHumanPosture => beneath,
+            );
             return {
               ...key,
               beneath,
-              changed: mixHumanPosture(
-                beneath,
-                grounded(
-                  beneath,
-                  key.time,
-                  (): IAutoMovieMotionHumanPosture => beneath,
-                ),
-                AutoMovieEngineMotionStack.weight(influence, key.time),
-              ),
+              changed: prepareMixHumanPosture(beneath, settled)(weigh(key.time)),
             };
           },
         ),
@@ -409,9 +410,12 @@ export namespace AutoMovieMotionHumanBalance {
       start: props.start,
       end: props.end,
     });
+    const stance: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareReadHumanStance(context);
     const leant: (t: number) => IAutoMovieVector3 = prepareLeant(
       context,
       props.force,
+      stance,
     );
     const tipped: (
       posture: IAutoMovieMotionHumanPosture,
@@ -433,18 +437,17 @@ export namespace AutoMovieMotionHumanBalance {
         reason: `the force needs the centre ${length.toFixed(3)} m off the ankles, beyond the ${HUMAN_BALANCE_RANGE} m a lean reaches`,
         fix: "brace with a step or take a smaller force",
       });
+    const weigh: (t: number) => number =
+      AutoMovieEngineMotionStack.prepareWeight(influence);
     return prepareHumanPart({
       tracks: prepareHumanChange(
         context,
         influenceKeyTimes(influence, true).map(
           (key: IInfluenceKeyTime): IHumanChangeKey => {
-            const beneath: IAutoMovieMotionHumanPosture = readHumanStance(
-              context,
-              key.time,
-            );
+            const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
             const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
               leant(key.time),
-              AutoMovieEngineMotionStack.weight(influence, key.time),
+              weigh(key.time),
             );
             return {
               ...key,
@@ -537,14 +540,17 @@ const HAT_CENTRE: number = 0.626;
 function prepareAdmitKept(
   context: IAutoMovieMotionHumanActionContext,
   window: IAutoMovieMotionHumanBalanceWindow,
+  stance: (t: number) => IAutoMovieMotionHumanPosture,
 ): (t: number) => void {
   const placedCentre: (
     posture: IAutoMovieMotionHumanPosture,
   ) => [IAutoMovieVector3, IAutoMovieVector3[]] = preparePlacedCentre(context);
   return (t: number): void => {
+    const [centre, base]: [IAutoMovieVector3, IAutoMovieVector3[]] =
+      placedCentre(stance(t));
     const margin: number =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-        ...placedCentre(readHumanStance(context, t)),
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(base)(
+        centre,
       );
     if (margin < -HUMAN_BALANCE_RANGE)
       throw new AutoMovieMotionHumanRefusal({
@@ -570,12 +576,10 @@ function prepareAdmitKept(
 function prepareLeant(
   context: IAutoMovieMotionHumanActionContext,
   force: IAutoMovieMotionHumanBalance.IForce,
+  stance: (t: number) => IAutoMovieMotionHumanPosture,
 ): (t: number) => IAutoMovieVector3 {
   const weight: number =
     context.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
-  function stance(t: number): IAutoMovieMotionHumanPosture {
-    return readHumanStance(context, t);
-  }
   const forces: (t: number) => IApplied[] = prepareForces(
     context,
     force,
@@ -649,11 +653,13 @@ interface IApplied {
 function prepareRead(
   context: IAutoMovieMotionHumanActionContext,
 ): (posture: IAutoMovieMotionHumanPosture) => IRead {
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(
+    context.body,
+  );
   return (posture: IAutoMovieMotionHumanPosture): IRead => {
-    const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
-      context.body,
-      posture,
-    );
+    const placed: IHumanBalanceReadingPlaced = place(posture);
     return { placed, hull: AutoMovieEngineMath.convexHull2D(placed.base) };
   };
 }
@@ -665,9 +671,14 @@ function preparePoiseSample(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBalance.IPoise,
 ): (ratio: number) => IPoiseSample {
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(
+    context.body,
+  );
   return (ratio: number): IPoiseSample => {
     const posture: IAutoMovieMotionHumanPosture = props.posture(ratio);
-    const { centre } = humanBalanceReadingPlacement(context.body, posture);
+    const { centre } = place(posture);
     return {
       share: ratio,
       posture,
@@ -702,13 +713,15 @@ function preparePlacedCentre(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => [IAutoMovieVector3, IAutoMovieVector3[]] {
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(
+    context.body,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): [IAutoMovieVector3, IAutoMovieVector3[]] => {
-    const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
-      context.body,
-      posture,
-    );
+    const placed: IHumanBalanceReadingPlaced = place(posture);
     return [placed.centre, placed.base];
   };
 }
@@ -749,7 +762,7 @@ function feet(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
   const left: IAutoMovieVector3 | undefined = posture.limbs.leftLeg?.point;
   const right: IAutoMovieVector3 | undefined = posture.limbs.rightLeg?.point;
   if (left !== undefined && right !== undefined)
-    return AutoMovieEngineVector3.lerp(left, right, 0.5);
+    return AutoMovieEngineVector3.prepareLerp(left, right)(0.5);
   const one: IAutoMovieVector3 | undefined = left ?? right;
   return { x: posture.root.x, y: one?.y ?? 0, z: posture.root.z };
 }

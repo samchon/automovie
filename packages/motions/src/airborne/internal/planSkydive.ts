@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { skydivePath } from "./skydivePath";
@@ -129,6 +130,20 @@ export function planSkydive(
     flarePose,
     flareOffset,
   );
+  const exitBlend: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(entry.joints, skydivePoses.ARCH.joints);
+  const openingBlend: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(
+      skydivePoses.ARCH.joints,
+      skydivePoses.SPREAD.joints,
+    );
+  const spreadBlend: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(
+      skydivePoses.SPREAD.joints,
+      skydivePoses.HANG.joints,
+    );
+  const flareBlend: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(skydivePoses.HANG.joints, skydivePoses.FLARE.joints);
   // Each arm: its toggles' pulls, and the joints its pull brings from the hang
   // to the flare.
   const arms: IArm[] = (["left", "right"] as const).map(
@@ -256,7 +271,7 @@ export function planSkydive(
         return stuntFallPose.prepareBlend(
           from,
           arch(at.hips, at.heading),
-        )(w);
+        )(w, exitBlend(w));
       }
       case "opening": {
         // The arms spread out first, then rise to the risers, wide of the head.
@@ -267,11 +282,11 @@ export function planSkydive(
           ? stuntFallPose.prepareBlend(
               arch(at.hips, at.heading),
               spread(at.hips, at.heading),
-            )(w)
+            )(w, openingBlend(w))
           : stuntFallPose.prepareBlend(
               spread(at.hips, at.heading),
               hanging(at.hips, at.heading),
-            )(w);
+            )(w, spreadBlend(w));
       }
       case "canopy": {
         const hang: IAutoMovieMotionHumanPosture = hanging(at.hips, at.heading);
@@ -291,10 +306,11 @@ export function planSkydive(
         return { ...hang, joints };
       }
       case "flare": {
+        const w: number = share(at.ratio);
         return stuntFallPose.prepareBlend(
           hanging(at.hips, at.heading),
           flare(at.hips, at.heading),
-        )(share(at.ratio));
+        )(w, flareBlend(w));
       }
     }
   }

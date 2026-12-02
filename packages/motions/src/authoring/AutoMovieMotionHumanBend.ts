@@ -24,26 +24,26 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBendSearchStrainOf } from "../compose/internal/humanBendSearchStrainOf";
+import { prepareHumanBendSearchStrainOf } from "../compose/internal/humanBendSearchStrainOf";
 import { humanBendSearchStrained } from "../compose/internal/humanBendSearchStrained";
-import { searchHumanBendSearch } from "../compose/internal/searchHumanBendSearch";
+import { prepareSearchHumanBendSearch } from "../compose/internal/searchHumanBendSearch";
 import type { IHumanBendSearchCandidate } from "../compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../compose/internal/IHumanBendSearchScore";
-import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
+import { prepareHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
-import { motionHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
-import { standPosture } from "../compose/locomotion/stand";
+import { prepareHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
+import { prepareStandPosture } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { placeHumanHandSurface } from "../posture/internal/placeHumanHandSurface";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { preparePlaceHumanHandSurface } from "../posture/internal/placeHumanHandSurface";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
-import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
-import { humanFramePoint } from "../posture/internal/humanFramePoint";
+import { prepareHumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
+import { prepareHumanFramePoint } from "../posture/internal/humanFramePoint";
 import { STAND_ELBOW } from "../compose/locomotion/STAND_ELBOW";
 
 /**
@@ -101,16 +101,16 @@ export namespace AutoMovieMotionHumanBend {
     context: IAutoMovieMotionHumanActionContext,
   ): Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>> {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const posture: IAutoMovieMotionHumanPosture = standPosture(body, ORIGIN, 0);
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
+    const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+      ORIGIN,
+      0,
+    );
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(posture).pose,
     );
     const radius: number = body.measure.forearmRadius;
-    const trunk: IAutoMovieMotionHumanColliders.IPlaced[] = HumanColliderPlacement(
-      body,
-      bones,
-    ).filter(
+    const trunk: IAutoMovieMotionHumanColliders.IPlaced[] =
+      prepareHumanColliderPlacement(body)(bones).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         segment.bone === "hips" ||
         segment.bone === "spine" ||
@@ -323,8 +323,7 @@ export namespace AutoMovieMotionHumanBend {
   ): (posture: ICarried) => IAutoMovieVector3 {
     const shares: IAutoMovieMotionHumanBend.IShares =
       typeof preset === "string"
-        ? PRESETS.find((candidate): boolean => candidate.preset === preset)!
-            .shares
+        ? ARM[preset]
         : preset;
     const shoulder: IAutoMovieVector3 =
       body.rest[
@@ -406,16 +405,13 @@ export namespace AutoMovieMotionHumanBend {
       posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
       heading: number = posture.yaw,
     ): IAutoMovieVector3 =>
-      humanFramePoint(
-        {
-          origin: humanFramePoint(
-            { origin: posture.root, yaw: posture.yaw },
-            rest,
-          ),
-          yaw: heading + opened,
-        },
-        FORWARD,
-      );
+      prepareHumanFramePoint({
+        origin: prepareHumanFramePoint({
+          origin: posture.root,
+          yaw: posture.yaw,
+        })(rest),
+        yaw: heading + opened,
+      })(FORWARD);
   }
 
   /**
@@ -449,9 +445,11 @@ export namespace AutoMovieMotionHumanBend {
       props.fallback === undefined
         ? undefined
         : prepareArm(props.body, props.side, props.fallback);
+    const search: ReturnType<typeof prepareSearchHumanBendSearch> =
+      prepareSearchHumanBendSearch(props.body, props.side);
     return (moment: IMoment): IAutoMovieVector3 => {
-      const found: IHumanBendSearchCandidate | string = searchHumanBendSearch(
-        { ...props, ...moment },
+      const found: IHumanBendSearchCandidate | string = search(moment)(
+        moment,
         (): ((candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore) =>
           humanBendSearchStrained,
       );
@@ -566,9 +564,11 @@ export namespace AutoMovieMotionHumanBend {
   export function prepareStrain(
     props: Omit<IFixed, "fallback">,
   ): (moment: IMoment, bend: IAutoMovieVector3) => number {
+    const search: ReturnType<typeof prepareSearchHumanBendSearch> =
+      prepareSearchHumanBendSearch(props.body, props.side);
     return (moment: IMoment, bend: IAutoMovieVector3): number => {
-      const found: IHumanBendSearchCandidate | string = searchHumanBendSearch(
-        { ...props, ...moment },
+      const found: IHumanBendSearchCandidate | string = search(moment)(
+        moment,
         (
           chain: IHumanBendChain,
         ): ((candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore) =>
@@ -597,11 +597,13 @@ export namespace AutoMovieMotionHumanBend {
   ): (
     moment: IMoment,
   ) => (elbow: IAutoMovieVector3, degrees: number) => IAutoMovieVector3 {
+    const trunked: ReturnType<typeof prepareHumanBendTrunk> =
+      prepareHumanBendTrunk(props.body);
+    const chained: ReturnType<typeof prepareHumanBendChain> =
+      prepareHumanBendChain(props.body, props.side);
     return (moment: IMoment) => {
-      const chain: IHumanBendChain | null = motionHumanBendChain(
-        props.body,
-        moment.trunk ?? prepareHumanBendTrunk(props.body, moment.posture),
-        props.side,
+      const chain: IHumanBendChain | null = chained(
+        moment.trunk ?? trunked(moment.posture),
       );
       if (chain === null)
         return (elbow: IAutoMovieVector3): IAutoMovieVector3 => elbow;
@@ -667,11 +669,9 @@ export namespace AutoMovieMotionHumanBend {
         lowerWorld: IAutoMovieQuaternion,
       ) => number)
     | null {
-    return humanBendSearchStrainOf(
-      props.body,
-      props.side,
-      props.rotation,
-    );
+    const strain: ReturnType<typeof prepareHumanBendSearchStrainOf> =
+      prepareHumanBendSearchStrainOf(props.body, props.side);
+    return strain === null ? null : strain(props.rotation);
   }
 
   /**
@@ -691,9 +691,11 @@ export namespace AutoMovieMotionHumanBend {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): IAutoMovieResolvedJointAngles | null {
-    const chain: IHumanBendChain | null = motionHumanBendChain(
+    const chain: IHumanBendChain | null = prepareHumanBendChain(
       body,
-      prepareHumanBendTrunk(body, {
+      side,
+    )(
+      prepareHumanBendTrunk(body)({
         root: { x: 0, y: 0, z: 0 },
         yaw: 0,
         pitch: 0,
@@ -701,7 +703,6 @@ export namespace AutoMovieMotionHumanBend {
         joints: {},
         limbs: {},
       }),
-      side,
     );
     if (chain === null) return null;
     // The wrist under the elbow a standing posture relaxes the arm to
@@ -721,13 +722,14 @@ export namespace AutoMovieMotionHumanBend {
       z: chain.shoulder.z,
     };
     return (
-      motionHumanBendSweep(
+      prepareHumanBendSweep(
         chain,
         body,
         side,
+        null,
+      )(
         point,
         undefined,
-        null,
         prepareHumanBendSide(
           chain.shoulder,
           point,
@@ -762,10 +764,12 @@ function prepareLevelled(
           props.side,
           props.fallback,
         );
+  const search: ReturnType<typeof prepareSearchHumanBendSearch> =
+    prepareSearchHumanBendSearch(props.body, props.side);
   return (moment: IMoment): IAutoMovieVector3 => {
     const tie: (candidate: IHumanBendSearchCandidate) => number = tied(moment);
-    const found: IHumanBendSearchCandidate | string = searchHumanBendSearch(
-      { ...props, ...moment },
+    const found: IHumanBendSearchCandidate | string = search(moment)(
+      moment,
       (
         chain: IHumanBendChain,
       ): ((
@@ -840,12 +844,12 @@ function crossedArm(
       ? AutoMovieEngineBoneIndex.leftLowerArm
       : AutoMovieEngineBoneIndex.rightLowerArm
   ]!.worldPosition;
-  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
     side,
     "palm",
     "relaxed",
-  );
+  )();
   return {
     shoulder,
     upper: AutoMovieEngineVector3.distance(elbow, shoulder),
@@ -888,6 +892,8 @@ function preparePlace(
   shoulder: IAutoMovieVector3,
   shift: number,
 ): (elbow: IAutoMovieVector3) => IPlace {
+  const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+    prepareAlignHumanHandSurface(arm.palm);
   return (elbow: IAutoMovieVector3): IPlace => {
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       elbow,
@@ -915,7 +921,7 @@ function preparePlace(
       // (`motionHumanReachTrajectory`): a contact turns the frame half a turn
       // about +Z, so the palm's normal runs into the skin, against +Y, and the
       // fingers along +Z.
-      hand: alignHumanHandSurface(arm.palm, {
+      hand: align({
         normal: AutoMovieEngineVector3.scale(front, -1),
         forward: fingers,
       }),
@@ -927,8 +933,9 @@ function preparePlace(
  * The wrist of a hand laid on its place.
  */
 function prepareWrist(arm: IArm): (at: IPlace) => IAutoMovieVector3 {
-  return (at: IPlace): IAutoMovieVector3 =>
-    placeHumanHandSurface(arm.palm.point, at.point, at.hand).point;
+  const place: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(arm.palm.point);
+  return (at: IPlace): IAutoMovieVector3 => place(at.point, at.hand).point;
 }
 
 /*
@@ -942,6 +949,9 @@ function prepareBent(
   wrist: IAutoMovieVector3,
   toward: IAutoMovieVector3,
 ) => IAutoMovieVector3 {
+  const solve: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareSolveTwoBoneIK
+  > = AutoMovieEngineKinematics.prepareSolveTwoBoneIK(arm.upper, arm.lower);
   return (
     wrist: IAutoMovieVector3,
     toward: IAutoMovieVector3,
@@ -955,11 +965,7 @@ function prepareBent(
       reach,
       1 / distance,
     );
-    const lift: number =
-      (AutoMovieEngineKinematics.solveTwoBoneIK(arm.upper, arm.lower, distance)
-        .lift *
-        Math.PI) /
-      180;
+    const lift: number = (solve(distance).lift * Math.PI) / 180;
     const side: IAutoMovieVector3 = square(
       AutoMovieEngineVector3.subtract(toward, arm.shoulder),
       line,
@@ -1057,16 +1063,16 @@ function basis(
   normal: IAutoMovieVector3,
   forward: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.cross(UP, normal),
-    (Math.acos(Math.max(-1, Math.min(1, normal.y))) * 180) / Math.PI,
-  );
+  )((Math.acos(Math.max(-1, Math.min(1, normal.y))) * 180) / Math.PI);
   const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     tilt,
     FORWARD,
   );
-  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     normal,
+  )(
     (Math.atan2(
       AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.cross(carried, forward),
@@ -1081,23 +1087,6 @@ function basis(
     AutoMovieEngineQuaternion.multiply(spin, tilt),
   );
 }
-
-/*
- * Each elbow preset with its shares.
- */
-const PRESETS: readonly {
-  preset: IAutoMovieMotionHumanBend.Arm;
-  shares: IAutoMovieMotionHumanBend.IShares;
-}[] = [
-  { preset: "hang", shares: AutoMovieMotionHumanBend.ARM.hang },
-  { preset: "tucked", shares: AutoMovieMotionHumanBend.ARM.tucked },
-  { preset: "behind", shares: AutoMovieMotionHumanBend.ARM.behind },
-  { preset: "front", shares: AutoMovieMotionHumanBend.ARM.front },
-  { preset: "folded", shares: AutoMovieMotionHumanBend.ARM.folded },
-  { preset: "forward", shares: AutoMovieMotionHumanBend.ARM.forward },
-  { preset: "akimbo", shares: AutoMovieMotionHumanBend.ARM.akimbo },
-  { preset: "raised", shares: AutoMovieMotionHumanBend.ARM.raised },
-];
 
 /*
  * The quiet stance's floor point.

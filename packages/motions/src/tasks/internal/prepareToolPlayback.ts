@@ -283,6 +283,8 @@ function trajectory(
   }
   const rest = humanArmAnglesAngles(at(0).pose, side);
   const back = humanArmAnglesAngles(at(plan.end).pose, side);
+  const reaching: (t: number) => number = clock.ratio("reaching", "ready");
+  const recovering: (t: number) => number = clock.ratio("recover", "end");
   function lay(
     knots: readonly IWaypoint[],
   ): HumanArmTrajectoryLaid.IAdmitted {
@@ -293,9 +295,7 @@ function trajectory(
       bases: knots.map(({ pose, goal, site }) =>
         motionHumanArmBase(pose, [goal], [site !== undefined]),
       ),
-      share: (t) =>
-        clock.ratio("reaching", "ready", t) -
-        clock.ratio("recover", "end", t),
+      share: (t) => reaching(t) - recovering(t),
     };
     const laid = HumanArmTrajectoryLaid.admitted(problem, [
       knots.map(({ pose, site }) =>

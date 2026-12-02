@@ -27,11 +27,11 @@ export interface IAutoMovieMotionClock {
    *
    * @param start The opening instant.
    * @param end The closing instant.
-   * @param t Seconds since the action's start.
-   * @returns 0 until `from`, 1 from `to`, linear between; a window of no length
-   *   steps at `to`.
+   * @returns The reader of a progress from the seconds since the action's
+   *   start: 0 until `start`, 1 from `end`, linear between; a window of no
+   *   length steps at `end`.
    */
-  linear(start: string, end: string, t: number): number;
+  linear(start: string, end: string): (t: number) => number;
 
   /**
    * Minimum-jerk progress between two instants (Flash and Hogan 1985): the
@@ -39,10 +39,10 @@ export interface IAutoMovieMotionClock {
    *
    * @param start The opening instant.
    * @param end The closing instant.
-   * @param t Seconds since the action's start.
-   * @returns 0 until `from`, 1 from `to`.
+   * @returns The reader of a progress from the seconds since the action's
+   *   start: 0 until `start`, 1 from `end`.
    */
-  ratio(start: string, end: string, t: number): number;
+  ratio(start: string, end: string): (t: number) => number;
 
   /**
    * How present something is that rises over one window and falls over a later
@@ -50,14 +50,13 @@ export interface IAutoMovieMotionClock {
    *
    * @param rise The window it rises over.
    * @param fall The window it falls over.
-   * @param t Seconds since the action's start.
-   * @returns A value in [0, 1].
+   * @returns The reader of a value in [0, 1] from the seconds since the
+   *   action's start.
    */
   envelope(
     rise: readonly [string, string],
     fall: readonly [string, string],
-    t: number,
-  ): number;
+  ): (t: number) => number;
 
   /**
    * The instants as plan events.

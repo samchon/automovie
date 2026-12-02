@@ -40,8 +40,8 @@ import { motionMannerTime } from "../compose/internal/motionMannerTime";
  * Every law starts here. Use `of` for one reach to a contact and back (take a
  * cup, press a button, touch a face), and `sequence` for any other shape (a
  * throw's wind-up, stride and release; a climb's rungs). Read the result
- * through its members: `at` for an instant's second, `share` for minimum-jerk
- * progress between two instants, `influence` for a modifier's weight window,
+ * through its members: `time` for an instant's second, `ratio` for
+ * minimum-jerk progress between two instants, `influence` for a modifier's weight window,
  * and `shape` for a value keyed at instants (a joint angle that rises and
  * falls). For a value driven by something other than time (an arch that
  * follows a hand's angle), use `prepareProgress`. Name instants, never shares or
@@ -78,10 +78,8 @@ import { motionMannerTime } from "../compose/internal/motionMannerTime";
  *     approach: { type: "transport", reach: 0.4 },
  *     hold: 0.5,
  *   });
- *   const contact: number = phases.at("contact"); // seconds from the start
- *   const halfway: number = phases.share(
- *     "approach",
- *     "contact",
+ *   const contact: number = phases.time("contact"); // seconds from the start
+ *   const halfway: number = phases.ratio("approach", "contact")(
  *     contact / 2,
  *   ); // minimum-jerk progress in [0, 1]
  */
@@ -346,9 +344,10 @@ export namespace AutoMovieMotionHumanPhases {
       });
     const length: number = to - from;
     const linear: boolean = props.shape === "linear";
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (value: number): number => {
       const u: number = Math.min(1, Math.max(0, (value - from) / length));
-      return linear ? u : AutoMovieEngineMotionSampling.minimumJerkShare(u);
+      return linear ? u : share(u);
     };
   }
 
@@ -541,10 +540,10 @@ function read<Instant extends string>(
     end: clock.end,
     ...(props.uses.length === 0 ? {} : { uses: props.uses }),
     time: at,
-    ratio: (start: Instant, end: Instant, t: number): number =>
-      clock.ratio(name(start), name(end), t),
-    linear: (start: Instant, end: Instant, t: number): number =>
-      clock.linear(name(start), name(end), t),
+    ratio: (start: Instant, end: Instant): ((t: number) => number) =>
+      clock.ratio(name(start), name(end)),
+    linear: (start: Instant, end: Instant): ((t: number) => number) =>
+      clock.linear(name(start), name(end)),
     events: (): IAutoMovieMotionEvent[] => {
       const events: IAutoMovieMotionEvent[] = clock
         .events()
@@ -657,12 +656,11 @@ function prepareShape<Instant extends string>(
   function timeAt(index: number): number {
     return keys[index]!.time;
   }
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(keys.length, timeAt);
   return (t: number): number => {
     // The last key at or before the second; the first when none is.
-    const i: number = Math.max(
-      0,
-      AutoMovieEngineKeyframeSearch.firstAfter(keys.length, timeAt, t) - 1,
-    );
+    const i: number = Math.max(0, after(t) - 1);
     const { time, value } = keys[i]!;
     return i + 1 === keys.length || t <= time
       ? value
@@ -761,7 +759,7 @@ function influence<Instant extends string>(
       reason: `a weight of ${peak} leaves [0, 1]`,
       fix: "give a peak weight from 0 to 1",
     });
-  return { start: start, end: end, rise, fall, peak };
+  return { start, end, rise, fall, peak };
 }
 
 /*

@@ -50,6 +50,10 @@ export function humanTrunkPoseCrouch(
     weight?: number,
   ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseCrouched(fit);
   const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
+  const envelope: (t: number) => number = props.clock.envelope(
+    props.rise,
+    props.fall,
+  );
   const legs: readonly AutoMovieHumanSide[] = props.legs ?? ["left", "right"];
   return {
     channels: [
@@ -63,11 +67,7 @@ export function humanTrunkPoseCrouch(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieMotionHumanPosture =>
-      crouched(
-        posture,
-        props.clock.envelope(props.rise, props.fall, t),
-        weightAt(t),
-      ),
+      crouched(posture, envelope(t), weightAt(t)),
   };
 }
 

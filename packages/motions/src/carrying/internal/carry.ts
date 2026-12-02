@@ -409,11 +409,10 @@ function between(holds: readonly IHold[]): IAutoMovieMotionFrameTarget {
     type: "offset",
     of: { type: "root" },
     transform: {
-      position: AutoMovieEngineVector3.lerp(
+      position: AutoMovieEngineVector3.prepareLerp(
         rootPosition(holds[0]!),
         rootPosition(holds[1]!),
-        0.5,
-      ),
+      )(0.5),
       rotation: IDENTITY,
     },
   };

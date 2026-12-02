@@ -255,7 +255,7 @@ export function motionHumanLieOn<Instant extends string>(
     const from: Instant = i === 0 ? props.start : props.times[i - 1]!;
     return {
       start,
-      ratio: (t: number): number => props.phases.ratio(from, name, t),
+      ratio: props.phases.ratio(from, name),
     };
   });
   const exterior: (

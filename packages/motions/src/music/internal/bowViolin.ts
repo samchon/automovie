@@ -311,7 +311,7 @@ function planStroke(
     to: phases.end,
     origin,
     target,
-    weight: (t: number): number => phases.ratio("approach", "ready", t),
+    weight: phases.ratio("approach", "ready"),
   });
   const composed: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanAuthoring.act(context, {

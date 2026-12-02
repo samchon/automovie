@@ -88,6 +88,14 @@ export function prepareMotionHumanTouchStancePrimitives(
       (corrected === "root" && (raise > 0 || leaning)) ||
       ((corrected === "leftLeg" || corrected === "rightLeg") && raise > 0);
     if (corrected !== undefined && !written) channels.push(corrected);
+    const envelope: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
+    const stroke: (t: number) => number = clock.ratio(
+      "strokeStart",
+      "strokeEnd",
+    );
     return [
       {
         channels,
@@ -99,11 +107,7 @@ export function prepareMotionHumanTouchStancePrimitives(
           _before?: IAutoMovieMotionHumanPrimitive.Reader,
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture => {
-          const weight: number = clock.envelope(
-            ["start", "ready"],
-            ["relax", "end"],
-            t,
-          );
+          const weight: number = envelope(t);
           const degrees: number = raise * (props.heels?.(clock, t) ?? weight);
           const placed: IAutoMovieMotionHumanRise.Stance | undefined =
             degrees === 0 ? undefined : props.placements?.(posture);
@@ -124,7 +128,7 @@ export function prepareMotionHumanTouchStancePrimitives(
                     ? arrival
                     : lean.pitch(
                         twisted(rise(posture, girdle, raise), turn),
-                        clock.ratio("strokeStart", "strokeEnd", t),
+                        stroke(t),
                       )),
               )
             : up;

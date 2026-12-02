@@ -294,7 +294,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
               const branch: IAimedResult = aimed(theta, goal);
               const { lower, line, aim }: IAimedResult = branch;
               const axis: IAutoMovieQuaternion =
-                AutoMovieEngineQuaternion.fromAxisAngle(line, 180);
+                AutoMovieEngineQuaternion.prepareAxisAngle(line)(180);
 
               // The pure generator has scalar zero algebraically; do not
               // leak floating cos(pi/2) from an evaluated pose into it.

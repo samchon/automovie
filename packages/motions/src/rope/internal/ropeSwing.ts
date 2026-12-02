@@ -220,23 +220,20 @@ export function ropeSwing(
     const joint = solved[bone];
     if (joint !== undefined) hungJoints[bone] = joint;
   }
+  const landing: (t: number) => number = phases.ratio("touchdown", "end");
+  const flying: (t: number) => number = phases.ratio("release", "touchdown");
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
   ): IAutoMovieMotionHumanPosture => {
     const t: number = Math.max(0, Math.min(duration, seconds));
-    if (t >= touchdown)
-      return stuntFallPose.blend(
-        arrival,
-        landed,
-        phases.ratio("touchdown", "end", t),
-      );
+    if (t >= touchdown) return stuntFallPose.blend(arrival, landed, landing(t));
     if (t > releasedAt) {
       // In flight the body rights itself and lowers its arms by touchdown.
       const hips: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
         flight,
         t - releasedAt,
       ).position;
-      const k: number = phases.ratio("release", "touchdown", t);
+      const k: number = flying(t);
       const joints: IAutoMovieMotionHumanPosture["joints"] =
         stuntFallPose.blend(
           shape(hips, released, hungJoints),

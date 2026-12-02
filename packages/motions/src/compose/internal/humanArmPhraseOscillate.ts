@@ -39,8 +39,7 @@ export function humanArmPhraseOscillate(
         t: number,
       ): IAutoMovieMotionHumanArmTarget.ITarget =>
         props.pose(posture, t, extent * wave(t)),
-      weight: (t: number): number =>
-        props.clock.envelope(["start", "ready"], ["relax", "end"], t),
+      weight: props.clock.envelope(["start", "ready"], ["relax", "end"]),
       curvature: props.manner?.curvature ?? 0,
     }),
     contacts: humanArmPhraseBearing(props, "strokeStart", "strokeEnd"),

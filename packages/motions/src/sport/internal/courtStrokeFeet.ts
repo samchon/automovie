@@ -28,6 +28,8 @@ export function courtStrokeFeet({
   flight,
 }: ISupport): ICourtStrokeFeetResult {
   const duration: number = clock.end;
+  const stepRatio: (t: number) => number = clock.ratio("stepStart", "plant");
+  const relaxRatio: (t: number) => number = clock.ratio("relax", "end");
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const foot of ["left", "right"] as const) {
@@ -55,8 +57,8 @@ export function courtStrokeFeet({
         ): IAutoMovieMotionHumanFoot.IPlacement => {
           const ratio: number =
             t <= relax
-              ? clock.ratio("stepStart", "plant", t)
-              : 1 - clock.ratio("relax", "end", t);
+              ? stepRatio(t)
+              : 1 - relaxRatio(t);
           const placed: IAutoMovieMotionHumanFoot.IPlacement = stepping
             ? humanLegArc(from, to, clearance, ratio)
             : from;

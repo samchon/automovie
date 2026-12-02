@@ -49,7 +49,7 @@ export interface IAutoMovieScheduleLaws {
   ): IAutoMovieIntentTiming;
 
   /**
-   * The share of an intent's duration at which a `proximity` cut happens, found
+   * The ratio of an intent's duration at which a `proximity` cut happens, found
    * from the production's motion, or undefined when it never does.
    */
   until?(

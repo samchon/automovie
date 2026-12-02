@@ -17,7 +17,7 @@ import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
- * The ladder a prop declares, where it stands at a film second.
+ * The ladder a prop declares, where it stands at the action's start.
  * Parameter context: The action's context.
  * Parameter subject: The ladder's prop subject.
  * Returns: The ladder.
@@ -84,7 +84,7 @@ export function HumanLadder(
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;
   const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
     { x: 1, y: 0, z: 0 },
   );
   const material: IAutoMovieMotionHumanLadder.IRung[] = rungs.map(

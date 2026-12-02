@@ -28,7 +28,7 @@ import { prepareJumpTouchdownRotation } from "./jumpTouchdownRotation";
 import { prepareJumpPosture } from "./prepareJumpPosture";
 import { prepareJumpPath } from "./jumpPath";
 import { prepareJumpJoints } from "./jumpJoints";
-import { rangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
+import { prepareRangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
 import { prepareJumpGroundPostureTrajectory } from "./jumpGroundPosture";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
@@ -173,18 +173,18 @@ export function jumpPhases(
     body,
     upright.joints,
   );
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
-    prepareLowerHumanPosture(body);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
   // The reaching foot's heel rise over the push, the one search of a push
   // read, solved at knots AutoKnots places to the rise's tolerance
   // (`jumpPushRocker.TOLERANCE`) and read between them from a knot trajectory.
+  const pitchOf: ReturnType<typeof prepareRangeSteppingFootPitch> =
+    prepareRangeSteppingFootPitch(body, reaching);
   const reachingPitches: (t: number) => number[] =
     prepareHumanSampledTrajectory({
-      from: 0,
-      to: P,
-      sample: (t: number): number[] => [
-        rangeSteppingFootPitch(body, push(t), reaching),
-      ],
+      start: 0,
+      end: P,
+      sample: (t: number): number[] => [pitchOf(push(t))],
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
@@ -198,6 +198,9 @@ export function jumpPhases(
     end: caughtEnds.end,
   };
   const landingSpan: number = absorb + rising;
+  const minimumJerk: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const leftKnee: ReturnType<typeof landingKnee> = landingKnee(
     "left",
     landingYaw.left,
@@ -215,10 +218,7 @@ export function jumpPhases(
   ): (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture {
     const arms: number =
       JUMP_JOINTS_LANDING *
-      (1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - touchdown) / landingSpan,
-        ));
+      (1 - minimumJerk.share((t - touchdown) / landingSpan));
     const table: IAutoMovieMotionHumanPosture["joints"] = joints(arms, arms);
     return (root: IAutoMovieVector3): IAutoMovieMotionHumanPosture =>
       lower({

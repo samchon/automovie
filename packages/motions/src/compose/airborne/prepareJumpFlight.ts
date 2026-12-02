@@ -10,7 +10,7 @@ import { prepareJumpAirborne } from "./jumpAirborne";
 import type { IJumpAirborneShape } from "./jumpAirborne";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
-import { humanPosturePreparationPlaced } from "../../posture/internal/humanPosturePreparationPlaced";
+import { prepareHumanPosturePreparationPlaced } from "../../posture/internal/humanPosturePreparationPlaced";
 import type { IPrepareHumanFreeCurveReader } from "../../posture/internal/IPrepareHumanFreeCurveReader";
 
 /*
@@ -47,7 +47,11 @@ export function prepareJumpFlight(
     centre: IAutoMovieVector3,
   ): IHumanPosturePreparationPlaced => {
     const prepared: IHumanPosturePreparationPrepared = curve(ratio);
-    return humanPosturePreparationPlaced(prepared, model, requested, centre);
+    return prepareHumanPosturePreparationPlaced(
+      prepared,
+      model,
+      requested,
+    )(centre);
   };
 }
 

@@ -121,6 +121,7 @@ export namespace chiSau {
     const duration: number = clock.end;
     const cycles: number = p.count ?? 4;
     const first: boolean = context.subject < p.partner;
+    const joining: (t: number) => number = clock.ratio("start", "joined");
 
     // The roll reads the partner's placed root, so it is solved when the plan
     // is prepared; a read before builds it afresh and keeps nothing.
@@ -271,7 +272,7 @@ export namespace chiSau {
           const target: IAutoMovieHumanLimbGoal = goal(t, r);
           // The arms join the roll and end it on its own goals; the action
           // that follows takes them from there.
-          const w: number = clock.ratio("start", "joined", t);
+          const w: number = joining(t);
           const placed: IAutoMovieHumanLimbGoal =
             w >= 1
               ? target

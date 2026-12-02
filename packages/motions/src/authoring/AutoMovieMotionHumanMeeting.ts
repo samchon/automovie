@@ -433,6 +433,8 @@ export namespace AutoMovieMotionHumanMeeting {
     // role's frame is in the world.
     const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
       prepareHumanFramePoint(meeting.frame);
+    const arc: (normal: IAutoMovieVector3) => IAutoMovieQuaternion =
+      prepareArc();
     const frames: Record<string, IAutoMovieRigidTransform> = {};
     for (const [name, local] of Object.entries(meeting.contacts)) {
       const normal: IAutoMovieVector3 | undefined = meeting.normals?.[name];
@@ -917,18 +919,20 @@ function preparePlaced(
  * The shortest rotation carrying +Y onto a unit normal; a normal pointing
  * straight down turns about +X.
  */
-function arc(normal: IAutoMovieVector3): IAutoMovieQuaternion {
-  const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    { x: 0, y: 1, z: 0 },
-    n,
-  );
-  const sine: number = AutoMovieEngineVector3.length(axis);
-  if (sine === 0)
-    return n.y > 0
-      ? { x: 0, y: 0, z: 0, w: 1 }
-      : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-    (Math.atan2(sine, n.y) * 180) / Math.PI,
-  );
+function prepareArc(): (normal: IAutoMovieVector3) => IAutoMovieQuaternion {
+  const flip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    { x: 1, y: 0, z: 0 },
+  )(180);
+  return (normal: IAutoMovieVector3): IAutoMovieQuaternion => {
+    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      { x: 0, y: 1, z: 0 },
+      n,
+    );
+    const sine: number = AutoMovieEngineVector3.length(axis);
+    if (sine === 0) return n.y > 0 ? { x: 0, y: 0, z: 0, w: 1 } : flip;
+    return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
+      (Math.atan2(sine, n.y) * 180) / Math.PI,
+    );
+  };
 }

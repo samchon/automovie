@@ -129,9 +129,10 @@ export namespace AutoMovieMotionHumanRacket {
     );
     const clock: IAutoMovieMotionClock = phases.clock;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    function into(t: number): number {
-      return clock.envelope(["start", "ready"], ["relax", "end"], t);
-    }
+    const into: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.time("start"),
       ready: clock.time("ready"),

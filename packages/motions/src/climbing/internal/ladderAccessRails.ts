@@ -65,7 +65,7 @@ export namespace ladderAccessRails {
    * Prepare the reading of the ladder's upright side rails.
    * Parameter ladder: The ladder prop's reader.
    * Parameter frame: The ladder's frame.
-   * Returns: At a film second `t`, both rails, or undefined when either side
+   * Returns: At time `t`, both rails, or undefined when either side
    * lacks an upright rail.
    */
   export function prepareRead(

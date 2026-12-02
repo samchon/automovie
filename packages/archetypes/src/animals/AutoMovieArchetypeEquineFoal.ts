@@ -140,11 +140,10 @@ export namespace AutoMovieArchetypeEquineFoal {
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(trunk.to, trunk.from),
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       trunk.from,
       trunk.to,
-      UDDER,
-    );
+    )(UDDER);
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.addScaled({ x: 0, y: -1, z: 0 }, axis, axis.y),
     );

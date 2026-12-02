@@ -390,10 +390,10 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 const SIDES: readonly IAutoMovieQuaternion[] = [
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
 ];
 
 /*
@@ -412,8 +412,7 @@ function turn(
 ): IAutoMovieQuaternion {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
   const magnitude: number = AutoMovieEngineVector3.length(axis);
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
+  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(magnitude, AutoMovieEngineVector3.dot(from, to)) * 180) /
       Math.PI,
   );

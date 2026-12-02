@@ -412,48 +412,61 @@ export namespace EquineFootwork {
    * pair, then, for a hind, an arena slide's moving contact and a bank slide's
    * sliding seat.
    * Parameter plan: The admitted technique plan.
-   * Parameter second: The film second.
    * Parameter fore: Whether the hoof is a fore.
    * Parameter neutral: The hoof's neutral point, model metres.
    * Parameter attachment: The limb's attachment, model metres.
-   * Parameter goal: The gait's goal.
-   * Parameter placement: The body's world placement.
    * Parameter footing: The trajectory's prepared footing.
-   * Returns: The goal.
+   * Returns: Reader of the film second, the gait's goal and the body's world
+   * placement: the goal.
    */
-  export function limbGoal(
+  export function prepareLimbGoal(
     plan: IPlan,
-    second: number,
     fore: boolean,
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
+    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+  ): LimbGoal {
+    const scramble: LimbGoal = AutoMovieArchetypeEquineScramble.prepareGoal(
+      plan.scramble,
+      fore,
+      neutral,
+      attachment,
+      footing,
+    );
+    if (fore) {
+      const step: (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal =
+         AutoMovieArchetypeEquineBank.prepareStep(plan.bank);
+      return (
+        t: number,
+        goal: QuadrupedRidePose.IGoal,
+        placement: IAutoMovieTransform,
+      ): QuadrupedRidePose.IGoal => step(t, scramble(t, goal, placement));
+    }
+    const slide: (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal =
+       prepareSlideGoal(plan.slide, neutral);
+    const bank: LimbGoal = AutoMovieArchetypeEquineBank.prepareGoal(
+      plan.bank,
+      neutral,
+      attachment,
+      footing,
+    );
+    return (
+      t: number,
+      goal: QuadrupedRidePose.IGoal,
+      placement: IAutoMovieTransform,
+    ): QuadrupedRidePose.IGoal =>
+      bank(t, slide(t, scramble(t, goal, placement)), placement);
+  }
+
+  /*
+   * A hoof's goal at a film second, from its gait's goal in the body's world
+   * placement.
+   */
+  export type LimbGoal = (
+    t: number,
     goal: QuadrupedRidePose.IGoal,
     placement: IAutoMovieTransform,
-    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-  ): QuadrupedRidePose.IGoal {
-    const bounding: QuadrupedRidePose.IGoal =
-      AutoMovieArchetypeEquineScramble.goal(
-        plan.scramble,
-        second,
-        fore,
-        neutral,
-        attachment,
-        goal,
-        placement,
-        footing,
-      );
-    return fore
-      ? AutoMovieArchetypeEquineBank.step(plan.bank, second, bounding)
-      : AutoMovieArchetypeEquineBank.goal(
-          plan.bank,
-          second,
-          neutral,
-          attachment,
-          slideGoal(plan.slide, second, neutral, bounding),
-          placement,
-          footing,
-        );
-  }
+  ) => QuadrupedRidePose.IGoal;
 
   /*
    * An admitted slide interval with its terminal stop already fixed by the

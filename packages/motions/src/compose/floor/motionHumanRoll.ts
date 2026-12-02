@@ -142,12 +142,9 @@ export function planHumanRoll<Instant extends string>(
     });
   const turnSpan: number = rollAt - tuckAt;
   const { start: from, tucked, rolled: over, risen, phases } = props;
-  const crouchRatio: (t: number) => number = (t: number): number =>
-    phases.ratio(from, tucked, t);
-  const turnRatio: (t: number) => number = (t: number): number =>
-    phases.ratio(tucked, over, t);
-  const riseRatio: (t: number) => number = (t: number): number =>
-    phases.ratio(over, risen, t);
+  const crouchRatio: (t: number) => number = phases.ratio(from, tucked);
+  const turnRatio: (t: number) => number = phases.ratio(tucked, over);
+  const riseRatio: (t: number) => number = phases.ratio(over, risen);
   const feet = context.entry.feet;
   prepareFloorEntryBothFeet(
     "a roll crouches from both feet on the floor",

@@ -35,6 +35,7 @@ export function crawlWhole(
     clock,
     standing,
   }: crawlWhole.IPrepared = prepared;
+  const lowering: (t: number) => number = clock.ratio("start", "down");
   return {
     channels: [
       "root",
@@ -66,7 +67,7 @@ export function crawlWhole(
             body,
             entered,
             CrawlData.DOWN,
-            (t: number): number => clock.ratio("start", "down", t),
+            lowering,
             crawling,
             standing,
           ),

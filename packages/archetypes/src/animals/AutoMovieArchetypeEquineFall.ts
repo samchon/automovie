@@ -182,6 +182,9 @@ export namespace AutoMovieArchetypeEquineFall {
             "walk",
           );
 
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+
     function at(
       seconds: number,
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
@@ -210,7 +213,7 @@ export namespace AutoMovieArchetypeEquineFall {
         slid(ground, seconds),
         lying.placement,
       );
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      const share: number = jerk.share(
         Math.min(1, (seconds - cue.from) / cue.drop),
       );
       if (share >= 1)
@@ -280,8 +283,7 @@ export namespace AutoMovieArchetypeEquineFall {
         z: 1,
       },
     );
-    return AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
     );
   }

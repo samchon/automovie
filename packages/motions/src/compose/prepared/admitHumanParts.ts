@@ -10,6 +10,7 @@ import { admitHumanFlights } from "./admitHumanFlights";
 import { admitHumanForces } from "./admitHumanForces";
 import { admitHumanInputs } from "./admitHumanInputs";
 import { admitHumanLimits } from "./admitHumanLimits";
+import { admitHumanModifiers } from "./admitHumanModifiers";
 import { admitHumanTools } from "./admitHumanTools";
 import { admitHumanWeapons } from "./admitHumanWeapons";
 
@@ -28,6 +29,7 @@ export function admitHumanParts(
     props.base,
     ...props.parts,
   ];
+  admitHumanModifiers(parts);
   admitHumanBases(props.parts);
   admitHumanTools(parts);
   admitHumanFlights(props.base, props.parts);

@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { rangeSteppingFoot } from "../locomotion/rangeSteppingFoot";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareRangeSteppingFoot } from "../locomotion/rangeSteppingFoot";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
-import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
+import { prepareSwingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
 import { JUMP_ARMS } from "./JUMP_ARMS";
 
 /*
@@ -28,20 +28,16 @@ export function prepareJumpGroundPosture(
   hinted?: HumanArmSwingAngles,
 ) => IAutoMovieMotionHumanPosture {
   const ranged: ReturnType<typeof prepareRanged> = prepareRanged(body, phase);
+  const swing: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
+    body,
+    JUMP_ARMS,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     solved?: number,
     hinted?: HumanArmSwingAngles,
   ): IAutoMovieMotionHumanPosture =>
-    HumanArmSwing(
-      body,
-      ranged(posture, solved),
-      JUMP_ARMS,
-      undefined,
-      undefined,
-      undefined,
-      hinted,
-    );
+    swing(ranged(posture, solved), undefined, hinted);
 }
 
 /*
@@ -56,7 +52,7 @@ export function prepareJumpGroundPostureTrajectory(
   pitch?: (t: number) => number,
 ): (t: number) => HumanArmSwingAngles {
   const ranged: ReturnType<typeof prepareRanged> = prepareRanged(body, phase);
-  return swingHumanArmTrajectory(
+  return prepareSwingHumanArmTrajectory(
     body,
     start,
     end,
@@ -78,12 +74,13 @@ function prepareRanged(
   posture: IAutoMovieMotionHumanPosture,
   solved?: number,
 ) => IAutoMovieMotionHumanPosture {
-  return phase === "landing"
-    ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
-        posture
-    : (
-        posture: IAutoMovieMotionHumanPosture,
-        solved?: number,
-      ): IAutoMovieMotionHumanPosture =>
-        rangeSteppingFoot(body, posture, phase, undefined, solved);
+  if (phase === "landing")
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+      posture;
+  const range: ReturnType<typeof prepareRangeSteppingFoot> =
+    prepareRangeSteppingFoot(body, phase);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    solved?: number,
+  ): IAutoMovieMotionHumanPosture => range(posture, undefined, solved);
 }

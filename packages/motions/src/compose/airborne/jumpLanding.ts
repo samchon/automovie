@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { standRoot } from "../locomotion/standRoot";
+import { prepareStandRoot } from "../locomotion/standRoot";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { STAND_TOE_OUT } from "../locomotion/STAND_TOE_OUT";
@@ -20,19 +20,17 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * Parameter rise: The landing surface's height, metres.
  * Parameter lean: The upright stand's forward lean, metres.
  * Parameter turned: Whether the footprints receive the flight's fractional yaw.
- * Parameter back: How far behind the footprints' middle the root touches down,
- * metres: the flight's capture offset (jump).
- * Returns: The places.
+ * Returns: The reader of the places, by how far behind the footprints' middle
+ * the root touches down, metres: the flight's capture offset (jump).
  */
-export function jumpLanding(
+export function prepareJumpLanding(
   body: IAutoMovieMotionHumanBody,
   to: IAutoMovieVector3,
   heading: number,
   rise: number,
   lean: number,
   turned: boolean,
-  back: number,
-): IJumpLandingLanding {
+): (back: number) => IJumpLandingLanding {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
   const frame: IHumanFramePrepared = humanFramePrepare({
@@ -74,8 +72,7 @@ export function jumpLanding(
   // The landing ends in the quiet stance over these feet, so it ends at
   // the root the standing law places there; touchdown and absorption are
   // offsets from that root with its lean taken out.
-  const stood: IAutoMovieVector3 = standRoot(
-    body,
+  const stood: IAutoMovieVector3 = prepareStandRoot(body)(
     { left: feet.left.ankle, right: feet.right.ankle },
     heading,
   );
@@ -83,7 +80,12 @@ export function jumpLanding(
     const d: IAutoMovieVector3 = turn.point(local);
     return { x: stood.x + d.x, y: stood.y + d.y, z: stood.z + d.z };
   }
-  return {
+  const absorbed: IAutoMovieVector3 = offset({
+    x: 0,
+    y: -ABSORB_DROP * l,
+    z: turned ? -lean : (ABSORB_LEAN - 1) * lean,
+  });
+  return (back: number): IJumpLandingLanding => ({
     feet,
     touched: offset({
       x: 0,
@@ -91,12 +93,8 @@ export function jumpLanding(
       z: -back - lean,
     }),
     stood,
-    absorbed: offset({
-      x: 0,
-      y: -ABSORB_DROP * l,
-      z: turned ? -lean : (ABSORB_LEAN - 1) * lean,
-    }),
-  };
+    absorbed,
+  });
 }
 
 /*

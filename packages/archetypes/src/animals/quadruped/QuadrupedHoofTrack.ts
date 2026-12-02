@@ -222,11 +222,10 @@ export namespace QuadrupedHoofTrack {
         z: z + support.travel / 2,
       });
     const neutral: IAutoMovieVector3 = { x, y: 0, z };
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       AutoMovieArchetypeFrame.point(support.landed.placement, neutral),
       AutoMovieArchetypeFrame.point(support.lifted, neutral),
-      0.5,
-    );
+    )(0.5);
     return { ...point, y: support.landed.placement.translation.y };
   }
 
@@ -419,11 +418,10 @@ export namespace QuadrupedHoofTrack {
         inverse,
         to === undefined
           ? (oldGround?.rotation ?? landed)
-          : AutoMovieEngineQuaternion.slerp(
+          : AutoMovieEngineQuaternion.prepareSlerp(
               oldGround?.rotation ?? landed,
               nextGround?.rotation ?? to.landed.placement.rotation,
-              amount,
-            ),
+            )(amount),
       ),
       ...(oldGround === undefined
         ? up.y === 1
@@ -439,11 +437,10 @@ export namespace QuadrupedHoofTrack {
                   : nextGround === undefined
                     ? oldGround.normal
                     : AutoMovieEngineVector3.normalize(
-                        AutoMovieEngineVector3.lerp(
+                        AutoMovieEngineVector3.prepareLerp(
                           oldGround.normal,
                           nextGround.normal,
-                          amount,
-                        ),
+                        )(amount),
                       ),
               ),
             },

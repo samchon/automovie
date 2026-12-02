@@ -116,8 +116,8 @@ export namespace AutoMovieEngineScheduleCut {
         break;
       case "share":
         if (
-          hasKeys(record, ["type", "share"]) &&
-          typeof record.share === "number"
+          hasKeys(record, ["type", "ratio"]) &&
+          typeof record.ratio === "number"
         )
           return record as unknown as IAutoMovieIntentUntilShare;
         break;
@@ -187,12 +187,12 @@ export namespace AutoMovieEngineScheduleCut {
             `${intent.subject}.${intent.capability} cuts on proximity, which these laws cannot resolve`,
             { ...who, code: "law", value: "until" },
           );
-        const share: number | undefined = walk.laws.until(
+        const ratio: number | undefined = walk.laws.until(
           intent,
           { start, duration: timing.duration },
           context,
         );
-        if (share !== undefined) cut = { share };
+        if (ratio !== undefined) cut = { ratio };
         break;
       }
       case "anchor-event": {
@@ -209,7 +209,7 @@ export namespace AutoMovieEngineScheduleCut {
               alternatives: AutoMovieEngineScheduleWalk.placed(walk),
             },
           );
-        const seconds: number = AutoMovieEngineScheduleWalk.instant(
+        const t: number = AutoMovieEngineScheduleWalk.instant(
           until.of,
           events,
           until.event,
@@ -217,7 +217,7 @@ export namespace AutoMovieEngineScheduleCut {
           intent,
         );
         cut = {
-          share: timing.duration === 0 ? 0 : (seconds - start) / timing.duration,
+          ratio: timing.duration === 0 ? 0 : (t - start) / timing.duration,
           event: `${until.of}.${until.event}`,
         };
         break;
@@ -238,20 +238,20 @@ export namespace AutoMovieEngineScheduleCut {
               ),
             },
           );
-        cut = { share: event.share, event: event.name };
+        cut = { ratio: event.ratio, event: event.name };
         break;
       }
       case "share":
-        cut = { share: until.share };
+        cut = { ratio: until.ratio };
         break;
     }
-    if (cut !== undefined && (cut.share < 0 || cut.share > 1))
+    if (cut !== undefined && (cut.ratio < 0 || cut.ratio > 1))
       throw new AutoMovieEngineScheduleError(
         `Cut share of ${intent.subject}.${intent.capability} lies outside [0, 1]`,
         {
           ...who,
           code: "share",
-          value: cut.share,
+          value: cut.ratio,
           ...(until.type === "anchor-event" ? { of: until.of } : {}),
         },
       );

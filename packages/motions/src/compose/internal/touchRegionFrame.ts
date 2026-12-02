@@ -23,18 +23,17 @@ import { prepareResolveHumanTarget } from "./resolveHumanTarget";
  * not move that limb leaves where it was.
  * Parameter context: The action's context.
  * Parameter target: The target.
- * Parameter entry: The supplier of the bones to read a region off the trunk on (the
- * entry pose's), called only for such a region.
- * Returns: The point and the outward normal at film seconds, on the posture so
- * far.
+ * Returns: The reader of the point and the outward normal at film seconds, on
+ * the posture so far and the bones to read a region off the trunk on (the entry
+ * pose's, or the posture's own), read only for such a region.
  */
 export function prepareTouchRegionFrame(
   context: Pick<IAutoMovieMotionHumanActionContext, "aim" | "body">,
   target: IAutoMovieMotionTarget,
-  entry: TouchRegionFrameEntry,
 ): (
   t: number,
   posture: IAutoMovieMotionHumanPosture,
+  bones: IAutoMovieResolvedBones,
 ) => Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> {
   if (target.kind === "self") {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
@@ -47,14 +46,15 @@ export function prepareTouchRegionFrame(
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           frame,
         );
-      // The bones are read only here, so a region on the trunk never calls
-      // the supplier.
-      return (): Pick<
-        IAutoMovieMotionHumanTarget.IPlace,
-        "point" | "normal"
-      > => {
+      // The bones are read only here, so a region on the trunk never reads
+      // them.
+      return (
+        _t: number,
+        _posture: IAutoMovieMotionHumanPosture,
+        bones: IAutoMovieResolvedBones,
+      ): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> => {
         const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
-          entry()[bone]!,
+          bones[bone]!,
         );
         return { point: placed.point, normal: placed.normal };
       };
@@ -66,8 +66,3 @@ export function prepareTouchRegionFrame(
     HUMAN_TARGET_DEFAULTS.ahead,
   );
 }
-
-/*
- * The supplier of the bones a region off the trunk is read on.
- */
-type TouchRegionFrameEntry = () => IAutoMovieResolvedBones;

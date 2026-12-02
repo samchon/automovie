@@ -71,6 +71,10 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
     if (start >= sideOn || sideOn > sideOff || sideOff >= sternal)
       throw new RangeError("The roll clock is unrepresentable");
     const sign: number = side === "left" ? 1 : -1;
+    const roll: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // Both halves join the same independently sampled sternal animal.
     const held: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, D> =
@@ -100,6 +104,31 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
           side === "left" ? "leftHind" : "rightHind"
         ],
       ];
+    const tucked: readonly {
+      bone: AutoMovieArchetypeQuadrupedBody.Bone;
+      next: AutoMovieArchetypeQuadrupedBody.Bone;
+      distal: readonly AutoMovieArchetypeQuadrupedBody.Bone[];
+      root: IAutoMovieTransform;
+      link: IAutoMovieVector3;
+      turn: (angleDeg: number) => IAutoMovieQuaternion;
+    }[] = lowSide.map(([bone, next, ...distal]) => {
+      const root: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]]!;
+      const joint: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[next!]]!;
+      const link: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        joint.translation,
+        root.translation,
+      );
+      return {
+        bone: bone!,
+        next: next!,
+        distal,
+        root,
+        link,
+        turn: AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieEngineVector3.cross(link, { x: -sign, y: 0, z: 0 }),
+        ),
+      };
+    });
     const sideSole: Bound = support(tuck(1), rotation(1));
     if (sideSole.body > sideSole.lowest + 1e-9)
       throw new RangeError(
@@ -124,27 +153,24 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
      */
     function tuck(amount: number): AutoMovieArchetype<Id, D> {
       const joints: (IAutoMovieTransform | undefined)[] = [...neutral];
-      for (const [bone, next, ...distal] of lowSide) {
-        const root: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]]!;
-        const joint: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[next!]]!;
-        const link: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          joint.translation,
-          root.translation,
-        );
-        const inward: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            AutoMovieEngineVector3.cross(link, { x: -sign, y: 0, z: 0 }),
-            tuckDegrees * amount,
-          );
+      for (const {
+        bone,
+        next,
+        distal,
+        root,
+        link,
+        turn,
+      } of tucked) {
+        const inward: IAutoMovieQuaternion = turn(tuckDegrees * amount);
         const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           AutoMovieEngineQuaternion.rotateVector(inward, link),
           link,
         );
-        joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]] = {
+        joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
           ...root,
           rotation: AutoMovieEngineQuaternion.multiply(inward, root.rotation),
         };
-        for (const child of [next!, ...distal]) {
+        for (const child of [next, ...distal]) {
           const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]]!;
           joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[child]] = {
             ...frame,
@@ -167,10 +193,7 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
     function rotation(amount: number): IAutoMovieTransform {
       return {
         translation: { x: sign * offset * amount, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 0, z: 1 },
-          -sign * rollDegrees * amount,
-        ),
+        rotation: roll(-sign * rollDegrees * amount),
         scale: { x: 1, y: 1, z: 1 },
       };
     }
@@ -208,14 +231,10 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
       const entering: boolean = seconds < sideOn;
       const holding: boolean = seconds >= sideOn && seconds < sideOff;
       const fraction: number = entering
-        ? AutoMovieEngineMotionSampling.minimumJerk(
-            (seconds - start) / turnSeconds,
-          ).s
+        ? jerk.profile((seconds - start) / turnSeconds).s
         : holding
           ? 1
-          : AutoMovieEngineMotionSampling.minimumJerk(
-              (sternal - seconds) / turnSeconds,
-            ).s;
+          : jerk.profile((sternal - seconds) / turnSeconds).s;
       const animal: AutoMovieArchetype<Id, D> = tuck(fraction);
       const placement: IAutoMovieTransform = rotation(fraction);
       const bound: Bound = support(animal, placement);

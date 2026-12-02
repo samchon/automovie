@@ -359,12 +359,15 @@ export namespace workout {
     const workAt: number = clock.time(work);
     const from: number = heldFloorStance ? 0 : workAt / duration;
     const to: number = stay ? 1 : clock.time("release") / duration;
+    const entering: (t: number) => number = clock.ratio("enter", work);
+    const releasing: (t: number) => number = clock.ratio("release", "relax");
+    const presence: (t: number) => number = clock.envelope(
+      ["enter", work],
+      ["release", "relax"],
+    );
     function present(t: number): number {
-      if (heldFloorStance)
-        return stay ? 1 : 1 - clock.ratio("release", "relax", t);
-      return stay
-        ? clock.ratio("enter", work, t)
-        : clock.envelope(["enter", work], ["release", "relax"], t);
+      if (heldFloorStance) return stay ? 1 : 1 - releasing(t);
+      return stay ? entering(t) : presence(t);
     }
     const workoutPosture: IAutoMovieMotionHumanPrimitive["write"] = (
       _base,
@@ -380,9 +383,7 @@ export namespace workout {
             entered,
             workAt,
             (t: number): number =>
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                clock.ratio("enter", work, t),
-              ),
+              AutoMovieEngineMotionSampling.minimumJerkShare(entering(t)),
             workoutPosture,
             entered,
           );

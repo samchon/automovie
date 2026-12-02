@@ -83,11 +83,10 @@ export namespace AutoMovieArchetypeEquineCare {
 
     // The barrel's flanks at the middle of the trunk, stroked backward.
     const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(animal, "trunk");
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       trunk.from,
       trunk.to,
-      0.5,
-    );
+    )(0.5);
     const back: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(trunk.from, trunk.to),
     );
@@ -166,7 +165,7 @@ export namespace AutoMovieArchetypeEquineCare {
       add(
         `${limb}Hoof`,
         id,
-        AutoMovieEngineVector3.lerp(pastern.from, pastern.to, 0.5),
+        AutoMovieEngineVector3.prepareLerp(pastern.from, pastern.to)(0.5),
         outside,
         axis,
         pastern.radius,

@@ -559,8 +559,7 @@ export namespace AutoMovieMotionHumanReach {
     const finger: AutoMovieHumanoidBone = left
       ? "leftIndexProximal"
       : "rightIndexProximal";
-    const bones: IAutoMovieResolvedBones =
-      poseBones(context.body, pose);
+    const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(pose);
     const shoulder: IAutoMovieVector3 =
       bones[
         left
@@ -575,7 +574,9 @@ export namespace AutoMovieMotionHumanReach {
       origin: posture.root,
       yaw: posture.yaw,
     };
-    if (humanFrameLocal(floor, target).z < humanFrameLocal(floor, shoulder).z)
+    const local: ReturnType<typeof prepareHumanFrameLocal> =
+      prepareHumanFrameLocal(floor);
+    if (local(target).z < local(shoulder).z)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "target",
@@ -626,7 +627,7 @@ export namespace AutoMovieMotionHumanReach {
       // The hand turned so the index finger's rest line, wrist to knuckle,
       // runs along the line to the target.
       rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineKinematics.aimRotation(
+        AutoMovieEngineMath.rotationBetween(
           AutoMovieEngineVector3.subtract(
             bones[AutoMovieEngineBoneIndex[finger]]!.worldPosition,
             entry.worldPosition,
@@ -729,7 +730,7 @@ export namespace AutoMovieMotionHumanReach {
         { name: "point", ratio: time / props.phases.end },
         ...(relax === undefined
           ? []
-          : [{ name: "relax", share: relax / props.phases.end }]),
+          : [{ name: "relax", ratio: relax / props.phases.end }]),
       ],
       defaults: [margin.use],
     });
@@ -751,8 +752,7 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareAngles(
     side: AutoMovieHumanSide,
   ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanArmAngles.IAngles {
-    return (pose: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles =>
-      humanArmAnglesAngles(pose, side);
+    return prepareHumanArmAnglesAngles(side);
   }
 
   /**
@@ -835,7 +835,7 @@ export namespace AutoMovieMotionHumanReach {
       uses,
       variations,
       (goal) =>
-        humanReachTrajectoryArm(context, {
+        prepareHumanReachTrajectoryArm(context, {
           ...goal,
           ...(props.elbow === undefined ? {} : { bend: props.elbow }),
         }),
@@ -876,7 +876,7 @@ export namespace AutoMovieMotionHumanReach {
       ...(on === undefined ? {} : { on }),
       ...(props.keep === undefined
         ? {}
-        : { keep: humanClearanceSubjectsKeeper(context, props.keep) }),
+        : { keep: prepareHumanClearanceSubjectsKeeper(context, props.keep) }),
     });
     return joinHumanParts([
       ...(leans.length === 0
@@ -966,10 +966,9 @@ export namespace AutoMovieMotionHumanReach {
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
     const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
       context.body,
-      posture,
-    );
+    )(posture);
     function strain(side: AutoMovieHumanSide): number {
-      const goal: IAutoMovieHumanLimbGoal = humanReachTrajectoryArm(
+      const goal: IAutoMovieHumanLimbGoal = prepareHumanReachTrajectoryArm(
         context,
         {
           side,
@@ -982,18 +981,20 @@ export namespace AutoMovieMotionHumanReach {
           variations: [],
         },
       )(posture, time);
-      const request: IAutoMovieMotionHumanBend.ISolve = {
-        body: context.body,
+      const moment: Pick<
+        IAutoMovieMotionHumanBend.ISolve,
+        "posture" | "trunk" | "point" | "rotation"
+      > = {
         posture,
         trunk,
-        side,
         point: goal.point,
         ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
       };
       try {
-        return AutoMovieMotionHumanBend.strain(
-          request,
-          AutoMovieMotionHumanBend.solve(request),
+        const fixed = { body: context.body, side };
+        return AutoMovieMotionHumanBend.prepareStrain(fixed)(
+          moment,
+          AutoMovieMotionHumanBend.prepareSolve(fixed)(moment),
         );
       } catch {
         return Infinity;
@@ -1023,8 +1024,9 @@ export namespace AutoMovieMotionHumanReach {
       context,
       props.goal.target,
     )().at(time).position;
-    return humanFrameLocal({ origin: posture.root, yaw: posture.yaw }, point)
-      .x >= 0
+    return prepareHumanFrameLocal({ origin: posture.root, yaw: posture.yaw })(
+      point,
+    ).x >= 0
       ? "left"
       : "right";
   }
@@ -1085,7 +1087,7 @@ export namespace AutoMovieMotionHumanReach {
       uses,
       variations,
       (goal) =>
-        humanReachTrajectoryLeg(context, {
+        prepareHumanReachTrajectoryLeg(context, {
           ...goal,
           ...(props.knee === undefined ? {} : { bend: props.knee }),
         }),
@@ -1180,7 +1182,7 @@ export namespace AutoMovieMotionHumanReach {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
     const read: HumanReachTrajectoryRead = (
-      arm ? humanReachTrajectoryArm : humanReachTrajectoryLeg
+      arm ? prepareHumanReachTrajectoryArm : prepareHumanReachTrajectoryLeg
     )(context, {
       side: props.side,
       goal: props.goal,
@@ -1226,7 +1228,9 @@ export namespace AutoMovieMotionHumanReach {
     const windupRead: HumanReachTrajectoryRead | undefined =
       props.windup?.bend === undefined
         ? undefined
-        : (arm ? humanReachTrajectoryArm : humanReachTrajectoryLeg)(
+        : (arm
+            ? prepareHumanReachTrajectoryArm
+            : prepareHumanReachTrajectoryLeg)(
             context,
             {
               side: props.side,
@@ -1305,22 +1309,20 @@ export namespace AutoMovieMotionHumanReach {
         const bend: IAutoMovieVector3 =
           windupRead === undefined
             ? goal.bend
-            : AutoMovieEngineVector3.lerp(
+            : AutoMovieEngineVector3.prepareLerp(
                 windupRead(posture, t).bend,
                 goal.bend,
-                swivelled(t),
-              );
+              )(swivelled(t));
         // The end turns from its wind-up attitude toward the contact's by its
         // channel's share, the effector point kept on the path, so the
         // contact's place and speed hold.
         const rotation: IAutoMovieQuaternion | undefined =
           attitude === undefined || goal.rotation === undefined
             ? goal.rotation
-            : AutoMovieEngineQuaternion.slerp(
+            : AutoMovieEngineQuaternion.prepareSlerp(
                 attitude,
                 goal.rotation,
-                turned(t),
-              );
+              )(turned(t));
         const contact: IAutoMovieVector3 = goal.contact ?? ORIGIN;
         const surface: IAutoMovieVector3 =
           goal.rotation === undefined
@@ -1447,21 +1449,19 @@ export namespace AutoMovieMotionHumanReach {
       const bend: IAutoMovieVector3 =
         natural(world) ?? AutoMovieEngineVector3.add(entry.bend, shift);
       const frame: IAutoMovieRigidTransform | undefined = held?.frame;
+      const local: ((world: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
+        frame === undefined
+          ? undefined
+          : AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
       return {
         // A goal beneath may still be moving at the onset, so the limb passes
         // through it there; the submovement ends at rest.
         type: weight === 0 && beneath !== undefined ? "pass" : "stop",
         time,
         goal: {
-          point:
-            frame === undefined
-              ? world
-              : AutoMovieEngineRigidTransform.localPoint(frame, world),
+          point: local === undefined ? world : local(world),
           rotation: held?.rotation ?? entry.rotation,
-          bend:
-            frame === undefined
-              ? bend
-              : AutoMovieEngineRigidTransform.localPoint(frame, bend),
+          bend: local === undefined ? bend : local(bend),
         },
         pose: context.entry.pose,
         ...(frame === undefined ? {} : { frame }),
@@ -1538,9 +1538,8 @@ function prepareStaged(
   gain: number,
 ): (t: number) => number {
   const length: number = Math.max(end - onset, 1e-9);
-  return (t: number): number =>
-    gain *
-    AutoMovieEngineMotionSampling.minimumJerkShare((t - onset) / length);
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (t: number): number => gain * share((t - onset) / length);
 }
 
 /* A limb's middle segment's bone. */
@@ -3452,7 +3451,4 @@ interface IRisen {
  * The step: the root it reaches and the instants it starts and ends.
  */
 interface IStepped {
-  root: IAutoMovieRigidTransform;
-  from: string;
-  to: string;
-}
+  root: IAutoMovieRigidTransf

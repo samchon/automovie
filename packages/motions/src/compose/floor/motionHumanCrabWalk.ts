@@ -253,8 +253,7 @@ export function planHumanCrabWalk<Instant extends string>(
     settled,
     arrived,
     duration: params.phases.end,
-    ratio: (t: number): number =>
-      params.phases.ratio(params.settled, params.arrived, t),
+    ratio: params.phases.ratio(params.settled, params.arrived),
   });
   const cycles: number = clock.cycles;
   const stride: number = clock.stride;
@@ -348,6 +347,10 @@ export function planHumanCrabWalk<Instant extends string>(
     [rightHandLimb, leftFootLimb, leftHandLimb, rightFootLimb],
   );
   const ready: IAutoMovieMotionHumanPosture = crawl(settled);
+  const entering: (t: number) => number = params.phases.ratio(
+    params.start,
+    params.settled,
+  );
   return {
     duration: end,
     events: [],
@@ -355,11 +358,7 @@ export function planHumanCrabWalk<Instant extends string>(
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.min(end, Math.max(0, t));
       if (held >= settled) return crawl(held);
-      return mixHumanPosture(
-        entry,
-        ready,
-        params.phases.ratio(params.start, params.settled, held),
-      );
+      return mixHumanPosture(entry, ready, entering(held));
     },
   };
 }

@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -131,11 +132,15 @@ export namespace AutoMovieArchetypeEquineTie {
         sample.archetype.affordance(lead).frame,
       ).translation;
     }
+    const turn: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function round(turns: number): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         tie.ring,
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(axis, 360 * turns),
+          turn(360 * turns),
           AutoMovieEngineVector3.subtract(top, tie.ring),
         ),
       );
@@ -160,11 +165,10 @@ export namespace AutoMovieArchetypeEquineTie {
     ): IAutoMovieVector3 {
       const winding: number = phase.wraps * phase.wrap;
       function carried(share: number): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.lerp(
+        return AutoMovieEngineVector3.prepareLerp(
           hanging(sample),
           top,
-          AutoMovieEngineMotionSampling.minimumJerkShare(share),
-        );
+        )(jerk.share(share));
       }
       const local: number = seconds - phase.from;
       if (!untying)
@@ -172,7 +176,7 @@ export namespace AutoMovieArchetypeEquineTie {
           ? carried(local / phase.carry)
           : round(
               phase.wraps *
-                AutoMovieEngineMotionSampling.minimumJerkShare(
+                jerk.share(
                   (local - phase.carry) / winding,
                 ),
             );
@@ -180,7 +184,7 @@ export namespace AutoMovieArchetypeEquineTie {
         ? round(
             phase.wraps *
               (1 -
-                AutoMovieEngineMotionSampling.minimumJerkShare(
+                jerk.share(
                   local / winding,
                 )),
           )

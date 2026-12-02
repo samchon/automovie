@@ -41,7 +41,7 @@ export interface IAutoMovieScheduleEntry {
   readonly state?: unknown;
 
   /**
-   * Where the intent was cut, when it was: the share of its full duration and
+   * Where the intent was cut, when it was: the ratio of its full duration and
    * the event named, if any.
    */
   readonly cut?: Readonly<IAutoMovieScheduleCut.ICut>;

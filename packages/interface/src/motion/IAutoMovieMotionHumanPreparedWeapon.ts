@@ -1,5 +1,6 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 
 /** A capsule that strikes, carried by a bone or by a prop it holds. */
 export interface IAutoMovieMotionHumanPreparedWeapon {
@@ -32,4 +33,17 @@ export interface IAutoMovieMotionHumanPreparedWeapon {
 
   /** Its greatest speed over the window, metres per second, never exceeded. */
   speed: number;
+
+  /**
+   * The names of the motion's modifiers (`IAutoMovieMotionHumanPreparedPart.modifiers`)
+   * that ride it after its stop; each is named by a part of the motion. None
+   * when absent.
+   */
+  rides?: readonly string[];
+
+  /**
+   * The strike's decisions, when the weapon is a strike. One weapon of a
+   * motion at most carries one. None when absent.
+   */
+  record?: IAutoMovieMotionHumanStrikingRecord.IRecord;
 }

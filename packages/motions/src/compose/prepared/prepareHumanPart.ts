@@ -23,6 +23,7 @@ export function prepareHumanPart(
     launches: props.launches ?? [],
     cues: props.cues ?? [],
     weapons: props.weapons ?? [],
+    modifiers: props.modifiers ?? [],
     limits: props.limits ?? [],
     forces: props.forces ?? [],
     flights: props.flights ?? 0,

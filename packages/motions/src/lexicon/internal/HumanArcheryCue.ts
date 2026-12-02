@@ -109,14 +109,14 @@ export function prepareHumanArcheryCue(
     );
 
   const ratio: number = clock.time(cue) / clock.end;
+  const released: (t: number) => number = clock.ratio(cue, "relax");
   const drives: IAutoMovieMotionPropDrive[] = [
     {
       prop: source,
       articulation,
       start: ratio,
       end: clock.time("relax") / clock.end,
-      travel: (t: number): number =>
-        start * (1 - clock.ratio(cue, "relax", t)),
+      travel: (t: number): number => start * (1 - released(t)),
     },
   ];
   if (crossbow) {

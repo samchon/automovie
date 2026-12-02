@@ -247,7 +247,7 @@ function plan(
       const a: number = context.offset + clock.time(from);
       const b: number = context.offset + clock.time(to);
       const middle: number = a + (b - a) / 2;
-      const progress: number = clock.ratio(from, to, middle - context.offset);
+      const progress: number = clock.ratio(from, to)(middle - context.offset);
       return a < middle && middle < b && 0 < progress && progress < 1;
     })
   )

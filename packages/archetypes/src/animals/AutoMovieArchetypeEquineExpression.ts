@@ -168,6 +168,9 @@ export namespace AutoMovieArchetypeEquineExpression {
       )
       .sort((p: Heading, q: Heading): number => p.from - q.from);
 
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+
     /*
      * The layered sample at a film second.
      */
@@ -303,7 +306,7 @@ export namespace AutoMovieArchetypeEquineExpression {
         rising < falling && before !== undefined && before.to === cue.from
           ? turn(base, current, before, seconds)
           : EquineHeadTrajectory.rest();
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      const share: number = jerk.share(
         Math.max(0, Math.min(1, rising, falling)),
       );
       const path: EquineHeadTrajectory.IPath =

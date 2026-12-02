@@ -25,8 +25,8 @@ export namespace AutoMovieEngineSchedulePlace {
   /**
    * Prepare to place one intent: its timing, its cut, its entry with the outcome and the
    * state the laws read of it, and its anchor. The entry's contact is the
-   * timing's contact event placed as every event is, `start + share *
-   * duration`, kept when its share is no later than the cut's.
+   * timing's contact event placed as every event is, `start + ratio *
+   * duration`, kept when its ratio is no later than the cut's.
    *
    * @param walk The walk.
    * @param intent The intent.
@@ -109,9 +109,9 @@ export namespace AutoMovieEngineSchedulePlace {
             events: timing.events.map(
               (
                 e: IAutoMovieMotionEvent,
-              ): { name: string; seconds: number } => ({
+              ): IAutoMovieScheduleCue => ({
                 name: e.name,
-                seconds: start + e.ratio * timing.duration,
+                time: start + e.ratio * timing.duration,
               }),
             ),
           }),

@@ -40,7 +40,7 @@ export interface IAutoMovieIntent {
    * Cut the action short, as an interrupt (a cancel window in fighting-game
    * terms):
    *
-   * - `{ type: "share", share }`: at a share of its duration in [0, 1];
+   * - `{ type: "share", ratio }`: at a ratio of its duration in [0, 1];
    * - `{ type: "event", event }`: at one of its own named events
    *   (`resolveSchedule.ITiming.events`);
    * - `{ type: "anchor-event", of, event }`: when an event of the intent anchored

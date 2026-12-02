@@ -5,6 +5,7 @@ import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
@@ -304,7 +305,7 @@ export namespace handToFace {
     function grasped(subject: string): IGrasped {
       if (firstName === null)
         return {
-          effector: HumanHeld.effector(context, row, first, subject, p.point),
+          effector: HumanHeldEffector(context, row, first, subject, p.point)(),
         };
       // A vessel is drunk from with the grip it was taken for drinking: the
       // drinking task grasps the glass in its reach phase and transports it
@@ -347,7 +348,7 @@ export namespace handToFace {
       )(
         atFace,
         firstPlace(atFace, 0),
-        AutoMovieMotionHumanBend.hang(body, atFace, first),
+        AutoMovieMotionHumanBend.prepareHang(body, first)(atFace),
         { posture: turned, place: firstPlace(turned, 0) },
       );
       return { effector: vessel.effector, drink: vessel.drink };
@@ -362,12 +363,11 @@ export namespace handToFace {
           p.prop === undefined || hand.side !== first
             ? { effector: humanTouchFormCurled(phone ?? row.effector, row.kind) }
             : grasped(p.prop);
-        const from: IAutoMovieVector3 = humanTouchEffectorPoint(
+        const from: IAutoMovieVector3 = prepareHumanTouchEffectorPoint(
           body,
-          bones,
           hand.side,
           grasp.effector,
-        );
+        )(bones);
         return {
           ...hand,
           ...grasp,
@@ -385,6 +385,7 @@ export namespace handToFace {
     const laid: ILaid[] = tooled.map(
       (hand: ITooled): ILaid => ({
         ...hand,
+        rest: prepareHumanArmAnglesAngles(hand.side)(context.entry.pose),
         arm: prepareHandToFaceArm({
           body,
           atFace,
@@ -412,22 +413,18 @@ export namespace handToFace {
     const reach: number = Math.max(
       0,
       ...laid.map(
-        ({ side, arm }: ILaid): number =>
-          humanArmObservationReachingGoal(
-            body,
-            atFace,
-            side,
-            humanArmAnglesAngles(context.entry.pose, side),
-            { ...arm.goal, reference: arm.reference },
-          ),
+        ({ side, rest, arm }: ILaid): number =>
+          prepareHumanArmObservationReachingGoal(body, side)(atFace, rest, {
+            ...arm.goal,
+            reference: arm.reference,
+          }),
       ),
     );
     const transport: number = Math.max(humanTimingTransport(far), reach);
-    const repetition: number = humanTouchFormPeriod(
+    const repetition: number = prepareHumanTouchFormPeriod(
       body,
       row.kind,
-      humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[row.kind].period),
-    );
+    )(humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[row.kind].period));
     const support: boolean =
       kept !== null && p.prop !== undefined && p.other !== undefined;
     // Present the held tool before the support starts. The extra hold
@@ -455,7 +452,7 @@ export namespace handToFace {
     // prepared separately against the already posed holding arm.
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
       humanArmPlannedTogether(context.handover, true, context.tempo);
-    for (const { side, name, place, effector, drink, arm } of laid) {
+    for (const { side, name, place, effector, drink, rest, arm } of laid) {
       const own: IAutoMovieMotionHumanGrasp.IKey | null =
         side === first ? kept : null;
       const { lay, bend, lean, facing } = arm;
@@ -463,7 +460,7 @@ export namespace handToFace {
         body,
         clock,
         side,
-        rest: humanArmAnglesAngles(context.entry.pose, side),
+        rest,
         effector,
         region: place,
         kind: row.kind,
@@ -594,6 +591,7 @@ interface ITooled extends IGrasped {
  * A hand with its tool and the arm that lays it at the face.
  */
 interface ILaid extends ITooled {
+  rest: IAutoMovieMotionHumanArmAngles.IAngles;
   arm: IAutoMovieMotionHumanHandToFaceArm.IArm;
 }
 

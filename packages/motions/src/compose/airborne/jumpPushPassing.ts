@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A jump push's reaching-foot pass (`jumpPush`): the bump that opens the
@@ -23,14 +23,14 @@ export function prepareJumpPushPassing(
   const { body, heading, reaching, support, from }: IJumpPushPassingScope =
     scope;
   // The reaching foot passes the take-off shank on its own side: along the
-  // heading its gap to the take-off ankle is linear in the path's share, so
+  // heading its gap to the take-off ankle is linear in the path's ratio, so
   // it passes at s* = g0 / (g0 − g1); a lateral gap there under two shank
   // radii (the passing clearance a line walk keeps) is opened by a bump that
   // is the shortfall at s* and zero at both ends, s(1 − s) / (s*(1 − s*)).
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
-    { x: 0, y: 0, z: 1 },
-  );
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: heading,
+  })({ x: 0, y: 0, z: 1 });
   const aside: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, forward),
@@ -55,7 +55,7 @@ export function prepareJumpPushPassing(
     const passed: number = g0 / (g0 - g1);
     const gap: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.lerp(from, into, passed),
+        AutoMovieEngineVector3.prepareLerp(from, into)(passed),
         ankle,
       ),
       aside,

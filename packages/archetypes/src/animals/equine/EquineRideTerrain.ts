@@ -12,7 +12,6 @@ import { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrup
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { QuadrupedCorner } from "../quadruped/QuadrupedCorner";
 import type { QuadrupedJoints } from "../quadruped/QuadrupedJoints";
-import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
 import { QuadrupedTail } from "../quadruped/QuadrupedTail";
 import { EquineFootwork } from "./EquineFootwork";
 
@@ -47,15 +46,12 @@ export namespace EquineRideTerrain {
       >
     >;
     /*
-     * A hoof's goal at a film second under the techniques, from its gait's goal
-     * in the body's placement.
+     * Each hoof's goal at a film second under the techniques, from its gait's
+     * goal in the body's placement.
      */
-    goal: (
-      limb: AutoMovieArchetypeQuadrupedBody.Limb,
-      seconds: number,
-      goal: QuadrupedRidePose.IGoal,
-      placement: IAutoMovieTransform,
-    ) => QuadrupedRidePose.IGoal;
+    goal: Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, EquineFootwork.LimbGoal>
+    >;
     /*
      * A posed model with its tail carried over the footing, when a bank
      * technique meets a face.
@@ -125,6 +121,17 @@ export namespace EquineRideTerrain {
       return (point: IAutoMovieVector3): IAutoMovieVector3 =>
         corner(point, pastern);
     }
+    function prepareGoal(
+      limb: AutoMovieArchetypeQuadrupedBody.Limb,
+    ): EquineFootwork.LimbGoal {
+      return EquineFootwork.prepareLimbGoal(
+        footwork,
+        limb.endsWith("Fore"),
+        rig.limbs[limb][4]!,
+        rig.limbs[limb][0]!,
+        ground,
+      );
+    }
     const banked: boolean =
       ground !== undefined &&
       footwork.bank.length + footwork.scramble.length > 0;
@@ -137,22 +144,12 @@ export namespace EquineRideTerrain {
         leftHind: mover("leftHind"),
         rightHind: mover("rightHind"),
       },
-      goal: (
-        limb: AutoMovieArchetypeQuadrupedBody.Limb,
-        seconds: number,
-        goal: QuadrupedRidePose.IGoal,
-        placement: IAutoMovieTransform,
-      ): QuadrupedRidePose.IGoal =>
-        EquineFootwork.limbGoal(
-          footwork,
-          seconds,
-          limb.endsWith("Fore"),
-          rig.limbs[limb][4]!,
-          rig.limbs[limb][0]!,
-          goal,
-          placement,
-          ground,
-        ),
+      goal: {
+        leftFore: prepareGoal("leftFore"),
+        rightFore: prepareGoal("rightFore"),
+        leftHind: prepareGoal("leftHind"),
+        rightHind: prepareGoal("rightHind"),
+      },
       tail: (
         model: AutoMovieArchetype<Id, D>,
         placement: IAutoMovieTransform,

@@ -132,11 +132,10 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
         );
       },
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       ends[0]!,
       ends[1]!,
-      0.5,
-    );
+    )(0.5);
     const spread: number = ends[0]!.x;
     const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
       params.footing === undefined
@@ -191,6 +190,11 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
         end: Math.max(ride.duration, 1e-3),
       });
 
+    const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const heading: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+
     return { duration: ride.duration, at, lines };
 
     /*
@@ -200,7 +204,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
       const t: number = Math.min(Math.max(seconds, 0), ride.duration);
       const x: readonly number[] = path.at(t).x;
       const h: IAutoMovieVector3 = pull(t);
-      const heading: number = Math.atan2(h.x - x[0]!, h.z - x[1]!);
+      const yaw: number = Math.atan2(h.x - x[0]!, h.z - x[1]!);
       const plane: AutoMovieArchetypeQuadrupedFooting.ISurface =
         footing === undefined
           ? { point: { x: 0, y: 0, z: 0 }, normal: UP }
@@ -216,7 +220,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
       const sink: number = depth - (depth + lift) * lifted(seconds);
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         turn(UP, plane.normal),
-        AutoMovieEngineQuaternion.fromAxisAngle(UP, (heading * 180) / Math.PI),
+        heading((yaw * 180) / Math.PI),
       );
       const target: IAutoMovieVector3 = {
         x: x[0]!,
@@ -299,12 +303,8 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     function lifted(seconds: number): number {
       let most: number = 0;
       for (const interval of params.lifts ?? []) {
-        const up: number = AutoMovieEngineMotionSampling.minimumJerk(
-          (seconds - interval.from) / raise,
-        ).s;
-        const down: number = AutoMovieEngineMotionSampling.minimumJerk(
-          (interval.to - seconds) / raise,
-        ).s;
+        const up: number = profile((seconds - interval.from) / raise).s;
+        const down: number = profile((interval.to - seconds) / raise).s;
         most = Math.max(most, Math.min(up, down));
       }
       return most;
@@ -425,8 +425,7 @@ function turn(
   to: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
+  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(
       AutoMovieEngineVector3.length(axis),
       AutoMovieEngineVector3.dot(from, to),

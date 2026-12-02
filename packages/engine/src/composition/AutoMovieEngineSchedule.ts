@@ -306,16 +306,16 @@ export namespace AutoMovieEngineSchedule {
       (a: IAutoMovieScheduleEntry, b: IAutoMovieScheduleEntry): number =>
         a.start - b.start || a.index - b.index,
     );
-    let duration: number = end;
+    let latest: number = end;
     for (const entry of walk.entries)
-      if (entry.end > duration) duration = entry.end;
+      if (entry.end > latest) latest = entry.end;
     return {
       entries: sorted.map((e: IAutoMovieScheduleEntry) =>
         walk.interrupted[e.index] !== undefined
           ? { ...e, interruptedBy: walk.interrupted[e.index]! }
           : e,
       ),
-      end: duration,
+      end: latest,
     };
   }
 

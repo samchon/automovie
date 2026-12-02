@@ -24,8 +24,8 @@ import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
 import { planHumanHang } from "../compose/internal/planHumanHang";
 import { planHumanRide } from "../compose/internal/planHumanRide";
 import {
-  planHumanRoute,
   planHumanTravel,
+  preparePlanHumanRoute,
 } from "../compose/locomotion/planHumanTravel";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
@@ -974,8 +974,8 @@ export namespace AutoMovieMotionHumanBase {
     // via point in the frame as it stands at the via point's own second.
     const frame: (t: number) => IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: props.frame });
-    const entered: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.relative(frame(start), {
+    const rooted: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.prepareRelative(frame(start))({
         position: entry.root,
         rotation: humanPostureHeading(entry),
       });
@@ -990,8 +990,7 @@ export namespace AutoMovieMotionHumanBase {
         return {
           type: "pass",
           time,
-          value: AutoMovieEngineRigidTransform.relative(
-            frame(time),
+          value: AutoMovieEngineRigidTransform.prepareRelative(frame(time))(
             AutoMovieMotionHumanFrame.prepareAt(context, { target: point })(
               time,
             ),
@@ -1036,12 +1035,12 @@ export namespace AutoMovieMotionHumanBase {
           to: duration,
           input: "settle",
           position: [
-            { type: "stop", time: start, value: entered.position },
+            { type: "stop", time: start, value: rooted.position },
             ...passes,
             { type: "stop", time: end, value: props.posture.root },
           ],
           rotation: [
-            { type: "stop", time: start, value: entered.rotation },
+            { type: "stop", time: start, value: rooted.rotation },
             {
               type: "stop",
               time: end,
@@ -1184,12 +1183,10 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRouteMeasure,
   ): IAutoMovieMotionHumanBase.IRouted {
-    const walks: IHumanPlan[] = planHumanRoute(
+    const walks: IHumanPlan[] = preparePlanHumanRoute(
       context,
       props,
-      0,
-      (first: number): number => first,
-    );
+    )(0, (first: number): number => first);
     const last: IHumanPlan = walks.at(-1)!;
     const before: number = walks
       .slice(0, -1)
@@ -1872,7 +1869,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwing<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionProfile.period and the hang fit.
+    // Calls the period of AutoMovieEngineMotionProfile.prepare and the hang fit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.swing",
       [context, props],
@@ -1900,7 +1897,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
   ): IAutoMovieMotionHumanBase.ISwingMeasure {
-    // Calls AutoMovieEngineMotionProfile.period.
+    // Calls the period of AutoMovieEngineMotionProfile.prepare.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureSwing",
       [context, props],

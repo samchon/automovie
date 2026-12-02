@@ -127,7 +127,7 @@ import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeut
 import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
 import type { IHingedArmScored } from "./internal/IHingedArmScored";
 import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
-import { boxRefusedArcs } from "./internal/boxRefusedArcs";
+import { prepareBoxRefusedArcs } from "./internal/boxRefusedArcs";
 import {
   descendDigitTasks,
   prepareDescendDigitTasks,
@@ -139,10 +139,10 @@ import { hingedSwivelPole } from "./internal/hingedSwivelPole";
 import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
 import { refineHingedSwivel } from "./internal/refineHingedSwivel";
-import { resolvePoseBone } from "./internal/resolvePoseBone";
-import { sphericalBoxMiss } from "./internal/sphericalBoxMiss";
-import { swingTwistExcludedSwivels } from "./internal/swingTwistExcludedSwivels";
-import { swingTwistRefusedArcs } from "./internal/swingTwistRefusedArcs";
+import { prepareResolvePoseBone } from "./internal/resolvePoseBone";
+import { prepareSphericalBoxMiss } from "./internal/sphericalBoxMiss";
+import { prepareSwingTwistExcludedSwivels } from "./internal/swingTwistExcludedSwivels";
+import { prepareSwingTwistRefusedArcs } from "./internal/swingTwistRefusedArcs";
 
 /** Pure forward-kinematics and authored-gaze operations for AutoMovie poses. */
 export namespace AutoMovieEngineKinematics {
@@ -206,6 +206,7 @@ export namespace AutoMovieEngineKinematics {
         index: AutoMovieEngineBoneIndex[bone.bone],
         parent,
         shown: requested === undefined || requested.includes(bone.bone),
+        resolve: prepareResolvePoseBone(bone),
       });
       for (const child of topology.children[
         AutoMovieEngineBoneIndex[bone.bone]
@@ -236,8 +237,7 @@ export namespace AutoMovieEngineKinematics {
       links.forEach((link: IPoseLink, place: number): void => {
         if (!needed[place]!) return;
         const parent: IAutoMovieResolvedBone | undefined = read[link.parent];
-        const reading: IAutoMovieResolvedBone = resolvePoseBone(
-          link.bone,
+        const reading: IAutoMovieResolvedBone = link.resolve(
           parent === undefined ? rootRotation : parent.worldRotation,
           parent === undefined ? rootTranslation : parent.worldPosition,
           articulation[link.index] ?? REST_ROTATION,
@@ -736,30 +736,31 @@ export namespace AutoMovieEngineKinematics {
       const joint: IAutoMovieJointRotationFrame | undefined = props.joint;
       return joint === undefined
         ? (): ((low: number, high: number) => boolean) => (): boolean => false
-        : (
-            rotation: (swivel: number) => IAutoMovieQuaternion,
-          ): ((low: number, high: number) => boolean) =>
-            swingTwistExcludedSwivels({
-              basis: props.basis,
-              frame: props.frame,
-              constraint,
-              joint,
-              rotation,
-            });
+        : prepareSwingTwistExcludedSwivels({
+            basis: props.basis,
+            frame: props.frame,
+            constraint,
+            joint,
+          });
     }
 
-    // Each chart's refused arcs (`boxRefusedArcs`), built once and read by
+    // Each chart's refused arcs (`prepareBoxRefusedArcs`), built once and read by
     // every test of the sweep: a swivel is refused where both charts refuse it.
+    const refused: ReturnType<typeof prepareBoxRefusedArcs> =
+      prepareBoxRefusedArcs(props);
     return (
       rotation: (swivel: number) => IAutoMovieQuaternion,
     ): ((low: number, high: number) => boolean) => {
       const [principal, alternate]: [
         IAutoMovieSwivelArcs.IArc[] | "all",
         IAutoMovieSwivelArcs.IArc[] | "all",
-      ] = boxRefusedArcs({ ...props, rotation });
+      ] = refused(rotation);
+      const principalCovers: (low: number, high: number) => boolean =
+        AutoMovieEngineSwivelArcs.prepareCovers(principal);
+      const alternateCovers: (low: number, high: number) => boolean =
+        AutoMovieEngineSwivelArcs.prepareCovers(alternate);
       return (low: number, high: number): boolean =>
-        AutoMovieEngineSwivelArcs.covers(principal, low, high) &&
-        AutoMovieEngineSwivelArcs.covers(alternate, low, high);
+        principalCovers(low, high) && alternateCovers(low, high);
     };
   }
 
@@ -825,35 +826,50 @@ export namespace AutoMovieEngineKinematics {
               ];
         },
       );
+    const readOf: (
+      rotation: (swivel: number) => IAutoMovieQuaternion,
+    ) => ISwivelReading = AutoMovieEngineSwivelJointReadings.prepareOf(
+      props.basis,
+    );
+    const coneOf: (
+      reading: ISwivelReading,
+    ) => AutoMovieEngineSwivelJointReadings.ICone | null =
+      AutoMovieEngineSwivelJointReadings.prepareCone(constraint, props.frame);
+    const bounders: readonly {
+      axis: AutoMovieEngineSwivelJointReadings.Axis;
+      bounds: (
+        source: ISwivelReading[AutoMovieEngineSwivelJointReadings.Axis],
+      ) => IAutoMovieSwivelArcs.ISinusoid[];
+    }[] = [false, true].flatMap((alternate: boolean) =>
+      ranges.map(({ axis, rig }: ISwivelRange) => ({
+        axis,
+        bounds: AutoMovieEngineSwivelJointReadings.prepareBounds(
+          rig,
+          alternate,
+        ),
+      })),
+    );
     return (
       rotation: (swivel: number) => IAutoMovieQuaternion,
     ): number[] | null => {
-    const reading: ISwivelReading = AutoMovieEngineSwivelJointReadings.of(
-      props.basis,
-      rotation,
-    );
+    const reading: ISwivelReading = readOf(rotation);
     const swivels: number[] = [];
     // The cone is least where the twist axis turns least from rest, the
     // greatest `cos f cos a`, the outer angle's vector `x`.
     const cone: AutoMovieEngineSwivelJointReadings.ICone | null =
-      AutoMovieEngineSwivelJointReadings.cone(constraint, props.frame, reading);
+      coneOf(reading);
     if (cone !== null) {
       const least: number | null = AutoMovieEngineSwivelArcs.least(
         AutoMovieEngineSwivelArcs.scaled(cone.outer, -1),
       );
       if (least !== null) swivels.push(least);
     }
-    for (const alternate of [false, true])
-      for (const { axis, rig } of ranges)
-        for (const bound of AutoMovieEngineSwivelJointReadings.bounds(
-          reading[axis],
-          rig,
-          alternate,
-        )) {
-          if (!swivelViolated(bound)) continue;
-          const least: number | null = AutoMovieEngineSwivelArcs.least(bound);
-          if (least !== null) swivels.push(least);
-        }
+    for (const { axis, bounds } of bounders)
+      for (const bound of bounds(reading[axis])) {
+        if (!swivelViolated(bound)) continue;
+        const least: number | null = AutoMovieEngineSwivelArcs.least(bound);
+        if (least !== null) swivels.push(least);
+      }
     return swivels;
     };
   }
@@ -1347,23 +1363,28 @@ export namespace AutoMovieEngineKinematics {
   ) => IAutoMovieSwivelArcs.IArc[] | "all" {
     const constraint: IAutoMovieJointConstraint | null = props.constraint;
     if (constraint === null) return (): "all" => "all";
-    if (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
+    if (constraint.swingTwist !== undefined && constraint.swingTwist !== null) {
+      const refusedOf: ReturnType<typeof prepareSwingTwistRefusedArcs> =
+        prepareSwingTwistRefusedArcs(props);
       return (
         rotation: (swivel: number) => IAutoMovieQuaternion,
       ): IAutoMovieSwivelArcs.IArc[] | "all" => {
         const refused: IAutoMovieSwivelArcs.IArc[] | "all" =
-          swingTwistRefusedArcs({ ...props, rotation });
+          refusedOf(rotation);
         return refused !== "all" && refused.length === 0
           ? "all"
           : AutoMovieEngineSwivelArcs.complement(refused);
       };
+    }
+    const boxRefused: ReturnType<typeof prepareBoxRefusedArcs> =
+      prepareBoxRefusedArcs(props);
     return (
       rotation: (swivel: number) => IAutoMovieQuaternion,
     ): IAutoMovieSwivelArcs.IArc[] | "all" => {
     const [principal, alternate]: [
       IAutoMovieSwivelArcs.IArc[] | "all",
       IAutoMovieSwivelArcs.IArc[] | "all",
-    ] = boxRefusedArcs({ ...props, rotation });
+    ] = boxRefused(rotation);
     if (
       (principal !== "all" && principal.length === 0) ||
       (alternate !== "all" && alternate.length === 0)
@@ -2152,11 +2173,11 @@ export namespace AutoMovieEngineKinematics {
       const vx: number = rate.velocity.x - velocity.x;
       const vy: number = rate.velocity.y - velocity.y;
       const vz: number = rate.velocity.z - velocity.z;
-      const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-        part,
-        part.inertiaRotation,
-        rate.angular,
-      );
+      const spin: IAutoMovieVector3 =
+        AutoMovieEnginePhysicalInertiaTensor.prepareSpin(part)(
+          part.inertiaRotation,
+          rate.angular,
+        );
 
       // Removing the COM velocity before each cross product keeps uniform
       // translation out of the orbital momentum about that same COM.
@@ -2435,17 +2456,15 @@ export namespace AutoMovieEngineKinematics {
         normal: { x: -slope, y: 1, z: 0 },
       };
     }
+    const crownAt: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(headCentre, crown);
     add(
       head,
       [
         jawRing,
+        section(crownAt(0.35), head.radius, head.radius * 0.92),
         section(
-          AutoMovieEngineVector3.lerp(headCentre, crown, 0.35),
-          head.radius,
-          head.radius * 0.92,
-        ),
-        section(
-          AutoMovieEngineVector3.lerp(headCentre, crown, 0.75),
+          crownAt(0.75),
           head.radius * 0.85,
           head.radius * 0.8,
         ),
@@ -2676,16 +2695,16 @@ export namespace AutoMovieEngineKinematics {
                 Math.sqrt(bone.radius * bone.radius - distal * distal),
             )
           : 0;
+      const lineAt: (ratio: number) => IAutoMovieVector3 =
+        AutoMovieEngineVector3.prepareLerp(start, finish);
       const last: IAutoMovieVector3 =
-        setBack === 0
-          ? finish
-          : AutoMovieEngineVector3.lerp(start, finish, 1 - setBack / length);
+        setBack === 0 ? finish : lineAt(1 - setBack / length);
       add(
         bone,
         [
           { centre: start, depth: bone.radius, breadth: bone.radius },
           {
-            centre: AutoMovieEngineVector3.lerp(start, finish, 0.5),
+            centre: lineAt(0.5),
             depth: bone.radius,
             breadth: bone.radius,
           },
@@ -2818,7 +2837,7 @@ export namespace AutoMovieEngineKinematics {
         );
         const pad: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = rays.surface(
           phalanx,
-          AutoMovieEngineVector3.lerp(joint, tip.point, 0.5),
+          AutoMovieEngineVector3.prepareLerp(joint, tip.point)(0.5),
           palmar,
         );
         out[`${name}Pad${Side}` as AutoMovieHumanoidRegion] = rays.local(
@@ -3242,6 +3261,8 @@ export namespace AutoMovieEngineKinematics {
     const reader: AutoMovieEngineDistalEndSwivelReadings.IReader | null =
       AutoMovieEngineDistalEndSwivelReadings.prepare(props);
     if (reader === null) return (): null => null;
+    const { abduction, flexion }: AutoMovieEngineDistalEndSwivelReadings.IReader =
+      reader;
     return (
       direction: (swivel: number) => IAutoMovieVector3,
     ): IAutoMovieSwivelArcs.IArc[] | "all" => {
@@ -3249,9 +3270,8 @@ export namespace AutoMovieEngineKinematics {
         onFlexion,
         onAbduction,
         onTwist,
-        abduction,
-        flexion,
-      }: AutoMovieEngineDistalEndSwivelReadings.IReadings = reader(direction);
+      }: AutoMovieEngineDistalEndSwivelReadings.IReadings =
+        reader.read(direction);
       const refusals: IAutoMovieSwivelArcs.ISinusoid[] = [];
 
       // Abduction, the middle angle: sin a = -d_flexion, inside [lo, hi] within
@@ -3365,18 +3385,18 @@ export namespace AutoMovieEngineKinematics {
     const reader: AutoMovieEngineDistalEndSwivelReadings.IReader | null =
       AutoMovieEngineDistalEndSwivelReadings.prepare(props);
     if (reader === null) return (): null => null;
+    const box: readonly [number, number] = reader.abduction ?? [-90, 90];
+    const boxMiss: (x: number, y: number, z: number) => number =
+      prepareSphericalBoxMiss(box, reader.flexion);
     return (
       direction: (swivel: number) => IAutoMovieVector3,
     ): ((low: number, high: number) => number) => {
-    const read: AutoMovieEngineDistalEndSwivelReadings.IReadings =
-      reader(direction);
     const {
       onFlexion,
       onAbduction,
       onTwist,
-    }: AutoMovieEngineDistalEndSwivelReadings.IReadings = read;
-    const box: readonly [number, number] = read.abduction ?? [-90, 90];
-    const flexion: readonly [number, number] | null = read.flexion;
+    }: AutoMovieEngineDistalEndSwivelReadings.IReadings =
+      reader.read(direction);
     const radius: number = Math.max(
       Math.hypot(onFlexion.b, onAbduction.b, onTwist.b),
       Math.hypot(onFlexion.c, onAbduction.c, onTwist.c),
@@ -3399,7 +3419,7 @@ export namespace AutoMovieEngineKinematics {
       const x: number = value(onFlexion) / length;
       const y: number = value(onAbduction) / length;
       const z: number = value(onTwist) / length;
-      return sphericalBoxMiss(x, y, z, box, flexion);
+      return boxMiss(x, y, z);
     }
     return (low: number, high: number): number =>
       Math.max(
@@ -3440,9 +3460,9 @@ export namespace AutoMovieEngineKinematics {
     arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",
     range: AutoMovieEngineDistalTwistSwivelRange.IRange | null,
   ): (desired: number) => number | null {
-    if (arcs === "all" || range === null)
-      return (desired: number): number | null =>
-        AutoMovieEngineSwivelArcs.nearest(arcs, desired);
+    const outside: (desired: number) => number | null =
+      AutoMovieEngineSwivelArcs.prepareNearest(arcs);
+    if (arcs === "all" || range === null) return outside;
     // Hoisted function declarations do not see the narrowing above.
     const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
     const twist: AutoMovieEngineDistalTwistSwivelRange.IRange = range;
@@ -3464,10 +3484,7 @@ export namespace AutoMovieEngineKinematics {
       return !refused(swivel) && twist.admits(swivel);
     }
     return (desired: number): number | null => {
-      const plain: number | null = AutoMovieEngineSwivelArcs.nearest(
-        arcs,
-        desired,
-      );
+      const plain: number | null = outside(desired);
       if (plain === null) return plain;
       if (admitted(desired)) return desired;
       function apart(swivel: number): number {
@@ -3533,11 +3550,13 @@ export namespace AutoMovieEngineKinematics {
         props.frame?.[axis],
       )[0] * AutoMovieEngineQuaternion.DEG2RAD;
     const sine: number = Math.sin(neutral);
+    const readOf: ReturnType<typeof AutoMovieEngineSwivelJointReadings.prepareOf> =
+      AutoMovieEngineSwivelJointReadings.prepareOf(props.basis);
     return (
       rotation: (swivel: number) => IAutoMovieQuaternion,
     ): number[] | null => {
       const read: AutoMovieEngineSwivelJointReadings.IRead =
-        AutoMovieEngineSwivelJointReadings.of(props.basis, rotation)[axis];
+        readOf(rotation)[axis];
       return AutoMovieEngineSwivelArcs.roots(
         read.type === "middle"
           ? { ...read.sine, a: read.sine.a - sine }
@@ -7581,6 +7600,7 @@ interface IPoseLink {
   index: number;
   parent: number;
   shown: boolean;
+  resolve: ReturnType<typeof prepareResolvePoseBone>;
 }
 
 /*

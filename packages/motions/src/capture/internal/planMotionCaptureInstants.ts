@@ -16,35 +16,33 @@ export function planMotionCaptureInstants(
   times: IAutoMovieMotionHumanPlanMotionCaptureInstants.ITimes,
 ): IAutoMovieMotionHumanPlanMotionCaptureInstants.IResult {
   const instants: IPlanMotionCaptureInstantsInstant[] = [];
-  for (const time of times) {
+  // The one scan of the case's list, where it enters: each instant's
+  // millisecond text is written once, when the instant is first listed.
+  for (const item of times) {
+    const millisecond: string = item.time.toFixed(3);
     const known: IPlanMotionCaptureInstantsInstant | undefined = instants.find(
       (instant: IPlanMotionCaptureInstantsInstant): boolean =>
-        instant.seconds.toFixed(3) === time.time.toFixed(3),
+        instant.millisecond === millisecond,
     );
     if (known === undefined)
-      instants.push({ seconds: time.time, labels: [time.label] });
-    else if (!known.labels.includes(time.label)) known.labels.push(time.label);
+      instants.push({ time: item.time, millisecond, labels: [item.label] });
+    else if (!known.labels.includes(item.label)) known.labels.push(item.label);
   }
   return instants.map(
     (
       instant: IPlanMotionCaptureInstantsInstant,
-    ): IPlanMotionCaptureInstantsResult => ({
-      seconds: instant.seconds,
+    ): IAutoMovieMotionHumanPlanMotionCaptureInstants.IResultItem => ({
+      time: instant.time,
       label: instant.labels.join(" / "),
     }),
   );
 }
 
 /*
- * The record of `IPlanMotionCaptureInstantsResult`'s site.
- */
-type IPlanMotionCaptureInstantsResult = { seconds: number; label: string };
-
-/*
  * The record of `IPlanMotionCaptureInstantsInstant`'s site.
  */
 type IPlanMotionCaptureInstantsInstant = {
-  seconds: number;
+  time: number;
+  millisecond: string;
   labels: string[];
 };
-

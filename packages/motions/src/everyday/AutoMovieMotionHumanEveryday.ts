@@ -223,12 +223,11 @@ export namespace AutoMovieMotionHumanEveryday {
       { target: context.params.target },
     );
     const shift: IAutoMovieMotionHumanLook.IMeasured =
-      AutoMovieMotionHumanLook.measure(context, {
+      AutoMovieMotionHumanLook.prepareMeasure(context, {
         target,
         recruit,
-        seconds: 0,
         ...(cue === undefined ? {} : { cue }),
-      });
+      })(0);
     if (cue === undefined)
       AutoMovieMotionHumanRefusal.Bound.within("yaw", shift.yaw, -60, 60, "degrees");
     const reacted: IAutoMovieMotionHumanVariation.IReacted | undefined =
@@ -367,7 +366,7 @@ export namespace AutoMovieMotionHumanEveryday {
       });
     AutoMovieMotionHumanRefusal.Bound.least(
       "by",
-      AutoMovieMotionHumanBalance.measure(context, {
+      AutoMovieMotionHumanBalance.prepareMeasure(context)({
         posture: placeHumanRoot(context.entry.posture, {
           point: { x: by, y: 0, z: 0 },
           yaw: 0,
@@ -481,7 +480,7 @@ export namespace AutoMovieMotionHumanEveryday {
       context.params.depth ?? "partial";
     const down: IAutoMovieMotionHumanPhases.Length = {
       type: "scaled",
-      time: CROUCH_DESCENT[depth],
+      duration: CROUCH_DESCENT[depth],
       by: "hipHeight",
       reference: 0.53 * 1.753,
     };

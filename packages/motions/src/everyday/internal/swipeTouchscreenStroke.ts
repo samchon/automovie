@@ -47,7 +47,7 @@ export function prepareSwipeTouchscreenStroke(
     const a: number = start + clock.time(from);
     const b: number = start + clock.time(to);
     const middle: number = a + (b - a) / 2;
-    const ratio: number = clock.ratio(from, to, middle - start);
+    const ratio: number = clock.ratio(from, to)(middle - start);
     return a < middle && middle < b && 0 < ratio && ratio < 1;
   }
   if (

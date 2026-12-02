@@ -269,6 +269,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   const terrain: EquineRideTerrain.ITerrain<Affordance, Dimension> =
     EquineRideTerrain.prepare(animal, species, trajectory, plan, gait, rig);
   const footwork: EquineFootwork.IPlan = terrain.footwork;
+  const sit: (t: number) => number = EquineFootwork.prepareSit(footwork);
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     terrain.ground;
 
@@ -435,7 +436,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     ): IAutoMovieTransform {
       const pitched: IAutoMovieTransform = EquinePitch.lean(
         EquinePitch.place(body(state, seconds), 0, tilt),
-        (trajectory.lean?.(seconds) ?? 0) + EquineFootwork.sit(footwork, seconds),
+        (trajectory.lean?.(seconds) ?? 0) + sit(seconds),
       );
       const inward: number =
         trajectory.leanIn === true ? AutoMovieArchetypeTrajectory.lean(state) : 0;
@@ -642,7 +643,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
                 goal,
                 EquineTuck.weight(seconds, off, takeoff, landing, on, fore),
               )
-            : terrain.goal(limb, seconds, goal, placement),
+            : terrain.goal[limb](seconds, goal, placement),
         );
       }
       return {

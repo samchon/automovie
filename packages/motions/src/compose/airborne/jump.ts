@@ -16,7 +16,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { jumpCapture } from "./jumpCapture";
 import { prepareJumpEndpoints } from "./jumpEndpoints";
-import { jumpLanding } from "./jumpLanding";
+import { prepareJumpLanding } from "./jumpLanding";
 import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
 import { prepareJumpTakeoff } from "./jumpTakeoff";
@@ -214,15 +214,15 @@ export function planJump(
   });
   const landingHeading: number = jumpLandingHeading(context.params, heading);
   const headingChange: number = landingHeading - heading;
-  const landed: IJumpLandingLanding = jumpLanding(
+  const landingAt: (back: number) => IJumpLandingLanding = prepareJumpLanding(
     body,
     to,
     landingHeading,
     rise,
     upright.lean,
     headingChange !== 0,
-    0,
   );
+  const landed: IJumpLandingLanding = landingAt(0);
   const landing: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
@@ -303,10 +303,8 @@ export function planJump(
     context,
     l,
     rise,
-    to,
     landingHeading,
-    upright,
-    headingChange,
+    landing: landingAt,
     endpoints,
     startState,
     endState,

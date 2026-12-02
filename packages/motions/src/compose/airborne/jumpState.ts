@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -30,22 +30,18 @@ export function prepareJumpState(
   body: IAutoMovieMotionHumanBody,
 ): (posture: IAutoMovieMotionHumanPosture) => IJumpStateState {
   const legs: IHumanPoseBones = preparePoseBones(body, JUMP_STATE_LEG_BONES);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const fit: ReturnType<typeof prepareFitHumanPlants> =
+    prepareFitHumanPlants(body);
   return (posture: IAutoMovieMotionHumanPosture): IJumpStateState => {
     if (posture.rotation !== undefined)
       throw new Error(
         "Jump endpoint preparation precedes whole-body flight rotation",
       );
-    const resolved: IAutoMoviePose = resolveHumanPosture(
-      body,
-      posture,
-    ).pose;
+    const resolved: IAutoMoviePose = resolve(posture).pose;
     const clamped: IAutoMoviePose = body.projection(resolved);
-    const pose: IAutoMoviePose = HumanSegmentPlant.fit(
-      body,
-      clamped,
-      posture.limbs,
-      undefined,
-    ).pose;
+    const pose: IAutoMoviePose = fit(clamped, posture.limbs).pose;
     if (pose.root === null)
       throw new Error("A jump endpoint requires its physical root");
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};

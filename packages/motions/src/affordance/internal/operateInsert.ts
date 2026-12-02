@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 
@@ -105,12 +105,20 @@ export namespace operateInsert {
       inward,
       0,
     );
-    const grip: IAutoMovieVector3 = HumanHand.offset(
+    const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
       context.body,
       side,
       "grip",
       "relaxed",
-    ).point;
+    )().point;
+    const place: ReturnType<typeof preparePlaceHumanHandSurface> =
+      preparePlaceHumanHandSurface(grip);
+    const solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
+      AutoMovieMotionHumanBend.prepareSolve({
+        body: context.body,
+        side,
+        fallback: "hang",
+      });
     const depth: ReturnType<typeof prepareDepth> = prepareDepth(mechanism);
     function placed(
       posture: IAutoMovieMotionHumanPosture,
@@ -125,7 +133,7 @@ export namespace operateInsert {
       );
       return {
         hand,
-        wrist: placeHumanHandSurface(grip, hand.point, hand.rotation),
+        wrist: place(hand.point, hand.rotation),
       };
     }
     return {
@@ -146,13 +154,10 @@ export namespace operateInsert {
           shape: "relaxed",
           point: hand.point,
           rotation: hand.rotation,
-          bend: AutoMovieMotionHumanBend.solve({
-            body: context.body,
+          bend: solve({
             posture,
-            side,
             point: wrist.point,
             rotation: hand.rotation,
-            fallback: "hang",
           }),
         };
       },

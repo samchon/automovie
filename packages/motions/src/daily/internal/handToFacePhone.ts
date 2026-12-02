@@ -13,10 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
-import { poseBones } from "../../posture/internal/poseBones";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -50,24 +50,30 @@ export function handToFacePhone(
       .map((joint: IAutoMovieJointPose): AutoMovieHumanoidBone => joint.bone)
       .filter((bone: AutoMovieHumanoidBone): boolean => bone !== wrist),
   ];
-  const bones = poseBones(
+  const bones = preparePoseBones(
     body,
-    { skeleton: body.skeleton.id, root: null, joints },
     requested,
-  );
-  const palm: IAutoMovieVector3 = humanTouchEffectorPoint(body, bones, side, {
-    ...effector,
-    tool: undefined,
-  });
+  )({ skeleton: body.skeleton.id, root: null, joints });
+  const palm: IAutoMovieVector3 = prepareHumanTouchEffectorPoint(
+    body,
+    side,
+    {
+      ...effector,
+      tool: undefined,
+    },
+  )(bones);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     bones[AutoMovieEngineBoneIndex[wrist]]!.worldRotation,
-    humanTouchEffectorAxis(side, "palm"),
+    prepareHumanTouchEffectorAxis(side)("palm"),
   );
   let extension: number = 0;
-  for (const part of HumanColliderPlacement(body, bones))
+  for (const part of prepareHumanColliderPlacement(body)(bones))
     for (const shape of part.shapes) {
       const support: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.physicalShapeSupport(part.pose, shape, normal);
+        AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(
+          part.pose,
+          normal,
+        );
       extension = Math.max(
         extension,
         AutoMovieEngineVector3.dot(

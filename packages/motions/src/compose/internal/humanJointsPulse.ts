@@ -31,12 +31,13 @@ export function humanJointsPulse(
     AutoMovieHumanoidBone,
     readonly [number, number, number],
   ][];
+  const envelope: (t: number) => number = clock.envelope(rise, fall);
   return humanJointsAdd({
     channels: humanJointsChannels(peak),
     start: clock.time(rise[0]),
     end: clock.time(fall[1]),
     delta: (t: number): IAutoMovieMotionHumanJoints.Angles => {
-      const weight: number = clock.envelope(rise, fall, t);
+      const weight: number = envelope(t);
       const out: IAutoMovieMotionHumanJoints.Angles = {};
       for (const [bone, full] of angles)
         out[bone] = [full[0] * weight, full[1] * weight, full[2] * weight];

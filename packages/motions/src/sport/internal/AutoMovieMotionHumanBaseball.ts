@@ -164,9 +164,11 @@ export namespace AutoMovieMotionHumanBaseball {
     );
     const clock: IAutoMovieMotionClock = timetable(hold, modifiers);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    function into(t: number): number {
-      return clock.envelope(["start", "ready"], ["relax", "end"], t);
-    }
+    const into: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
+    const stroke: (t: number) => number = clock.ratio("strokeStart", "stroke");
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: clock.time("start"),
@@ -401,9 +403,7 @@ export namespace AutoMovieMotionHumanBaseball {
                     x: 0,
                     y: 0,
                     z:
-                      (HANDS -
-                        0.1 * clock.ratio("strokeStart", "stroke", t)) *
-                      arm,
+                      (HANDS - 0.1 * stroke(t)) * arm,
                   }),
                 );
                 return {

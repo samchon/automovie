@@ -54,8 +54,7 @@ export function humanArmPhraseStrokePrimitive(
       end: props.clock.end,
       origin: props.origin,
       target,
-      weight: (t: number): number =>
-        props.clock.envelope(["start", "ready"], ["relax", "end"], t),
+      weight: props.clock.envelope(["start", "ready"], ["relax", "end"]),
       curvature: props.manner?.curvature ?? 0,
     });
   return {

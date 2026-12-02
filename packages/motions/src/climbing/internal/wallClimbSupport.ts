@@ -24,40 +24,40 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function wallClimbSupport(
   route: IAutoMovieMotionHumanWallClimb,
 ): IAutoMovieMotionHumanSupport.IParams {
-  type Holds = Partial<
-    Record<
-      IAutoMovieMotionHumanClimbLadder.Limb,
-      IAutoMovieMotionHumanWallClimb.IHold
-    >
-  >;
+  // The holds by place in `LIMBS`, each with its identity written once, when
+  // the hold is taken.
+  type Taken = { hold: IAutoMovieMotionHumanWallClimb.IHold; id: string };
+  function take(hold: IAutoMovieMotionHumanWallClimb.IHold | undefined): Taken | undefined {
+    return hold === undefined ? undefined : { hold, id: holdIdentity(hold) };
+  }
   function stance(
-    holds: Holds,
+    holds: readonly (Taken | undefined)[],
     move?: IAutoMovieMotionHumanWallClimb.IMove,
   ): IAutoMovieMotionHumanSupport.IStance {
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
-    for (const limb of LIMBS) {
-      const target: IAutoMovieMotionHumanWallClimb.IHold | undefined =
-        holds[limb];
-      if (target === undefined) continue;
-      const id: string = holdIdentity(target);
+    for (const [place, limb] of LIMBS.entries()) {
+      const taken: Taken | undefined = holds[place];
+      if (taken === undefined) continue;
       const other: IAutoMovieMotionHumanClimbLadder.Limb | undefined =
-        LIMBS.slice(0, LIMBS.indexOf(limb)).find(
-          (earlier: IAutoMovieMotionHumanClimbLadder.Limb): boolean =>
-            holds[earlier] !== undefined &&
-            holdIdentity(holds[earlier]) === id,
+        LIMBS.slice(0, place).find(
+          (
+            _: IAutoMovieMotionHumanClimbLadder.Limb,
+            earlier: number,
+          ): boolean =>
+            holds[earlier] !== undefined && holds[earlier]!.id === taken.id,
         );
       if (other !== undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: move === undefined ? "start" : "moves",
-          value: target,
+          value: taken.hold,
           reason: `${limb} and ${other} cannot occupy the same wall hold`,
           fix: "release the occupied hold before assigning it to another limb",
         });
       contacts.push({
         part: limb,
-        kind: limb.endsWith("Hand") ? "grip" : "bear",
-        target,
+        kind: place < 2 ? "grip" : "bear",
+        target: taken.hold,
       });
     }
     return {
@@ -67,16 +67,16 @@ export function wallClimbSupport(
       ...(move?.turn === undefined ? {} : { turn: move.turn }),
     };
   }
-  let holds: Holds = { ...route.start };
+  let holds: (Taken | undefined)[] = LIMBS.map(
+    (limb: IAutoMovieMotionHumanClimbLadder.Limb): Taken | undefined =>
+      take(route.start[limb]),
+  );
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [stance(holds)];
   for (const move of route.moves) {
+    // The authored limb is resolved to its place once, here.
+    const place: number = LIMBS.indexOf(move.limb);
     if (move.to === null) {
-      if (
-        LIMBS.some(
-          (limb: IAutoMovieMotionHumanClimbLadder.Limb): boolean =>
-            holds[limb] === undefined,
-        )
-      )
+      if (holds.some((held: Taken | undefined): boolean => held === undefined))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "moves",
@@ -85,8 +85,15 @@ export function wallClimbSupport(
           reason: "a wall-climb release must leave three contacts",
           fix: "acquire a hold with the free limb before releasing another",
         });
-      holds = { ...holds, [move.limb]: undefined };
-    } else holds = { ...holds, [move.limb]: move.to };
+      holds = holds.map((held: Taken | undefined, i: number) =>
+        i === place ? undefined : held,
+      );
+    } else {
+      const next: Taken | undefined = take(move.to);
+      holds = holds.map((held: Taken | undefined, i: number) =>
+        i === place ? next : held,
+      );
+    }
     stances.push(stance(holds, move));
   }
   return { stances };

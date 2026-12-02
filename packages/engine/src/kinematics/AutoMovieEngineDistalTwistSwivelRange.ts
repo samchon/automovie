@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieSwivelArcs,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,7 +8,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
-import { sphericalBoxMiss } from "./internal/sphericalBoxMiss";
+import { prepareSphericalBoxMiss } from "./internal/sphericalBoxMiss";
 
 /**
  * The swivels at which the mid segment of a chain that twists distally (a
@@ -125,12 +126,11 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
     // Where the twist asked reaches each end r0 of the range, (T(u, r0)
     // normal), and the heights past which it stops existing or its root
     // changes.
+    const turn: (angle: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(u);
     const ends: readonly IAutoMovieVector3[] = props.range.map(
       (end: number): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(u, end),
-          props.normal,
-        ),
+        AutoMovieEngineQuaternion.rotateVector(turn(end), props.normal),
     );
     const length: number = AutoMovieEngineVector3.length(props.normal);
     const across: number = AutoMovieEngineVector3.length(
@@ -219,28 +219,28 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
       );
       return {
         breaks,
-        miss:
-          (
-            inner: readonly [number, number],
-            sense: 1 | -1,
-          ): ((low: number, high: number) => number) =>
-          (low: number, high: number): number => {
+        miss: (
+          inner: readonly [number, number],
+          sense: 1 | -1,
+        ): ((low: number, high: number) => number) => {
+          const box: (x: number, y: number, z: number) => number =
+            prepareSphericalBoxMiss(inner, outer);
+          return (low: number, high: number): number => {
             const x: IAutoMovieVector3 = carriedAt((low + high) / 2);
             const length: number = AutoMovieEngineVector3.length(x);
             if (length <= 1e-9) return 0;
             return Math.max(
               0,
-              sphericalBoxMiss(
+              box(
                 (sense * AutoMovieEngineVector3.dot(u, x)) / length,
                 AutoMovieEngineVector3.dot(side, x) / length,
                 AutoMovieEngineVector3.dot(meridian, x) / length,
-                inner,
-                outer,
               ) -
                 (reach * (high - low)) / 2 -
                 2 * AutoMovieEngineRomTolerance,
             );
-          },
+          };
+        },
         admits: (swivel: number): boolean => {
           const x: IAutoMovieVector3 = carriedAt(swivel);
           const [A, B, C]: [number, number, number] = onNormal(x);

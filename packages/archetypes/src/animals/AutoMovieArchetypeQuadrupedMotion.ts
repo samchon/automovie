@@ -9,19 +9,26 @@ import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGa
 /** Evaluates normalized foot swing and the stride's authored head pitch. */
 export namespace AutoMovieArchetypeQuadrupedMotion {
   /**
-   * Evaluates a foot's normalized progress between lift-off and landing.
+   * Prepare a foot's normalized progress between lift-off and landing.
    *
-   * @param u Elapsed share of the swing, in [0, 1].
-   * @returns Minimum-jerk forward progress and a clearance share that reaches
-   *   one at mid-swing and returns to zero at landing.
-   * @throws {RangeError} If `u` falls outside the closed interval.
+   * @returns The reader of the elapsed share `u` of the swing, in [0, 1]:
+   *   minimum-jerk forward progress and a clearance share that reaches one at
+   *   mid-swing and returns to zero at landing. It throws a `RangeError` if
+   *   `u` falls outside the closed interval.
    */
-  export function swing(u: number): ISwingResult {
-    if (u < 0 || u > 1)
-      throw new RangeError("A quadruped swing share must be within [0, 1]");
-    return {
-      along: progress(u),
-      rise: progress(2 * Math.min(u, 1 - u)),
+  export function prepareSwing(): (u: number) => ISwingResult {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function progress(u: number): number {
+      return u <= 0.5 ? share(u) : 1 - share(1 - u);
+    }
+    return (u: number): ISwingResult => {
+      if (u < 0 || u > 1)
+        throw new RangeError("A quadruped swing share must be within [0, 1]");
+      return {
+        along: progress(u),
+        rise: progress(2 * Math.min(u, 1 - u)),
+      };
     };
   }
 

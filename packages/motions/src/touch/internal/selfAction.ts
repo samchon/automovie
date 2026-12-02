@@ -208,7 +208,11 @@ export namespace selfAction {
       }),
       modifiers,
     );
-    const weight = (t: number): number => clock.envelope(RISE, FALL, t);
+    const weight: (t: number) => number = clock.envelope(RISE, FALL);
+    const strokeLinear: (t: number) => number = clock.linear(
+      "strokeStart",
+      "strokeEnd",
+    );
 
     // Two arms raised over one span are planned on one base, each beside
     // the other at its rest (`IAutoMovieMotionHumanArmCarry.beside`): they
@@ -253,10 +257,7 @@ export namespace selfAction {
               r.placed(
                 posture,
                 dip *
-                  Math.sin(
-                    waves * clock.linear("strokeStart", "strokeEnd", t),
-                  ) **
-                    2,
+                  Math.sin(waves * strokeLinear(t)) ** 2,
               )
           : (
               posture: IAutoMovieMotionHumanPosture,
@@ -275,8 +276,7 @@ export namespace selfAction {
         end: clock.end,
         delta: (t: number): IAutoMovieMotionHumanJoints.Angles => {
           const w: number = weight(t);
-          const turn: number =
-            turns * clock.linear("strokeStart", "strokeEnd", t);
+          const turn: number = turns * strokeLinear(t);
           return angles(w * Math.cos(turn), w * Math.sin(turn));
         },
       });

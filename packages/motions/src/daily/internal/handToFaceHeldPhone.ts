@@ -28,8 +28,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 export function prepareHandToFaceHeldPhone(
@@ -71,10 +70,8 @@ export function prepareHandToFaceHeldPhone(
   );
   // The screen's rigid placement in the acquired grip is fixed. Bind it with
   // the neutral collider selection and read only the displayed frames below.
-  const attached: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
-    held,
-    screen.id,
-  );
+  const attached: IAutoMovieMotionHumanHeld.IPointResult =
+    prepareHumanHeldPoint(held)(screen.id);
   const ear: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[side === "left" ? "earLeft" : "earRight"];
   const arm: RegExp = new RegExp(
@@ -85,10 +82,60 @@ export function prepareHandToFaceHeldPhone(
     context.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"]
       .bone;
   const requested: AutoMovieHumanoidBone[] = [ear.bone, socket];
-  for (const bone of humanColliderBones(context.body))
+  for (const bone of context.body.colliders.bones)
     if (arm.test(bone) && !requested.includes(bone)) requested.push(bone);
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(context.body, requested);
+  // The collider segments the placement reads, in its order, each with what
+  // its shapes are tested against: the skull's supports and every arm shape's
+  // distance to every skull shape, prepared once.
+  const segments: IAutoMovieMotionHumanColliders.ISegment[] =
+    context.body.colliders.segments.filter(
+      (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+        requested.some((bone: AutoMovieHumanoidBone): boolean => bone === segment.bone),
+    );
+  const skullSegment: IAutoMovieMotionHumanColliders.ISegment | undefined =
+    segments.find(
+      (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+        segment.bone === ear.bone,
+    );
+  const skullShapes: readonly IAutoMoviePhysicalShape[] =
+    skullSegment?.shapes ?? [];
+  const supports: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+  >[] = skullShapes.map(
+    (
+      shape: IAutoMoviePhysicalShape,
+    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport> =>
+      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
+  );
+  const cases: ICase[] = segments.map(
+    (segment: IAutoMovieMotionHumanColliders.ISegment): ICase => {
+      const lateral: boolean = arm.test(segment.bone);
+      return {
+        index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+        skull: segment === skullSegment,
+        arm: lateral,
+        gaps: lateral
+          ? segment.shapes.map(
+              (collider: IAutoMoviePhysicalShape): IGap[] =>
+                skullShapes.map(
+                  (shape: IAutoMoviePhysicalShape): IGap =>
+                    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                      collider,
+                      shape,
+                    ),
+                ),
+            )
+          : [],
+      };
+    },
+  );
+  const placeEar: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(ear);
+  const frameOf: ReturnType<typeof HumanPropHold.prepareFrame> =
+    HumanPropHold.prepareFrame(context.body, { side });
 
   const ready: number = context.offset + clock.time("ready");
   const strokeEnd: number = context.offset + clock.time("strokeEnd");
@@ -112,8 +159,16 @@ export function prepareHandToFaceHeldPhone(
       const shown: ReturnType<typeof bones> = bones(t, requested);
       const head: IAutoMovieResolvedBone | undefined = shown[earAt];
       const skin: IAutoMovieMotionHumanColliders.IPlaced[] = place(shown);
-      const skull: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-        skin.find((part): boolean => part.bone === ear.bone);
+      // Each placed part is the next case whose bone is posed.
+      let skull: IAutoMovieMotionHumanColliders.IPlaced | undefined;
+      const arms: IArm[] = [];
+      let next: number = 0;
+      for (const each of cases) {
+        if (shown[each.index] === undefined) continue;
+        const part: IAutoMovieMotionHumanColliders.IPlaced = skin[next++]!;
+        if (each.skull && skull === undefined) skull = part;
+        if (each.arm) arms.push({ part, gaps: each.gaps });
+      }
       if (
         head === undefined ||
         skull === undefined ||
@@ -127,11 +182,7 @@ export function prepareHandToFaceHeldPhone(
 
       if (shown[socketAt] === undefined)
         throw refuse(t, "the acquired grip has no displayed wrist", null);
-      const grip: IAutoMovieRigidTransform = HumanPropHold.frame(
-        context.body,
-        shown,
-        { side },
-      );
+      const grip: IAutoMovieRigidTransform = frameOf(shown);
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         grip.position,
         AutoMovieEngineQuaternion.rotateVector(grip.rotation, attached.point),
@@ -140,11 +191,7 @@ export function prepareHandToFaceHeldPhone(
         grip.rotation,
         attached.direction,
       );
-      const earPlace: IAutoMovieHumanoidSurfaces.IPlaceResult =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          ear,
-          head,
-        );
+      const earPlace: IAutoMovieHumanoidSurfaces.IPlaceResult = placeEar(head);
       const miss: number = AutoMovieEngineVector3.distance(
         point,
         earPlace.point,
@@ -164,13 +211,11 @@ export function prepareHandToFaceHeldPhone(
 
       // The physical case lies behind its verified front face. The entire
       // skull must stay on the other side of that plane.
-      for (const shape of skull.shapes) {
-        const nearest: IAutoMovieVector3 =
-          AutoMovieEnginePhysics.physicalShapeSupport(
-            skull.pose,
-            shape,
-            AutoMovieEngineVector3.scale(facing, -1),
-          );
+      for (let j: number = 0; j < skull.shapes.length; ++j) {
+        const nearest: IAutoMovieVector3 = supports[j]!(
+          skull.pose,
+          AutoMovieEngineVector3.scale(facing, -1),
+        );
         const clearance: number = AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(nearest, point),
           facing,
@@ -181,16 +226,9 @@ export function prepareHandToFaceHeldPhone(
             `the displayed case crosses the head's supporting plane by ${millimetres(-clearance)} mm`,
             clearance,
           );
-        for (const part of skin) {
-          if (!arm.test(part.bone)) continue;
-          for (const collider of part.shapes) {
-            const gap: number =
-              AutoMovieEnginePhysics.physicalShapePairDistance(
-                part.pose,
-                collider,
-                skull.pose,
-                shape,
-              );
+        for (const { part, gaps } of arms)
+          for (let i: number = 0; i < part.shapes.length; ++i) {
+            const gap: number = gaps[i]![j]!(part.pose, skull.pose);
             if (gap < -ROUNDING)
               throw refuse(
                 t,
@@ -198,11 +236,37 @@ export function prepareHandToFaceHeldPhone(
                 gap,
               );
           }
-        }
       }
     }
   };
 }
+
+/*
+ * One collider segment the displayed check reads: the index of its bone, whether
+ * it is the skull's or an arm's, and each arm shape's distance to each skull
+ * shape.
+ */
+interface ICase {
+  index: number;
+  skull: boolean;
+  arm: boolean;
+  gaps: IGap[][];
+}
+
+/*
+ * One placed arm segment and its shapes' distances to the skull's shapes.
+ */
+interface IArm {
+  part: IAutoMovieMotionHumanColliders.IPlaced;
+  gaps: IGap[][];
+}
+
+/*
+ * A shape's signed distance to another's, from the two parent poses.
+ */
+type IGap = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+>;
 
 function prepareRefusal(
   context: IAutoMovieMotionHumanActionContext,

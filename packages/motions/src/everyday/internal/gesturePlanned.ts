@@ -68,12 +68,14 @@ export function gesturePlanned(
   const prepare: number = phases.time("strokeStart");
   const strokeEnd: number = phases.time("strokeEnd");
   const retractAt: number = phases.time("retract");
+  const rising: (t: number) => number = phases.ratio("prepare", "strokeStart");
+  const falling: (t: number) => number = phases.ratio("retract", "end");
+  const stroking: (t: number) => number = phases.linear(
+    "strokeStart",
+    "strokeEnd",
+  );
   function weight(t: number): number {
-    return t < prepare
-      ? phases.ratio("prepare", "strokeStart", t)
-      : t <= retractAt
-        ? 1
-        : 1 - phases.ratio("retract", "end", t);
+    return t < prepare ? rising(t) : t <= retractAt ? 1 : 1 - falling(t);
   }
 
   // A bow: the trunk pitched about the hips by the transport's share of its
@@ -110,7 +112,7 @@ export function gesturePlanned(
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): gestureHands.IPrior {
     const envelope: number = weight(t);
-    const u: number = phases.linear("strokeStart", "strokeEnd", t);
+    const u: number = stroking(t);
     let posture: IAutoMovieMotionHumanPosture = base.posture(
       t,
       undefined,

@@ -71,9 +71,9 @@ export namespace AutoMovieEngineScheduleWalk {
       );
     }
     return [
-      ...(named("start") ? [] : [{ name: "start", seconds: entry.start }]),
+      ...(named("start") ? [] : [{ name: "start", time: entry.start }]),
       ...events,
-      ...(named("end") ? [] : [{ name: "end", seconds: entry.end }]),
+      ...(named("end") ? [] : [{ name: "end", time: entry.end }]),
     ];
   }
 

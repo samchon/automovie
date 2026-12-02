@@ -349,11 +349,10 @@ export namespace AutoMovieArchetypeEquineEncounter {
           ),
         )
       : where.along;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       start,
       end,
-      along,
-    );
+    )(along);
     const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       toward,
       centre,
@@ -389,7 +388,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
     const shape: IBar = bar(sample.archetype, id);
     return AutoMovieArchetypeFrame.point(
       sample.placement,
-      AutoMovieEngineVector3.lerp(shape.from, shape.to, 0.5),
+      AutoMovieEngineVector3.prepareLerp(shape.from, shape.to)(0.5),
     );
   }
 
