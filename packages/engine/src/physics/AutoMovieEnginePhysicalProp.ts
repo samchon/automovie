@@ -5,10 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { preparePhysicalPropFlutter } from "./internal/preparePhysicalPropFlutter";
+import { preparePhysicalPropRoll } from "./internal/preparePhysicalPropRoll";
 import { preparePhysicalPropSlide } from "./internal/preparePhysicalPropSlide";
+import { preparePhysicalPropSpinDown } from "./internal/preparePhysicalPropSpinDown";
 
 /**
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.
@@ -31,7 +33,7 @@ export namespace AutoMovieEnginePhysicalProp {
     /** The sliding friction, dimensionless, not negative. */
     friction: number;
 
-    /** Rolling resistance over the normal force, dimensionless. */
+    /** Rolling resistance torque over the normal force times radius, nonnegative. */
     resistance: number;
   }
 
@@ -44,8 +46,8 @@ export namespace AutoMovieEnginePhysicalProp {
     gyration: number;
 
     /**
-     * The axis a barrel or a wheel rolls about in its frame; a ball rolls
-     * about any when absent.
+     * The local axle of a wheel constrained to straight travel, or absent for
+     * a ball. Place the axle in the support plane.
      */
     axis?: IAutoMovieVector3;
 
@@ -55,7 +57,7 @@ export namespace AutoMovieEnginePhysicalProp {
     /** Its centre's velocity, metres per second. */
     velocity: IAutoMovieVector3;
 
-    /** Its angular velocity, radians per second; rolling when absent. */
+    /** World angular velocity in rad/s. Omit it to start with zero contact slip. */
     spin?: IAutoMovieVector3;
 
     /** The surface. */
@@ -64,16 +66,16 @@ export namespace AutoMovieEnginePhysicalProp {
     /** The film second it starts. */
     start: number;
 
-    /** The film second it is read to. */
+    /** Finite final film second, strictly after `start`. */
     end: number;
   }
 
   /** A planned roll. */
   export interface IRollPlan extends IAutoMovieEngineMotionPlan {
-    /** The film second sliding becomes rolling; `start` when it rolls at once. */
+    /** First no-slip second, or `Infinity` if no transition occurs in the window. */
     rolling: number;
 
-    /** The film second it rests; `Infinity` when it never does. */
+    /** First permanent rest second, or `Infinity` while movement continues. */
     rest: number;
   }
 
@@ -112,7 +114,7 @@ export namespace AutoMovieEnginePhysicalProp {
     /** Its mass, kilograms, positive. */
     mass: number;
 
-    /** The angle between its face and the surface at the start, degrees. */
+    /** Initial angle of the face to the support, from 0 to below 90 degrees. */
     tilt: number;
 
     /** The point it spins over, world metres, on the surface. */
@@ -124,16 +126,16 @@ export namespace AutoMovieEnginePhysicalProp {
     /** The film second it starts. */
     start: number;
 
-    /** The air's viscosity, pascal seconds; air at 20 degrees when absent. */
+    /** Air viscosity in Pa·s, default 1.81e-5, or zero for persistent precession. */
     viscosity?: number;
   }
 
   /** A planned spin-down. */
   export interface ISpinDownPlan extends IAutoMovieEngineMotionPlan {
-    /** The film second it lies flat. */
+    /** The film second it lies flat, or `Infinity` for persistent precession. */
     flat: number;
 
-    /** The contact point's turns a second at a film second, hertz. */
+    /** The contact point's revolutions per second around the centre, in hertz. */
     rate: (t: number) => number;
   }
 
@@ -142,13 +144,13 @@ export namespace AutoMovieEnginePhysicalProp {
     /** Its chord, metres, positive. */
     chord: number;
 
-    /** Its thickness, metres, positive. */
+    /** Its thickness in metres, positive and smaller than its chord. */
     thickness: number;
 
-    /** Its density, kilograms per cubic metre, positive. */
+    /** Its density in kg/m³, greater than standard air density. */
     density: number;
 
-    /** Its frame at the drop, its chord along +X and its face along +Y. */
+    /** Its release frame. +X is the chord, +Y is face normal, and +Z is horizontal. */
     from: IAutoMovieRigidTransform;
 
     /** Its velocity at the drop, metres per second. */
@@ -163,13 +165,13 @@ export namespace AutoMovieEnginePhysicalProp {
     /** The ground's height, world metres. */
     ground: number;
 
-    /** Wind at a point and film second, metres per second; still absent. */
+    /** Pure wind callback in world m/s, used while preparing the fall. */
     wind?: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
   }
 
   /** A planned fall. */
   export interface IFlutterPlan extends IAutoMovieEngineMotionPlan {
-    /** Whether it swings side to side, turns over, or both by turns. */
+    /** Visible pitch in the prepared fall: steady, swinging, turning, or mixed. */
     regime: "steady" | "flutter" | "tumble" | "chaotic";
 
     /** The film second it meets the ground. */
@@ -193,25 +195,26 @@ export namespace AutoMovieEnginePhysicalProp {
    * Rolls a ball, a barrel or a wheel over a plane, skidding first where it
    * must.
    *
-   * Once it rolls, its contact point has no speed. It claims the prop's frame,
-   * and instants `rolling` and `rest`.
+   * Start one radius above the support and give a tangential velocity. The
+   * kernel projects gaps and normal drift within 1 mm onto the support.
+   * Coulomb friction reduces slip before the `rolling` instant. Rolling then
+   * has zero contact speed and can end early at permanent rest. A ball's spin
+   * about the support normal is conserved.
    *
    * Follows bullet3 d3afe76,
-   * `examples/RollingFrictionDemo/RollingFrictionDemo.cpp`, zlib, and
-   * JoltPhysics 7f019b7, FrictionTest, MIT.
+   * `examples/RollingFrictionDemo/RollingFrictionDemo.cpp` (zlib) and
+   * JoltPhysics 7f019b7, `Samples/Tests/General/FrictionTest.cpp` (MIT).
    *
    * @param props The prop, its start and the surface.
-   * @returns The roll, or a refusal: `size` (axis `radius` or `gyration`) not
-   *   positive: give one that is; `apart` (axis `from`) off the surface: set it
-   *   down; `leaving` (axis `velocity`) the surface: use a velocity along it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The roll, or a refusal for size, interval, support, contact gap,
+   *   departing velocity, axle alignment, or insufficient rolling traction.
    */
   export function roll(
     props: IRoll,
   ):
     | IAutoMovieMotionPreparationSuccess<IRollPlan>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEnginePhysicalProp.roll", [props]);
+    return preparePhysicalPropRoll(props);
   }
 
   /**
@@ -242,49 +245,50 @@ export namespace AutoMovieEnginePhysicalProp {
   }
 
   /**
-   * Spins a coin or a disc on its rim until it lies flat, faster and faster.
+   * Spins a disc on its rim with accelerating contact precession.
    *
-   * It claims the disc's frame, +Y its axis, and an instant `flat`.
+   * +Y is the disc axis. Moffatt's small-angle model evolves the tilt and
+   * contact phase until the rim loses support, then places the disc flat at
+   * the `flat` instant. Zero initial tilt starts flat. The level support's
+   * height may differ from the spin point's height by up to 1 mm.
    *
    * Follows Moffatt 2000, "Euler's disk and its finite-time singularity",
    * Nature 404:833.
    *
    * @param props The disc and its tilt.
-   * @returns The spin-down, or a refusal: `size` (axis `radius`, `thickness` or
-   *   `mass`) not positive: give one that is; `tilt` (axis `tilt`) outside 0 to
-   *   90 degrees: use one in `feasible`; `surface` (axis `surface.normal`) not
-   *   level: use a level one.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The spin-down, or a refusal for size, viscosity, tilt, an
+   *   inclined support, or a spin point outside the support plane.
    */
   export function spinDown(
     props: ISpinDown,
   ):
     | IAutoMovieMotionPreparationSuccess<ISpinDownPlan>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEnginePhysicalProp.spinDown", [props]);
+    return preparePhysicalPropSpinDown(props);
   }
 
   /**
    * Drops a leaf, a card or a sheet of paper that swings or turns over as it
    * falls.
    *
-   * Its shape and weight decide the `regime`. It claims the plate's frame, and
-   * an instant `landing`.
+   * The planar air model rotates around the local +Z span. A span within
+   * 0.5 degrees of horizontal is aligned with the horizontal plane.
+   * A spanwise release speed coasts freely. The first touch of the cross
+   * section emits `landing` and settles the plate onto its nearest broad face.
+   * The regime describes the pitch observed before landing.
    *
    * Follows Andersen, Pesavento and Wang 2005, "Unsteady aerodynamics of
    * fluttering and tumbling plates", J. Fluid Mech. 541:65.
    *
    * @param props The plate and its drop.
-   * @returns The fall, or a refusal: `size` (axis `chord`, `thickness` or
-   *   `density`) not positive: give one that is; `ground` (axis `ground`) above
-   *   the plate: lower it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The fall, or a refusal for size, span tilt, initial ground
+   *   contact, or failure to land within the solve window under the wind.
    */
   export function flutter(
     props: IFlutter,
   ):
     | IAutoMovieMotionPreparationSuccess<IFlutterPlan>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEnginePhysicalProp.flutter", [props]);
+    return preparePhysicalPropFlutter(props);
   }
 }
