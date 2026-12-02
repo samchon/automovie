@@ -29,20 +29,24 @@ import {
  * the frame's own motion ignored as Godot's spring-bone centre space does
  * (`_process_joints`, Godot 7c97c297793ce4711679491d34693a5719a79ebe,
  * scene/3d/spring_bone_simulator_3d.cpp, MIT). Every segment is driven by its
- * own carriage on the anchor, not by the segment before it, so each is one
- * linear oscillator with an exact solution.
+ * own carriage on the anchor, so each is one linear oscillator with an exact
+ * solution. Wind adds `2ζω u`, where `u` is air velocity at the carried tip
+ * expressed in the centre's axes. This is the increment over still air in
+ * the linear viscous drag law `−c(v − u)`. The existing damping supplies
+ * `c` per unit mass.
+ * See https://mujoco.readthedocs.io/en/3.6.0/computation/fluid.html#inertia-based-model.
  *
  * The carriage is read at evenly spaced knots, at least four, and its
  * acceleration taken from them by second differences, central inside and
  * four-point one-sided at the two ends; both are exact for a cubic path. The
- * drive is linear between knots, so each interval's response is exact
+ * combined drive is linear between knots. Each interval's response is exact
  * (`dampedOscillator`), and the knot states are propagated once here. A read
  * evaluates only the interval it falls in from its knot state, so the pose is a
  * function of the second alone, the same for any read rate or order. The chain
  * starts at rest at `start`, settled under its gravity alone as if its anchor
  * had been still before, so a standing start swings from its carriage; before
  * `start` it holds that state, and after `end` it settles under its gravity
- * alone, as if the anchor had stopped there.
+ * alone, as if the anchor and wind had stopped there.
  *
  * A read lays each tip at its carriage plus the displacement, puts it back at
  * the segment's length from the segment's base, which is the previous
@@ -105,7 +109,7 @@ export function prepareSecondaryChain(
     const time: number =
       knot === count ? props.end : props.start + knot * spacing;
     times.push(time);
-    knots.push({ anchor: anchorAt(time), centre: knotCentreAt(time) });
+    knots.push({ time, anchor: anchorAt(time), centre: knotCentreAt(time) });
   }
   const last: number = times[count]!;
   const first: number = times[0]!;
@@ -135,6 +139,7 @@ export function prepareSecondaryChain(
           knots,
           spans,
           acceleration,
+          props.wind,
         ),
         radius: joint.radius,
       };
@@ -220,6 +225,7 @@ interface IKnotStep {
  * The anchor and centre space read at a knot.
  */
 interface IKnot {
+  time: number;
   anchor: IAutoMovieTransform;
   centre: ICentre;
 }
@@ -239,14 +245,27 @@ function prepareDisplacement(
   knots: readonly IKnot[],
   spans: readonly IKnotStep[],
   prepareCarriageAcceleration: ReturnType<typeof prepareAcceleration>,
+  windAt: IAutoMovieSecondaryChain.IProps["wind"],
 ): IJoint["displacement"] {
   const count: number = knots.length - 1;
+  const omega: number = 2 * Math.PI * joint.frequency;
+  const windScale: number =
+    windAt === undefined || joint.damping === 0 ? 0 : 2 * (joint.damping * omega);
+  let airflow: IAutoMovieVector3[] | undefined;
   const carriage: IAutoMovieVector3[] = knots.map(
-    ({ anchor, centre }: IKnot): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    ({ time, anchor, centre }: IKnot): IAutoMovieVector3 => {
+      const tip: IAutoMovieVector3 = place(anchor);
+      if (windAt !== undefined && windScale !== 0) {
+        const velocity: IAutoMovieVector3 = windAt(tip, time);
+        (airflow ??= []).push(
+          AutoMovieEngineQuaternion.rotateVector(centre.inverse, velocity),
+        );
+      }
+      return AutoMovieEngineQuaternion.rotateVector(
         centre.inverse,
-        AutoMovieEngineVector3.subtract(place(anchor), centre.translation),
-      ),
+        AutoMovieEngineVector3.subtract(tip, centre.translation),
+      );
+    },
   );
   const acceleration: (knot: number) => IAutoMovieVector3 =
     prepareCarriageAcceleration(carriage);
@@ -255,10 +274,17 @@ function prepareDisplacement(
     joint.gravity,
   );
   const drives: IAutoMovieVector3[] = knots.map(
-    (_: IKnot, knot: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(pullAt(knot), acceleration(knot)),
+    (_: IKnot, knot: number): IAutoMovieVector3 => {
+      const drive: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pullAt(knot),
+        acceleration(knot),
+      );
+      const air: IAutoMovieVector3 | undefined = airflow?.[knot];
+      return air === undefined || (air.x === 0 && air.y === 0 && air.z === 0)
+        ? drive
+        : AutoMovieEngineVector3.addScaled(drive, air, windScale);
+    },
   );
-  const omega: number = 2 * Math.PI * joint.frequency;
   const prepareResponse: (
     state: dampedOscillator.IState,
     alpha: IAutoMovieVector3,

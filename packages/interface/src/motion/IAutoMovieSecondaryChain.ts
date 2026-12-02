@@ -76,10 +76,13 @@ export namespace IAutoMovieSecondaryChain {
     colliders?: (t: number) => readonly ICollider[];
 
     /**
-     * The air's velocity at a world point and film second, metres per second;
-     * still when absent.
+     * World air velocity in metres per second at a point and film second.
+     * Supply a pure callback. Preparation reads it at each damped joint's
+     * carried tip at the knots and interpolates the resulting load linearly.
      *
-     * @todo Not implemented: the chain does not read it yet.
+     * The added acceleration is air velocity times `2ζω`, where `ζ` is the
+     * joint's damping ratio and `ω` its angular natural frequency. Still air
+     * and an omitted callback add no acceleration.
      */
     wind?: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
 
@@ -90,8 +93,8 @@ export namespace IAutoMovieSecondaryChain {
     start: number;
 
     /**
-     * The last film second whose drive is read; after it the chain settles as
-     * if its anchor had stopped.
+     * The last film second whose drive is read. After it, the chain responds
+     * to gravity alone, as if the anchor and wind had stopped.
      */
     end: number;
 
