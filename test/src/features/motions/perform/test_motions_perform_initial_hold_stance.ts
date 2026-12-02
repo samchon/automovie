@@ -2,47 +2,57 @@ import {
   AutoMovieArchetypeBox,
   AutoMovieArchetypeCookingPot,
 } from "@automovie/archetypes";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieComposition,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanDefaults,
+  AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
+import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { panToss } from "../../../../../packages/motions/src/tasks/internal/panToss";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { nclose } from "../../internal/nclose";
+
+const ANGLE_ROUNDING: number = 1e-9;
+const ENTRY_STEP: number = AutoMovieMotionHumanPerformance.STEP;
+const GRIP_ATTITUDE: number =
+  (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180;
 
 /**
- * A performer holding a prop from the film's start stands in the carrying
- * posture: the holding arm's elbow is flexed by the `carry.elbow` default with
- * the forearm ahead, and its upper arm is abducted from the stance's relaxed
- * arm only as far as that forearm and the hand need to stand clear of the body,
- * so the first action that moves the arm enters with it clear of the body.
+ * Pin the opening carry stance and its grip as the first action takes over.
  *
- * Scenarios, on an m-average performer at the origin facing +Z:
+ * Scenarios:
  *
- * 1. Holding a saucepan by its handle in the right hand, the first action's entry
- *    posture has the right upper arm at the relaxed arm's flexion and twist and
- *    at least its abduction, the right elbow at `carry.elbow` and the left arm
- *    relaxed; at the film's start the right forearm and hand stand clear of the
- *    rest of the body by their exact convex distance (the relaxed abduction
- *    left the forearm across the waist).
- * 2. A two-toss pan toss entered from that posture plans and passes the take
- *    audit.
- * 3. A carton held by its left side handle in the left hand is put down ahead and
- *    the take passes the audit.
+ * 1. A right-handed saucepan carry starts with a flexed elbow and the relaxed
+ *    upper arm's flexion and twist. Abduction clears the forearm and hand.
+ * 2. Two pan tosses keep the opening grip at their events and pass the audit.
+ * 3. A left-handed carton carry keeps its grip into set-down and passes the audit.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the opening posture, two tosses and left-hand set-down.
+ * @evidence contracts/development/testing.md#behavioral-verification Plays both templates from initial holds and reads the placed entry, displayed bones, prop frames and 24 Hz take verdicts.
+ * @evidence contracts/development/testing.md#independent-expectations The carry default and relaxed joint angles set the entry. Convex separation must be nonnegative and the world floor is at Y = 0. A rigid grip preserves the hand-local prop transform within the engine's film bounds.
  */
 export async function test_motions_perform_initial_hold_stance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -55,7 +65,7 @@ export async function test_motions_perform_initial_hold_stance(): Promise<void> 
     ...AutoMovieMotionHumanObject.prop(
       "pan",
       AutoMovieArchetypeCookingPot.create({ kind: "saucepan" }),
-      { at: { x: 0, y: 0.9, z: 0.45 }, yaw: 0 },
+      { type: "floor", at: { x: 0, y: 0.9, z: 0.45 }, yaw: 0 },
     ),
     held: { subject: "cook", side: "right", site: "handle" },
   };
@@ -63,26 +73,37 @@ export async function test_motions_perform_initial_hold_stance(): Promise<void> 
     body,
     "cook",
     pan,
-    AutoMovieMotionHumanChain.subject("cook").registered("panToss", {
-      prop: "pan",
-      tosses: 2,
+    AutoMovieMotionHumanChain.subject("cook").play({
+      name: "panToss",
+      template: panToss,
+      params: { prop: "pan", tosses: 2 },
     }).node,
   );
-  const entry: IAutoMovieMotionHumanPosture["joints"] =
-    tossed.segments("cook")[0]!.context.entry.posture.joints;
+  const toss: IAutoMovieMotionHumanSegment = tossed.segments("cook")[0]!;
+  const { joints: entry } = toss.context.entry.posture;
   const upper: readonly [number, number, number] = entry.rightUpperArm!;
   const rest: readonly [number, number, number] = relaxed.rightUpperArm!;
-  TestValidator.equals(
+  const lower: readonly [number, number, number] = entry.rightLowerArm!;
+  const free: readonly [number, number, number] = entry.leftUpperArm!;
+  TestValidator.predicate(
     "the holding upper arm keeps the relaxed flexion and twist, the elbow carries",
-    [upper[0], upper[2], entry.rightLowerArm, entry.leftUpperArm],
-    [rest[0], rest[2], [elbow, 0, 0], relaxed.leftUpperArm],
+    nclose(upper[0], rest[0], ANGLE_ROUNDING) &&
+      nclose(upper[2], rest[2], ANGLE_ROUNDING) &&
+      nclose(lower[0], elbow, ANGLE_ROUNDING) &&
+      nclose(lower[1], 0, ANGLE_ROUNDING) &&
+      nclose(lower[2], 0, ANGLE_ROUNDING) &&
+      free.every((angle, axis) =>
+        nclose(angle, relaxed.leftUpperArm![axis]!, ANGLE_ROUNDING),
+      ),
   );
   TestValidator.predicate(
     "the holding upper arm is abducted at least as far as the relaxed arm",
     upper[1] >= rest[1],
   );
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliderPlacement(body, tossed.bones("cook", 0));
+    place(tossed.bones("cook")(0));
   let least: number = Infinity;
   for (const a of placed)
     if (a.bone === "rightLowerArm" || a.bone === "rightHand")
@@ -92,19 +113,29 @@ export async function test_motions_perform_initial_hold_stance(): Promise<void> 
             for (const sb of b.shapes)
               least = Math.min(
                 least,
-                AutoMovieEnginePhysics.physicalShapePairDistance(
+                AutoMovieEnginePhysics.prepareShapePairContact(sa, sb)(
                   a.pose,
-                  sa,
                   b.pose,
-                  sb,
-                ),
+                ).distance,
               );
   TestValidator.predicate(
     "the holding forearm and hand stand clear of the body at the start",
-    least >= 0,
+    least >= 0 && least < Infinity,
   );
+  assertOpeningFloor("cook", placed);
 
   // 2. The pan toss from it.
+  TestValidator.equals(
+    "both tosses play their push, flick and catch in order",
+    toss.motion.events
+      .map(({ name }) => name)
+      .filter((name) => /^(push|flick|catch)/.test(name)),
+    ["push1", "flick1", "catch1", "push2", "flick2", "catch2"],
+  );
+  assertOpeningGrip(tossed, toss, "pan", "right", [
+    ...toss.motion.events.map(({ time }) => toss.offset + time),
+    toss.end,
+  ]);
   assertTakeClean("the pan toss from a pan held since the start", tossed);
 
   // 3. The carton put down.
@@ -117,30 +148,96 @@ export async function test_motions_perform_initial_hold_stance(): Promise<void> 
         depth: 0.36,
         sideHandles: true,
       }),
-      { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+      { type: "floor", at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
     ),
     held: { subject: "mover", side: "left", site: "left" },
   };
-  assertTakeClean(
-    "the carton held since the start put down",
-    perform(
-      body,
-      "mover",
-      carton,
-      AutoMovieMotionHumanChain.subject("mover").putDown({
+  const setDown: AutoMovieMotionHumanPerformance = perform(
+    body,
+    "mover",
+    carton,
+    AutoMovieMotionHumanChain.subject("mover").play(
+      AutoMovieMotionHumanHandling.putDownPlaying({
+        type: "world",
         prop: "carton",
         hand: "left",
         to: { x: 0.32, y: 0.86, z: 0.37 },
-      }).node,
-    ),
+      }),
+    ).node,
   );
+  const placement: IAutoMovieMotionHumanSegment = setDown.segments("mover")[0]!;
+  const placedAt: number =
+    placement.offset +
+    placement.motion.events.find(({ name }) => name === "placed")!.time;
+  assertOpeningGrip(setDown, placement, "carton", "left", [
+    placedAt / 2,
+    placedAt - ENTRY_STEP,
+  ]);
+  assertOpeningFloor("mover", place(setDown.bones("mover")(0)));
+  assertTakeClean("the carton held since the start put down", setDown);
 }
 
 /* The right holding arm's own segments: the upper arm, forearm, hand and digits. */
 const HOLDING: RegExp =
   /^right(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
 
-/* One performer at the origin facing +Z with one prop, the pan toss law registered. */
+/* Read the deepest placed body shape against the opening world floor, Y = 0. */
+function assertOpeningFloor(
+  subject: string,
+  placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+): void {
+  let lowest: number = Infinity;
+  for (const { pose, shapes } of placed)
+    for (const shape of shapes)
+      lowest = Math.min(
+        lowest,
+        AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(shape)(pose),
+      );
+  TestValidator.predicate(
+    `${subject}'s opening body stays within the floor tolerance`,
+    Math.abs(lowest) <= AutoMovieEngineFilmTolerance.SELF,
+  );
+}
+
+/* Read the prop in its displayed holding hand's local frame at film seconds. */
+function assertOpeningGrip(
+  performance: AutoMovieMotionHumanPerformance,
+  segment: IAutoMovieMotionHumanSegment,
+  prop: string,
+  side: AutoMovieHumanSide,
+  times: readonly number[],
+): void {
+  const { subject } = segment.context;
+  TestValidator.equals(
+    `${side} hand enters holding ${prop}`,
+    segment.context.entry.holds[side],
+    prop,
+  );
+  const hand = `${side}Hand` as const;
+  const bones = performance.preparePerformer(subject).prepareBones([hand]);
+  const propAt = performance.prop(prop);
+  function relative(t: number): IAutoMovieRigidTransform {
+    const wrist: IAutoMovieResolvedBone = bones(t)[AutoMovieEngineBoneIndex[hand]]!;
+    return AutoMovieEngineRigidTransform.prepareRelative({
+      position: wrist.worldPosition,
+      rotation: wrist.worldRotation,
+    })(propAt(t));
+  }
+  const initial: IAutoMovieRigidTransform = relative(0);
+  for (const time of new Set([ENTRY_STEP, ...times]))
+    if (time > 0) {
+      const shown: IAutoMovieRigidTransform = relative(time);
+      TestValidator.predicate(
+        `${prop} keeps its opening grip at ${time} s`,
+        AutoMovieEngineVector3.distance(shown.position, initial.position) <=
+          AutoMovieEngineFilmTolerance.SITE &&
+          AutoMovieEngineQuaternion.angle(shown.rotation, initial.rotation) <=
+            GRIP_ATTITUDE,
+      );
+    }
+}
+
+/* One performer at the origin facing +Z with one initially held prop. */
 function perform(
   body: IAutoMovieMotionHumanBody,
   subject: string,
@@ -159,7 +256,6 @@ function perform(
       },
     ],
     props: [prop],
-    laws: [panToss as IAutoMovieMotionHumanActionLaw],
     composition,
   });
 }

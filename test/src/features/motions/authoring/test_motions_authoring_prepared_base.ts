@@ -1,12 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -16,15 +18,18 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
 
 /**
- * An act with no parts retains its base's native posture phases.
+ * A prepared act with only an entered base holds the entry root and its plants.
  *
  * Scenarios:
  *
- * 1. The new binding points at the act's posture and keeps the base's phase
- *    samples, while preparation, the event list and foot contacts stay owned by
- *    the ordinary act.
- * 2. An act with a part uses its composed posture, even if the part has no writer.
- *    A binding from another posture cannot stand in for this one.
+ * 1. At the middle of the one-second steady phase, the root is still at the
+ *    entry position.
+ * 2. The prepared act records steady as its decisive event and keeps both
+ *    plant contacts.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the midpoint root, decisive event and two plant contacts of a base-only act.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a steady act with the entered base and no parts, reads its posture through the evaluator and inspects the act's events and contact windows.
+ * @evidence contracts/development/testing.md#independent-expectations The initial standing posture supplies the unchanged root, checked within one micrometre. The phase name and the two standing foot plants determine the expected metadata.
  */
 export async function test_motions_authoring_prepared_base(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -36,68 +41,26 @@ export async function test_motions_authoring_prepared_base(): Promise<void> {
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "steady", length: 1, fixed: true }],
     });
-  const entry: IAutoMovieMotionHumanActionPlan =
+  const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  let preparations: number = 0;
-  const base: IAutoMovieMotionHumanActionPlan = {
-    ...entry,
-    prepare: () => {
-      ++preparations;
-    },
-    playback: {
-      body,
-      original: entry.posture,
-      ready: true,
-      source: {
-        mode: "posture",
-        phases: [
-          {
-            from: 0,
-            to: 1,
-            sample: (t: number) => ({ posture: entry.posture(t) }),
-          },
-        ],
-      },
-    },
-  };
-  const plan: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanAuthoring.act(context, {
+  const motion: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanAuthoring.prepare(context, {
       base,
       phases,
       parts: [],
       decisive: "steady",
     });
-  plan.prepare?.();
-  const sample = plan.playback?.source.phases[0]?.sample(0.5);
+  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   TestValidator.predicate(
-    "the composed plan has its own copy of its base's native binding",
-    sample !== undefined &&
-      plan.playback !== base.playback &&
-      plan.playback?.original === plan.posture &&
-      vclose(sample.posture.root, plan.posture(0.5).root),
+    "the steady root stays at its entry position",
+    vclose(read(0.5, []).root, context.entry.posture.root, 1e-6),
   );
   TestValidator.predicate(
-    "act preparation, events and foot contacts still come through the composer",
-    preparations === 1 &&
-      plan.contact === "steady" &&
-      plan.events.some((event) => event.name === "steady") &&
-      plan.contacts.length === 2 &&
-      plan.contacts.every((contact) => contact.kind === "plant"),
-  );
-  const withPart: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanAuthoring.act(context, {
-      base,
-      phases,
-      parts: [AutoMovieMotionHumanAuthoring.part({})],
-    });
-  const replaced: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanAuthoring.act(context, {
-      base: { ...base, posture: (seconds: number) => entry.posture(seconds) },
-      phases,
-      parts: [],
-    });
-  TestValidator.predicate(
-    "a composed part and a replaced posture disable the binding",
-    withPart.playback === undefined && replaced.playback === undefined,
+    "the act retains its decisive event and two plant contacts",
+    motion.decisive === "steady" &&
+      motion.events.some((event) => event.name === "steady") &&
+      motion.contacts.length === 2 &&
+      motion.contacts.every((contact) => contact.kind === "plant"),
   );
 }
