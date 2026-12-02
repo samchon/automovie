@@ -7,6 +7,7 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 
 /**
@@ -161,6 +162,12 @@ export namespace IAutoMovieMotionHumanBend {
   export interface ITrunk {
     /** The trunk pose: the posture's root, heading and joints. */
     readonly pose: IAutoMoviePose;
+
+    /**
+     * The pose's joints by bone index, the first one the pose lists for a bone;
+     * none for a bone it lists no joint of.
+     */
+    readonly joints: readonly (IAutoMovieJointPose | undefined)[];
 
     /** The pose's collider segments, in profile order. */
     readonly profile: readonly IAutoMovieMotionHumanColliders.IPlaced[];

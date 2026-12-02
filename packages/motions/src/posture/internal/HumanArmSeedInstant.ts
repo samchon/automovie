@@ -5,8 +5,8 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
 /*
- * A hold instant's still context: the waypoint between its neighbours, read on
- * their seconds and bases, each arm's sites the problem's own or, for a
+ * A hold instant's still context: the waypoint between its neighbours, read at
+ * their times and bases, each arm's sites the problem's own or, for a
  * continuation (`HumanArmSeedContinuation`), each arm's moved site wherever the
  * problem has one.
  * Parameter problem: The problem.

@@ -13,8 +13,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountPush } from "./HumanMountPush";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
@@ -51,15 +51,15 @@ export function HumanMountPlace(
       tread,
       AutoMovieEngineQuaternion.rotateVector(
         humanFrameTurn(heading),
-        humanFootOffset(body, side, "ball"),
+        prepareHumanFootOffset(body, side, "ball")(),
       ),
     );
     const span: readonly [number, number] = HumanMount.span(body);
     const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ankle, hip));
-    const bend: IAutoMovieVector3 = humanFramePoint(
-      { origin: hip, yaw },
-      { x: sign * (astride ? 0.5 : 0.05), y: 0, z: 1 },
-    );
+    const bend: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: hip,
+      yaw,
+    })({ x: sign * (astride ? 0.5 : 0.05), y: 0, z: 1 });
     if (d >= span[0] && d <= span[1]) {
       // The rest is the leg's only where the hip bends to it: the thigh's
       // flexion off the seated pelvis, read off the two-link knee the fit
@@ -90,14 +90,11 @@ export function HumanMountPlace(
   }
   const thigh: readonly [number, number, number] =
     astride ? HumanMount.HANG.astride : HumanMount.HANG.ahead;
-  const knee: IAutoMovieVector3 = humanFramePoint(
-    { origin: hip, yaw },
-    {
-      x: sign * thigh[0] * m.thigh,
-      y: thigh[1] * m.thigh,
-      z: thigh[2] * m.thigh,
-    },
-  );
+  const knee: IAutoMovieVector3 = prepareHumanFramePoint({ origin: hip, yaw })({
+    x: sign * thigh[0] * m.thigh,
+    y: thigh[1] * m.thigh,
+    z: thigh[2] * m.thigh,
+  });
   return {
     foot: {
       ankle: {

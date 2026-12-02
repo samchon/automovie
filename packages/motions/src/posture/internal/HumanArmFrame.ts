@@ -106,7 +106,11 @@ export function prepareHumanArmFrame(
   // The body's parts in the order its colliders are placed, each with what the
   // frame reads of it at every base: the arm's segment that carries it, or the
   // shapes an obstacle is bounded by. A segment the tangle audit reads against
-  // the arm is kept unless it is the other arm's, solved too.
+  // the arm is kept unless it is the other arm's, solved too. The model's
+  // parts and a base's placed segments come of one placement of the body's
+  // collider segments (`prepareHumanColliderPlacement`) over one skeleton, so
+  // the placed segment at an index is the model's part at it, and hands out the
+  // part's own shape list.
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const parts: readonly IOwnPart[] = model.parts.map(
     (part: Part): IOwnPart => {
@@ -138,6 +142,10 @@ export function prepareHumanArmFrame(
               shape,
               prepareHumanArmShapeBox(shape),
             ),
+        ),
+        spheres: part.shapes.map(
+          (shape: Shape): ReturnType<typeof prepareHumanShapeFramingSphere> =>
+            prepareHumanShapeFramingSphere(shape),
         ),
         part,
       };
@@ -235,6 +243,7 @@ export function prepareHumanArmFrame(
         resolved[upperIndex]!.worldRotation,
       ),
       points: [],
+      far: 0,
     };
     const lower: ICarrier = {
       segment: "lower",
@@ -243,11 +252,12 @@ export function prepareHumanArmFrame(
         resolved[lowerIndex]!.worldRotation,
       ),
       points: [],
+      far: 0,
     };
     const carriers: readonly [ICarrier, ICarrier, ICarrier] = [
       upper,
       lower,
-      { segment: "hand", frame: hand, inverse: unturn, points: [] },
+      { segment: "hand", frame: hand, inverse: unturn, points: [], far: 0 },
     ];
 
     // One classification serves the arm's own colliders and the other segments'
@@ -256,7 +266,7 @@ export function prepareHumanArmFrame(
     const obstacles: number[] = [];
     placed.forEach(
       (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
-        const { owner, left, bounded, part }: IOwnPart = parts[i]!;
+        const { owner, left, bounded, spheres, part }: IOwnPart = parts[i]!;
         if (owner === undefined) {
           if (left) return;
           obstacles.push(i);
@@ -264,26 +274,35 @@ export function prepareHumanArmFrame(
           return;
         }
         const by: ICarrier = carriers[owner];
+        const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = {
+          ...segment.pose,
+          position: AutoMovieEngineQuaternion.rotateVector(
+            by.inverse,
+            AutoMovieEngineVector3.subtract(
+              segment.pose.position,
+              by.frame.worldPosition,
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            by.inverse,
+            segment.pose.rotation,
+          ),
+        };
         colliders.push({
           owner: by.segment,
           bone: segment.bone,
           part: i,
-          pose: {
-            ...segment.pose,
-            position: AutoMovieEngineQuaternion.rotateVector(
-              by.inverse,
-              AutoMovieEngineVector3.subtract(
-                segment.pose.position,
-                by.frame.worldPosition,
-              ),
-            ),
-            rotation: AutoMovieEngineQuaternion.multiply(
-              by.inverse,
-              segment.pose.rotation,
-            ),
-          },
+          pose,
           shapes: segment.shapes,
         });
+        // The collider's reach in its segment's frame, each shape's sphere.
+        for (const framing of spheres) {
+          const ball: IHumanBall = framing(pose);
+          by.far = Math.max(
+            by.far,
+            AutoMovieEngineVector3.length(ball.centre) + ball.radius,
+          );
+        }
         // Every probe the audit reads the segment by: its colliders' corners
         // and the points along its bone, which alone catch a limb crossing
         // another between their corners (`AutoMovieMotionHumanAuditTangleModel.reference`).
@@ -447,9 +466,9 @@ export function prepareHumanArmFrame(
       shapes,
       body: near,
       reach: {
-        upper: segmentReach(upper, colliders),
-        lower: segmentReach(lower, colliders),
-        hand: segmentReach(carriers[2], colliders),
+        upper: segmentReach(upper),
+        lower: segmentReach(lower),
+        hand: segmentReach(carriers[2]),
       },
     };
   };
@@ -458,24 +477,10 @@ export function prepareHumanArmFrame(
 /*
  * A segment's farthest read point from its joint, metres.
  */
-function segmentReach(
-  carrier: ICarrier,
-  colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"],
-): number {
-  let far: number = 0;
+function segmentReach(carrier: ICarrier): number {
+  let far: number = carrier.far;
   for (const point of carrier.points)
     far = Math.max(far, AutoMovieEngineVector3.length(point));
-  for (const collider of colliders)
-    if (collider.owner === carrier.segment)
-      for (const shape of collider.shapes) {
-        const ball: IHumanBall = prepareHumanShapeFramingSphere(shape)(
-          collider.pose,
-        );
-        far = Math.max(
-          far,
-          AutoMovieEngineVector3.length(ball.centre) + ball.radius,
-        );
-      }
   return far;
 }
 
@@ -502,6 +507,11 @@ interface ICarrier {
    * The probes it carries, in its frame, metres.
    */
   points: IAutoMovieVector3[];
+
+  /*
+   * The farthest reach of its colliders' spheres from its joint, metres.
+   */
+  far: number;
 }
 
 /*
@@ -523,6 +533,11 @@ interface IOwnPart {
    * Its shapes at its segment's pose.
    */
   bounded: readonly HumanArmShapes.Bounded[];
+
+  /*
+   * The bounding sphere of each of its shapes, from its pose.
+   */
+  spheres: readonly ReturnType<typeof prepareHumanShapeFramingSphere>[];
 
   /*
    * The audit's part.

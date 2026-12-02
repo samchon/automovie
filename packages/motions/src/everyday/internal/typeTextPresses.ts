@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFrame,
@@ -36,6 +39,8 @@ export function prepareTypeTextPresses(
   travel: number,
 ): Readonly<Record<AutoMovieHumanSide, (t: number) => IAutoMovieVector3>> {
   const transform: IHumanFramePrepared = humanFramePrepare(frame);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function world(x: number, z: number, height: number): IAutoMovieVector3 {
     return transform.point({ x, y: height, z });
   }
@@ -80,30 +85,24 @@ export function prepareTypeTextPresses(
       });
     }
     const final: IAutoMovieVector3 = own[own.length - 1]?.at ?? rest;
+    const unfinished: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        ordered.length,
+        (index: number): number => ordered[index]!.end,
+      );
     return (t: number): IAutoMovieVector3 => {
-      let low: number = 0;
-      let high: number = ordered.length;
-      while (low < high) {
-        const middle: number = (low + high) >>> 1;
-        if (ordered[middle]!.end <= t) low = middle + 1;
-        else high = middle;
-      }
-      const active: IPress | undefined = ordered[low];
+      const active: IPress | undefined = ordered[unfinished(t)];
       if (active === undefined) return world(final.x, final.z, hover);
       if (t < active.start) return world(active.from.x, active.from.z, hover);
       if (t < active.press) {
-        const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - active.start) / active.span,
-        );
+        const ratio: number = share((t - active.start) / active.span);
         return world(
           active.from.x + (active.at.x - active.from.x) * ratio,
           active.from.z + (active.at.z - active.from.z) * ratio,
           hover - (hover + travel) * ratio * ratio,
         );
       }
-      const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (t - active.press) / active.lift,
-      );
+      const ratio: number = share((t - active.press) / active.lift);
       return world(
         active.at.x,
         active.at.z,

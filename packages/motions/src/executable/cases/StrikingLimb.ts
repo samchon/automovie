@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -95,6 +96,22 @@ export namespace StrikingLimb {
   }
 
   /*
+   * What a strike decided, read from the one weapon of its motion that records.
+   * Parameter segment: The strike's segment.
+   * Returns: The record, or undefined when the strike records nothing.
+   */
+  export function record(
+    segment: Pick<IAutoMovieMotionHumanSegment, "motion">,
+  ): IAutoMovieMotionHumanStrikingRecord.IRecord | undefined {
+    return segment.motion.weapons
+      .find(
+        (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
+          weapon.record !== undefined,
+      )
+      ?.record?.();
+  }
+
+  /*
    * The end joint carrying a strike: the limb the strike's record declares,
    * which every verdict then measures on the displayed bones, so a strike shown
    * with another limb than it declared fails its extension and its contact. The
@@ -124,13 +141,7 @@ export namespace StrikingLimb {
     segment: IAutoMovieMotionHumanSegment,
     until: number,
   ): End {
-    // The strike's decisions ride on the one weapon of the motion that has them.
-    const declared: End | undefined = segment.motion.weapons
-      .find(
-        (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
-          weapon.record !== undefined,
-      )
-      ?.record?.()?.limb;
+    const declared: End | undefined = record(segment)?.limb;
     if (declared !== undefined) return declared;
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones(subject);

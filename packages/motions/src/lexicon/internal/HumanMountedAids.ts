@@ -165,11 +165,12 @@ export namespace HumanMountedAids {
    */
   export function prepareWeight(aid: IGiven): (t: number) => number {
     const released: number = aid.time + RELEASE;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number => {
       if (!(aid.onset <= t && t < released)) return 0;
-      if (t < aid.time)
-        return AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (t - aid.onset) / RISE));
-      return AutoMovieEngineMotionSampling.minimumJerkShare(1 - (t - aid.time) / RELEASE);
+      if (t < aid.time) return share(Math.min(1, (t - aid.onset) / RISE));
+      return share(1 - (t - aid.time) / RELEASE);
     };
   }
 
@@ -317,10 +318,9 @@ export namespace HumanMountedAids {
         const axis: IAutoMovieVector3 = kick
           ? AutoMovieEngineQuaternion.rotateVector(goal.rotation, { x: 1, y: 0, z: 0 })
           : { x: 0, y: left ? -1 : 1, z: 0 };
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
           axis,
-          (kick ? HEEL : -HEEL) * w,
-        );
+        )((kick ? HEEL : -HEEL) * w);
         const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           goal.point,
           AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),

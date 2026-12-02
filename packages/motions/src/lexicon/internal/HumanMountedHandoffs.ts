@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 
@@ -27,6 +27,8 @@ export function HumanMountedHandoffs(
   keys: readonly IAutoMovieMotionHumanPosture[],
 ): Partial<Record<AutoMovieHumanLimb, Joints>>[] {
   // A limb a goal moves at one end of a transfer and its joints at the other: the goal's end fitted once here, so the transfer blends joints to joints instead of holding the goal and dropping it at an end.
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   function handoff(index: number): Partial<Record<AutoMovieHumanLimb, Joints>> {
     const before: IAutoMovieMotionHumanPosture =
       index === 0 ? entry : keys[index - 1]!;
@@ -38,7 +40,7 @@ export function HumanMountedHandoffs(
       if ((a === undefined) === (b === undefined)) continue;
       const end: IAutoMovieMotionHumanPosture =
         a === undefined ? after : before;
-      const pose: IAutoMoviePose = resolveHumanPosture(body, end).pose;
+      const pose: IAutoMoviePose = resolve(end).pose;
       const chain: IAutoMoviePlantChain = humanLimbChain(limb);
       const joints: Joints = {};
       for (const joint of pose.joints)

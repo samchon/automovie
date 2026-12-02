@@ -159,25 +159,48 @@ export namespace AutoMovieEngineQuaternion {
   }
 
   /**
-   * Build a quaternion from intrinsic Euler angles in degrees.
+   * Prepare the three axis readers of intrinsic Euler angles and return a
+   * function that builds a quaternion from each Euler angle record in degrees.
    *
-   * Multiply each axis rotation in the supplied order. For XYZ this forms qX
-   * times qY times qZ.
+   * Each read multiplies the axis rotations in the record's order. For XYZ this
+   * forms qX times qY times qZ. An order letter naming no axis throws a
+   * `TypeError` at the read. Every read is a fresh quaternion.
    */
-  export function fromEuler(euler: IAutoMovieEuler): IAutoMovieQuaternion {
-    let result: IAutoMovieQuaternion = identity();
-    for (const letter of euler.order) {
-      if (letter !== "X" && letter !== "Y" && letter !== "Z")
-        throw new TypeError(`Euler order ${euler.order} names no axis ${letter}`);
-      const factor: IAutoMovieQuaternion =
-        letter === "X"
-          ? eulerX(euler.x)
-          : letter === "Y"
-            ? eulerY(euler.y)
-            : eulerZ(euler.z);
-      result = multiply(result, factor);
-    }
-    return result;
+  export function prepareFromEuler(): (
+    euler: IAutoMovieEuler,
+  ) => IAutoMovieQuaternion {
+    const aboutX: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    });
+    const aboutY: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    });
+    const aboutZ: (angleDeg: number) => IAutoMovieQuaternion = prepareAxisAngle({
+      x: 0,
+      y: 0,
+      z: 1,
+    });
+    return (euler: IAutoMovieEuler): IAutoMovieQuaternion => {
+      let result: IAutoMovieQuaternion = identity();
+      for (const letter of euler.order) {
+        if (letter !== "X" && letter !== "Y" && letter !== "Z")
+          throw new TypeError(
+            `Euler order ${euler.order} names no axis ${letter}`,
+          );
+        const factor: IAutoMovieQuaternion =
+          letter === "X"
+            ? aboutX(euler.x)
+            : letter === "Y"
+              ? aboutY(euler.y)
+              : aboutZ(euler.z);
+        result = multiply(result, factor);
+      }
+      return result;
+    };
   }
 
   /**
@@ -317,28 +340,6 @@ export namespace AutoMovieEngineQuaternion {
   ): number {
     return readQuaternionAngleAfterNormalization(a, b);
   }
-
-  /*
-   * The canonical axes `fromEuler` turns about, with their prepared direction
-   * and length.
-   */
-  const eulerX: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle({
-    x: 1,
-    y: 0,
-    z: 0,
-  });
-
-  const eulerY: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle({
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-
-  const eulerZ: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle({
-    x: 0,
-    y: 0,
-    z: 1,
-  });
 
   /*
    * Length of an axis already scaled to keep its squares representable.

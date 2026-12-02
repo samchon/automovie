@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -29,6 +30,8 @@ export function prepareHumanMountTrack(
   hip: IAutoMovieVector3,
   goal: IAutoMovieHumanLimbGoal,
 ) => IAutoMovieHumanLimbGoal {
+  const twist: ReturnType<typeof HumanMountPush.prepareTwist> =
+    HumanMountPush.prepareTwist(body);
   return (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,
@@ -39,27 +42,21 @@ export function prepareHumanMountTrack(
     );
     if (AutoMovieEngineVector3.length(line) < 1e-9) return goal;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
+    const turn: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     const turned = (degrees: number): IAutoMovieHumanLimbGoal => ({
       ...goal,
       bend: AutoMovieEngineVector3.add(
         hip,
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+          turn(degrees),
           AutoMovieEngineVector3.subtract(goal.bend, hip),
         ),
       ),
     });
-    const before: number | undefined = HumanMountPush.twist(
-      body,
-      hip,
-      goal,
-    )?.degrees;
+    const before: number | undefined = twist(hip, goal)?.degrees;
     if (before === undefined || Math.abs(before) < 1e-6) return goal;
-    const after: number | undefined = HumanMountPush.twist(
-      body,
-      hip,
-      turned(before),
-    )?.degrees;
+    const after: number | undefined = twist(hip, turned(before))?.degrees;
     if (after === undefined || Math.abs(before - after) < 1e-9) return goal;
     return turned((before * before) / (before - after));
   };

@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieVector3,
@@ -93,6 +92,22 @@ export function* strikingCases(
       c.partner,
     );
 }
+
+/*
+ * The knee and hip bone places of each side's leg.
+ */
+const LEG_BONES: Readonly<
+  Record<AutoMovieHumanSide, { knee: number; hip: number }>
+> = {
+  left: {
+    knee: AutoMovieEngineBoneIndex.leftLowerLeg,
+    hip: AutoMovieEngineBoneIndex.leftUpperLeg,
+  },
+  right: {
+    knee: AutoMovieEngineBoneIndex.rightLowerLeg,
+    hip: AutoMovieEngineBoneIndex.rightUpperLeg,
+  },
+};
 
 /*
  * A case kept: its name, scenario, performer and partner.
@@ -241,10 +256,7 @@ function build(
       if (g.name !== "punch" && g.name !== "kick" && g.name !== "knee")
         continue;
       const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-        g.motion.weapons.find(
-          (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
-            weapon.record !== undefined,
-        )?.record?.();
+        StrikingLimb.record(g);
       const stop: number | undefined = record?.stop(g.end);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(
@@ -268,11 +280,10 @@ function build(
 
       // The striking end joint's trail and the planned contact point.
       const points: IAutoMovieVector3[] = [];
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones(p.id);
       for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48)
-        points.push(
-          performance.bones(p.id)(t)[AutoMovieEngineBoneIndex[limb]]!
-            .worldPosition,
-        );
+        points.push(bonesOf(t)[AutoMovieEngineBoneIndex[limb]]!.worldPosition);
       trails.push({ color: p.id === "a" ? 0xd0503c : 0x3c7ad0, points });
       if (record !== undefined)
         targets.push({ at: record.planned, radius: 0.02, color: 0xe0c040 });
@@ -290,16 +301,14 @@ function build(
         (stop === undefined || chamber <= stop)
       ) {
         const side: AutoMovieHumanSide = StrikingLimb.side(limb);
-        const shown: StrikingLimb.Bones = performance.bones(p.id)(chamber);
+        const shown: StrikingLimb.Bones = bonesOf(chamber);
         const others: StrikingLimb.Bones | undefined =
           p.other === undefined
             ? undefined
             : performance.bones(p.other.id)(chamber);
         chambers[`${p.id} ${g.id}`] = {
-          knee: shown[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!
-            .worldPosition.y,
-          hip: shown[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition
-            .y,
+          knee: shown[LEG_BONES[side].knee]!.worldPosition.y,
+          hip: shown[LEG_BONES[side].hip]!.worldPosition.y,
           target: record.planned.y,
           ...(others === undefined
             ? {}
@@ -405,7 +414,9 @@ function observeCover(
     .segments("b")
     .find((segment) => segment.name === "defend");
   const stop: number | undefined =
-    attack === undefined ? undefined : attack.plan.record?.()?.stop(attack.end);
+    attack === undefined
+      ? undefined
+      : StrikingLimb.record(attack)?.stop(attack.end);
   const [read, set, plannedContact]: (number | undefined)[] =
     defence === undefined
       ? []

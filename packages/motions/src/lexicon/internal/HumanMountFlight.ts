@@ -47,6 +47,8 @@ export function prepareHumanMountFlight(
     left: departure("left"),
     right: departure("right"),
   };
+  const { share: shareOf }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function prepareSide(
     side: AutoMovieHumanSide,
   ): (t: number) => HumanMountFlight.IFlown {
@@ -70,9 +72,7 @@ export function prepareHumanMountFlight(
             over,
           );
     return (t: number): HumanMountFlight.IFlown => {
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (t - leaves) / (arrives - leaves),
-      );
+      const share: number = shareOf((t - leaves) / (arrives - leaves));
       const pelvis: HumanMountOnFrame.Frame = props.frameAt(t);
       const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         humanFrameTurn(pelvis.yaw),
@@ -149,11 +149,10 @@ export function prepareHumanMountFlight(
       side === push && props.onFloor[side] && laid.rotation !== undefined
         ? {
             ...laid,
-            rotation: AutoMovieEngineQuaternion.slerp(
+            rotation: AutoMovieEngineQuaternion.prepareSlerp(
               props.left().goal.rotation ?? laid.rotation,
               laid.rotation,
-              share,
-            ),
+            )(share),
           }
         : laid;
     return { ratio: share, hip, goal };

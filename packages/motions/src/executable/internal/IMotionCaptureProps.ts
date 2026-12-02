@@ -30,13 +30,13 @@ export interface IMotionCaptureProps extends IAutoMovieMotionHumanMotionCaptureO
    * Running time in seconds, a whole number of grid frames past the last
    * instant.
    */
-  durationSeconds: number;
+  end: number;
 
   /*
    * The seconds the figures are posed at: the case's instants in its order,
    * then the grid's other frames; `poses` align with them.
    */
-  seconds: number[];
+  times: number[];
 
   /*
    * The instants drawn, each named by the case's label, as

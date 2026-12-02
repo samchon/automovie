@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import { FootSlip } from "./FootSlip";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Experiment E1 on the polygon man (`jump-e1-<body>` for the smallest, the
@@ -70,15 +70,27 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     AutoMovieMotionHumanChain.subject("a").walk({ to: goal }),
   );
   const walk = walking.segments("a")[0]!;
-  function share(name: string): number {
-    return walk.plan.events.find((e) => e.name === name)!.share;
+  function ratio(name: string): number {
+    return walk.motion.events.find((e) => e.name === name)!.ratio;
   }
-  const s0: number = share("leftHeelStrike2");
-  const s1: number = share("leftHeelStrike3");
+  const s0: number = ratio("leftHeelStrike2");
+  const s1: number = ratio("leftHeelStrike3");
   const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
     body.skeleton,
     body.profile,
   );
+  // The body's readers, prepared once for every cut.
+  const massAt: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+  const soles: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanFootSockets>
+  > = {
+    left: prepareHumanFootSockets(body, "left"),
+    right: prepareHumanFootSockets(body, "right"),
+  };
+  const walkingBones: ReturnType<typeof walking.bones> = walking.bones("a");
   let illegal: string[] = [];
   let slip: IJumpCasesSink = { value: 0, where: "none" };
   let jumpRatio: IJumpCasesSink = { value: 0, where: "none" };
@@ -104,8 +116,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   let drawn: IAutoMovieMotionHumanPerformance.IView | undefined;
   for (let k: number = 0; k <= 20; k++) {
     const cut: number = s0 + ((s1 - s0) * k) / 20;
-    const at: number = walk.offset + cut * walk.plan.duration;
-    const hips: IAutoMovieVector3 = walking.bones("a")(at)[
+    const at: number = walk.offset + cut * walk.motion.end;
+    const hips: IAutoMovieVector3 = walkingBones(at)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
     let performance: IAutoMovieMotionHumanPerformance.IView;
@@ -115,7 +127,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       performance = perform(
         AutoMovieMotionHumanChain.subject("a")
           .walk({ to: goal })
-          .until({ type: "share", share: cut })
+          .until({ type: "share", ratio: cut })
           .jump({ to: { x: hips.x, y: 0, z: hips.z + 0.9 } }),
       );
     } catch (error) {
@@ -131,31 +143,32 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     function event(name: string): number {
       return (
         leap.offset +
-        leap.plan.events.find((e) => e.name === name)!.share *
-          leap.plan.duration
+        leap.motion.events.find((e) => e.name === name)!.ratio *
+          leap.motion.end
       );
     }
     const takeoff: number = event("takeoff");
     const touchdown: number = event("touchdown");
     const end: number = performance.end;
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
     function bones(t: number): IAutoMovieResolvedBones {
-      return performance.bones("a")(t);
+      return bonesOf(t);
     }
 
     // Slip: the planted point on the floor inside either action's plant window.
     const windows = segments.flatMap((seg) =>
-      seg.plan.contacts
+      seg.motion.contacts
         .filter((c) => c.kind === "plant")
         .map((c) => ({
           part: c.part,
-          from: Math.max(seg.entryTime, seg.offset + c.from * seg.plan.duration),
-          to: Math.min(seg.end, seg.offset + c.to * seg.plan.duration),
+          start: Math.max(seg.entryTime, seg.offset + c.start * seg.motion.end),
+          end: Math.min(seg.end, seg.offset + c.end * seg.motion.end),
         })),
     );
-    const touched: Record<AutoMovieHumanSide, FootSlip.Anchors[]> = {
-      left: [],
-      right: [],
-    };
+    // Where each window's planted point first stood, by the window's place.
+    const anchored: FootSlip.Anchors[] = windows.map((): FootSlip.Anchors => ({}));
     for (
       let n: number = Math.floor((at - 0.3) * 120);
       n <= Math.ceil(end * 120);
@@ -165,14 +178,9 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       const map = bones(t);
       for (const side of ["left", "right"] as const) {
         const w: number = windows.findIndex(
-          (x) =>
-            x.part === `${side}Foot` && t >= x.from + 1e-9 && t <= x.to - 1e-9,
+          (x) => x.part === `${side}Foot` && t >= x.start && t < x.end,
         );
-        const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-          body,
-          map,
-          side,
-        );
+        const sole: IAutoMovieMotionHumanFoot.ISocket[] = soles[side](map);
         for (const { socket, point } of sole)
           if (t >= touchdown && -point.y > sink.value)
             sink = {
@@ -182,9 +190,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
         const planted: IAutoMovieMotionHumanFoot.ISocket =
           FootSlip.contact(sole);
         if (w < 0 || planted.point.y > 0.01) continue;
-        const anchors: FootSlip.Anchors = touched[side][w] ?? {};
-        touched[side][w] = anchors;
-        const d: number = FootSlip.drift(anchors, planted);
+        const d: number = FootSlip.drift(anchored[w]!, planted);
         if (d > slip.value)
           slip = {
             value: d,
@@ -233,8 +239,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     // difference at the cut -/+ 1/240 s.
     function channel(cut: number): string {
       function rate(t: number): IChannel[] {
-        const a: IChannel[] = channels(performance.pose("a")(t - h));
-        const b: IChannel[] = channels(performance.pose("a")(t + h));
+        const a: IChannel[] = channels(poseOf(t - h));
+        const b: IChannel[] = channels(poseOf(t + h));
         return a.map(
           ({ name, value }: IChannel, i: number): IChannel => ({
             name,
@@ -274,8 +280,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       };
 
     // Continuity of every displayed channel at the cut itself.
-    const before0 = channels(performance.pose("a")(at - 1e-6));
-    const after0 = channels(performance.pose("a")(at + 1e-6));
+    const before0 = channels(poseOf(at - 1e-6));
+    const after0 = channels(poseOf(at + 1e-6));
     for (const [i, { name: key, value: x }] of before0.entries()) {
       const d: number = Math.abs((after0[i]?.value ?? 0) - x);
       const scaled: number = key.startsWith("root.t") ? d * 1000 : d;
@@ -293,19 +299,13 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       t < touchdown - 1 / 240;
       t += 1 / 120
     )
-      samples.push({
-        t: t - takeoff,
-        p: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-          model,
-          bones(t),
-        ),
-      });
+      samples.push({ time: t - takeoff, p: massAt(bones(t)) });
     function fit(value: (s: IFitValueS) => number): (t: number) => number {
       const n: number = samples.length;
-      const st: number = samples.reduce((a, s) => a + s.t, 0);
-      const stt: number = samples.reduce((a, s) => a + s.t * s.t, 0);
+      const st: number = samples.reduce((a, s) => a + s.time, 0);
+      const stt: number = samples.reduce((a, s) => a + s.time * s.time, 0);
       const sv: number = samples.reduce((a, s) => a + value(s), 0);
-      const stv: number = samples.reduce((a, s) => a + s.t * value(s), 0);
+      const stv: number = samples.reduce((a, s) => a + s.time * value(s), 0);
       const slope: number = (n * stv - st * sv) / (n * stt - st * st);
       const intercept: number = (sv - slope * st) / n;
       return (t: number): number => intercept + slope * t;
@@ -314,18 +314,21 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       const fx = fit((s) => s.p.x);
       const fz = fit((s) => s.p.z);
       const fy = fit(
-        (s) => s.p.y + 0.5 * AutoMovieEngineGravity.STANDARD * s.t * s.t,
+        (s) =>
+          s.p.y + 0.5 * AutoMovieEngineGravity.STANDARD * s.time * s.time,
       );
       for (const s of samples) {
         const e: number = Math.hypot(
-          s.p.x - fx(s.t),
-          s.p.y - (fy(s.t) - 0.5 * AutoMovieEngineGravity.STANDARD * s.t * s.t),
-          s.p.z - fz(s.t),
+          s.p.x - fx(s.time),
+          s.p.y -
+            (fy(s.time) -
+              0.5 * AutoMovieEngineGravity.STANDARD * s.time * s.time),
+          s.p.z - fz(s.time),
         );
         if (e > flight.value)
           flight = {
             value: e,
-            where: `k=${k} t=${(s.t + takeoff).toFixed(3)}`,
+            where: `k=${k} t=${(s.time + takeoff).toFixed(3)}`,
           };
       }
     }
@@ -334,7 +337,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     const map = bones(takeoff);
     const hipsAt: IAutoMovieVector3 =
       map[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    const takeoffSide: string = leap.plan.contacts[0]!.part.startsWith("left")
+    const takeoffSide: string = leap.motion.contacts[0]!.part.startsWith("left")
       ? "left"
       : "right";
     const reach: IAutoMovieVector3 =
@@ -381,8 +384,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
         {
           id: "a",
           body: man.body,
-          pose: (seconds: number): IAutoMoviePose =>
-            performance.pose("a")(seconds),
+          pose: performance.pose("a"),
         },
       ],
       verdicts: [
@@ -429,7 +431,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
 /*
  * The record of `IFitValueS`'s site.
  */
-type IFitValueS = { t: number; p: IAutoMovieVector3 };
+type IFitValueS = { time: number; p: IAutoMovieVector3 };
 
 /*
  * The record of `IJumpCasesSink`'s site.

@@ -1,7 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanPerformance,
@@ -13,6 +9,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
 
 /*
  * Capture cases of the household family, from quiet standing with the right
@@ -77,19 +74,14 @@ export function householdCases(
       function at(name: string): number {
         return (
           segment.offset +
-          segment.plan.events.find((e) => e.name === name)!.share *
-            segment.plan.duration
+          segment.motion.events.find((e) => e.name === name)!.ratio *
+            segment.motion.end
         );
       }
       const from: number = at("strokeStart");
       const to: number = at("strokeEnd");
-      function palm(t: number): IAutoMovieVector3 {
-        const frame = who.body.surfaces.sockets.palmRight;
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
-        ).point;
-      }
+      const palm: ReturnType<typeof prepareMotionCaseSocket> =
+        prepareMotionCaseSocket(who.body, performance, "a", "palmRight");
       let height: IHouseholdCasesHeight = {
         low: Infinity,
         high: -Infinity,

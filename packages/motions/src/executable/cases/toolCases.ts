@@ -105,22 +105,27 @@ export function toolCases(
       if (used === undefined)
         throw new Error("The tool's performance has no useTool segment");
       const offer: IAutoMovieMotionHumanActionPlan.IOffer | undefined =
-        used.plan.offers;
+        used.motion.offers;
       if (offer?.family !== "useTool")
-        throw new Error("The tool's plan offers no tool");
+        throw new Error("The tool's motion offers no tool");
       const tooled: IAutoMovieMotionHumanActionPlanTooled = offer;
       const at: IAutoMovieVector3 = tooled.tool.on;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
+        who.body.surfaces.sockets.gripRight;
+      const gripAt: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        frame,
+      );
       function tip(t: number): IAutoMovieVector3 {
         const bones: ReturnType<
           IAutoMovieMotionHumanPerformance.IView["bones"]
-        > = performance.bones("a")(t);
-        const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
-          who.body.surfaces.sockets.gripRight;
-        const grip: IAutoMovieVector3 =
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            frame,
-            bones[AutoMovieEngineBoneIndex[frame.bone]]!,
-          ).point;
+        > = bonesOf(t);
+        const grip: IAutoMovieVector3 = gripAt(
+          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+        ).point;
         return AutoMovieEngineVector3.add(
           grip,
           AutoMovieEngineQuaternion.rotateVector(

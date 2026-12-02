@@ -175,14 +175,16 @@ export namespace HumanLungePivot {
     schedule: ISchedule,
     side: AutoMovieHumanSide,
   ): (t: number) => IFoot {
+    const began: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        schedule.steps.length,
+        (i: number): number => schedule.steps[i]!.start,
+      );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): IFoot => {
       // The last step that has begun.
-      const index: number =
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          schedule.steps.length,
-          (i: number): number => schedule.steps[i]!.start,
-          t,
-        ) - 1;
+      const index: number = began(t) - 1;
       const step: IStep | undefined = schedule.steps[index];
       if (step === undefined) return { heading: schedule.heading };
       const lift: number =
@@ -191,10 +193,7 @@ export namespace HumanLungePivot {
       if (u <= 0) return { heading: step.from };
       if (u >= 1) return { heading: step.to };
       return {
-        heading:
-          step.from +
-          (step.to - step.from) *
-            AutoMovieEngineMotionSampling.minimumJerkShare(u),
+        heading: step.from + (step.to - step.from) * share(u),
         swing: u,
       };
     };

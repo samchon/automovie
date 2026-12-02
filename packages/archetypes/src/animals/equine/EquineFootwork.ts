@@ -58,7 +58,7 @@ export namespace EquineFootwork {
     /** Selects this technique: a sliding stop. */
     kind: "slide-stop";
     /** Seconds from the first slide cue through the terminal stop. */
-    seconds: number;
+    duration: number;
     /** Seconds allotted to blend from the stride to the two-hindfoot slide. */
     entry: number;
     /** Authored model-space advance of the hind footprints, metres. */
@@ -106,7 +106,7 @@ export namespace EquineFootwork {
     /*
      * The root's trajectory distance at a film second.
      */
-    readonly distance: (second: number) => number;
+    readonly distance: (t: number) => number;
   }
 
   /*
@@ -244,7 +244,7 @@ export namespace EquineFootwork {
           ...window.bounds
             .slice(1, -1)
             .map(
-              (seconds: number): IInstant => ({ time: seconds, label: "bankBound" }),
+              (time: number): IInstant => ({ time, label: "bankBound" }),
             ),
           { time: window.to, label: "bankScrambleEnd" },
         );
@@ -268,8 +268,8 @@ export namespace EquineFootwork {
           break;
         }
         case "slide-stop": {
-          const { seconds, entry, advance } = technique;
-          const from: number = end - seconds;
+          const { duration, entry, advance } = technique;
+          const from: number = end - duration;
           const contact: number = from + entry;
           if (
             leg.reverse ||
@@ -312,7 +312,7 @@ export namespace EquineFootwork {
       bank,
       scramble,
       edges,
-      distance: (second: number): number => plan.at(second).distance,
+      distance: (t: number): number => plan.at(t).distance,
       ...(jump === undefined ? {} : { jump }),
     };
 

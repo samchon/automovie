@@ -21,20 +21,20 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { danceAsynchrony } from "./danceAsynchrony";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A solo dance step locked to a declared beat: the bounce, the side-to-side
@@ -163,14 +163,10 @@ export namespace dance {
             beatAt(beats),
             duration,
           );
-    const leftward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 1, y: 0, z: 0 },
-    );
-    const forward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw });
+    const leftward: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
+    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
     const stance: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -300,6 +296,21 @@ export namespace dance {
         // apart lie beyond the legs' standing length, and hips that waited
         // for the footfall to sink would drop at it and leave the arriving
         // foot short of its place until then.
+        const goalOf: Record<
+          AutoMovieHumanSide,
+          ReturnType<typeof prepareHumanLegGoal>
+        > = {
+          left: prepareHumanLegGoal(body, "left"),
+          right: prepareHumanLegGoal(body, "right"),
+        };
+        // The stance's middle, which the waltz's travel is read from.
+        const stanceMiddle: IAutoMovieVector3 | undefined =
+          waltz === undefined
+            ? undefined
+            : AutoMovieEngineVector3.prepareLerp(
+                stance.left.ankle,
+                stance.right.ankle,
+              )(0.5);
         const sway: IAutoMovieMotionHumanPrimitive = humanTrunkPoseSway({
           body,
           start: 0,
@@ -309,18 +320,13 @@ export namespace dance {
             roll: 0,
           }),
           shift: (t: number): IAutoMovieVector3 => {
-            if (waltz !== undefined) {
+            if (stanceMiddle !== undefined) {
               const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                AutoMovieEngineVector3.lerp(
+                AutoMovieEngineVector3.prepareLerp(
                   trajectories.left.placed(t).ankle,
                   trajectories.right.placed(t).ankle,
-                  0.5,
-                ),
-                AutoMovieEngineVector3.lerp(
-                  stance.left.ankle,
-                  stance.right.ankle,
-                  0.5,
-                ),
+                )(0.5),
+                stanceMiddle,
               );
               return {
                 x: AutoMovieEngineVector3.dot(moved, leftward),
@@ -339,22 +345,12 @@ export namespace dance {
             };
           },
           legs: (t: number) => ({
-            leftLeg: humanLegGoal(
-              body,
-              entry,
-              "left",
-              trajectories.left.placed(t),
-              true,
-            ),
-            rightLeg: humanLegGoal(
-              body,
-              entry,
-              "right",
-              trajectories.right.placed(t),
-              true,
-            ),
+            leftLeg: goalOf.left(entry, trajectories.left.placed(t), true),
+            rightLeg: goalOf.right(entry, trajectories.right.placed(t), true),
           }),
         });
+        const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+          prepareLowerHumanPosture(body)();
         primitives.push(
           waltz === undefined
             ? sway
@@ -379,28 +375,20 @@ export namespace dance {
                   };
                   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
                     ...turned.limbs,
-                    leftLeg: humanLegGoal(
-                      body,
+                    leftLeg: goalOf.left(
                       turned,
-                      "left",
                       trajectories.left.placed(t),
                       true,
                     ),
-                    rightLeg: humanLegGoal(
-                      body,
+                    rightLeg: goalOf.right(
                       turned,
-                      "right",
                       trajectories.right.placed(t),
                       true,
                     ),
                   };
                   return {
                     ...turned,
-                    root: lowerHumanPosture(
-                      body,
-                      { ...turned, limbs },
-                      undefined,
-                    ).root,
+                    root: lower({ ...turned, limbs }).root,
                   };
                 },
               },

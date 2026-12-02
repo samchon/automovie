@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
@@ -180,10 +180,11 @@ export namespace HumanMount {
       bend:
         limb !== undefined && limb.on === undefined
           ? limb.bend
-          : humanFramePoint(
-              { origin: ankle, yaw: entry.posture.yaw },
-              { x: 0, y: 0, z: 1 },
-            ),
+          : prepareHumanFramePoint({ origin: ankle, yaw: entry.posture.yaw })({
+              x: 0,
+              y: 0,
+              z: 1,
+            }),
       yaw: humanFootHeading(entry.feet[side].rotation),
     };
   }
@@ -198,7 +199,11 @@ export namespace HumanMount {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): (foot: IFoot, planted: boolean) => IAutoMovieHumanLimbGoal {
-    const ball: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    const ball: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "ball",
+    )();
     return (foot: IFoot, planted: boolean): IAutoMovieHumanLimbGoal => ({
       point: foot.ankle,
       bend: foot.bend,
@@ -238,8 +243,10 @@ export namespace HumanMount {
         ? undefined
         : AutoMovieEngineVector3.subtract(
             over,
-            AutoMovieEngineVector3.lerp(from.ankle, to.ankle, 0.5),
+            AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle)(0.5),
           );
+    const bend: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from.bend, to.bend);
     return (ratio: number): IFoot => {
       const s: number = Math.min(1, Math.max(0, ratio));
       const along: number = s - Math.sin(2 * Math.PI * s) / (2 * Math.PI);
@@ -257,7 +264,7 @@ export namespace HumanMount {
             );
       return {
         ankle: { ...ankle, y: ankle.y + lift * Math.sin(Math.PI * s) },
-        bend: AutoMovieEngineVector3.lerp(from.bend, to.bend, s),
+        bend: bend(s),
         yaw: from.yaw + (to.yaw - from.yaw) * s,
       };
     };

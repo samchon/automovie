@@ -12,7 +12,7 @@ import type {
 
 import { prepareHumanArmOvershootRoom } from "./HumanArmOvershootRoom";
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
-import { humanShapeFramingBeyond } from "./humanShapeFramingBeyond";
+import { prepareHumanShapeFramingBeyond } from "./humanShapeFramingBeyond";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
 
@@ -159,6 +159,7 @@ function prepareCandidates(
         shape.pose,
         shape.shape,
       ),
+      beyond: prepareHumanShapeFramingBeyond(shape.framed),
     }),
   );
   return (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3): number => {
@@ -206,23 +207,15 @@ function prepareCandidates(
     // is shared through this candidate; every selected wrist/sample still
     // runs its actual signed-distance query.
     let grazing: number = 0;
-    for (const { shape, distance } of near)
-      if (
-        goal &&
-        !shape.free &&
-        !humanShapeFramingBeyond(wrist, shape.framed, MARGIN)
-      )
+    for (const { shape, distance, beyond } of near)
+      if (goal && !shape.free && !beyond(wrist, MARGIN))
         grazing = Math.min(grazing, distance(wrist, wrist));
 
     // The wrist's shortfall from the room it needs from a shape the goal
     // lays the hand on: the goal puts the hand on its surface.
     let resting: number = 0;
-    for (const { shape, distance } of near)
-      if (
-        goal &&
-        shape.rest &&
-        !humanShapeFramingBeyond(wrist, shape.framed, pressed + MARGIN)
-      )
+    for (const { shape, distance, beyond } of near)
+      if (goal && shape.rest && !beyond(wrist, pressed + MARGIN))
         resting = Math.min(resting, distance(wrist, wrist) - pressed);
 
     for (const { s, needed } of samples) {
@@ -231,14 +224,11 @@ function prepareCandidates(
         y: elbow.y + (wrist.y - elbow.y) * s,
         z: elbow.z + (wrist.z - elbow.z) * s,
       };
-      for (const { shape, distance } of near) {
+      for (const { shape, distance, beyond } of near) {
         // A shape that cannot ask more than the depth already found leaves
         // the greatest as it is: the needed clearance less the least the
         // distance can be, `grazing` only lowering it.
-        if (
-          humanShapeFramingBeyond(point, shape.framed, needed - depth + MARGIN)
-        )
-          continue;
+        if (beyond(point, needed - depth + MARGIN)) continue;
         depth = Math.max(
           depth,
           needed +
@@ -264,6 +254,11 @@ interface IShapeReader {
    * Its distance to a segment.
    */
   distance: IDistanceReader;
+
+  /*
+   * Whether a point lies beyond a bound outside its framed shape.
+   */
+  beyond: (p: IAutoMovieVector3, bound: number) => boolean;
 }
 
 /*

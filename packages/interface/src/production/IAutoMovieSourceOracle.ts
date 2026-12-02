@@ -27,10 +27,11 @@ export interface IAutoMovieSourceOracle {
   formationSlot(formation: string, slot: number): IAutoMovieFormationSlot;
 
   /**
-   * Regenerate one compiled general-instance slot without expanding its
-   * population; missing ids or out-of-range indices throw RangeError.
+   * Prepare one compiled general-instance set and return a reader that
+   * regenerates a slot without expanding its population; a missing id throws
+   * RangeError at the preparation and an out-of-range index at the read.
    */
-  instanceSlot(instanceSet: string, slot: number): IAutoMovieInstanceSlot;
+  instanceSlot(instanceSet: string): (slot: number) => IAutoMovieInstanceSlot;
 }
 
 /** Named shapes of `IAutoMovieSourceOracle`. */

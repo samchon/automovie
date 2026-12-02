@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * @param props The group, goals, gait, window, mood and obstacles.
    * @returns The frames and arrivals, or why it cannot be steered: `parameter` on
-   *   `goals` without a list for each member or on `until` not after `start`, or
+   *   `goals` without a list for each member or on `end` not after `start`, or
    *   `reach` on `goals[i]` inside an obstacle.
    * @todo Not implemented: the call throws until its body lands.
    */
@@ -161,10 +161,10 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * Modeled on gdx-ai `6726e34`, `fma/BoundedSlotAssignmentStrategy.java`.
    *
-   * @param props The group, exit, second and wait.
+   * @param props The group, exit, time and delay.
    * @returns The moves, in member order.
    * @throws {AutoMovieMotionHumanRefusal} `participant` on `ensemble` without
-   *   members: create it with one; `parameter` on `wait` below 0: give 0 or more.
+   *   members: create it with one; `parameter` on `delay` below 0: give 0 or more.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function queue(
@@ -187,7 +187,7 @@ export namespace AutoMovieMotionHumanGroup {
    * Source: Farkas, Helbing and Vicsek 2002 (Nature 419:131). No licensed open
    * source times one.
    *
-   * @param props The group, start, direction, second, speed and width.
+   * @param props The group, from, direction, time, speed and width.
    * @returns The members' parts, in member order.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `speed` or `width` not
    *   positive: give a positive one.
@@ -216,7 +216,7 @@ export namespace AutoMovieMotionHumanGroup {
    * @param props The group, window and synchrony.
    * @returns The members' claps, in member order.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `sync` outside 0 to 1:
-   *   give one inside; `parameter` on `until` not after `from`: end it later.
+   *   give one inside; `parameter` on `end` not after `start`: end it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function applause(

@@ -102,7 +102,7 @@ export namespace IMotionCaptureCase {
     /*
      * The canonical pose at a film second.
      */
-    pose(seconds: number): IAutoMoviePose;
+    pose(t: number): IAutoMoviePose;
 
     /*
      * SRGB hex colour of the body; clay when absent.

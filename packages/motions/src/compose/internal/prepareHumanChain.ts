@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
@@ -15,8 +16,7 @@ import type {
 
 import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { HUMAN_CHAIN_LIMB_BONES } from "./HUMAN_CHAIN_LIMB_BONES";
-import { humanChainAxesOf } from "./humanChainAxesOf";
-import { humanChainFrameOf } from "./humanChainFrameOf";
+import { prepareHumanChainAxesOf } from "./humanChainAxesOf";
 
 /*
  * Read a chain's links from the rig: rest placements, merged axes and
@@ -26,14 +26,13 @@ export function prepareHumanChain(
   body: IAutoMovieMotionHumanBody,
   bones: readonly AutoMovieHumanoidBone[],
 ): IHumanChainPrepared {
+  const axesOf: ReturnType<typeof prepareHumanChainAxesOf> =
+    prepareHumanChainAxesOf(body);
   const links: IAutoMovieMotionChain.ILink[] = bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionChain.ILink => {
       const record: IAutoMovieBone =
         body.bones[AutoMovieEngineBoneIndex[bone]]!;
-      const axes: IAutoMovieJointAxes | undefined = humanChainAxesOf(
-        body,
-        bone,
-      );
+      const axes: IAutoMovieJointAxes | undefined = axesOf(bone);
       return {
         link: bone,
         rest: {
@@ -112,7 +111,8 @@ function limitOf(
   const clinical: IAutoMovieJointConstraint | null =
     AutoMovieEngineKinematics.getConstraint(bone, record.constraint);
   if (clinical === null) return { type: "free" };
-  const frame: IAutoMovieRestFrame | undefined = humanChainFrameOf(bone);
+  const frame: IAutoMovieRestFrame | undefined =
+    AutoMovieEngineHumanoidRestFrame[bone];
   return {
     type: "clinical",
     constraint:

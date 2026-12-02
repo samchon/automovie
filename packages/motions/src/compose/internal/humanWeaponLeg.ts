@@ -10,11 +10,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanWeaponBones } from "./HumanWeaponBones";
+import { prepareHumanWeaponBones } from "./HumanWeaponBones";
+import type { IHumanWeaponBonesRead } from "./HumanWeaponBones";
+import type { IHumanWeaponTableRead } from "./IHumanWeaponTableRead";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
 import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
@@ -26,20 +26,15 @@ import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
  * Parameter trajectory: The action's free trajectory.
  * Parameter side: The leg's side.
  * Parameter prepared: The leg's endpoint reader, where its plan prepared one.
- * Returns: The four axis ends at a film second, world metres.
+ * Returns: The four axis ends, world metres, and the seeds their fits were
+ * chosen at, at a film second.
  */
 export function prepareHumanWeaponLeg(
   body: IAutoMovieMotionHumanBody,
   trajectory: HumanWeaponTrajectory,
   side: AutoMovieHumanSide,
   prepared?: IHumanPoseBones,
-): (
-  t: number,
-  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  kept?: (
-    seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-  ) => void,
-) => IAutoMovieVector3[] {
+): IHumanWeaponTableRead {
   const left: boolean = side === "left";
   const ends: readonly AutoMovieHumanoidBone[] = left
     ? HUMAN_WEAPON_ENDS.leftLeg
@@ -66,29 +61,22 @@ export function prepareHumanWeaponLeg(
         ? body.surfaces.sockets.ballLeft
         : body.surfaces.sockets.ballRight,
     );
+  const bones: ReturnType<typeof prepareHumanWeaponBones> =
+    prepareHumanWeaponBones(body, trajectory, ends, channels, prepared);
   return (
     t: number,
     near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    kept?: (
-      seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-    ) => void,
-  ): IAutoMovieVector3[] => {
-    const bones: IAutoMovieResolvedBones = HumanWeaponBones(
-      body,
-      trajectory,
-      t,
-      ends,
-      channels,
-      near,
-      kept,
-      prepared,
-    );
-    const foot: IAutoMovieResolvedBone = bones[ankle]!;
-    return [
-      bones[hip]!.worldPosition,
-      bones[knee]!.worldPosition,
-      foot.worldPosition,
-      ball(foot).point,
-    ];
+  ): ReturnType<IHumanWeaponTableRead> => {
+    const read: IHumanWeaponBonesRead = bones(t, near);
+    const foot: IAutoMovieResolvedBone = read.bones[ankle]!;
+    return {
+      ends: [
+        read.bones[hip]!.worldPosition,
+        read.bones[knee]!.worldPosition,
+        foot.worldPosition,
+        ball(foot).point,
+      ],
+      seeds: read.seeds,
+    };
   };
 }

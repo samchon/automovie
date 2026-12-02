@@ -2,12 +2,15 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { humanContactFreedomHeld } from "./humanContactFreedomHeld";
+import { prepareHumanContactFreedomHeld } from "./humanContactFreedomHeld";
 
 /*
  * A hold instant's inverse kinematics by continuation, for a solution whose
@@ -38,12 +41,24 @@ export function prepareHumanArmSeedContinuation(
     c: HumanArmTrajectoryModel.IContext,
   ) => (q: readonly (readonly number[])[]) => ISolved,
 ): (rest: readonly (readonly number[])[]) => number[][] | undefined {
-  const goals: readonly (HumanArmTrajectoryModel.ISite | undefined)[] =
-    context.sites.map(
-      (
-        sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
-      ): HumanArmTrajectoryModel.ISite | undefined => sites[1],
-    );
+  // Each arm's goal site with what its start reads of the arm at rest: the
+  // arm placed in the hold's frame, the contact point on it and the site's
+  // free turns.
+  const goals: readonly (IGoal | undefined)[] = context.sites.map(
+    (
+      sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+      a: number,
+    ): IGoal | undefined => {
+      const site: HumanArmTrajectoryModel.ISite | undefined = sites[1];
+      if (site === undefined) return undefined;
+      return {
+        site,
+        place: preparePlaceHumanArm(context.setups[a]!)(context.frames[a]![1]!),
+        pad: HumanArmTrajectoryPairs.preparePad(site.contact),
+        held: prepareHumanContactFreedomHeld(site.freedom),
+      };
+    },
+  );
   // The steps the farthest arm needs to cross its coordinates' range at
   // `NEEDLE` a step.
   const steps: number = Math.ceil(1 / HUMAN_ARM_SEED_CONTINUATION_NEEDLE);
@@ -54,17 +69,13 @@ export function prepareHumanArmSeedContinuation(
     const ways: ((ratio: number) => HumanArmTrajectoryModel.ISite | undefined)[] =
       goals.map(
         (
-          site: HumanArmTrajectoryModel.ISite | undefined,
+          goal: IGoal | undefined,
           a: number,
         ): ((ratio: number) => HumanArmTrajectoryModel.ISite | undefined) => {
-          if (site === undefined) return (): undefined => undefined;
-          const placed: ReturnType<typeof placeHumanArm> = placeHumanArm(
-            context.setups[a]!,
-            context.frames[a]![1]!,
-            rest[a]!,
-          );
-          return prepareWay(site, {
-            point: HumanArmTrajectoryPairs.pad(placed, site.contact),
+          if (goal === undefined) return (): undefined => undefined;
+          const placed: ReturnType<IGoal["place"]> = goal.place(rest[a]!);
+          return prepareWay(goal.site, goal.held, {
+            point: goal.pad(placed),
             rotation: placed.hand,
           });
         },
@@ -97,27 +108,26 @@ export function prepareHumanArmSeedContinuation(
  */
 function prepareWay(
   site: HumanArmTrajectoryModel.ISite,
+  held: ReturnType<typeof prepareHumanContactFreedomHeld>,
   start: IStart,
 ): (ratio: number) => HumanArmTrajectoryModel.ISite {
   // The attitude slerps to the goal's as turned to the start's twist
-  // by the site's free turns (`humanContactFreedomHeld`): a free turn is no
-  // part of the way to go.
+  // by the site's free turns (`prepareHumanContactFreedomHeld`): a free turn
+  // is no part of the way to go.
   const attitude: IAutoMovieQuaternion | undefined =
     site.rotation === undefined
       ? undefined
-      : humanContactFreedomHeld(site.rotation, site.freedom, start.rotation);
+      : held(site.rotation, start.rotation);
+  const point: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(start.point, site.point);
+  const turn: ((ratio: number) => IAutoMovieQuaternion) | undefined =
+    attitude === undefined
+      ? undefined
+      : AutoMovieEngineQuaternion.prepareSlerp(start.rotation, attitude);
   return (ratio: number): HumanArmTrajectoryModel.ISite => ({
     ...site,
-    point: AutoMovieEngineVector3.lerp(start.point, site.point, ratio),
-    ...(attitude === undefined
-      ? {}
-      : {
-          rotation: AutoMovieEngineQuaternion.slerp(
-            start.rotation,
-            attitude,
-            ratio,
-          ),
-        }),
+    point: point(ratio),
+    ...(turn === undefined ? {} : { rotation: turn(ratio) }),
   });
 }
 
@@ -140,6 +150,31 @@ interface ISolved {
    * Whether it meets every term.
    */
   met: boolean;
+}
+
+/*
+ * An arm's goal site and what its start is read with.
+ */
+interface IGoal {
+  /*
+   * The goal site.
+   */
+  site: HumanArmTrajectoryModel.ISite;
+
+  /*
+   * The arm placed in the hold's frame, from its coordinates.
+   */
+  place: ReturnType<ReturnType<typeof preparePlaceHumanArm>>;
+
+  /*
+   * The contact point on an arm placed.
+   */
+  pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad>;
+
+  /*
+   * The site's free turns, applied to an attitude from a hand's.
+   */
+  held: ReturnType<typeof prepareHumanContactFreedomHeld>;
 }
 
 /*

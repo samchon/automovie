@@ -46,14 +46,12 @@ function simplifySpan(
   if (end - start < 2) return;
   const a: IAutoMovieVector3 = points[start]!;
   const b: IAutoMovieVector3 = points[end]!;
+  const distance: (point: IAutoMovieVector3) => number =
+    AutoMovieEngineMath.preparePointSegmentDistanceSquared(a, b);
   let farthest: number = start;
   let squared: number = 0;
   for (let index: number = start + 1; index < end; ++index) {
-    const offset: number = AutoMovieEngineMath.pointSegmentDistanceSquared(
-      points[index]!,
-      a,
-      b,
-    );
+    const offset: number = distance(points[index]!);
     if (offset > squared) {
       farthest = index;
       squared = offset;

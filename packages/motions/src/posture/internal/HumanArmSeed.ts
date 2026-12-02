@@ -7,7 +7,7 @@ import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmMotionBound } from "./HumanArmMotionBound";
 import { prepareHumanArmSeedHold } from "./HumanArmSeedHold";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
-import { readHumanArmSeedPathAt } from "./readHumanArmSeedPathAt";
+import { prepareReadHumanArmSeedPathAt } from "./readHumanArmSeedPathAt";
 import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -214,9 +214,11 @@ export namespace HumanArmSeed {
           const route: number[][] = back
             ? path(destination, origin, start, end, true)
             : path(origin, destination, start, end, held !== undefined);
+          const along: ReturnType<typeof prepareReadHumanArmSeedPathAt> =
+            prepareReadHumanArmSeedPathAt(route);
           for (let j: number = previous + 1; j < k; ++j)
             knots[j] = splitHumanArmCoordinates(
-              readHumanArmSeedPathAt(route, (times[j]! - start) / (end - start)),
+              along((times[j]! - start) / (end - start)),
             );
         }
         knots[k] = destination;
@@ -364,7 +366,7 @@ function preparePath(
 /*
  * Whether hold knot `k` reads what hold knot `j` read: the same base and every
  * arm's same site. A share of a grasp's or a rest's depth also changes with
- * the second wherever an arm is off its site, so such a knot is never still.
+ * the time wherever an arm is off its site, so such a knot is never still.
  */
 function prepareStill(
   problem: HumanArmSeed.IProblem,
@@ -437,17 +439,13 @@ function fields(record: object): [string, unknown][] {
  */
 function prepareNearest(times: readonly number[]): (t: number) => number {
   const last: number = times.length - 1;
-  function timeAt(index: number): number {
-    return times[index]!;
-  }
-  return (t: number): number => {
-    const high: number = Math.min(
-      last,
-      Math.max(
-        1,
-        AutoMovieEngineKeyframeSearch.firstAtOrAfter(times.length, timeAt, t),
-      ),
+  const atOrAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      times.length,
+      (index: number): number => times[index]!,
     );
+  return (t: number): number => {
+    const high: number = Math.min(last, Math.max(1, atOrAfter(t)));
     const low: number = Math.max(0, high - 1);
     return t - times[low]! <= times[high]! - t ? low : high;
   };

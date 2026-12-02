@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeRide {
     type: "held";
 
     /** The held point in the world, metres, at a film second. */
-    held: (seconds: number) => IAutoMovieVector3;
+    held: (t: number) => IAutoMovieVector3;
 
     /** A held point has no leader connection. */
     leader?: never;
@@ -171,14 +171,14 @@ export namespace AutoMovieArchetypeRide {
      * The support at a second, held at its start before its trajectory begins and
      * at its end after it ends.
      */
-    at: (seconds: number) => ISample<Id, Dimension>;
+    at: (t: number) => ISample<Id, Dimension>;
 
     /**
      * The world frame of one of the support's contacts at a second, seconds
      * held to the ride as `at` holds them; an id the archetype lacks is refused
      * as `AutoMovieArchetype.affordance` refuses it.
      */
-    frame(id: Id, seconds: number): IAutoMovieTransform;
+    frame(id: Id, t: number): IAutoMovieTransform;
   }
 
   /** The world placement and selected contact frames at one tow instant. */
@@ -223,7 +223,7 @@ export namespace AutoMovieArchetypeRide {
     trajectory: AutoMovieArchetypeTrajectory.ITrajectory | AutoMovieArchetypeTrajectory.IPlan,
     pose?: (
       state: AutoMovieArchetypeTrajectory.IState,
-      seconds: number,
+      t: number,
     ) => IPose<Id, D>,
     instants: readonly IAlongInstant[] = [],
   ): IRide<Id, D> {
@@ -231,9 +231,9 @@ export namespace AutoMovieArchetypeRide {
       trajectory.kind === "plan"
         ? trajectory
         : AutoMovieArchetypeTrajectory.plan(archetype.archetype, trajectory);
-    function at(seconds: number): ISample<Id, D> {
-      const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
-      const sample: IPose<Id, D> | undefined = pose?.(state, seconds);
+    function at(t: number): ISample<Id, D> {
+      const state: AutoMovieArchetypeTrajectory.IState = plan.at(t);
+      const sample: IPose<Id, D> | undefined = pose?.(state, t);
       if (sample === undefined)
         return { archetype, placement: state.placement, trajectory: state };
       // The posed model is read only when the caller first reads it, and
@@ -258,9 +258,9 @@ export namespace AutoMovieArchetypeRide {
       at,
       // A contact's frame reads only what carries it where the poser can
       // place it alone; otherwise the posed model's own contact.
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
-        const sample: IPose<Id, D> | undefined = pose?.(state, seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const state: AutoMovieArchetypeTrajectory.IState = plan.at(t);
+        const sample: IPose<Id, D> | undefined = pose?.(state, t);
         if (sample === undefined)
           return AutoMovieArchetypeFrame.compose(
             state.placement,
@@ -287,7 +287,7 @@ export namespace AutoMovieArchetypeRide {
     plan: AutoMovieArchetypeTrajectory.IPlan,
     read: (
       state: AutoMovieArchetypeTrajectory.IState,
-      seconds: number,
+      t: number,
       contact?: Id,
     ) => Partial<Record<Id, number>>,
     options: IArticulatedOptions = {},
@@ -299,18 +299,18 @@ export namespace AutoMovieArchetypeRide {
       plan,
       (
         state: AutoMovieArchetypeTrajectory.IState,
-        seconds: number,
+        t: number,
       ): IPose<Id, D> => {
         return {
           get archetype(): typeof model {
-            return model.articulate(read(state, seconds));
+            return model.articulate(read(state, t));
           },
-          placement: options.placement?.(state, seconds) ?? state.placement,
+          placement: options.placement?.(state, t) ?? state.placement,
           ...(site === undefined
             ? {}
             : {
                 frame: (id: Id): IAutoMovieTransform | undefined =>
-                  site(id, read(state, seconds, id))?.frame,
+                  site(id, read(state, t, id))?.frame,
               }),
         };
       },
@@ -380,11 +380,11 @@ export namespace AutoMovieArchetypeRide {
     );
     const front: ArchetypeTowing.IFront<Id> | null = geometry.front;
     // The hitch is one contact of the leader, read by itself on every route.
-    function hitchAt(seconds: number): IAutoMovieVector3 {
-      return leader.frame(hitch, seconds).translation;
+    function hitchAt(t: number): IAutoMovieVector3 {
+      return leader.frame(hitch, t).translation;
     }
-    function groundAt(seconds: number): number {
-      return leader.plan.at(seconds).placement.translation.y;
+    function groundAt(t: number): number {
+      return leader.plan.at(t).placement.translation.y;
     }
     const end: number = Math.max(leader.duration, 1e-3);
     const start: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
@@ -471,18 +471,18 @@ export namespace AutoMovieArchetypeRide {
      * geometry.
      */
     function read(
-      seconds: number,
+      t: number,
     ): ITowedSample<Id> & { full(): ISample<Id, Dimension> } {
-      const sample: ISample<LeaderId, LeaderDimension> = leader.at(seconds);
-      const state: readonly number[] = heading.at(seconds).x;
+      const sample: ISample<LeaderId, LeaderDimension> = leader.at(t);
+      const state: readonly number[] = heading.at(t).x;
       const theta: number = state[0]!;
       const phi: number = front === null ? theta : state[1]!;
-      const point: IAutoMovieVector3 = hitchAt(seconds);
+      const point: IAutoMovieVector3 = hitchAt(t);
       const posed: AutoMovieArchetype<Id, Dimension> =
         options.pose?.(sample.trajectory) ?? trailer;
       const solved: ReturnType<typeof geometry.pose> = geometry.pose(
         point,
-        geometry.ground(point, theta, groundAt(seconds)),
+        geometry.ground(point, theta, groundAt(t)),
         theta,
         phi,
       );
@@ -527,7 +527,7 @@ export namespace AutoMovieArchetypeRide {
           return world(sample.archetype, sample.placement, part.leader);
         if (part.type === "trailer")
           return world(steered, placement, part.trailer);
-        return { ...part.held(seconds) };
+        return { ...part.held(t) };
       }
       return {
         placement,
@@ -562,8 +562,8 @@ export namespace AutoMovieArchetypeRide {
         }),
       };
     }
-    function at(seconds: number): ISample<Id, Dimension> {
-      return read(seconds).full();
+    function at(t: number): ISample<Id, Dimension> {
+      return read(t).full();
     }
     return {
       plan: leader.plan,
@@ -572,8 +572,8 @@ export namespace AutoMovieArchetypeRide {
       at,
       geometry: read,
       // A contact's frame reads the solved support only; the lines are laid by `at` alone.
-      frame: (id: Id, seconds: number): IAutoMovieTransform =>
-        read(seconds).frame(id),
+      frame: (id: Id, t: number): IAutoMovieTransform =>
+        read(t).frame(id),
     };
   }
 
@@ -615,7 +615,7 @@ export namespace AutoMovieArchetypeRide {
      */
     placement?: (
       state: AutoMovieArchetypeTrajectory.IState,
-      seconds: number,
+      t: number,
     ) => IAutoMovieTransform;
   }
 

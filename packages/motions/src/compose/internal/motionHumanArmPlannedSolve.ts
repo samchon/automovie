@@ -136,7 +136,7 @@ export function motionHumanArmPlannedSolve(
     )
     .sort(
       (x: IHumanArmPlannedInstant, y: IHumanArmPlannedInstant): number =>
-        x.seconds - y.seconds,
+        x.time - y.time,
     );
   return carries.map(
     (
@@ -146,7 +146,7 @@ export function motionHumanArmPlannedSolve(
       const digits: (
         t: number,
       ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanArmPlayed(
-        played.map(({ seconds }: IHumanArmPlannedInstant): number => seconds),
+        played.map(({ time }: IHumanArmPlannedInstant): number => time),
         played.map(
           ({
             fingers,
@@ -173,7 +173,7 @@ export function motionHumanArmPlannedSolve(
     function based(t: number): boolean {
       return instants.some(
         (one: IHumanArmPlannedInstant): boolean =>
-          one.seconds === t && one.base !== undefined,
+          one.time === t && one.base !== undefined,
       );
     }
     function prior(t: number): IAutoMovieMotionHumanPosture {
@@ -181,7 +181,7 @@ export function motionHumanArmPlannedSolve(
       if (!based(t)) throw outside;
       return without(
         read.find(
-          (entry: IHumanArmPlannedReadEntry): boolean => entry.seconds === t,
+          (entry: IHumanArmPlannedReadEntry): boolean => entry.time === t,
         )!.posture,
       );
     }

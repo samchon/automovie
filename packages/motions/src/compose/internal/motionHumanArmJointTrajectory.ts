@@ -67,8 +67,8 @@ export function prepareHumanArmJointTrajectory(
       start,
       end,
       knots: prepareHumanAdaptiveKnots({
-        from: start,
-        to: end,
+        start,
+        end,
         evaluate: (t: number): readonly number[] => angles(input(t)),
         tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
         maxKnots: Math.ceil((end - start) / HUMAN_ARM_TRAJECTORY_STEP) + 1,

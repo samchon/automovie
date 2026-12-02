@@ -8,7 +8,6 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieJointAxes,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMoviePlantChain,
@@ -37,20 +36,19 @@ export function prepareHumanBendChain(
   const chain: IAutoMoviePlantChain = left
     ? { upper: "leftUpperArm", lower: "leftLowerArm", effector: "leftHand" }
     : { upper: "rightUpperArm", lower: "rightLowerArm", effector: "rightHand" };
+  const plant: (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null =
+    AutoMovieEngineMotionPlanting.prepareChainPlant(
+      {
+        skeleton: body.skeleton,
+        chain,
+        topology: body.topology,
+        jointAxes: axes,
+        restFrames: AutoMovieEngineHumanoidRestFrame,
+      },
+      body.poseResolution,
+    );
   return (trunk: IAutoMovieMotionHumanBend.ITrunk): IHumanBendChain | null => {
-    const pose: IAutoMoviePose = trunk.pose;
-    const prepared: IAutoMoviePreparedChainPlant | null =
-      AutoMovieEngineMotionPlanting.prepareChainPlant(
-        {
-          skeleton: body.skeleton,
-          pose,
-          chain,
-          topology: body.topology,
-          jointAxes: axes,
-          restFrames: AutoMovieEngineHumanoidRestFrame,
-        },
-        body.poseResolution,
-      );
+    const prepared: IAutoMoviePreparedChainPlant | null = plant(trunk.pose);
     if (prepared === null) return null;
     return {
       prepared,
@@ -59,7 +57,7 @@ export function prepareHumanBendChain(
         AutoMovieEngineVector3.length(prepared.lowerOffset) +
         AutoMovieEngineVector3.length(prepared.effectorOffset),
       axes,
-      hand: jointAt(pose, index) ?? {
+      hand: trunk.joints[index] ?? {
         bone: hand,
         flexion: null,
         abduction: null,
@@ -68,18 +66,4 @@ export function prepareHumanBendChain(
       trunk,
     };
   };
-}
-
-/*
- * A pose's joint of the bone at an index, the first one it lists.
- */
-function jointAt(
-  pose: IAutoMoviePose,
-  index: number,
-): IAutoMovieJointPose | undefined {
-  let joint: IAutoMovieJointPose | undefined;
-  for (const one of pose.joints)
-    if (joint === undefined && AutoMovieEngineBoneIndex[one.bone] === index)
-      joint = one;
-  return joint;
 }

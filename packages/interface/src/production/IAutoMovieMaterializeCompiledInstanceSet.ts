@@ -19,7 +19,7 @@ export namespace IAutoMovieMaterializeCompiledInstanceSet {
    * compiled with the base group's default first, which is the choice list
    * every member is regenerated against afterwards.
    *
-   * Bounds are measured by regenerating each slot through {@link instanceSlot},
+   * Bounds are measured by regenerating each slot through {@link prepareInstanceSlot},
    * so a member whose route is missing or has no length refuses compilation
    * instead of producing a set no consumer can regenerate. Member radii are
    * supplied host estimates that this kernel does not verify against geometry;

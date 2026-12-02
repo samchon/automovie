@@ -20,18 +20,18 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
-import { humanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { prepareHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { humanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
+import { prepareHumanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { pelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
+import { preparePelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 
 /*
  * The footwork every keyed dance law shares (tap and ballet, street steps):
@@ -98,6 +98,35 @@ export namespace DanceFootwork {
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return key.hold === undefined ? key.place : key.hold(t);
     }
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    // A travel that lands on a bearing place (a step from another, or a
+    // gesture closing to the floor) lifts before it travels and lands after
+    // it stops; a brush or a gesture grazes the floor in passing, so its
+    // rise follows the travel's own share, and a slide keeps to the floor.
+    // Each travel between two keys is prepared once, as the keys are known.
+    const travels: ((u: number) => IAutoMovieMotionHumanFoot.IPlacement)[] = [];
+    for (let i: number = 0; i + 1 < keys.length; i++) {
+      const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
+      const next: IAutoMovieMotionHumanDanceFootKey = keys[i + 1]!;
+      const from: IAutoMovieMotionHumanFoot.IPlacement = dwelt(key, key.leave);
+      const to: IAutoMovieMotionHumanFoot.IPlacement = dwelt(next, next.time);
+      if (next.bears && next.clearance > 0)
+        travels.push(
+          prepareHumanFootSwing(body, side, from, to, next.clearance),
+        );
+      else {
+        const arc: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(
+          from,
+          to,
+          next.clearance,
+        );
+        travels.push(
+          (u: number): IAutoMovieMotionHumanFoot.IPlacement =>
+            arc(share(Math.min(1, Math.max(0, u)))),
+        );
+      }
+    }
     function placedAt(
       i: number,
       t: number,
@@ -107,27 +136,7 @@ export namespace DanceFootwork {
         return dwelt(key, Math.min(t, key.leave));
       const next: IAutoMovieMotionHumanDanceFootKey = keys[i + 1]!;
       const u: number = (t - key.leave) / Math.max(1e-9, next.time - key.leave);
-      // A travel that lands on a bearing place (a step from another, or a
-      // gesture closing to the floor) lifts before it travels and lands after
-      // it stops; a brush or a gesture grazes the floor in passing, so its
-      // rise follows the travel's own share, and a slide keeps to the floor.
-      return next.bears && next.clearance > 0
-        ? motionHumanFootSwing(
-            body,
-            side,
-            dwelt(key, key.leave),
-            dwelt(next, next.time),
-            next.clearance,
-            u,
-          )
-        : humanLegArc(
-            dwelt(key, key.leave),
-            dwelt(next, next.time),
-            next.clearance,
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, Math.max(0, u)),
-            ),
-          );
+      return travels[i]!(u);
     }
     const lastOf: (t: number) => number = prepareLast(keys);
     function placed(t: number): IAutoMovieMotionHumanFoot.IPlacement {
@@ -184,7 +193,20 @@ export namespace DanceFootwork {
       body,
       side,
       "ball",
-    )(keys[0]!.place).y;
+    )()(keys[0]!.place).y;
+    const relax: ReturnType<typeof prepareHumanFootRelax> =
+      prepareHumanFootRelax(body, side);
+    // The weight each key's foot bears, from its arrival to its departure.
+    const loads: ReturnType<typeof prepareHumanFootRelaxLoad>[] = keys.map(
+      (
+        key: IAutoMovieMotionHumanDanceFootKey,
+        i: number,
+      ): ReturnType<typeof prepareHumanFootRelaxLoad> =>
+        prepareHumanFootRelaxLoad(
+          i + 1 < keys.length ? key.leave : Infinity,
+          key.time,
+        ),
+    );
     const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
       body,
       side,
@@ -197,31 +219,23 @@ export namespace DanceFootwork {
         t: number,
       ): IAutoMovieMotionHumanFoot.IPlacement => {
         const i: number = lastOf(t);
-        const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
         // A gesture the law holds in the air (a retiré at the knee) is its
         // own placement, the foot turned as the law turns it.
         return gesturing(i, t)
           ? placedAt(i, t)
-          : motionHumanFootRelax(
-              body,
-              posture,
-              side,
-              placedAt(i, t),
-              standing(i, t)
-                ? humanFootRelaxLoad(
-                    t,
-                    i + 1 < keys.length ? key.leave : Infinity,
-                    key.time,
-                  )
-                : 0,
-            );
+          : relax(posture, placedAt(i, t), standing(i, t) ? loads[i]!(t) : 0);
       },
       planted: (t: number): boolean => standing(lastOf(t), t),
     });
     // A foot risen on its ball at the floor bends its toes back by the heel's
     // lift, so they lie on the floor (as `AutoMovieMotionHumanRise` does).
     return {
-      primitive: humanToesOnFloorRow(body, side, leg, (): number => floor),
+      primitive: prepareHumanToesOnFloorRow(
+        body,
+        side,
+        leg,
+        (): number => floor,
+      ),
       contacts,
       placed,
     };
@@ -249,6 +263,13 @@ export namespace DanceFootwork {
     hands?: (t: number) => IAutoMovieMotionHumanDanceTrajectory.IHands,
   ): IAutoMovieMotionHumanPrimitive {
     const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const goalOf: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanArmTargetGoal>
+    > = {
+      left: prepareHumanArmTargetGoal(body, "left"),
+      right: prepareHumanArmTargetGoal(body, "right"),
+    };
     return {
       channels: ["root", "trunk", "head", "leftArm", "rightArm"],
       reads: ["root", "trunk"],
@@ -271,14 +292,10 @@ export namespace DanceFootwork {
             ...turned.limbs,
             ...(placed.left === undefined
               ? {}
-              : {
-                  leftArm: humanArmTargetGoal(body, "left", placed.left),
-                }),
+              : { leftArm: goalOf.left(placed.left) }),
             ...(placed.right === undefined
               ? {}
-              : {
-                  rightArm: humanArmTargetGoal(body, "right", placed.right),
-                }),
+              : { rightArm: goalOf.right(placed.right) }),
           },
           root: AutoMovieEngineVector3.subtract(
             hips(t),
@@ -398,6 +415,8 @@ export namespace DanceFootwork {
       hips.y -
       (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 -
       crouch;
+    const reach: ReturnType<typeof preparePelvisReachHeight> =
+      preparePelvisReachHeight(body);
     return (t: number): IAutoMovieVector3 => {
       const a: IAutoMovieVector3 = left.placed(t).ankle;
       const b: IAutoMovieVector3 = right.placed(t).ankle;
@@ -410,7 +429,7 @@ export namespace DanceFootwork {
       // Feet a stride apart lower the hips until both legs reach.
       return {
         ...asked,
-        y: pelvisReachHeight(body, asked, trajectory.yaw(t), {
+        y: reach(asked, trajectory.yaw(t), {
           left: a,
           right: b,
         }),
@@ -442,19 +461,16 @@ export namespace DanceFootwork {
   function prepareLast(
     keys: readonly IAutoMovieMotionHumanDanceFootKey[],
   ): (t: number) => number {
-    return (t: number): number =>
-      Math.max(
-        0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          keys.length,
-          (i: number): number => keys[i]!.time,
-          t,
-        ) - 1,
+    const firstAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        keys.length,
+        (i: number): number => keys[i]!.time,
       );
+    return (t: number): number => Math.max(0, firstAfter(t) - 1);
   }
 }
 
 /*
  * The alternatives of `OverTrajectory`'s site.
  */
-type OverTrajectory = "duration" | "left" | "right" | "yaw";
+type OverTrajectory = "end" | "left" | "right" | "yaw";

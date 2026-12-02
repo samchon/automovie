@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -78,6 +78,8 @@ export namespace HumanMountReach {
       "rightLowerArm",
       "rightHand",
     ]);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
     const frame: ReturnType<typeof prepareCircle> = prepareCircle(
       angles.map((degrees: number): number => (degrees * Math.PI) / 180) as [
         number,
@@ -113,7 +115,7 @@ export namespace HumanMountReach {
       if (sides.length === 0) return (): number => 0;
       const read: IAutoMovieResolvedBones[] = angles.map(
         (degrees: number, index: number): IAutoMovieResolvedBones => {
-          const pose: IAutoMoviePose = resolveHumanPosture(body, {
+          const pose: IAutoMoviePose = resolve({
             ...bow(degrees),
             limbs: {},
           }).pose;

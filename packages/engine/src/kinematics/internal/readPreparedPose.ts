@@ -36,13 +36,9 @@ export function prepareReadPreparedPose(
         return reading;
       },
       rig,
-      map: (
-        requested?: readonly AutoMovieHumanoidBone[],
-      ): IAutoMovieResolvedBones => {
+      map: (): IAutoMovieResolvedBones => {
         const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-        for (const index of requested === undefined
-          ? every
-          : preparePoseBoneDemand(rig, requested))
+        for (const index of every)
           bones[rig.bones[index]!] = boneOf(frames, index);
         return bones;
       },

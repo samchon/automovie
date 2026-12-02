@@ -11,8 +11,11 @@ import type {
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import type { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
-import { seated } from "../../everyday/internal/seated";
-import { sitHandMeet } from "../../everyday/internal/sitHandMeet";
+import { seatedHands } from "../../everyday/internal/seatedHands";
+import {
+  prepareSitHandMeet,
+  sitHandMeet,
+} from "../../everyday/internal/sitHandMeet";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 
 /*
@@ -49,16 +52,15 @@ export function HumanMountOnTrajectories(
   );
   const approach: Omit<sitHandMeet.IProps, "side"> = {
     body,
-    posture: swung.posture,
     entry: props.pose,
-    until: climb,
+    end: climb,
   };
   const meetings: Partial<Record<AutoMovieHumanSide, number>> | undefined =
     props.materialSeat === undefined && crossing === undefined
-      ? sitHandMeet({
+      ? prepareSitHandMeet({
           ...approach,
           sides: ["left", "right"],
-        })
+        })(swung.posture)
       : undefined;
   // The far palm waits for its thigh to finish crossing onto its support and
   // rests at the climb's end, on a thigh that is still: met the instant the
@@ -74,7 +76,7 @@ export function HumanMountOnTrajectories(
     else if (props.materialSeat === undefined) {
       const meet: number | undefined =
         meetings === undefined
-          ? sitHandMeet({ ...approach, side })
+          ? prepareSitHandMeet({ ...approach, side })(swung.posture)
           : meetings[side];
       if (meet !== undefined && meet > 0 && meet < climb) ready = meet;
     }
@@ -87,6 +89,8 @@ export function HumanMountOnTrajectories(
   }
   // Read the same displayed thigh for the first meeting and for the palm
   // goal. A swing may replace the world ankle goal with joint keys.
+  const arms: ReturnType<typeof seatedHands.prepareArms> =
+    seatedHands.prepareArms(body, props.palms);
   const bearing: IAutoMovieMotionHumanActionPlan = {
     ...swung,
     posture: (
@@ -94,13 +98,7 @@ export function HumanMountOnTrajectories(
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      seated.arms(
-        body,
-        swung.posture(t, channels, projection),
-        1,
-        projection,
-        props.palms,
-      ),
+      arms(swung.posture(t, channels, projection), 1),
   };
   const disc: number = 0.25 * body.measure.thigh;
   // Each hand comes to its own thigh on its own side of the trunk, so the

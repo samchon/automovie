@@ -64,8 +64,7 @@ export function prepareJumpPushRocker(
           rolling < 0 ? (2.5 * supportPitch) / -rolling : P,
         )
       : 0;
-  const span: number = P - lowered;
-  const end: number = lowered + span;
+  const end: number = lowered + (P - lowered);
   const start: number = Math.min(supportPitch, 0);
   const heelAt: ((
   pitch: number,
@@ -105,7 +104,8 @@ export function prepareJumpPushRocker(
       humanPostureHeading({ yaw: phase.yaw, pitch: 0, roll: 0 }),
       phase.pelvis,
     );
-    const asked: number = terminal * minimumJerk.share((t - lowered) / span);
+    const asked: number =
+      terminal * minimumJerk.share((t - lowered) / (P - lowered));
     const stood: IAutoMovieVector3 | undefined = standing(
       left ? hips.left : hips.right,
       ballAt(asked).ankle,
@@ -138,10 +138,10 @@ export function prepareJumpPushRocker(
   const carried: number =
     excess > 0
       ? Math.min(
-          span,
+          P - lowered,
           -start / (AutoMovieEngineMotionSampling.carriedRatePeak() * excess),
         )
-      : span;
+      : P - lowered;
   const loweredRate: (t: number) => number =
     AutoMovieEngineMotionSampling.prepareCarriedRate(lowered);
   const carriedRate: (t: number) => number =
@@ -152,7 +152,7 @@ export function prepareJumpPushRocker(
       ? supportPitch * (1 - minimumJerk.share(t / lowered)) +
           rolling * loweredRate(t)
       : rule(t)[0]! +
-          gap * (1 - minimumJerk.share((t - lowered) / span)) +
+          gap * (1 - minimumJerk.share((t - lowered) / (P - lowered))) +
           (carried > CARRY ? excess * carriedRate(t - lowered) : 0);
   }
 

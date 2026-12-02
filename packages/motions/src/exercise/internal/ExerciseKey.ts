@@ -188,12 +188,13 @@ export namespace ExerciseKey {
           prepareAt(body, bone),
       );
     const each: number = 1 / bones.length;
+    const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
+      StrikingBody.prepareTrunk(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
       resolved?: IAutoMovieResolvedBones,
     ): IAutoMovieVector3 => {
-      const placed: IAutoMovieResolvedBones =
-        resolved ?? StrikingBody.trunk(body, posture);
+      const placed: IAutoMovieResolvedBones = resolved ?? trunk(posture);
       let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const read of reads)
         sum = AutoMovieEngineVector3.add(sum, read(placed));
@@ -217,14 +218,17 @@ export namespace ExerciseKey {
       const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
         body.surfaces.sockets[pin];
       const index: number = AutoMovieEngineBoneIndex[socket.bone];
+      const point: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+          socket,
+        );
       return (resolved: IAutoMovieResolvedBones): IAutoMovieVector3 => {
         const bone: IAutoMovieResolvedBone | undefined = resolved[index];
         if (bone === undefined)
           throw new Error(`The rig has no bone ${socket.bone}`);
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-          socket,
-          bone,
-        );
+        return point(bone);
       };
     }
     const index: number = AutoMovieEngineBoneIndex[pin];
@@ -279,6 +283,8 @@ export namespace ExerciseKey {
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
     const mean: ReturnType<typeof prepareMean> = prepareMean(body, pin);
+    const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
+      StrikingBody.prepareTrunk(body, requested);
     return (
       key: IAutoMovieMotionHumanExerciseKey.IKey,
       place: IAutoMovieVector3,
@@ -289,7 +295,7 @@ export namespace ExerciseKey {
         free,
         requested === undefined && projection === undefined
           ? undefined
-          : StrikingBody.trunk(body, free, requested),
+          : trunk(free),
       );
       return {
         ...free,

@@ -19,8 +19,8 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
-import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 
 /*
  * Capture cases of the racket and golf positions from quiet standing.
@@ -96,9 +96,10 @@ export function racketCases(
         "strokeEnd",
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
-          .worldPosition;
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       function width(t: number): number {
         return Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);
@@ -131,10 +132,10 @@ export function racketCases(
         }
         case "splitStep": {
           const peak: number = (strokeStart + stroke) / 2;
-          const bones = performance.bones("a")(peak);
+          const bones = bonesOf(peak);
           let low: number = Infinity;
           for (const side of ["left", "right"] as const)
-            for (const s of humanFootSockets(body, bones, side))
+            for (const s of prepareHumanFootSockets(body, side)(bones))
               low = Math.min(low, s.point.y);
           verdicts.push({
             name: "both soles off the floor at the hop's peak",
@@ -142,11 +143,10 @@ export function racketCases(
             detail: `${(low * 1000).toFixed(1)} mm`,
           });
           let deepest: number = Infinity;
+          const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
+            prepareHumanCollidersLowest(body);
           for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
-            deepest = Math.min(
-              deepest,
-              humanCollidersLowest(body, performance.bones("a")(t)),
-            );
+            deepest = Math.min(deepest, lowestOf(bonesOf(t)));
           verdicts.push(
             everydayVerdicts.within(
               "deepest point below the floor",

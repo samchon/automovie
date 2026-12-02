@@ -20,7 +20,7 @@ import type {
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A grand jeté: a leap from the supporting foot onto the leading one, the legs
@@ -107,14 +107,12 @@ export namespace balletJete {
     const other: AutoMovieHumanSide = leading === "left" ? "right" : "left";
     const split: number = p.split ?? 150;
     const yaw: number = entry.yaw;
-    const forward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 0, y: 0, z: 1 },
-    );
-    const left: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
+    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
+    const left: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // Timing: plié, push, flight, landing, closing.
     const take: number = beats.at(1);
@@ -189,23 +187,19 @@ export namespace balletJete {
       land,
       settled,
     );
+    const crouching: (s: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(standing, crouched);
+    const rising: (s: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(absorbed, {
+        ...absorbed,
+        y: absorbed.y + sink,
+      });
     function hips(t: number): IAutoMovieVector3 {
-      if (t <= take - push)
-        return AutoMovieEngineVector3.lerp(
-          standing,
-          crouched,
-          AutoMovieEngineMotionSampling.minimumJerkShare(t / (take - push)),
-        );
+      if (t <= take - push) return crouching(share(t / (take - push)));
       if (t <= take) return pushing(t);
       if (t <= land) return ballistic(t);
       if (t <= settled) return absorbing(t);
-      return AutoMovieEngineVector3.lerp(
-        absorbed,
-        { ...absorbed, y: absorbed.y + sink },
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - settled) / (end - settled),
-        ),
-      );
+      return rising(share((t - settled) / (end - settled)));
     }
 
     // The legs in flight: from the hip joints along their angles.
@@ -225,10 +219,7 @@ export namespace balletJete {
       if (t <= apex)
         return (
           OPEN +
-          (top - OPEN) *
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.max(0, Math.min(1, u)),
-            )
+          (top - OPEN) * share(Math.max(0, Math.min(1, u)))
         );
       // The leading leg reaches down to land; the other stays extended
       // behind at the split's half through the landing, as a grand jeté
@@ -238,9 +229,7 @@ export namespace balletJete {
       return front
         ? top +
             (LAND - top) *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.max(0, Math.min(1, (t - apex) / (land - apex))),
-              )
+              share(Math.max(0, Math.min(1, (t - apex) / (land - apex))))
         : top;
     }
     function airborne(
@@ -289,11 +278,7 @@ export namespace balletJete {
       balletPositions.prepareRisen(body, other, stood(other).place);
     function ball(t: number): IAutoMovieMotionHumanFoot.IPlacement {
       return risen(
-        t <= take - push
-          ? 0
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, (t - (take - push)) / push),
-            ),
+        t <= take - push ? 0 : share(Math.min(1, (t - (take - push)) / push)),
       );
     }
     function stood(

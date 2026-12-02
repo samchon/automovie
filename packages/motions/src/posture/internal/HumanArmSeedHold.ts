@@ -6,10 +6,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { solveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
-import { encodeHumanArm } from "./encodeHumanArm";
-import { placeHumanArm } from "./placeHumanArm";
-import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareSolveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { prepareHumanArmSeedContinuation } from "./HumanArmSeedContinuation";
@@ -18,7 +18,7 @@ import {
   HUMAN_ARM_SEED_RESTARTS_RESTARTS,
   prepareHumanArmSeedRestarts,
 } from "./HumanArmSeedRestarts";
-import { HumanArmSeedStarts } from "./HumanArmSeedStarts";
+import { prepareHumanArmSeedStarts } from "./HumanArmSeedStarts";
 import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
@@ -63,8 +63,9 @@ export function prepareHumanArmSeedHold(
   const frame: ReturnType<typeof prepareFrame> = prepareFrame(point);
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
     prepareHumanArmTrajectoryEvaluate(point);
-  const follow: ReturnType<typeof prepareFollow> = prepareFollow(point);
-  const approach: ReturnType<typeof prepareFollow> = prepareFollow(point, true);
+  const following: ReturnType<typeof prepareFollow> = prepareFollow(point);
+  const follow: ReturnType<ReturnType<typeof prepareFollow>> = following(false);
+  const approach: ReturnType<ReturnType<typeof prepareFollow>> = following(true);
   // Each arm's swivel circle here from the hold before, and at the instant
   // alone.
   const continuing: readonly (ContactCircle | undefined)[] = problem.arms.map(
@@ -93,7 +94,7 @@ export function prepareHumanArmSeedHold(
   )
     ? problem.arms.map(
         (arm: HumanArmSeed.IProblem["arms"][number], a: number): number[] =>
-          encodeHumanArm(context.setups[a]!, arm.guess!),
+          prepareEncodeHumanArm(context.setups[a]!)(arm.guess!),
       )
     : undefined;
   const chosen: readonly (HumanArmTrajectoryModel.ISite | undefined)[] =
@@ -102,6 +103,8 @@ export function prepareHumanArmSeedHold(
         sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
       ): HumanArmTrajectoryModel.ISite | undefined => sites[1],
     );
+  const ownStarts: ReturnType<typeof prepareHumanArmSeedStarts> =
+    prepareHumanArmSeedStarts(guesses, context.rest);
   const restart: ReturnType<typeof prepareHumanArmSeedRestarts> =
     prepareHumanArmSeedRestarts(point);
   const continuation: ReturnType<typeof prepareHumanArmSeedContinuation> =
@@ -188,11 +191,7 @@ export function prepareHumanArmSeedHold(
     // caller's own, so the search stays deterministic. One start alone refused
     // holds another start clears (the karate stance transfer's last hold
     // instant, its hand 13.1 mm off its site from the carried start).
-    const own: number[][][] = HumanArmSeedStarts(
-      predicted,
-      guesses,
-      context.rest,
-    );
+    const own: number[][][] = ownStarts(predicted);
     const starts: number[][][] =
       proposed === undefined
         ? own
@@ -410,11 +409,9 @@ function beyondReach(
   site: HumanArmTrajectoryModel.ISite,
 ): number {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = point.setups[a]!;
-  const shoulder: IAutoMovieVector3 = resolveHumanArmChain(
-    setup,
+  const shoulder: IAutoMovieVector3 = prepareResolveHumanArmChain(setup)(
     point.frames[a]![1]!,
-    point.rest[a]!,
-  ).shoulder;
+  )(point.rest[a]!).shoulder;
   const rest: IAutoMovieMotionHumanArmGeometry.ISetup["rest"] = setup.rest;
   const reach: number =
     AutoMovieEngineVector3.length(rest.lower.translation) +
@@ -455,11 +452,16 @@ type IInstantAt = { x: number[][][]; evaluation: HumanArmTrajectoryModel.IEvalua
  * frames. A riding site is read from the other arm in the same pose. Correct a
  * proposed pose towards the nearest region point so a nearly admitted contact
  * moves only by its residual.
+ * Parameter c: The context.
+ * Returns: The stage of whether to correct a proposed pose towards the nearest
+ * region point, whose reader gives each arm's coordinates from the previous
+ * pose's.
  */
 function prepareFollow(
   c: HumanArmTrajectoryModel.IContext,
-  nearest: boolean = false,
-): (previous: readonly (readonly number[])[]) => number[][] {
+): (
+  nearest: boolean,
+) => (previous: readonly (readonly number[])[]) => number[][] {
   const ranged: readonly ReturnType<
     typeof HumanArmTrajectoryModel.prepareRanged
   >[] = c.setups.map(
@@ -469,53 +471,110 @@ function prepareFollow(
     ): ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =>
       HumanArmTrajectoryModel.prepareRanged(c, a),
   );
-  return (previous: readonly (readonly number[])[]): number[][] => {
-    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = previous.map(
-      (
-        q: readonly number[],
-        a: number,
-      ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        placeHumanArm(c.setups[a]!, c.frames[a]![1]!, q, false),
-    );
-    return previous.map((q: readonly number[], a: number): number[] => {
-      const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![1];
-      if (site === undefined) return [...q];
-      const located: HumanArmTrajectoryPairs.ILocated =
-        HumanArmTrajectoryPairs.located(
-          c,
+  // Each arm placed in this knot's frame, and each arm's site as the arms
+  // placed put it, with what its step is read by.
+  const places: readonly ReturnType<
+    ReturnType<typeof preparePlaceHumanArm>
+  >[] = c.setups.map(
+    (
+      setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      a: number,
+    ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> =>
+      preparePlaceHumanArm(setup, false)(c.frames[a]![1]!),
+  );
+  const arms: readonly (IFollowArm | undefined)[] = c.sites.map(
+    (
+      sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+      a: number,
+    ): IFollowArm | undefined => {
+      const site: HumanArmTrajectoryModel.ISite | undefined = sites[1];
+      if (site === undefined) return undefined;
+      return {
+        site,
+        locate: HumanArmTrajectoryPairs.prepareLocated(c, a)(1, site),
+        pad: HumanArmTrajectoryPairs.preparePad(site.contact),
+        step: prepareSolveHumanArmDifferentialStep(
+          c.setups[a]!,
+          site.contact,
+        )(c.frames[a]![1]!),
+      };
+    },
+  );
+  return (
+    nearest: boolean,
+  ): ((previous: readonly (readonly number[])[]) => number[][]) =>
+    (previous: readonly (readonly number[])[]): number[][] => {
+      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = previous.map(
+        (
+          q: readonly number[],
+          a: number,
+        ): IAutoMovieMotionHumanArmGeometry.IPlaced => places[a]!(q),
+      );
+      return previous.map((q: readonly number[], a: number): number[] => {
+        const arm: IFollowArm | undefined = arms[a];
+        if (arm === undefined) return [...q];
+        const { site, locate, pad, step }: IFollowArm = arm;
+        const located: HumanArmTrajectoryPairs.ILocated = locate(
           (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[b]!,
-          a,
-          1,
-          site,
         );
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        located.point,
-        HumanArmTrajectoryPairs.pad(placed[a]!, site.contact),
-      );
-      const normal: IAutoMovieVector3 | undefined = located.normal;
-      const slide: IAutoMovieVector3 =
-        nearest && normal !== undefined
-          ? AutoMovieEngineVector3.subtract(
-              delta,
-              AutoMovieEngineVector3.scale(
-                normal,
-                AutoMovieEngineVector3.dot(delta, normal),
-              ),
+        const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          located.point,
+          pad(placed[a]!),
+        );
+        const normal: IAutoMovieVector3 | undefined = located.normal;
+        const slide: IAutoMovieVector3 =
+          nearest && normal !== undefined
+            ? AutoMovieEngineVector3.subtract(
+                delta,
+                AutoMovieEngineVector3.scale(
+                  normal,
+                  AutoMovieEngineVector3.dot(delta, normal),
+                ),
+              )
+            : delta;
+        const distance: number = AutoMovieEngineVector3.length(slide);
+        if (distance === 0 || (nearest && distance <= site.disc)) return [...q];
+        const displacement: IAutoMovieVector3 = nearest
+          ? AutoMovieEngineVector3.scale(
+              slide,
+              (distance - site.disc) / distance,
             )
-          : delta;
-      const distance: number = AutoMovieEngineVector3.length(slide);
-      if (distance === 0 || (nearest && distance <= site.disc)) return [...q];
-      const displacement: IAutoMovieVector3 = nearest
-        ? AutoMovieEngineVector3.scale(slide, (distance - site.disc) / distance)
-        : slide;
-      const step: number[] = solveHumanArmDifferentialStep(
-        c.setups[a]!,
-        c.frames[a]![1]!,
-        q,
-        site.contact,
-        displacement,
-      );
-      return ranged[a]!(q.map((v: number, d: number): number => v + step[d]!));
-    });
-  };
+          : slide;
+        const moved: number[] = step(q, displacement);
+        return ranged[a]!(
+          q.map((v: number, d: number): number => v + moved[d]!),
+        );
+      });
+    };
+}
+
+/*
+ * What following a site reads of one arm: the site, its place on the arms
+ * placed, the contact's point on the arm placed and the arm's step toward a
+ * displacement.
+ */
+interface IFollowArm {
+  /*
+   * The site.
+   */
+  site: HumanArmTrajectoryModel.ISite;
+
+  /*
+   * The site as the arms placed put it.
+   */
+  locate: ReturnType<
+    ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>
+  >;
+
+  /*
+   * The contact's point on the arm placed.
+   */
+  pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad>;
+
+  /*
+   * The arm's coordinates' step toward a displacement of the contact.
+   */
+  step: ReturnType<
+    ReturnType<typeof prepareSolveHumanArmDifferentialStep>
+  >;
 }

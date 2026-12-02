@@ -86,8 +86,8 @@ export function motionHumanArmPlannedProblem(
     );
   function moving(start: number, end: number): number[] {
     return prepareHumanAdaptiveKnots({
-      from: start,
-      to: end,
+      start,
+      end,
       evaluate: (t: number): number[] =>
         arms.flatMap(({ goal, held }: IArm): number[] => {
           if (!held(t)) return [0, 0, 0];

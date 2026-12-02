@@ -233,7 +233,7 @@ export namespace HumanArmConnect {
   }
 
   /*
-   * The configuration a share of the way from one to another
+   * The configuration a ratio of the way from one to another
    * (`StateSpace::interpolate`, component by component).
    * Parameter a: The configuration at 0.
    * Parameter b: The configuration at 1.
@@ -271,31 +271,18 @@ export namespace HumanArmConnect {
   function prepareSpace<State>(query: IQuery<State>): ISpace {
     const dims: number = query.low.length;
     // What each coordinate draws of a sample: a disc's first coordinate both,
-    // its second none, every other its own.
+    // its second none, every other its own uniform draw, prepared once here.
     const draws: IDraw[] = query.low.map(
-      (low: number, i: number): IDraw => ({ low, high: query.high[i]! }),
+      (low: number, i: number): IDraw => ({
+        real: prepareHumanMersenneTwisterUniformReal(low, query.high[i]!),
+      }),
     );
     for (const disc of query.discs) {
-      draws[disc.x] = { ...draws[disc.x]!, disc };
-      draws[disc.y] = { ...draws[disc.y]!, disc };
+      draws[disc.x] = { disc };
+      draws[disc.y] = { disc };
     }
     const time: [number, number] = [query.start[dims]!, query.goal[dims]!];
-    // The uniform draws of a coordinate and of the time, fixed with the space.
-    const reals: readonly (
-      | ((state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn)
-      | undefined
-    )[] = draws.map(
-      ({
-        low,
-        high,
-        disc,
-      }: IDraw):
-        | ((state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn)
-        | undefined =>
-        disc === undefined
-          ? prepareHumanMersenneTwisterUniformReal(low, high)
-          : undefined,
-    );
+    // The uniform draw of the time, fixed with the space.
     const clock: (
       state: IHumanMersenneTwisterState,
     ) => IHumanMersenneTwisterDrawn = prepareHumanMersenneTwisterUniformReal(
@@ -431,9 +418,9 @@ export namespace HumanArmConnect {
         const q: number[] = new Array<number>(dims + 1).fill(0);
         let state: IHumanMersenneTwisterState = rng;
         for (let i: number = 0; i < dims; ++i) {
-          const { disc }: IDraw = draws[i]!;
+          const { disc, real: draw }: IDraw = draws[i]!;
           if (disc === undefined) {
-            const real: IHumanMersenneTwisterDrawn = reals[i]!(state);
+            const real: IHumanMersenneTwisterDrawn = draw!(state);
             q[i] = real.value;
             state = real.state;
           } else if (disc.x === i) {
@@ -633,14 +620,9 @@ export namespace HumanArmConnect {
    */
   interface IDraw {
     /*
-     * Its least value.
+     * Its uniform draw within its range; none for a coordinate of a disc.
      */
-    low: number;
-
-    /*
-     * Its greatest value.
-     */
-    high: number;
+    real?: (state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn;
 
     /*
      * The disc it is one of two coordinates of; none for a coordinate of its

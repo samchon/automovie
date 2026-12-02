@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     /** The film seconds bounding each bound, `from` first and `to` last. */
     bounds: readonly number[];
     /** The trajectory's body placement at a film second. */
-    place: (seconds: number) => IAutoMovieTransform;
+    place: (t: number) => IAutoMovieTransform;
   }
 
   /**
@@ -180,8 +180,8 @@ export namespace AutoMovieArchetypeEquineScramble {
       entry,
       exit,
       bounds,
-      place: (seconds: number): IAutoMovieTransform =>
-        plan.at(seconds).placement,
+      place: (t: number): IAutoMovieTransform =>
+        plan.at(t).placement,
     };
   }
 

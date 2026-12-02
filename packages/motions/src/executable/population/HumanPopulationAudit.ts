@@ -503,20 +503,16 @@ export namespace HumanPopulationAudit {
       rows.push({ person, site, value, low, high, unit });
     }
     const t: HumanPopulationSurvey.ISurvey = HumanPopulationSurvey.SURVEY[sex];
+    const measured: ReturnType<typeof HumanPopulationAccess.measures> =
+      HumanPopulationAccess.measures(p);
 
     for (const [key, [low, high]] of Object.entries(
       HumanPopulationSurvey.DOMAIN,
     ) as [Field, readonly [number, number]][])
-      row(
-        `domain: ${key}`,
-        HumanPopulationAccess.measures(p)[key],
-        low,
-        high,
-        "mm",
-      );
+      row(`domain: ${key}`, measured[key], low, high, "mm");
     row(
       `sex declared on a ${sex} body`,
-      HumanPopulationAccess.measures(p).sex === sex ? 1 : 0,
+      measured.sex === sex ? 1 : 0,
       1,
       1,
       "",

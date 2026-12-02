@@ -18,15 +18,15 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
-import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { humanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanTargetHand } from "../../compose/internal/humanTargetHand";
+import { prepareHumanHandPlacedTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
 import {
   prepareSwipeTouchscreenStroke,
@@ -96,13 +96,12 @@ function planSwipeTouchscreen(
     params,
     start,
   );
-  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
-  const tip: IAutoMovieVector3 = HumanHand.frame(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
+  const tip: IAutoMovieVector3 = HumanHand.prepareFrame(
     body,
-    bones,
     side,
     "indexTip",
-  ).point;
+  )(bones).point;
   const entryWrist: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
   if (
     AutoMovieEngineVector3.dot(
@@ -122,13 +121,11 @@ function planSwipeTouchscreen(
       fix: "stage the performer in front of the display",
     });
   const handOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    humanArmTargetOrigin(
+    prepareHumanArmTargetOrigin(
       body,
-      bones,
-      { origin: entry.posture.root, yaw: entry.posture.yaw },
       side,
       "wrist",
-    );
+    )(bones, { origin: entry.posture.root, yaw: entry.posture.yaw });
 
   // The stroke's goal is evaluated with the point shape. Its zero-weight
   // origin therefore needs that shape's tip offset from the entry wrist.
@@ -138,13 +135,12 @@ function planSwipeTouchscreen(
       handOrigin.point,
       AutoMovieEngineQuaternion.rotateVector(
         handOrigin.rotation,
-        HumanHand.offset(body, side, "indexTip", "point").point,
+        HumanHand.prepareOffset(body, side, "indexTip", "point")().point,
       ),
     ),
   };
-  const rest: IAutoMovieVector3 = humanArmTargetPoint(
+  const rest: IAutoMovieVector3 = prepareHumanArmTargetPoint(origin)(
     entry.posture,
-    origin,
   );
   const { clock, touchIn, touchOut, point }: swipeTouchscreenStroke.IStroke =
     prepareSwipeTouchscreenStroke({
@@ -160,23 +156,22 @@ function planSwipeTouchscreen(
     clock.end,
   );
   const target: IAutoMovieMotionHumanArmTarget.ITarget =
-    humanTargetHand(
-      body,
-      entry.posture,
-      side,
-      { point: AutoMovieEngineVector3.lerp(first, last, 0.5), normal },
-      { surface: "indexTip", shape: "point", forward },
-    );
+    prepareHumanHandPlacedTarget(body, side, {
+      surface: "indexTip",
+      shape: "point",
+      forward,
+    })(entry.posture, {
+      point: AutoMovieEngineVector3.prepareLerp(first, last)(0.5),
+      normal,
+    });
 
   // With a fixed hand rotation, the wrist runs the same line as the tip.
-  const wrist: IAutoMovieVector3 = HumanHand.place(
+  const wrist: IAutoMovieVector3 = HumanHand.preparePlace(
     body,
     side,
     target.surface,
-    first,
-    target.rotation,
     target.shape,
-  ).point;
+  )(first, target.rotation).point;
   const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const nearStart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     wrist,
@@ -227,11 +222,11 @@ function planSwipeTouchscreen(
     ): IAutoMovieMotionHumanArmTarget.ITarget => ({
       ...target,
       point: point(ratio),
-      bend: AutoMovieEngineVector3.lerp(elbow, target.bend, weight(t)),
+      bend: AutoMovieEngineVector3.prepareLerp(elbow, target.bend)(weight(t)),
     }),
   });
   const entryFingers: IAutoMovieMotionHumanPosture["joints"] =
-    humanGripFingers(entry.pose, side);
+    prepareHumanGripFingers(side)(entry.pose);
   const pointing: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "point",

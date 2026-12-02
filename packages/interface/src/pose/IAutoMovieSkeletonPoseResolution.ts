@@ -76,12 +76,11 @@ export namespace IAutoMovieSkeletonPoseResolution {
    */
   export interface IReading {
     /**
-     * The requested reachable bones parent-first, all of them when no names are
-     * given, as fresh frames by index.
+     * Every reachable bone as a fresh frame by index. A reader of fewer bones
+     * prepares its demand once (`IRig.prepareBones`) and reads this reading
+     * through it (`IBoneDemand.read`).
      */
-    map(
-      requested?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieResolvedBones;
+    map(): IAutoMovieResolvedBones;
 
     /**
      * A bone's row in the reading (the rig's rooted parent-first order), or -1

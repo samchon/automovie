@@ -10,7 +10,7 @@ import type {
 
 import { HumanMountedPaths } from "./HumanMountedPaths";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";
 
 /*
@@ -40,8 +40,12 @@ export function prepareHumanMountRiderFreeHands(
       elbowIndex: left
         ? AutoMovieEngineBoneIndex.leftLowerArm
         : AutoMovieEngineBoneIndex.rightLowerArm,
+      resolve: prepareResolveHumanPosture(body, [bone]),
     };
   });
+  // The posture resolved for every wrist asked for, where each is left to read.
+  const resolveAll: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
   // The arms a posture already places are taken out of the posture the others are read from.
   const withoutLeft = HumanMountedPaths.prepareWithout(["leftArm"]);
   const withoutRight = HumanMountedPaths.prepareWithout(["rightArm"]);
@@ -83,14 +87,13 @@ export function prepareHumanMountRiderFreeHands(
       : givenRight
         ? withoutRight(posture.limbs)
         : { ...posture.limbs };
+    // At most two wrists are asked for, so the ones left to read are the one or
+    // the two.
     const bones: IAutoMovieResolvedBones = read(
-      resolveHumanPosture(
-        body,
-        { ...posture, limbs },
-        {
-          requested: rest.map((wrist: IWrist): AutoMovieHumanoidBone => wrist.bone),
-        },
-      ).pose,
+      (rest.length === wrists.length ? resolveAll : rest[0]!.resolve)({
+        ...posture,
+        limbs,
+      }).pose,
     );
     for (const wrist of rest) {
       const found: IAutoMovieResolvedBone = bones[wrist.index]!;
@@ -115,4 +118,5 @@ interface IWrist {
   index: number;
   elbow: AutoMovieHumanoidBone;
   elbowIndex: number;
+  resolve: ReturnType<typeof prepareResolveHumanPosture>;
 }

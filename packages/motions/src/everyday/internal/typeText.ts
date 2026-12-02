@@ -28,17 +28,17 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
+import { prepareHumanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { easeHumanArms } from "./easeHumanArms";
 import { prepareTypeTextPresses } from "./typeTextPresses";
 import { typeTextTiming } from "./typeTextTiming";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -254,11 +254,12 @@ export namespace typeText {
 
     // Fit: the home row near elbow height and within the arms' reach of the
     // shoulders, both read on the entry pose's own shoulder joints.
-    const bones: IAutoMovieResolvedBones = poseBones(
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      context.entry.pose,
       HUMAN_BONES_SHOULDERS,
-    );
+    )(context.entry.pose);
+    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint(frame);
     const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       right: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
@@ -283,10 +284,7 @@ export namespace typeText {
       (["left", "right"] as const).some(
         (side: AutoMovieHumanSide): boolean =>
           AutoMovieEngineVector3.distance(
-            humanFramePoint(
-              frame,
-              typeText.key(side === "left" ? "f" : "j").at,
-            ),
+            framePoint(typeText.key(side === "left" ? "f" : "j").at),
             shoulders[side],
           ) >
           REACH * (m.upperArm + m.forearm + m.hand),
@@ -324,20 +322,22 @@ export namespace typeText {
     // Each forearm approaches its home key from its shoulder. Align the
     // fingers with that approach so the wrist stays behind the index tip.
     function handRotation(side: AutoMovieHumanSide): IAutoMovieQuaternion {
-      const homePoint: IAutoMovieVector3 = humanFramePoint(frame, home[side]);
+      const rotate: ReturnType<typeof HumanHand.prepareRotation> =
+        HumanHand.prepareRotation(side);
+      const homePoint: IAutoMovieVector3 = framePoint(home[side]);
       const approach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         homePoint,
         shoulders[side],
       );
       const planar: IAutoMovieVector3 =
         approach.x === 0 && approach.z === 0
-          ? humanFramePoint(
-              { origin: { x: 0, y: 0, z: 0 }, yaw: keyboard.yaw },
-              { x: 0, y: 0, z: 1 },
-            )
+          ? prepareHumanFramePoint({
+              origin: { x: 0, y: 0, z: 0 },
+              yaw: keyboard.yaw,
+            })({ x: 0, y: 0, z: 1 })
           : AutoMovieEngineVector3.normalize({ ...approach, y: 0 });
       const fingers: IAutoMovieVector3 = { ...planar, y: FINGER_SLOPE };
-      return HumanHand.rotation(side, { fingers, palm: { x: 0, y: -1, z: 0 } });
+      return rotate({ fingers, palm: { x: 0, y: -1, z: 0 } });
     }
     const hands: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
       left: handRotation("left"),
@@ -399,7 +399,7 @@ export namespace typeText {
     // instant is an instant of that trajectory, so its full key travel is
     // reached rather than blended away between two frames.
     const typing: (t: number) => IAutoMovieMotionHumanPosture =
-      humanArmChainContinued(
+      prepareHumanArmChainContinued(
         body,
         duration,
         (t: number): IAutoMovieMotionHumanPosture => {
@@ -434,7 +434,7 @@ export namespace typeText {
     const lead: number = times[0] ?? 0;
     const settling: easeHumanArms.ISettling =
       lead > 0
-        ? easeHumanArms.settling(body, typing(0), context.entry.pose)
+        ? easeHumanArms.prepareSettling(body)(typing(0), context.entry.pose)
         : { sides: {}, joints: {} };
     const settles: boolean =
       settling.sides.left === true || settling.sides.right === true;
@@ -447,6 +447,8 @@ export namespace typeText {
             (): undefined => undefined,
           )
         : undefined;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       end: duration,
       events,
@@ -455,10 +457,7 @@ export namespace typeText {
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const at: IAutoMovieMotionHumanPosture = typing(t);
         if (eased === undefined || t >= lead) return at;
-        return eased(
-          at,
-          AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, t) / lead),
-        );
+        return eased(at, share(Math.max(0, t) / lead));
       },
     };
   }
@@ -508,62 +507,66 @@ function prepareKeyboardClearance(
         list.indexOf(value) === at,
     );
   if (driven.length === 0) return (): void => {};
+  const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint(keyboard);
   const planned: IKeyboardStroke[] = keys.map(
     (key: (typeof keys)[number]): IKeyboardStroke => ({
-      from: humanFramePoint(keyboard, { ...key.at, y: typeText.HOVER }),
-      to: humanFramePoint(keyboard, { ...key.at, y: -typeText.TRAVEL }),
+      from: framePoint({ ...key.at, y: typeText.HOVER }),
+      to: framePoint({ ...key.at, y: -typeText.TRAVEL }),
     }),
-  );
-  const resting: IAutoMovieVector3[] = [home.left, home.right].map(
-    (position: IAutoMovieVector3): IAutoMovieVector3 =>
-      humanFramePoint(keyboard, { ...position, y: typeText.HOVER }),
   );
   const { prop } = read;
   return (t: number): void => {
-  const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
-    read.snapshot?.(t);
-  function articulated(): Pick<typeof prop, "shapes"> {
-    if (prop.poseAt === undefined && prop.articulate === undefined) return prop;
-    const state: NonNullable<
-      ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["state"]>>
-    > = read.state?.(t) ?? {};
-    return prop.poseAt?.(t, state) ?? prop.articulate?.(state) ?? prop;
-  }
-  const shapes: readonly IAutoMoviePhysicalShape[] =
-    (snapshot?.posed ?? articulated()).shapes ?? [];
-  const covers: IAutoMoviePhysicalShape[] = shapes.filter(
-    (shape: IAutoMoviePhysicalShape): boolean => driven.includes(shape.id),
-  );
-  if (covers.length === 0) return;
-
-  const propFrame: IAutoMovieRigidTransform =
-    snapshot?.frame ?? read.frame(t);
-  const roundoff: number = 1e-9;
-  for (const shape of covers) {
-    const distance: ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-    > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-      propFrame,
-      shape,
+    const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
+      read.snapshot?.(t);
+    function articulated(): Pick<typeof prop, "shapes"> {
+      if (prop.poseAt === undefined && prop.articulate === undefined)
+        return prop;
+      const state: NonNullable<
+        ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["state"]>>
+      > = read.state?.(t) ?? {};
+      return prop.poseAt?.(t, state) ?? prop.articulate?.(state) ?? prop;
+    }
+    const shapes: readonly IAutoMoviePhysicalShape[] =
+      (snapshot?.posed ?? articulated()).shapes ?? [];
+    const covers: IAutoMoviePhysicalShape[] = shapes.filter(
+      (shape: IAutoMoviePhysicalShape): boolean => driven.includes(shape.id),
     );
-    if (
-      resting.some(
-        (point: IAutoMovieVector3): boolean =>
-          distance(point, point) < -roundoff,
-      ) ||
-      planned.some(
-        (stroke: IKeyboardStroke): boolean =>
-          distance(stroke.from, stroke.to) < -roundoff,
+    if (covers.length === 0) return;
+
+    // The fingertips hover over their home keys while the covers are read.
+    const resting: IAutoMovieVector3[] = [home.left, home.right].map(
+      (position: IAutoMovieVector3): IAutoMovieVector3 =>
+        framePoint({ ...position, y: typeText.HOVER }),
+    );
+    const propFrame: IAutoMovieRigidTransform =
+      snapshot?.frame ?? read.frame(t);
+    const roundoff: number = 1e-9;
+    for (const shape of covers) {
+      const distance: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        propFrame,
+        shape,
+      );
+      if (
+        resting.some(
+          (point: IAutoMovieVector3): boolean =>
+            distance(point, point) < -roundoff,
+        ) ||
+        planned.some(
+          (stroke: IKeyboardStroke): boolean =>
+            distance(stroke.from, stroke.to) < -roundoff,
+        )
       )
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "keyboard",
-        value: read.prop.subject,
-        reason: `${shape.id} crosses the fingertip path over ${read.prop.subject}'s keys`,
-        fix: "open the cover clear of the keys before typing",
-      });
-  }
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: "keyboard",
+          value: read.prop.subject,
+          reason: `${shape.id} crosses the fingertip path over ${read.prop.subject}'s keys`,
+          fix: "open the cover clear of the keys before typing",
+        });
+    }
   };
 }
 
@@ -580,4 +583,4 @@ type IROWSItem = { keys: string; stagger: number };
 /*
  * The alternatives of `BoardContext`'s site.
  */
-type BoardContext = "prop" | "start";
+type BoardContext = "prop" | "offset";

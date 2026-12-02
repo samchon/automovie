@@ -1983,6 +1983,8 @@ export namespace AutoMovieEngineBuiltEnvironment {
         `instance set "${set.id}" cannot be bounded: ${first.path} ${first.expected}`,
       );
     const corners: IAutoMovieVector3[] = prototypeBoxCorners(prototypeBounds);
+    const facing: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP)(set.facingDeg);
     if (layout.kind === "explicit")
       return pointBounds(
         layout.transforms
@@ -1998,7 +2000,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
               const rotation: IAutoMovieQuaternion =
                 AutoMovieEngineQuaternion.normalize(
                   AutoMovieEngineQuaternion.multiply(
-                    AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
+                    facing,
                     transform.rotation,
                   ),
                 );
@@ -3193,7 +3195,7 @@ function prototypeOffsetBounds(
         });
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP)(set.facingDeg),
       variationRotation,
     ),
   );

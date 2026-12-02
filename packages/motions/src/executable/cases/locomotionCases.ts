@@ -57,25 +57,6 @@ export function* locomotionCases(
 ): Iterable<IMotionCaptureCase> {
   for (const who of MotionBodies.SWEEP) {
     const names = [who] as const;
-    // The bodies are prepared on the first case the filter keeps.
-    let prepared: ILocomotionCasesPrepared | undefined;
-    function prepare(): NonNullable<typeof prepared> {
-      if (prepared === undefined) {
-        const men: humanPolygonMan.IPolygonMan[] = names.map((name) =>
-          MotionBodies.population(name),
-        );
-        prepared = {
-          men,
-          bodies: men.map((man) =>
-            AutoMovieMotionHumanBody.create(
-              man.body.skeleton,
-              man.body.profile,
-            ),
-          ),
-        };
-      }
-      return prepared;
-    }
     const all: ILocomotionCasesAllItem[] = [
       ...(["slow", "normal", "fast"] as const).map((pace) => ({
         gait: { law: "walk", pace } satisfies locomotionCase.IGait,
@@ -112,10 +93,20 @@ export function* locomotionCases(
           ]
         : []),
     ];
-    for (const { gait, froude: fr, label, to, extra } of all) {
-      if (gait.law !== kind) continue;
-      if (only !== undefined && !only(`${gait.law}-${label}-${who}`)) continue;
-      const { men, bodies } = prepare();
+    const kept: ILocomotionCasesAllItem[] = all.filter(
+      ({ gait, label }: ILocomotionCasesAllItem): boolean =>
+        gait.law === kind &&
+        (only === undefined || only(`${gait.law}-${label}-${who}`)),
+    );
+    // The bodies are prepared once, only for a body that keeps a case.
+    if (kept.length === 0) continue;
+    const men: humanPolygonMan.IPolygonMan[] = names.map((name) =>
+      MotionBodies.population(name),
+    );
+    const bodies: IAutoMovieMotionHumanBody[] = men.map((man) =>
+      AutoMovieMotionHumanBody.create(man.body.skeleton, man.body.profile),
+    );
+    for (const { gait, froude: fr, label, to, extra } of kept) {
       yield locomotionCase({
         who,
         names,
@@ -146,14 +137,6 @@ type ILocomotionCasesAllItem = {
  * The alternatives of `AllExtraItem`'s site.
  */
 type AllExtraItem = "to" | "pace";
-
-/*
- * The record of `ILocomotionCasesPrepared`'s site.
- */
-type ILocomotionCasesPrepared = {
-  men: humanPolygonMan.IPolygonMan[];
-  bodies: IAutoMovieMotionHumanBody[];
-};
 
 /*
  * The alternatives of `LocomotionCasesKind`'s site.

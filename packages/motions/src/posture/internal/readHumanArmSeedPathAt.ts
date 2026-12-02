@@ -20,9 +20,10 @@ export function prepareReadHumanArmSeedPathAt(
   return (ratio: number): number[] => {
     const i: number = Math.min(last, Math.max(1, reached(ratio)));
     const piece: number = ratios[i]! - ratios[i - 1]!;
-    return HumanArmConnect.lerp(
+    return HumanArmConnect.prepareLerp(
       path[i - 1]!,
       path[i]!,
+    )(
       piece > 0
         ? Math.min(1, Math.max(0, (ratio - ratios[i - 1]!) / piece))
         : 1,

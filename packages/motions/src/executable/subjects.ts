@@ -128,7 +128,7 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
   // The floor under everything drawn at any instant.
   const marks: IAutoMovieMark[] = markMotionCaptureCase(data);
   const extent: THREE.Box3 = new THREE.Box3();
-  data.seconds.forEach((_: number, index: number): void => {
+  data.times.forEach((_: number, index: number): void => {
     for (const { figure, poses } of figures) {
       figure.place(poses[index]!);
       extent.expandByObject(figure.object);
@@ -196,38 +196,36 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
   camera.lookAt(centre);
 
   // Instants keyed to the microsecond: a planner moves a second that lies on its frame grid to that frame's own second, which differs from the case's only by float error.
-  function key(seconds: number): number {
-    return Math.round(seconds * MICRO);
+  function key(t: number): number {
+    return Math.round(t * MICRO);
   }
-  function pose(second: number): number | undefined {
-    const at: number = data.seconds.findIndex(
-      (seconds: number): boolean => key(seconds) === key(second),
+  function pose(t: number): number | undefined {
+    const at: number = data.times.findIndex(
+      (time: number): boolean => key(time) === key(t),
     );
     return at < 0 ? undefined : at;
   }
   return {
     scene,
     camera,
-    durationSeconds: data.durationSeconds,
+    durationSeconds: data.end,
     fps: data.fps,
     width: data.raster.width,
     height: data.raster.height,
     instants: data.instants,
     marks: (): readonly IAutoMovieMark[] => marks,
-    seek: async (seconds: number): Promise<void> => {
+    seek: async (t: number): Promise<void> => {
       // A sampled second is drawn as sampled; any other second within the clock holds the grid frame at or before it, as a video does between frames.
       const frame: number = Math.min(
-        Math.floor(seconds * data.fps + 1e-9),
-        Math.round(data.durationSeconds * data.fps) - 1,
+        Math.floor(t * data.fps + 1e-9),
+        Math.round(data.end * data.fps) - 1,
       );
       const at: number | undefined =
-        pose(seconds) ??
-        (frame >= 0 && seconds <= data.durationSeconds
-          ? pose(frame / data.fps)
-          : undefined);
+        pose(t) ??
+        (frame >= 0 && t <= data.end ? pose(frame / data.fps) : undefined);
       if (at === undefined)
         throw new Error(
-          `Case ${data.name} has no pose at ${seconds} s; its clock runs from 0 to ${data.durationSeconds} s`,
+          `Case ${data.name} has no pose at ${t} s; its clock runs from 0 to ${data.end} s`,
         );
       for (const { figure, poses } of figures) figure.place(poses[at]!);
     },

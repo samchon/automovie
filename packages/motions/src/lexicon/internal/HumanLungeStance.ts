@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanLungePivot } from "./HumanLungePivot";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
@@ -47,9 +47,16 @@ export function prepareHumanLungeStance(
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     StrikingTarget.feet(context.entry);
   const centre: IAutoMovieVector3 = {
-    ...AutoMovieEngineVector3.lerp(feet.left.ankle, feet.right.ankle, 0.5),
+    ...AutoMovieEngineVector3.prepareLerp(
+      feet.left.ankle,
+      feet.right.ankle,
+    )(0.5),
     y: 0,
   };
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)(HUMAN_POSTURE_KNEE);
 
   // The horse's bearing from the centre, read on a grid of half swings and unwrapped from the entry's heading.
   const swing: number = AutoMovieMotionHumanDefaults.number(context, {
@@ -113,8 +120,7 @@ export function prepareHumanLungeStance(
     t: number,
   ): { placement: IAutoMovieMotionHumanFoot.IPlacement; down: boolean } {
     const foot: HumanLungePivot.IFoot = feetAt[side](t);
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      UP,
+    const turn: IAutoMovieQuaternion = turnAbout(
       foot.heading - schedule.heading,
     );
     return {
@@ -142,9 +148,7 @@ export function prepareHumanLungeStance(
   function stance(t: number): IAutoMovieMotionHumanPosture {
     const facing: number =
       entry.yaw +
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, t / transition),
-      ) *
+      share(Math.min(1, t / transition)) *
         (unwrap(raw(t), bearing(t)) - entry.yaw);
     const left = place("left", t);
     const right = place("right", t);
@@ -159,22 +163,18 @@ export function prepareHumanLungeStance(
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       centre,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(UP, facing - entry.yaw),
+        turnAbout(facing - entry.yaw),
         rooted,
       ),
     );
-    return lowerHumanPosture(
-      body,
-      {
-        root: { ...root, y: entry.root.y },
-        yaw: facing,
-        pitch: entry.pitch,
-        roll: entry.roll,
-        joints: { ...joints },
-        limbs: StrikingStance.legs(body, placed, down),
-      },
-      HUMAN_POSTURE_KNEE,
-    );
+    return lower({
+      root: { ...root, y: entry.root.y },
+      yaw: facing,
+      pitch: entry.pitch,
+      roll: entry.roll,
+      joints: { ...joints },
+      limbs: StrikingLegGoals.prepare(body, placed, down)(),
+    });
   }
   return { centre, schedule, at: stance };
 }
@@ -209,6 +209,12 @@ export namespace HumanLungeStance {
  * Up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * The turn about up by degrees.
+ */
+const turnAbout: (angle: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle(UP);
 
 /*
  * A swinging foot's peak lift, a share of stature: the step law's.

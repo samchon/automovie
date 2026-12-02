@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { StrikingLimb } from "./StrikingLimb";
 import type { StrikingVerdicts } from "./StrikingVerdicts";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The striking scenarios of the capture, authored for two bodies: subject `a`
@@ -62,9 +62,9 @@ export function strikingScenarios(
       facing: faceB,
     });
   }
-  function guardB(seconds: number = 0.8): AutoMovieMotionHumanChain {
+  function guardB(end: number = 0.8): AutoMovieMotionHumanChain {
     return AutoMovieMotionHumanChain.subject("b").act("guard", {
-      duration: seconds,
+      duration: end,
       facing: faceA,
     });
   }
@@ -87,9 +87,9 @@ export function strikingScenarios(
       "middle",
     );
   }
-  function redirect(share: number): AutoMovieMotionHumanChain {
+  function redirect(ratio: number): AutoMovieMotionHumanChain {
     return middle()
-      .until({ type: "share", ratio: share })
+      .until({ type: "share", ratio })
       .act(
         "kick",
         {
@@ -355,16 +355,15 @@ function touching(
     subject: string,
     sign: TouchingExtentSign,
   ): number {
-    const seconds: number = performance.segments(subject).at(-1)!.end;
+    const t: number = performance.segments(subject).at(-1)!.end;
     let most: number = -Infinity;
-    for (const { pose, shapes } of HumanColliderPlacement(
-      body,
-      performance.bones(subject)(seconds),
+    for (const { pose, shapes } of prepareHumanColliderPlacement(body)(
+      performance.bones(subject)(t),
     ))
       for (const shape of shapes) {
         const bounds: ReturnType<
-          typeof AutoMovieEnginePhysics.physicalShapeBounds
-        > = AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
+          ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>
+        > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose);
         most = Math.max(most, sign === 1 ? bounds.max.z : -bounds.min.z);
       }
     return most;

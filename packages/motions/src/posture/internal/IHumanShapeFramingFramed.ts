@@ -30,10 +30,4 @@ export interface IHumanShapeFramingFramed {
    * The rotation from the world into a hull's own frame.
    */
   inverse?: IAutoMovieQuaternion;
-
-  /*
-   * The index into `faces` of the face that last showed a point outside,
-   * tried first: a sweep's next point mostly lies beyond the same face.
-   */
-  lead: number;
 }

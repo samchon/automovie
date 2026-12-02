@@ -146,13 +146,13 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     /**
      * Evaluates the supported pose at a time within the clip.
      *
-     * @param seconds Time in seconds from the cycle's start, including both
+     * @param t Time in seconds from the cycle's start, including both
      *   ends.
      * @returns A new pose sample and its support measurements.
      * @throws {RangeError} For an out-of-range time, unattainable foot goals or
      *   below-floor geometry.
      */
-    sample(seconds: number): ISample<Id, Dimension>;
+    sample(t: number): ISample<Id, Dimension>;
   }
 
   /** The `events` of `IClip`. */

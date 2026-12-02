@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     side: AutoMovieArchetypeEquineExpressionCue.Side;
 
     /** Seconds the suckling lasts once the muzzle is on the udder. */
-    seconds: number;
+    duration: number;
   }
 
   /**
@@ -108,14 +108,14 @@ export namespace AutoMovieArchetypeEquineFoal {
     const sign: number = keep.side === "left" ? 1 : -1;
     const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
     for (let k: number = 0; k * STEP <= mare.duration + 1e-9; k++) {
-      const seconds: number = Math.min(mare.duration, k * STEP);
-      const at: IAutoMovieTransform = mare.at(seconds).placement;
+      const time: number = Math.min(mare.duration, k * STEP);
+      const at: IAutoMovieTransform = mare.at(time).placement;
       const point: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(at, {
         x: sign * keep.out,
         y: 0,
         z: -keep.back,
       });
-      samples.push({ time: seconds, x: point.x, z: point.z });
+      samples.push({ time, x: point.x, z: point.z });
     }
     return AutoMovieArchetypeQuadruped.ride(
       foal,
@@ -177,11 +177,11 @@ export namespace AutoMovieArchetypeEquineFoal {
       ...window,
       target: {
         kind: "track",
-        at: (seconds: number): IAutoMovieVector3 => udder(mare.at(seconds)),
+        at: (t: number): IAutoMovieVector3 => udder(mare.at(t)),
       },
       around: {
-        at: (seconds: number): AutoMovieArchetypeRide.IPose<Id, D> =>
-          mare.at(seconds),
+        at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> =>
+          mare.at(t),
       },
     };
   }
@@ -238,20 +238,20 @@ export namespace AutoMovieArchetypeEquineFoal {
       );
     const down: number = clip.events.bellyOn;
     function at(
-      seconds: number,
+      t: number,
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       const shown: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, Dimension> =
         clip.sample(
           Math.min(
             clip.duration,
-            down + Math.max(0, seconds - timing.delivery),
+            down + Math.max(0, t - timing.delivery),
           ),
         );
       return {
         archetype: shown.animal,
         // A sternal rest poses its parts in place.
         placement: AutoMovieArchetypeFrame.copy(place),
-        trajectory: ride.plan.at(Math.min(seconds, ride.duration)),
+        trajectory: ride.plan.at(Math.min(t, ride.duration)),
       };
     }
     const born: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
@@ -260,18 +260,18 @@ export namespace AutoMovieArchetypeEquineFoal {
       instants: [
         { time: timing.delivery, label: "foal:delivered" },
         ...Object.entries(clip.events)
-          .filter(([, seconds]: [string, number]): boolean => seconds > down)
+          .filter(([, time]: [string, number]): boolean => time > down)
           .map(
-            ([label, seconds]: [string, number]): Instant => ({
+            ([label, time]: [string, number]): Instant => ({
               label: `rest:${label}`,
-              time: timing.delivery + seconds - down,
+              time: timing.delivery + time - down,
             }),
           ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
+      frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(seconds);
+          at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -390,9 +390,9 @@ export namespace AutoMovieArchetypeEquineFoal {
         "walk",
       );
     function at(
-      seconds: number,
+      t: number,
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
-      return seconds < both ? born.at(seconds) : approach.at(seconds - both);
+      return t < both ? born.at(t) : approach.at(t - both);
     }
     const walked: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
       plan: born.plan,
@@ -407,9 +407,9 @@ export namespace AutoMovieArchetypeEquineFoal {
         ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
+      frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(seconds);
+          at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -428,7 +428,7 @@ export namespace AutoMovieArchetypeEquineFoal {
       },
       suckling(lying, {
         from: arrive,
-        to: arrive + 2 * NURSE.ease + nurse.seconds,
+        to: arrive + 2 * NURSE.ease + nurse.duration,
         ease: NURSE.ease,
       }),
     ]);

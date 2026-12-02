@@ -12,7 +12,7 @@ import type {
 import { seated } from "../../everyday/internal/seated";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
-import { respondHumanMounted } from "./respondHumanMounted";
+import { prepareRespondHumanMounted } from "./respondHumanMounted";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
@@ -82,7 +82,10 @@ export namespace HumanMountedBank {
     return {
       ...key,
       ...attitude,
-      root: seated.root(body, seated.socket(body, key), attitude),
+      root: seated.prepareRoot(body)(
+        seated.prepareSocket(body)(key),
+        attitude,
+      ),
       joints,
     };
   }
@@ -124,6 +127,10 @@ export namespace HumanMountedBank {
       pitch: 0,
       roll: 0,
     });
+    const levelling: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(start, level);
+    const responding: ReturnType<typeof prepareRespondHumanMounted> =
+      prepareRespondHumanMounted(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
       phase: Phase,
@@ -132,12 +139,9 @@ export namespace HumanMountedBank {
       surge: number,
     ): IAutoMovieMotionHumanPosture => {
       const ratio: number = banked(phase);
-      return respondHumanMounted(
-        body,
+      return responding(
         posture,
-        ratio === 0
-          ? start
-          : AutoMovieEngineQuaternion.slerp(start, level, ratio),
+        ratio === 0 ? start : levelling(ratio),
         now,
         respond + (1 - respond) * ratio,
         grips,

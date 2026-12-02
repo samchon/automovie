@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
@@ -230,11 +230,8 @@ export namespace HumanMountedFrame {
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanPosture {
-    const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
-      posture,
-      from,
-      to,
-    );
+    const carried: IAutoMovieMotionHumanPosture =
+      prepareCarryHumanPosture(from)(posture)(to);
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       to.rotation,
       AutoMovieEngineQuaternion.inverse(from.rotation),

@@ -32,19 +32,26 @@ import {
  * (`IAutoMovieHumanLimbGoal.IFamily`). The cost is the lays read, at most the
  * band over its resolution and usually a few; `lays` counts them.
  * Parameter families: The families, in the order they are chosen.
- * Parameter admits: Whether the plan admits its trajectory with the families read
- * at the values given.
- * Returns: Each family's values and the lays read.
+ * Parameter admits: What the plan reads of its trajectory with the families read
+ * at the values given, when it admits it; none when it does not.
+ * Parameter preferred: What the plan read at every family's preferred values,
+ * when it has read them before the choice: `admitted` is its reading when it
+ * admits them, none when it does not. Absent, the choice reads them.
+ * Returns: Each family's values, the reading the plan admitted them with and the
+ * lays read.
  */
-export function motionHumanArmPlannedChoice(
+export function motionHumanArmPlannedChoice<Trial>(
   families: readonly IAutoMovieHumanLimbGoal.IFamily[],
-  admits: (choice: readonly (readonly number[])[]) => boolean,
-): IHumanArmPlannedChoice {
+  admits: (choice: readonly (readonly number[])[]) => Trial | undefined,
+  preferred?: { admitted: Trial | undefined },
+): IHumanArmPlannedChoice<Trial> {
   const choice: number[][] = families.map(
     (family: IAutoMovieHumanLimbGoal.IFamily): number[] =>
       family.axes.map(preferHumanArmPlannedAxis),
   );
-  if (admits(choice)) return { values: choice, lays: 1 };
+  const first: Trial | undefined =
+    preferred === undefined ? admits(choice) : preferred.admitted;
+  if (first !== undefined) return { values: choice, trial: first, lays: 1 };
   let lays: number = 1;
   for (const [place, family] of families.entries())
     for (const [i, axis] of family.axes.entries()) {
@@ -53,15 +60,26 @@ export function motionHumanArmPlannedChoice(
         place,
         i,
       );
+      // The search returns the value of its last admission: a discrete axis
+      // returns at the call that admits; a range returns `admitted`, which is
+      // the first admitted point and then each bisected middle that admitted,
+      // and a refused middle leaves it as it was. So the reading of the last
+      // call that admitted is the reading at `found.value`.
+      let kept: Trial | undefined;
       const found: IHumanArmPlannedAxisFound = searchHumanArmPlannedAxis(
         axis,
-        (value: number): boolean => admits(at(value)),
+        (value: number): boolean => {
+          const admitted: Trial | undefined = admits(at(value));
+          if (admitted === undefined) return false;
+          kept = admitted;
+          return true;
+        },
       );
       lays += found.lays;
       if (found.value !== undefined)
-        return { values: at(found.value), lays };
+        return { values: at(found.value), trial: kept, lays };
     }
-  return { values: choice, lays };
+  return { values: choice, trial: undefined, lays };
 }
 
 /*

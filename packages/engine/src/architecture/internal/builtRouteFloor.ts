@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { closestSegmentDistanceSquared } from "../../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
-import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
+import { prepareSurfaceGround } from "../../space/internal/readSurfaceGround";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
@@ -76,19 +76,34 @@ export function builtRouteFloor(
         (from: IAutoMovieVector3, index: number): builtRouteFloor.IEdge => ({
           from,
           to: ring[(index + 1) % ring.length]!,
+          closest: AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+            from,
+            ring[(index + 1) % ring.length]!,
+          ),
         }),
       ),
+  );
+  const outerRing: IAutoMovieFootprintRing =
+    AutoMovieEngineSpace.footprintRing(outer);
+  const cutRings: IAutoMovieFootprintRing[] = cuts.map(
+    (ring: IAutoMovieVector3[]): IAutoMovieFootprintRing =>
+      AutoMovieEngineSpace.footprintRing(ring),
   );
   const floor: builtRouteFloor.IFloor = {
     space: props.space,
     surface: props.surface,
     radius: props.radius,
     headroom: props.headroom,
-    outer: AutoMovieEngineSpace.footprintRing(outer),
-    cuts: cuts.map(
-      (ring: IAutoMovieVector3[]): IAutoMovieFootprintRing =>
-        AutoMovieEngineSpace.footprintRing(ring),
+    outer: outerRing,
+    cuts: cutRings,
+    placeOuter: AutoMovieEngineSpace.prepareFootprintRingPlacement(outerRing),
+    placeCuts: cutRings.map(
+      (
+        ring: IAutoMovieFootprintRing,
+      ): ((x: number, z: number) => AutoMovieRingPlacement) =>
+        AutoMovieEngineSpace.prepareFootprintRingPlacement(ring),
     ),
+    ground: prepareSurfaceGround(props.surface),
     rimmed: rimmed.length,
     edges,
     grid: edgeGrid(edges, props.radius),
@@ -168,6 +183,18 @@ export namespace builtRouteFloor {
      * How many leading cuts keep their rim on the floor: the holes and the
      * flights.
      */
+    placeOuter: (x: number, z: number) => AutoMovieRingPlacement;
+
+    /*
+     * The placement readers of the cuts, aligned to them.
+     */
+    placeCuts: ((x: number, z: number) => AutoMovieRingPlacement)[];
+
+    /*
+     * The surface ground reader.
+     */
+    ground: (x: number, z: number) => number;
+
     rimmed: number;
 
     /*
@@ -198,6 +225,7 @@ export namespace builtRouteFloor {
   export interface IEdge {
     from: IAutoMovieVector3;
     to: IAutoMovieVector3;
+    closest: (point: IAutoMovieVector3) => IAutoMovieVector3;
   }
 
   /*
@@ -255,15 +283,14 @@ export namespace builtRouteFloor {
    * query reads them; an obstacle's rim is off it.
    */
   export function holds(floor: IFloor, point: IAutoMovieVector3): boolean {
-    if (AutoMovieEngineSpace.footprintRingPlacement(floor.outer, point.x, point.z) === "outside")
+    if (floor.placeOuter(point.x, point.z) === "outside")
       return false;
-    return floor.cuts.every(
-      (ring: IAutoMovieFootprintRing, index: number): boolean => {
-        const placement: AutoMovieRingPlacement = AutoMovieEngineSpace.footprintRingPlacement(
-          ring,
-          point.x,
-          point.z,
-        );
+    return floor.placeCuts.every(
+      (
+        place: (x: number, z: number) => AutoMovieRingPlacement,
+        index: number,
+      ): boolean => {
+        const placement: AutoMovieRingPlacement = place(point.x, point.z);
         return index < floor.rimmed
           ? placement !== "inside"
           : placement === "outside";
@@ -284,7 +311,7 @@ export namespace builtRouteFloor {
     };
     for (const edge of floor.edges) {
       const candidate: IAutoMovieVector3 =
-        AutoMovieEngineMath.closestPointOnSegmentXZ(point, edge.from, edge.to);
+        edge.closest(point);
       const distance: number = Math.hypot(
         candidate.x - point.x,
         candidate.z - point.z,
@@ -306,7 +333,7 @@ export namespace builtRouteFloor {
     const least: number = floor.radius * (1 - SLACK);
     return nearEdges(floor, point, point, (edge: IEdge): boolean => {
       const near: IAutoMovieVector3 =
-        AutoMovieEngineMath.closestPointOnSegmentXZ(point, edge.from, edge.to);
+        edge.closest(point);
       return Math.hypot(near.x - point.x, near.z - point.z) >= least;
     });
   }
@@ -376,7 +403,7 @@ export namespace builtRouteFloor {
   ): IAutoMovieVector3 {
     return {
       x: point.x,
-      y: readSurfaceGround(floor.surface, point.x, point.z),
+      y: floor.ground(point.x, point.z),
       z: point.z,
     };
   }

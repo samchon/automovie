@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
-  IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,7 +16,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The capture case of quiet standing on the polygon man (`stand`): the named
@@ -101,18 +100,20 @@ export function standCases(
     level.push(`${name} ${pitch.toFixed(1)} deg`);
     if (Math.abs(pitch) > 2) levelOk = false;
     const com: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
         AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
           body.skeleton,
           body.profile,
         ),
-        bones,
-      );
+      )(bones);
     const ahead: number = com.z - (z("leftFoot") + z("rightFoot")) / 2;
     lean.push(`${name} ${(ahead * 100).toFixed(1)} cm`);
     if (ahead < 0.02 || ahead > 0.06) leanOk = false;
     for (const side of ["left", "right"] as const)
-      for (const { socket, point } of humanFootSockets(body, bones, side)) {
+      for (const { socket, point } of prepareHumanFootSockets(
+        body,
+        side,
+      )(bones)) {
         if (socket === "ball" || Math.abs(point.y) <= 0.005) continue;
         floorOk = false;
         floor.push(
@@ -132,8 +133,7 @@ export function standCases(
         (_, i: number): IMotionCaptureCase.IPerformer => ({
           id: `s${i}`,
           body: men[i]!.body,
-          pose: (seconds: number): IAutoMoviePose =>
-            performance.pose(`s${i}`)(seconds),
+          pose: performance.pose(`s${i}`),
         }),
       ),
       verdicts: [

@@ -14,8 +14,8 @@ import type {
 import { prepareHumanMountPushPitch } from "./HumanMountPushPitch";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
-import { HumanMountPushTurned } from "./HumanMountPushTurned";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanMountPushTurned } from "./HumanMountPushTurned";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
@@ -180,9 +180,13 @@ export namespace HumanMountPush {
     const bend: ReturnType<typeof prepareBend> = prepareBend(body);
     const pitch: ReturnType<typeof prepareHumanMountPushPitch> =
       prepareHumanMountPushPitch(body);
-    const mtp: ReturnType<typeof prepareHumanFootPoint> =
-      prepareHumanFootPoint(body, side, "mtp");
-    const contact: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+    const mtp: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+      prepareHumanFootPoint(body, side, "mtp")();
+    const contact: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "mtp",
+    )();
     return (
       planted: IAutoMovieHumanLimbGoal,
       hip: IAutoMovieVector3,
@@ -264,13 +268,13 @@ export namespace HumanMountPush {
     const from: IAutoMovieVector3 =
       AutoMovieEngineVector3.length(natural) > 1e-6 ? natural : facing;
     const aimed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      HumanMountPushTurned(from, rest, ratio),
+      prepareHumanMountPushTurned(from, rest)(ratio),
       from,
     );
     const off: IAutoMovieVector3 = HumanMountPushSquare(aimed, line) ??
       HumanMountPushSquare(from, line) ?? { x: 0, y: 0, z: 0 };
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(hip, ankle, 0.5),
+      AutoMovieEngineVector3.prepareLerp(hip, ankle)(0.5),
       AutoMovieEngineVector3.scale(off, thigh),
     );
     };
@@ -298,8 +302,8 @@ export namespace HumanMountPush {
     weight: number,
   ) => IAutoMovieHumanLimbGoal {
     const bend: ReturnType<typeof prepareBend> = prepareBend(body);
-    const ballOf: ReturnType<typeof prepareHumanFootPoint> =
-      prepareHumanFootPoint(body, side, "ball");
+    const ballOf: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+      prepareHumanFootPoint(body, side, "ball")();
     const pitch: ReturnType<typeof prepareHumanMountPushPitch> =
       prepareHumanMountPushPitch(body);
     return (
@@ -449,8 +453,7 @@ export namespace HumanMountPush {
         ...goal,
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              now.shank,
+            AutoMovieEngineQuaternion.prepareAxisAngle(now.shank)(
               degrees - now.degrees,
             ),
             goal.rotation,

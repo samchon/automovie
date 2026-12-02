@@ -25,9 +25,9 @@ import type {
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { poseBones } from "../../posture/internal/poseBones";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * A dismount's material-frame custody up to the instant it leaves support.
@@ -107,11 +107,10 @@ export namespace HumanMountOffSupports {
     }
     const out: Partial<Record<AutoMovieHumanSide, IFoot>> = {};
     if (requested.length === 0) return out;
-    const bones: IAutoMovieResolvedBones = poseBones(
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      entry.pose,
       requested,
-    );
+    )(entry.pose);
     for (const bearing of held) {
       if (bearing.support.kind !== "prop") continue;
       const prop: ReturnType<Context["prop"]> = context.prop(
@@ -151,11 +150,10 @@ export namespace HumanMountOffSupports {
       if (frame === undefined) continue;
       const limb: "leftLeg" | "rightLeg" =
         side === "left" ? "leftLeg" : "rightLeg";
-      const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
+      const seed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
         body,
-        entry.pose,
         limb,
-      );
+      )(entry.pose);
       out[side] = prepareFoot(
         {
           point: displayed.ankle,
@@ -165,7 +163,7 @@ export namespace HumanMountOffSupports {
             socket?.type === "point"
               ? socket.point
               : (entry.posture.limbs[limb]?.contact ??
-                humanFootOffset(body, side, "ball")),
+                prepareHumanFootOffset(body, side, "ball")()),
           planted: true,
           ...(seed === null ? {} : { seed }),
         },
@@ -221,11 +219,11 @@ export namespace HumanMountOffSupports {
     if (fixed || release <= 0)
       return { end: world, velocity: STILL, spin: STILL, at: () => world };
     const local: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.relative(read(start), world);
+      AutoMovieEngineRigidTransform.prepareRelative(read(start))(world);
     function at(t: number): IAutoMovieRigidTransform {
       return t <= 0
         ? world
-        : AutoMovieEngineRigidTransform.compose(read(start + t), local);
+        : AutoMovieEngineRigidTransform.prepareCompose(read(start + t))(local);
     }
     const end: IAutoMovieRigidTransform = at(release);
     // The same left-sided derivative as motion entry, using only the named

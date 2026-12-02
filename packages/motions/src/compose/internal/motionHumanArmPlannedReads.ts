@@ -78,10 +78,10 @@ export function motionHumanArmPlannedReads(
   const instants: IHumanArmPlannedInstant[] = [];
   function instant(t: number): IHumanArmPlannedInstant {
     const known: IHumanArmPlannedInstant | undefined = instants.find(
-      ({ seconds }: IHumanArmPlannedInstant): boolean => seconds === t,
+      ({ time }: IHumanArmPlannedInstant): boolean => time === t,
     );
     if (known !== undefined) return known;
-    const made: IHumanArmPlannedInstant = { seconds: t, fits: [] };
+    const made: IHumanArmPlannedInstant = { time: t, fits: [] };
     instants.push(made);
     return made;
   }
@@ -95,7 +95,7 @@ export function motionHumanArmPlannedReads(
   let latest: ILatest | undefined;
   function at(t: number): IHumanArmPlannedAtResult {
     let found: IHumanArmPlannedReadEntry | undefined = read.find(
-      ({ seconds }: IHumanArmPlannedReadEntry): boolean => seconds === t,
+      ({ time }: IHumanArmPlannedReadEntry): boolean => time === t,
     );
     if (found === undefined) {
       const posture: IAutoMovieMotionHumanPosture = before(
@@ -104,18 +104,18 @@ export function motionHumanArmPlannedReads(
         projection,
       );
       const near: IAutoMovieMotionHumanResolveHumanPosture.INear =
-        latest !== undefined && Math.abs(t - latest.seconds) <= CONTINUED
+        latest !== undefined && Math.abs(t - latest.time) <= CONTINUED
           ? continuing(latest.seeds)
           : {};
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolve(without(posture), { near });
       found = {
-        seconds: t,
+        time: t,
         posture,
         pose: solved.pose,
         goals: aims(posture, t, projection),
       };
-      latest = { seconds: t, seeds: solved.seeds };
+      latest = { time: t, seeds: solved.seeds };
       read.push(found);
     }
     return found;
@@ -468,7 +468,7 @@ interface ILatest {
   /*
    * Its second.
    */
-  seconds: number;
+  time: number;
 
   /*
    * Each fitted limb's seed there.

@@ -69,7 +69,7 @@ export function galleryCases(): IMotionCaptureCase[] {
       }),
     ),
     performers: [
-      { id: "a", body, pose: (s: number): IAutoMoviePose => at(Math.round(s)) },
+      { id: "a", body, pose: (t: number): IAutoMoviePose => at(Math.round(t)) },
     ],
     verdicts: [
       {

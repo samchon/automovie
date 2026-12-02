@@ -175,8 +175,22 @@ export namespace AutoMovieEnginePopulationRuntime {
    * state. Route placement uses temporary storage proportional to waypoint
    * count.
    */
-  export function instanceSlot(
+  export function prepareInstanceSlot(
     instanceSet: IAutoMovieInstanceSetPlacement,
+  ): (slot: number) => IAutoMovieInstanceSlot {
+    const seeded: (slot: number) => IAutoMovieQuaternion =
+      prepareSeededInstanceRotation(instanceSet);
+    return (slot: number): IAutoMovieInstanceSlot =>
+      readInstanceSlot(instanceSet, seeded, slot);
+  }
+
+  /*
+   * One member of the set, its seeded rotation read through the set's prepared
+   * reader.
+   */
+  function readInstanceSlot(
+    instanceSet: IAutoMovieInstanceSetPlacement,
+    seeded: (slot: number) => IAutoMovieQuaternion,
     slot: number,
   ): IAutoMovieInstanceSlot {
     if (slot < 0 || slot >= instanceSet.count)
@@ -319,7 +333,7 @@ export namespace AutoMovieEnginePopulationRuntime {
           { x: 0, y: 1, z: 0 },
           instanceSet.facingDeg,
         ),
-        explicit?.rotation ?? seededInstanceRotation(instanceSet, slot),
+        explicit?.rotation ?? seeded(slot),
       ),
     );
     return {
@@ -384,7 +398,7 @@ export namespace AutoMovieEnginePopulationRuntime {
    * compiled with the base group's default first, which is the choice list
    * every member is regenerated against afterwards.
    *
-   * Bounds are measured by regenerating each slot through {@link instanceSlot},
+   * Bounds are measured by regenerating each slot through {@link prepareInstanceSlot},
    * so a member whose route is missing or has no length refuses compilation
    * instead of producing a set no consumer can regenerate. Member radii are
    * supplied host estimates that this kernel does not verify against geometry;
@@ -427,8 +441,10 @@ export namespace AutoMovieEnginePopulationRuntime {
             ],
           }),
     };
+    const slotOf: (slot: number) => IAutoMovieInstanceSlot =
+      prepareInstanceSlot(placement);
     function position(slot: number): IAutoMovieVector3 {
-      return instanceSlot(placement, slot).position;
+      return slotOf(slot).position;
     }
     const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
       summarizeCompiledSlotChunks(
@@ -768,10 +784,12 @@ export namespace AutoMovieEnginePopulationRuntime {
           throw new RangeError(`Formation "${id}" is unavailable.`);
         return compiledFormationSlot(props.formationRuntime[id]!, slot);
       },
-      instanceSlot: (id: string, slot: number): IAutoMovieInstanceSlot => {
+      instanceSlot: (
+        id: string,
+      ): ((slot: number) => IAutoMovieInstanceSlot) => {
         if (Object.hasOwn(props.instanceSetRuntime, id) === false)
           throw new RangeError(`Instance set "${id}" is unavailable.`);
-        return instanceSlot(props.instanceSetRuntime[id]!, slot);
+        return prepareInstanceSlot(props.instanceSetRuntime[id]!);
       },
     };
   }
@@ -1000,34 +1018,37 @@ export namespace AutoMovieEnginePopulationRuntime {
   }
 
   /*
-   * Seeded XYZ Euler offset applied after the set heading, or identity.
+   * Prepare the seeded XYZ Euler offset applied after the set heading, or
+   * identity, by slot.
    */
-  function seededInstanceRotation(
+  function prepareSeededInstanceRotation(
     instanceSet: IAutoMovieInstanceSetPlacement,
-    slot: number,
-  ): IAutoMovieQuaternion {
+  ): (slot: number) => IAutoMovieQuaternion {
     const ranges: ISeededInstanceRotationRanges | undefined =
       instanceSet.variation.rotationDeg;
-    return ranges === undefined
-      ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.fromEuler({
-          x: stableInterpolate(
-            ranges.x.min,
-            ranges.x.max,
-            AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f7478),
-          ),
-          y: stableInterpolate(
-            ranges.y.min,
-            ranges.y.max,
-            AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f7479),
-          ),
-          z: stableInterpolate(
-            ranges.z.min,
-            ranges.z.max,
-            AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f747a),
-          ),
-          order: "XYZ",
-        });
+    if (ranges === undefined) return AutoMovieEngineQuaternion.identity;
+    const fromEuler: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareFromEuler
+    > = AutoMovieEngineQuaternion.prepareFromEuler();
+    return (slot: number): IAutoMovieQuaternion =>
+      fromEuler({
+        x: stableInterpolate(
+          ranges.x.min,
+          ranges.x.max,
+          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f7478),
+        ),
+        y: stableInterpolate(
+          ranges.y.min,
+          ranges.y.max,
+          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f7479),
+        ),
+        z: stableInterpolate(
+          ranges.z.min,
+          ranges.z.max,
+          AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x726f747a),
+        ),
+        order: "XYZ",
+      });
   }
 
   /*

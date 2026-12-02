@@ -197,7 +197,6 @@ export function jumpPhases(
     start: caughtEnds.start,
     end: caughtEnds.end,
   };
-  const landingSpan: number = absorb + rising;
   const minimumJerk: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -218,7 +217,7 @@ export function jumpPhases(
   ): (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture {
     const arms: number =
       JUMP_JOINTS_LANDING *
-      (1 - minimumJerk.share((t - touchdown) / landingSpan));
+      (1 - minimumJerk.share((t - touchdown) / (absorb + rising)));
     const table: IAutoMovieMotionHumanPosture["joints"] = joints(arms, arms);
     return (root: IAutoMovieVector3): IAutoMovieMotionHumanPosture =>
       lower({

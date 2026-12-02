@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DanceFootwork } from "./DanceFootwork";
 import { balletJete } from "./balletJete";
@@ -26,7 +26,7 @@ import { prepareDanceBeats } from "./prepareDanceBeats";
  * (`balletPirouette`) and a grand jeté (`balletJete`).
  *
  * Each step reads the dancer's hips: a turnout beyond the hip's external
- * rotation (`humanRangeLimit`) is refused with that limit, and
+ * rotation (`prepareHumanRangeLimit`) is refused with that limit, and
  * a jeté's split beyond the leading hip's flexion and the other's extension is
  * refused with their sum. The turnout is `TURNOUT` degrees when absent, a
  * trained dancer's hip share of a working turnout (provisional).
@@ -145,25 +145,26 @@ export namespace balletStep {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallet.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
+    const hips: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanRangeLimit>
+    > = {
+      left: prepareHumanRangeLimit("leftUpperLeg"),
+      right: prepareHumanRangeLimit("rightUpperLeg"),
+    };
     const outward: number = Math.min(
-      humanRangeLimit("leftUpperLeg", "external") ?? 0,
-      humanRangeLimit("rightUpperLeg", "external") ?? 0,
+      hips.left("external") ?? 0,
+      hips.right("external") ?? 0,
     );
     const { turnout, turns }: balletStep.IAdmitted = admit(p, outward);
     if (p.kind === "grandJete") {
       const leading: AutoMovieHumanSide = p.side ?? "right";
       const reach: number =
-        (humanRangeLimit(
-          leading === "left" ? "leftUpperLeg" : "rightUpperLeg",
-          "flexion",
-        ) ?? 0) +
+        (hips[leading]("flexion") ?? 0) +
         // The extension's limit is signed (the range's low end): the split
         // adds its magnitude.
         Math.abs(
-          humanRangeLimit(
-            leading === "left" ? "rightUpperLeg" : "leftUpperLeg",
-            "extension",
-          ) ?? 0,
+          hips[leading === "left" ? "right" : "left"]("extension") ?? 0,
         );
       const split: number = p.split ?? 150;
       if (split <= 0 || split > reach)

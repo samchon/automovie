@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
     from: number;
 
     /** Seconds the breathing takes to fall back to rest. */
-    seconds: number;
+    duration: number;
 
     /**
      * The breathing rate at the recovery's start, breaths per minute, at least
@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
     D extends string,
   > extends AutoMovieArchetypeRide.IRide<Id, D> {
     /** The breath at a film second. */
-    breath(seconds: number): IBreath;
+    breath(t: number): IBreath;
   }
 
   /**
@@ -303,11 +303,11 @@ export namespace AutoMovieArchetypeEquineBreathing {
       let depth: number = REST_DEPTH;
       for (const effort of efforts) {
         if (t < effort.from) continue;
-        const u: number = Math.min(1, (t - effort.from) / effort.seconds);
+        const u: number = Math.min(1, (t - effort.from) / effort.duration);
 
         // The integral of 1 - s(u), s the minimum-jerk share 10u³ - 15u⁴ + 6u⁵, is u - (2.5u⁴ - 3u⁵ + u⁶).
         const integral: number = u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
-        cycles += ((effort.rate - REST_RATE) * effort.seconds * integral) / 60;
+        cycles += ((effort.rate - REST_RATE) * effort.duration * integral) / 60;
         if (u < 1) {
           const left: number = 1 - share(u);
           rate = REST_RATE + (effort.rate - REST_RATE) * left;
@@ -355,7 +355,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
     let last: number = -Infinity;
     for (const effort of sorted) {
       const fault: string | null =
-        effort.seconds <= 0
+        effort.duration <= 0
           ? "a recovery needs a positive window"
           : effort.rate < REST_RATE || effort.depth < REST_DEPTH
             ? `a recovery starts at or above the rest rate ${REST_RATE} per minute and depth ${REST_DEPTH} m`
@@ -372,7 +372,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
           reason: fault,
           fix: "Give each effort a positive recovery from at least rest rate and depth, one after another.",
         });
-      last = effort.from + effort.seconds;
+      last = effort.from + effort.duration;
     }
     return sorted;
   }

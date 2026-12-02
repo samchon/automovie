@@ -190,7 +190,7 @@ export namespace HumanMountedPresentation {
     const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       root,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, trunk),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(trunk),
         {
           x: (side === "left" ? 1 : -1) * measure.shoulderHalfWidth,
           y: measure.shoulderHeight - measure.hipHeight,

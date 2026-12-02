@@ -83,10 +83,25 @@ export function prepareHumanGazeLayer(
       ? ["head"]
       : ["head", "trunk"],
     apply: (
+      context: IAutoMovieMotionHumanLayer.IContext,
+    ): ((
       posture: IAutoMovieMotionHumanPosture,
       t: number,
-      context: IAutoMovieMotionHumanLayer.IContext,
-    ): IAutoMovieMotionHumanPosture => {
+    ) => IAutoMovieMotionHumanPosture) => {
+      // What the person fixes, held once for each request and for the body.
+      const direction: ReturnType<typeof prepareHumanGazeDirection> =
+        prepareHumanGazeDirection(context.body);
+      const bound: readonly IBound[] = readers.map(
+        (reader: IRequest): IBound => ({
+          ...reader,
+          aimAt: context.prepareAim(reader.request.target),
+          aim: prepareHumanGazeAim(context.body, reader.recruit),
+        }),
+      );
+      return (
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieMotionHumanPosture => {
       const last: number = after(t) - 1;
       if (last < 0) return posture;
 
@@ -107,13 +122,13 @@ export function prepareHumanGazeLayer(
           : last;
       const stages: IStage[] = [];
       for (let k: number = first; k <= last; k++) {
-        const { request, end, recruit, split, turned }: IRequest = readers[k]!;
+        const { end, aim, aimAt, split, turned }: IBound = bound[k]!;
         if (end !== undefined && t - end >= longest) continue;
-        const point: IAutoMovieVector3 = context.prepareAim(request.target)(
-          t,
-        ).point;
-        const towards: IAutoMovieMotionHumanGaze.IDirectionResult =
-          prepareHumanGazeDirection(context.body)(posture, point);
+        const point: IAutoMovieVector3 = aimAt(t).point;
+        const towards: IAutoMovieMotionHumanGaze.IDirectionResult = direction(
+          posture,
+          point,
+        );
         const parts: IAutoMovieMotionHumanGaze.ISplit = split(
           towards.yaw,
           towards.pitch,
@@ -121,7 +136,7 @@ export function prepareHumanGazeLayer(
         stages.push({
           point,
           towards,
-          recruit,
+          aim,
           eyes: turned(
             t,
             saccade(Math.min(Math.hypot(towards.yaw, towards.pitch), most)),
@@ -163,7 +178,7 @@ export function prepareHumanGazeLayer(
           out: IAutoMovieMotionHumanPosture,
           { stage, weights }: IAim,
         ): IAutoMovieMotionHumanPosture =>
-          prepareHumanGazeAim(context.body, stage.recruit)(
+          stage.aim(
             out,
             stage.point,
             weights,
@@ -171,6 +186,7 @@ export function prepareHumanGazeLayer(
           ),
         posture,
       );
+      };
     },
   };
 }
@@ -211,6 +227,22 @@ interface IRequest {
 }
 
 /*
+ * A request with what the person it is applied to fixes: its target's reader
+ * and the aim of its recruited parts on that body.
+ */
+interface IBound extends IRequest {
+  /*
+   * Where its target is at a second.
+   */
+  aimAt: ReturnType<IAutoMovieMotionHumanLayer.IContext["prepareAim"]>;
+
+  /*
+   * The posture with the gaze of its parts on a point.
+   */
+  aim: ReturnType<typeof prepareHumanGazeAim>;
+}
+
+/*
  * How far a part has turned onto a target and how far it has returned.
  */
 interface ITransition {
@@ -235,9 +267,9 @@ interface IStage {
   towards: IAutoMovieMotionHumanGaze.IDirectionResult;
 
   /*
-   * The parts it recruits.
+   * The aim of the parts it recruits.
    */
-  recruit: IAutoMovieMotionHumanGaze.Recruit;
+  aim: ReturnType<typeof prepareHumanGazeAim>;
 
   /*
    * The eyes' turn.

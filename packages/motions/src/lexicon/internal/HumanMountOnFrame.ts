@@ -8,8 +8,7 @@ import type {
 } from "@automovie/interface";
 import { seated } from "../../everyday/internal/seated";
 import { HumanMount } from "./HumanMount";
-import { readUpright } from "../../compose/locomotion/standUpright";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * The trajectory's reader.
@@ -30,8 +29,13 @@ export function prepareHumanMountOnFrame(
   }: HumanMountOnFrame.IClimb = c;
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
     ...body.relaxed,
-    ...readUpright(body).joints,
+    ...body.upright.joints,
   };
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const rootOf: ReturnType<typeof seated.prepareRoot> = seated.prepareRoot(body);
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
   const finish: [AutoMovieHumanoidBone, readonly [number, number, number]][] =
     Object.entries(final.joints) as [
       AutoMovieHumanoidBone,
@@ -42,30 +46,19 @@ export function prepareHumanMountOnFrame(
     seat.astride === true,
   );
   return (t: number): HumanMountOnFrame.Frame => {
-    const crossed: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - across[0]) / (across[1] - across[0]),
-    );
+    const crossed: number = share((t - across[0]) / (across[1] - across[0]));
     const socket: IAutoMovieVector3 = {
       x: start.x + (goal.x - start.x) * crossed,
       y:
         start.y +
-        (goal.y + hop - start.y) *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - 0.1 * climb) / (0.45 * climb),
-          ) -
-        hop *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - 0.55 * climb) / (0.25 * climb),
-          ),
+        (goal.y + hop - start.y) * share((t - 0.1 * climb) / (0.45 * climb)) -
+        hop * share((t - 0.55 * climb) / (0.25 * climb)),
       z: start.z + (goal.z - start.z) * crossed,
     };
-    const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - 0.6 * climb) / (0.4 * climb),
-    );
+    const settle: number = share((t - 0.6 * climb) / (0.4 * climb));
     const lean: number =
       t < 0.6 * climb
-        ? HumanMount.LEAN *
-          AutoMovieEngineMotionSampling.minimumJerkShare(t / (0.4 * climb))
+        ? HumanMount.LEAN * share(t / (0.4 * climb))
         : HumanMount.LEAN + (final.pitch - HumanMount.LEAN) * settle;
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...relaxed };
     for (const [bone, a] of finish) {
@@ -79,9 +72,7 @@ export function prepareHumanMountOnFrame(
     // The hanging arms open out while the legs climb, clear of a thigh
     // the leading leg lifts, and close again as the body settles.
     const open: number =
-      HumanMount.OPEN *
-      AutoMovieEngineMotionSampling.minimumJerkShare(t / (0.3 * climb)) *
-      (1 - settle);
+      HumanMount.OPEN * share(t / (0.3 * climb)) * (1 - settle);
     const left: readonly [number, number, number] = joints.leftUpperArm ?? [
       0, 0, 0,
     ];
@@ -90,16 +81,13 @@ export function prepareHumanMountOnFrame(
       0, 0, 0,
     ];
     joints.rightUpperArm = [right[0], right[1] + open, right[2]];
-    const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-      joints,
-      lean,
-    );
+    const tilt: ReturnType<typeof incline> = incline(joints, lean);
     const yaw: number = c.yaw + c.turn * crossed;
     // A tipped or tilted seat, as a saddle on a grade, tips the pelvis with it as the body crosses onto it.
     const pitch: number = tilt.pitch + (seat.pitch ?? 0) * crossed;
     const roll: number = (seat.roll ?? 0) * crossed;
     return {
-      root: seated.root(body, socket, { yaw, pitch, roll }),
+      root: rootOf(socket, { yaw, pitch, roll }),
       yaw,
       pitch,
       roll,

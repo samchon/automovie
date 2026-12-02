@@ -1,8 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
-import { humanMersenneTwisterUniformInt } from "./humanMersenneTwisterUniformInt";
+import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
+import { prepareHumanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
+import { prepareHumanMersenneTwisterUniformInt } from "./humanMersenneTwisterUniformInt";
 
 /*
  * A sampling planner's path shortened while it stays valid: the smoothing
@@ -33,7 +34,7 @@ export namespace HumanArmPathSimplify {
     distance: (a: readonly number[], b: readonly number[]) => number;
 
     /*
-     * The state a share of the way from one to another (`interpolate`).
+     * The state a ratio of the way from one to another (`interpolate`).
      */
     interpolate: (
       a: readonly number[],
@@ -92,27 +93,32 @@ export namespace HumanArmPathSimplify {
         ...q,
       ]);
       let tryMore: boolean = false;
+      let state: IHumanMersenneTwisterState = rng;
       if (!fired(++asked)) {
-        const reduced: IShortened = reduceVertices(states, rng);
+        const reduced: IShortened = reduceVertices(states, state);
         states = reduced.states;
+        state = reduced.state;
         tryMore = reduced.shortened;
       }
       if (!fired(++asked)) states = collapseCloseVertices(states);
       let times: number = 0;
       while (times < 10 && tryMore && !fired(++asked)) {
-        const reduced: IShortened = reduceVertices(states, rng);
+        const reduced: IShortened = reduceVertices(states, state);
         states = reduced.states;
+        state = reduced.state;
         tryMore = reduced.shortened;
         ++times;
       }
       if (!fired(++asked)) {
-        const cut: IShortened = partialShortcutPath(states, rng);
+        const cut: IShortened = partialShortcutPath(states, state);
         states = cut.states;
+        state = cut.state;
         tryMore = cut.shortened;
       } else tryMore = false;
       while (times < 10 && tryMore && !fired(++asked)) {
-        const cut: IShortened = partialShortcutPath(states, rng);
+        const cut: IShortened = partialShortcutPath(states, state);
         states = cut.states;
+        state = cut.state;
         tryMore = cut.shortened;
         ++times;
       }
@@ -133,6 +139,11 @@ export namespace HumanArmPathSimplify {
      * Whether the pass shortened it.
      */
     shortened: boolean;
+
+    /*
+     * The generator advanced past the pass's draws.
+     */
+    state: IHumanMersenneTwisterState;
   }
 
   /*
@@ -152,16 +163,18 @@ export namespace HumanArmPathSimplify {
       rng: IHumanMersenneTwisterState,
     ): IShortened => {
       const states: number[][] = [...path];
-      if (states.length < 3) return { states, shortened: false };
+      if (states.length < 3) return { states, shortened: false, state: rng };
       const maxSteps: number = states.length;
       const maxEmptySteps: number = states.length;
       const rangeRatio: number = 0.33;
       let result: boolean = false;
       let nochange: number = 0;
+      let state: IHumanMersenneTwisterState = rng;
       if (space.checkMotion(states[0]!, states[states.length - 1]!))
         return {
           states: [states[0]!, states[states.length - 1]!],
           shortened: true,
+          state,
         };
       for (
         let i: number = 0;
@@ -171,12 +184,16 @@ export namespace HumanArmPathSimplify {
         const count: number = states.length;
         const maxN: number = count - 1;
         const range: number = 1 + Math.floor(0.5 + count * rangeRatio);
-        let p1: number = humanMersenneTwisterUniformInt(rng, 0, maxN);
-        let p2: number = humanMersenneTwisterUniformInt(
-          rng,
-          Math.max(p1 - range, 0),
-          Math.min(maxN, p1 + range),
-        );
+        const first: IHumanMersenneTwisterDrawn =
+          prepareHumanMersenneTwisterUniformInt(0, maxN)(state);
+        let p1: number = first.value;
+        const second: IHumanMersenneTwisterDrawn =
+          prepareHumanMersenneTwisterUniformInt(
+            Math.max(p1 - range, 0),
+            Math.min(maxN, p1 + range),
+          )(first.state);
+        state = second.state;
+        let p2: number = second.value;
         if (Math.abs(p1 - p2) < 2) {
           if (p1 < maxN - 1) p2 = p1 + 2;
           else if (p1 > 1) p2 = p1 - 2;
@@ -189,7 +206,7 @@ export namespace HumanArmPathSimplify {
           result = true;
         }
       }
-      return { states, shortened: result };
+      return { states, shortened: result, state };
     };
   }
 
@@ -306,10 +323,11 @@ export namespace HumanArmPathSimplify {
       rng: IHumanMersenneTwisterState,
     ): IShortened => {
       const states: number[][] = [...path];
-      if (states.length < 3) return { states, shortened: false };
+      if (states.length < 3) return { states, shortened: false, state: rng };
       const maxSteps: number = states.length;
       const maxEmptySteps: number = states.length;
       const rangeRatio: number = 0.33;
+      let state: IHumanMersenneTwisterState = rng;
       const snapToVertex: number = 0.005;
 
       // The path length up to each state (OMPL's costs and dists alike).
@@ -330,13 +348,17 @@ export namespace HumanArmPathSimplify {
           dists,
           threshold,
         );
-        const distTo0: number = humanMersenneTwisterUniformReal(rng, 0, total);
+        const drawn0: IHumanMersenneTwisterDrawn =
+          prepareHumanMersenneTwisterUniformReal(0, total)(state);
+        const distTo0: number = drawn0.value;
         const [pos0, index0]: ISnap = snap(distTo0);
-        const distTo1: number = humanMersenneTwisterUniformReal(
-          rng,
-          Math.max(0, distTo0 - rd),
-          Math.min(distTo0 + rd, total),
-        );
+        const drawn1: IHumanMersenneTwisterDrawn =
+          prepareHumanMersenneTwisterUniformReal(
+            Math.max(0, distTo0 - rd),
+            Math.min(distTo0 + rd, total),
+          )(drawn0.state);
+        state = drawn1.state;
+        const distTo1: number = drawn1.value;
         const [pos1, index1]: ISnap = snap(distTo1);
 
         // Points on the same path segment are not worth a try.
@@ -407,7 +429,7 @@ export namespace HumanArmPathSimplify {
         result = true;
         nochange = 0;
       }
-      return { states, shortened: result };
+      return { states, shortened: result, state };
     };
   }
 
@@ -420,18 +442,13 @@ export namespace HumanArmPathSimplify {
     dists: readonly number[],
     threshold: number,
   ): (d: number) => ISnap {
-    function distanceAt(index: number): number {
-      return dists[index]!;
-    }
-    return (d: number): ISnap => {
-      let pos: number = Math.min(
-        dists.length - 1,
-        AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-          dists.length,
-          distanceAt,
-          d,
-        ),
+    const atOrAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        dists.length,
+        (index: number): number => dists[index]!,
       );
+    return (d: number): ISnap => {
+      let pos: number = Math.min(dists.length - 1, atOrAfter(d));
       if (pos === 0 || dists[pos]! - d < threshold) return [pos, pos];
       while (pos > 0 && d < dists[pos]!) --pos;
       return [pos, d - dists[pos]! < threshold ? pos : -1];

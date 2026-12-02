@@ -18,11 +18,9 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
-import { AutoMovieEngineBoneNames } from "./AutoMovieEngineBoneNames";
 import type { IPreparedPoseDemand } from "./internal/IPreparedPoseDemand";
 import type { IPreparedRigReaders } from "./internal/IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./internal/IPreparedSkeletonRig";
-import { prepareAdmitPreparedJoint } from "./internal/admitPreparedJoint";
 import { prepareAdmitPreparedJoints } from "./internal/admitPreparedJoints";
 import { prepareComposePreparedPose } from "./internal/composePreparedPose";
 import type { composePoseFrames } from "./internal/composePoseFrames";
@@ -32,10 +30,8 @@ import { preparePoseDemand } from "./internal/preparePoseDemand";
 import { preparePoseOverlay } from "./internal/preparePoseOverlay";
 import { preparePoseTuples } from "./internal/preparePoseTuples";
 import { prepareSkeletonRig } from "./internal/prepareSkeletonRig";
-import { prepareReadJointConvention } from "./internal/readJointConvention";
 import { prepareReadPreparedPose } from "./internal/readPreparedPose";
 import { prepareReadPreparedPoseBones } from "./internal/readPreparedPoseBones";
-import type { IPreparedJointConvention } from "./internal/IPreparedJointConvention";
 import type { IPreparedPoseReading } from "./internal/IPreparedPoseReading";
 
 /** Prepared skeleton-pose readers and rigid bone attachments. */
@@ -70,17 +66,6 @@ export namespace AutoMovieEngineSkeletonPose {
     const readPose: (
       frames: composePoseFrames.IFrames,
     ) => IPreparedPoseReading = prepareReadPreparedPose(rig);
-    const conventionOf: (bone: number) => IPreparedJointConvention =
-      prepareReadJointConvention(rig);
-    // Each bone's admission of its clinical coordinates, by its fixed index.
-    const admissions: readonly ((
-      flexion: number | null,
-      abduction: number | null,
-      twist: number | null,
-    ) => IAutoMovieQuaternion)[] = AutoMovieEngineBoneNames.map(
-      (_: AutoMovieHumanoidBone, bone: number) =>
-        prepareAdmitPreparedJoint(conventionOf(bone)),
-    );
     function resolve(pose: IAutoMoviePose): IAutoMovieResolvedBone[] {
       return readBones.list(admitJoints(pose.joints), pose.root);
     }
@@ -94,7 +79,7 @@ export namespace AutoMovieEngineSkeletonPose {
       jointAxes: rig.axes,
       // The joint names its bone, whose admission the rig prepared.
       joint: (joint: IAutoMovieJointPose): IAutoMovieQuaternion =>
-        admissions[AutoMovieEngineBoneIndex[joint.bone]]!(
+        rig.joints[AutoMovieEngineBoneIndex[joint.bone]]!.admit(
           joint.flexion,
           joint.abduction,
           joint.twist,

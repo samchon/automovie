@@ -18,9 +18,8 @@ export function prepareHumanMountPushTurned(
   if (sine < 1e-9) return () => AutoMovieEngineQuaternion.identity();
   const unit: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, 1 / sine);
   const angle: number = Math.atan2(sine, AutoMovieEngineVector3.dot(a, b));
+  const turn: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(unit);
   return (ratio: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      unit,
-      (ratio * angle) / AutoMovieEngineQuaternion.DEG2RAD,
-    );
+    turn((ratio * angle) / AutoMovieEngineQuaternion.DEG2RAD);
 }

@@ -24,13 +24,12 @@ export function planMotionCaptureProps(
     (item: IMotionCaptureCase.ITime): number => item.time,
   );
   const frames: number = Math.floor(Math.max(...instants) * FPS) + 1;
-  const known: number[] = instants;
-  const seconds: number[] = [
+  const times: number[] = [
     ...instants,
     ...Array.from(
       { length: frames },
       (_: unknown, k: number): number => k / FPS,
-    ).filter((grid: number): boolean => !known.includes(grid)),
+    ).filter((grid: number): boolean => !instants.includes(grid)),
   ];
   function figure(
     performer: IMotionCaptureCase.IPerformer,
@@ -39,14 +38,14 @@ export function planMotionCaptureProps(
       id: performer.id,
       body: performer.body,
       color: performer.color ?? null,
-      poses: seconds.map((at: number): IAutoMoviePose => performer.pose(at)),
+      poses: times.map((t: number): IAutoMoviePose => performer.pose(t)),
     };
   }
   return {
     name: capture.name,
     fps: FPS,
-    durationSeconds: frames / FPS,
-    seconds,
+    end: frames / FPS,
+    times,
     instants: planMotionCaptureInstants(capture.times),
     raster,
     performers: capture.performers.map(figure),

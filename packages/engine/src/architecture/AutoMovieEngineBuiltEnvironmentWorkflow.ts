@@ -48,7 +48,7 @@ import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestFaces } from "../film/internal/modelRestFaces";
 import { propSupportProbes } from "../film/internal/propSupportProbes";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
 import { AutoMovieEngineSpace } from "../space";
 import { modelRestPartsExtent } from "../film/internal/modelRestPartsExtent";
@@ -149,7 +149,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
               AutoMovieEngineMatrix4.transformPoint(matrix, { x, y, z }),
             );
       const box: IAutoMovieSubjectBox =
-        AutoMovieEngineMath.transformedBoxBounds(rest, matrix);
+        AutoMovieEngineMath.prepareTransformedBoxBounds(rest)(matrix);
       pieces.push({
         node: piece.node,
         box,
@@ -346,7 +346,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
             );
       measured.set(piece.node, {
         node: piece.node,
-        box: AutoMovieEngineMath.transformedBoxBounds(rest.extent, matrix),
+        box: AutoMovieEngineMath.prepareTransformedBoxBounds(rest.extent)(matrix),
         corners,
         parts: rest.parts,
         matrix,
@@ -1243,9 +1243,12 @@ function undersideGap(
   bounds: IAutoMovieSubjectBox,
 ): number | null {
   let gap: number | null = null;
+  const height: (x: number, z: number) => number = prepareSurfaceGround(
+    face.height,
+  );
   for (const probe of propSupportProbes(face, bounds)) {
     const rise: number =
-      readSurfaceGround(face.height, probe.x, probe.z) - bounds.max.y;
+      height(probe.x, probe.z) - bounds.max.y;
     gap = gap === null ? rise : Math.min(gap, rise);
   }
   return gap;

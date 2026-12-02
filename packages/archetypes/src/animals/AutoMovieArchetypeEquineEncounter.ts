@@ -108,8 +108,8 @@ export namespace AutoMovieArchetypeEquineEncounter {
     ];
     function stagedOf(horse: number): AutoMovieArchetypeRide.IRide<Id, D> {
       const other: AutoMovieArchetypeRide.IRide<Id, D> = placed[1 - horse]!;
-      function head(seconds: number): IAutoMovieVector3 {
-        return center(other.at(seconds), "head");
+      function head(t: number): IAutoMovieVector3 {
+        return center(other.at(t), "head");
       }
       const cues: AutoMovieArchetypeEquineExpressionCue.Cue[] = [];
       function face(
@@ -142,12 +142,12 @@ export namespace AutoMovieArchetypeEquineEncounter {
             ease: act.ease,
             target: {
               kind: "track",
-              at: (seconds: number): IAutoMovieVector3 =>
-                bitten(biter, other.at(seconds), act.region),
+              at: (t: number): IAutoMovieVector3 =>
+                bitten(biter, other.at(t), act.region),
             },
             around: {
-              at: (seconds: number): AutoMovieArchetypeRide.IPose<Id, D> =>
-                other.at(seconds),
+              at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> =>
+                other.at(t),
             },
           });
         } else if (act.horse !== horse) {
@@ -159,7 +159,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
               : act.from + act.entry + act.hold + act.exit;
           const window: AutoMovieArchetypeEquineExpressionCue.IWindow = {
             from: contact,
-            to: contact + RESPONSE.seconds,
+            to: contact + RESPONSE.duration,
             ease: RESPONSE.ease,
           };
           cues.push({
@@ -201,10 +201,10 @@ export namespace AutoMovieArchetypeEquineEncounter {
   ): AutoMovieArchetypeRide.IRide<Id, D> {
     if (retreat === undefined) return ride;
     const after: AutoMovieArchetypeEquineEncounterCue.IRetreat<Id, D> = retreat;
-    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      return seconds < after.from
-        ? ride.at(seconds)
-        : after.ride.at(seconds - after.from);
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      return t < after.from
+        ? ride.at(t)
+        : after.ride.at(t - after.from);
     }
     return {
       plan: ride.plan,
@@ -221,8 +221,8 @@ export namespace AutoMovieArchetypeEquineEncounter {
         ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -444,7 +444,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
 /*
  * How long a struck horse's response lasts, seconds, and its ease: authored.
  */
-const RESPONSE: Readonly<IResponse> = { seconds: 1.2, ease: 0.2 };
+const RESPONSE: Readonly<IResponse> = { duration: 1.2, ease: 0.2 };
 
 /*
  * Each region's bar and the share along it, from the bar's start, of its aimed
@@ -473,7 +473,7 @@ interface IResponse {
   /*
    * Seconds it lasts.
    */
-  seconds: number;
+  duration: number;
 
   /*
    * Seconds of its ease in and out.

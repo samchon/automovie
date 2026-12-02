@@ -40,13 +40,21 @@ export function motionHumanArmBase(
       ...clearHumanLimbGoal(goal),
     ],
   );
-  const rests: IAutoMovieMotionHumanColliders.IPlaced[] = arms.flatMap(
-    (
-      arm: IMotionHumanArmBaseArm,
-    ): IAutoMovieMotionHumanColliders.IPlaced[] => [...rested(arm)],
+  // Each arm with its rests, read once.
+  const held: readonly IArmRests[] = arms.map(
+    (arm: IMotionHumanArmBaseArm): IArmRests => ({
+      goal: arm.goal,
+      rests: rested(arm),
+      own: owned(arm),
+    }),
   );
-  const restsOwn: AutoMovieHumanoidBone[] = arms.flatMap(
-    (arm: IMotionHumanArmBaseArm): AutoMovieHumanoidBone[] => [...owned(arm)],
+  const rests: IAutoMovieMotionHumanColliders.IPlaced[] = held.flatMap(
+    (arm: IArmRests): IAutoMovieMotionHumanColliders.IPlaced[] => [
+      ...arm.rests,
+    ],
+  );
+  const restsOwn: AutoMovieHumanoidBone[] = held.flatMap(
+    (arm: IArmRests): AutoMovieHumanoidBone[] => [...arm.own],
   );
   const union: HumanArmTrajectory.IProblem["bases"][number] = {
     pose,
@@ -67,14 +75,12 @@ export function motionHumanArmBase(
   if (arms.length < 2) return union;
   return {
     ...union,
-    arms: arms.map(
-      (
-        arm: IMotionHumanArmBaseArm,
-      ): HumanArmTrajectory.IProblem["bases"][number] => ({
+    arms: held.map(
+      (arm: IArmRests): HumanArmTrajectory.IProblem["bases"][number] => ({
         pose,
         others: [...cleared, ...(arm.goal.rests ?? [])],
-        ...(rested(arm).length === 0 ? {} : { rests: rested(arm) }),
-        ...(owned(arm).length === 0 ? {} : { restsOwn: owned(arm) }),
+        ...(arm.rests.length === 0 ? {} : { rests: arm.rests }),
+        ...(arm.own.length === 0 ? {} : { restsOwn: arm.own }),
         ...(externals.length === 0 ? {} : { externals }),
       }),
     ),
@@ -94,6 +100,15 @@ export interface IMotionHumanArmBaseArm {
    * Whether the arm is on its hold.
    */
   holding: boolean;
+}
+
+/*
+ * One arm's rests at an instant: another body's segments and its own.
+ */
+interface IArmRests {
+  goal: IAutoMovieHumanLimbGoal;
+  rests: readonly IAutoMovieMotionHumanColliders.IPlaced[];
+  own: IAutoMovieHumanLimbGoal.OwnRests;
 }
 
 /*

@@ -117,7 +117,7 @@ export function trajectoryArmGoal(
       const values: readonly (readonly number[])[] =
         motionHumanArmPlannedChoice(
           families,
-          (choice: readonly (readonly number[])[]): boolean => {
+          (choice: readonly (readonly number[])[]): true | undefined => {
             for (const [place, family] of families.entries())
               family.choose(choice[place]!);
             try {
@@ -128,7 +128,7 @@ export function trajectoryArmGoal(
               }).prepare?.();
               return true;
             } catch (error: unknown) {
-              if (error instanceof AutoMovieMotionHumanRefusal) return false;
+              if (error instanceof AutoMovieMotionHumanRefusal) return undefined;
               throw error;
             }
           },

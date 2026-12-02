@@ -14,24 +14,24 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStepOver,
+  IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverSwing } from "./stepOverSwing";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
-import { readUpright } from "../../compose/locomotion/standUpright";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
@@ -180,19 +180,18 @@ export namespace stepOver {
       advance,
     }: stepOverPath.IPlan = stepOverPath(context);
     // The pelvis: from over the start to over the end, lowered where a planted leg needs it.
-    const centre: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      {
-        x: (rest.left + rest.right) / 2,
-        y: 0,
-        z: (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z + body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) / 2,
-      },
-    );
+    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
+    const centre: IAutoMovieVector3 = framePoint({
+      x: (rest.left + rest.right) / 2,
+      y: 0,
+      z:
+        (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
+          body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
+        2,
+    });
     const startRoot: IAutoMovieVector3 = context.entry.posture.root;
-    const forward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
     const endMid: IAutoMovieVector3 = {
       x: (end.left.x + end.right.x) / 2 - centre.x,
       y: (end.left.y + end.right.y) / 2 - body.measure.ankleHeight - STAND_DROP,
@@ -222,16 +221,12 @@ export namespace stepOver {
       windows[trail].start,
       trailMiddle - windows[trail].start,
     ];
+    const { share: jerk }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function rootAt(t: number): IAutoMovieVector3 {
       const s: number =
-        0.5 *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - transfers[0]) / transfers[1],
-          ) +
-        0.5 *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - transfers[2]) / transfers[3],
-          );
+        0.5 * jerk((t - transfers[0]) / transfers[1]) +
+        0.5 * jerk((t - transfers[2]) / transfers[3]);
       return {
         x: startRoot.x + (endMid.x - startRoot.x) * s,
         y: startRoot.y + (endMid.y - startRoot.y) * s + hike * hiked(t),
@@ -239,17 +234,17 @@ export namespace stepOver {
       };
     }
 
-    const inclined: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-      readUpright(body).joints,
-      WALK_LEAN,
-    );
+    const inclined: IAutoMovieMotionHumanTrunk.IInclineResult =
+      prepareHumanTrunkPoseIncline()(body.upright.joints, WALK_LEAN);
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
     // The lowering a swinging leg needs to reach its landing with the knee
     // flexed no less than a planted leg's least flexion.
-    const lower: ReturnType<typeof prepareLowerHumanPosture> =
-      prepareLowerHumanPosture(body);
-    const short: ReturnType<typeof prepareHumanPostureShort> =
-      prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
+    const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+      prepareLowerHumanPosture(body)();
+    const short: ReturnType<ReturnType<ReturnType<typeof prepareHumanPostureShort>>> =
+      prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
+    const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
+      prepareHumanTrunkPosePivot(body);
     const knees: Record<
       AutoMovieHumanSide,
       ReturnType<typeof humanFramePreparePoint>
@@ -264,8 +259,8 @@ export namespace stepOver {
       }),
     };
     const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: humanFootOffset(body, "left", "mtp"),
-      right: humanFootOffset(body, "right", "mtp"),
+      left: prepareHumanFootOffset(body, "left", "mtp")(),
+      right: prepareHumanFootOffset(body, "right", "mtp")(),
     };
     // The bone of each of a foot's sockets, once each, in the sockets' order.
     function sockets(
@@ -388,7 +383,6 @@ export namespace stepOver {
       return (
         t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         // The last instant of the action is read by clamping.
         const clamped: number = Math.min(duration, Math.max(0, t));
@@ -445,8 +439,7 @@ export namespace stepOver {
           };
         }
         const posture: IAutoMovieMotionHumanPosture = lower(
-          humanTrunkPosePivot(
-            body,
+          pivot(
             {
               root,
               yaw,
@@ -463,7 +456,7 @@ export namespace stepOver {
             { pitch: inclined.pitch, roll: 0 },
           ),
         );
-        return swing(posture, clamped, footings, toes, channels, projection);
+        return swing(posture, clamped, footings, toes, channels);
       };
     }
   }

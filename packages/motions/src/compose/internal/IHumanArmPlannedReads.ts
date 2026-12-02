@@ -53,11 +53,10 @@ export interface IHumanArmPlannedReads {
 
   /*
    * The longest probe arc of the reach (1) or the return (-1) to a second.
-   * Parameter t: The second.
    * Parameter sign: The reach or the return.
-   * Returns: The arc, metres.
+   * Returns: The reader of the arc, metres, from the second.
    */
-  travel: (t: number, sign: -1 | 1) => number;
+  travel: (sign: -1 | 1) => (t: number) => number;
 
   /*
    * Each instant's own fits, base and finger states, in the order of the reads.
@@ -74,8 +73,9 @@ export interface IHumanArmPlannedReads {
   /*
    * Whether an arm holds at a second, over its own span or the group's.
    * Parameter c: The arm.
-   * Parameter t: The second.
-   * Returns: Whether it holds.
+   * Returns: The reader of whether it holds, from the second.
    */
-  holding: (c: IAutoMovieMotionHumanArmPlanned.IPlanned, t: number) => boolean;
+  holding: (
+    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+  ) => (t: number) => boolean;
 }

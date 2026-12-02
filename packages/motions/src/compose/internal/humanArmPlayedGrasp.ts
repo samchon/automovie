@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -108,12 +109,19 @@ function prepareFingers(
       (name: string): AutoMovieHumanoidBone[] =>
         readHumanDigitBones(side, name),
     );
+  const places: readonly number[] = wanted.map(
+    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+  );
   return (pose: IAutoMoviePose): IAutoMovieMotionHumanPosture["joints"] => {
+    // The pose's joints by the place of their bone, the first of a bone kept.
+    const posed: (IAutoMovieJointPose | undefined)[] = [];
+    for (const j of pose.joints) {
+      const place: number = AutoMovieEngineBoneIndex[j.bone];
+      if (posed[place] === undefined) posed[place] = j;
+    }
     const out: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of wanted) {
-      const joint: IAutoMovieJointPose | undefined = pose.joints.find(
-        (j: IAutoMovieJointPose): boolean => j.bone === bone,
-      );
+    for (const [at, bone] of wanted.entries()) {
+      const joint: IAutoMovieJointPose | undefined = posed[places[at]!];
       if (joint !== undefined)
         out[bone] = [
           joint.flexion ?? 0,
