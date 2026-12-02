@@ -12,6 +12,5 @@ export function prepareFindPreparedSegment({
 }: IAutoMovieMotionHumanPreparedCurve): (t: number) => number {
   const count: number = times.length;
   const timeAt = (index: number): number => times[index]!;
-  return (t: number): number =>
-    AutoMovieEngineKeyframeSearch.segment(count, timeAt, t, "next");
+  return AutoMovieEngineKeyframeSearch.prepareSegment(count, timeAt, "next");
 }

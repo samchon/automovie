@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * through the author's distance marks, inserting a clip key wherever a rail
    * station or distance mark is reached. Both the ordinary object motion reader
    * and the rider's carrier reader can sample the returned clip with
-   * `bakedTransformFromClipsAt`. Between the keys, the motion uses linear
+   * `prepareBakedTransformFromClipsAt`. Between the keys, the motion uses linear
    * translation and quaternion interpolation, the same approximation in both
    * views; its centre lies on the sampled path and its border rails interpolate
    * corresponding cross sections. Named stops are static anchors. The exported

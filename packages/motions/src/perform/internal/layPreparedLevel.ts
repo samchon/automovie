@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -44,14 +44,12 @@ export function prepareLayPreparedLevel(
         [bone]: turn(
           posture.joints[bone],
           world,
-          AutoMovieEngineQuaternion.slerp(
+          AutoMovieEngineQuaternion.prepareSlerp(
             AutoMovieEngineQuaternion.identity(),
-            AutoMovieEngineKinematics.aimRotation(
+            AutoMovieEngineMath.prepareRotationBetween(
               AutoMovieEngineQuaternion.rotateVector(world, axis),
-              toward,
-            ),
-            weight(t),
-          ),
+            )(toward),
+          )(weight(t)),
         ),
       },
     };

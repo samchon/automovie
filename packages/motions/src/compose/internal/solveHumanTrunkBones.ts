@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanTrunkBonesInput } from "./IHumanTrunkBonesInput";
@@ -44,6 +44,8 @@ export function prepareHumanTrunkBones(
       ): boolean => list.indexOf(value) === at,
     ),
   );
+  const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
+    prepareAuthoredHumanTrunkPose(body);
   const indices: readonly number[] = input.bones.map(
     (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
   );
@@ -51,7 +53,7 @@ export function prepareHumanTrunkBones(
     posture: IAutoMovieMotionHumanPosture,
   ): readonly IAutoMovieResolvedBone[] => {
     const resolved: IAutoMovieResolvedBones = frames(
-      authoredHumanTrunkPose(body, posture, posture.joints),
+      authored(posture, posture.joints),
     );
     return indices.map(
       (index: number): IAutoMovieResolvedBone => resolved[index]!,

@@ -51,16 +51,10 @@ export namespace KnockdownCount {
     fallen: IAutoMovieVector3,
     margin: number = 0,
   ): IAutoMovieVector3 {
-    const a: IAutoMovieVector3 = KickboxingRing.corner(
-      ring,
-      "neutralA",
-      margin,
-    );
-    const b: IAutoMovieVector3 = KickboxingRing.corner(
-      ring,
-      "neutralB",
-      margin,
-    );
+    const cornerOf: ReturnType<typeof KickboxingRing.prepareCorner> =
+      KickboxingRing.prepareCorner(ring, margin);
+    const a: IAutoMovieVector3 = cornerOf("neutralA");
+    const b: IAutoMovieVector3 = cornerOf("neutralB");
     function d(p: IAutoMovieVector3): number {
       return Math.hypot(p.x - fallen.x, p.z - fallen.z);
     }

@@ -221,16 +221,7 @@ export function prepareHumanFreeCurveFit(
     const inside: boolean = Object.entries(
       prepared.source.solved.seeds,
     ).every(([limb, seed]: [string, Seed]): boolean =>
-      interior(
-        seed,
-        limb === "leftArm"
-          ? before.leftArm
-          : limb === "rightArm"
-            ? before.rightArm
-            : limb === "leftLeg"
-              ? before.leftLeg
-              : before.rightLeg,
-      ),
+      interior(seed, before[limb as AutoMovieHumanLimb]),
     );
     if (!inside) {
       return { kind: "refine" };

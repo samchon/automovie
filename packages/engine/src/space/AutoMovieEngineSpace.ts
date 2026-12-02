@@ -168,7 +168,7 @@ export namespace AutoMovieEngineSpace {
    * The world-space support contacts of a `"stack-top"` affordance: its extent
    * corners carried through the affordance frame and the parent's world
    * transform, in exactly the shape {@link detectSupportToppling} and
-   * {@link supportContactsFor} consume.
+   * {@link prepareSupportContacts} consume.
    *
    * A placed crate is stable when its center of mass projects inside these
    * contacts' hull and topples when it overhangs. The object supplies its own
@@ -233,15 +233,15 @@ export namespace AutoMovieEngineSpace {
       space,
     ),
   ): (x: number, z: number) => number | null {
-    const topmost: (x: number, z: number) => ITopmostSurface | null =
-      prepareTopmostSurface(prepared);
-    const walkable: boolean[] = prepared.surfaces.map(
-      ({ surface }: IAutoMoviePreparedSurface): boolean =>
-        space.walkable.includes(surface.id),
-    );
+    const topmost: (x: number, z: number) => ITopmostSurface<boolean> | null =
+      prepareTopmostSurface(
+        prepared,
+        (surface: IAutoMovieSurface): boolean =>
+          space.walkable.includes(surface.id),
+      );
     return (x: number, z: number): number | null => {
-      const top: ITopmostSurface | null = topmost(x, z);
-      return top === null || !walkable[top.index]! ? null : top.height;
+      const top: ITopmostSurface<boolean> | null = topmost(x, z);
+      return top === null || !top.tag ? null : top.height;
     };
   }
 
@@ -292,21 +292,26 @@ export namespace AutoMovieEngineSpace {
   }
 
   /**
-   * Project supplied footprint points onto the topmost authored support surface.
+   * Prepare the projection of footprint points onto the topmost authored
+   * support surface.
    */
-  export function supportContactsFor(
+  export function prepareSupportContacts(
     space: IAutoMovieSpace,
-    footprint: readonly IAutoMovieVector3[],
-  ): IAutoMovieVector3[] {
-    const contacts: IAutoMovieVector3[] = [];
-    const topmost: (x: number, z: number) => ITopmostSurface | null =
-      prepareTopmostSurface(AutoMovieEngineSpace.prepareSpace(space));
-    for (const point of footprint) {
-      const top: ITopmostSurface | null = topmost(point.x, point.z);
-      if (top === null) continue;
-      contacts.push({ x: point.x, y: top.height, z: point.z });
-    }
-    return contacts;
+  ): (footprint: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] {
+    const topmost: (x: number, z: number) => ITopmostSurface<null> | null =
+      prepareTopmostSurface(
+        AutoMovieEngineSpace.prepareSpace(space),
+        (): null => null,
+      );
+    return (footprint: readonly IAutoMovieVector3[]): IAutoMovieVector3[] => {
+      const contacts: IAutoMovieVector3[] = [];
+      for (const point of footprint) {
+        const top: ITopmostSurface<null> | null = topmost(point.x, point.z);
+        if (top === null) continue;
+        contacts.push({ x: point.x, y: top.height, z: point.z });
+      }
+      return contacts;
+    };
   }
 
   /**
@@ -319,11 +324,11 @@ export namespace AutoMovieEngineSpace {
       space,
     ),
   ): (x: number, z: number) => IAutoMovieSurface | null {
-    const topmost: (x: number, z: number) => ITopmostSurface | null =
-      prepareTopmostSurface(prepared);
+    const topmost: (x: number, z: number) => ITopmostSurface<null> | null =
+      prepareTopmostSurface(prepared, (): null => null);
     return (x: number, z: number): IAutoMovieSurface | null => {
-      const top: ITopmostSurface | null = topmost(x, z);
-      return top === null ? null : prepared.surfaces[top.index]!.surface;
+      const top: ITopmostSurface<null> | null = topmost(x, z);
+      return top === null ? null : top.surface;
     };
   }
 
@@ -354,11 +359,16 @@ export namespace AutoMovieEngineSpace {
 /*
  * The topmost surface of a prepared space at one point.
  */
-interface ITopmostSurface {
+interface ITopmostSurface<Tag> {
   /*
-   * Its index among the prepared surfaces.
+   * The surface.
    */
-  index: number;
+  surface: IAutoMovieSurface;
+
+  /*
+   * What the caller read of the surface once, when preparing.
+   */
+  tag: Tag;
 
   /*
    * Its height there, metres.
@@ -367,35 +377,63 @@ interface ITopmostSurface {
 }
 
 /*
- * Prepare a space for its topmost surface at an XZ query.
+ * A prepared surface with the readers of its footprint and its height.
  */
-function prepareTopmostSurface(
+interface ISurfaceReader<Tag> {
+  /*
+   * The surface.
+   */
+  surface: IAutoMovieSurface;
+
+  /*
+   * What the caller read of the surface once.
+   */
+  tag: Tag;
+
+  /*
+   * Whether an XZ point lies on its footprint.
+   */
+  contains: (x: number, z: number) => boolean;
+
+  /*
+   * Its height at an XZ point, metres.
+   */
+  height: (x: number, z: number) => number;
+}
+
+/*
+ * Prepare a space for its topmost surface at an XZ query. `tag` reads each
+ * surface once.
+ */
+function prepareTopmostSurface<Tag>(
   prepared: IAutoMoviePreparedSpace,
-): (x: number, z: number) => ITopmostSurface | null {
-  const contains: ((x: number, z: number) => boolean)[] = prepared.surfaces.map(
-    ({
-      footprint,
-    }: IAutoMoviePreparedSurface): ((x: number, z: number) => boolean) =>
-      AutoMovieEngineSpace.prepareFootprintContains(footprint),
-  );
-  const heights: ((x: number, z: number) => number)[] = prepared.surfaces.map(
+  tag: (surface: IAutoMovieSurface) => Tag,
+): (x: number, z: number) => ITopmostSurface<Tag> | null {
+  const readers: readonly ISurfaceReader<Tag>[] = prepared.surfaces.map(
     ({
       surface,
-    }: IAutoMoviePreparedSurface): ((x: number, z: number) => number) =>
-      prepareSurfaceGround(surface),
+      footprint,
+    }: IAutoMoviePreparedSurface): ISurfaceReader<Tag> => ({
+      surface,
+      tag: tag(surface),
+      contains: AutoMovieEngineSpace.prepareFootprintContains(footprint),
+      height: prepareSurfaceGround(surface),
+    }),
   );
-  return (x: number, z: number): ITopmostSurface | null => {
-    let best: number = -1;
+  return (x: number, z: number): ITopmostSurface<Tag> | null => {
+    let best: ISurfaceReader<Tag> | null = null;
     let bestHeight: number = -Infinity;
-    for (let index: number = 0; index < contains.length; ++index) {
-      if (!contains[index]!(x, z)) continue;
-      const height: number = heights[index]!(x, z);
+    for (const reader of readers) {
+      if (!reader.contains(x, z)) continue;
+      const height: number = reader.height(x, z);
       if (height > bestHeight) {
-        best = index;
+        best = reader;
         bestHeight = height;
       }
     }
-    return best < 0 ? null : { index: best, height: bestHeight };
+    return best === null
+      ? null
+      : { surface: best.surface, tag: best.tag, height: bestHeight };
   };
 }
 

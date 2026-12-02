@@ -36,7 +36,7 @@ export function trajectoryArmGoalBase(
   const keeps: boolean = props.after === "angles";
   const base: IAutoMovieMotionHumanActionPlan | undefined = props.base;
   const arms: readonly IArm[] = scope.arms.map(
-    (arm: ITrajectoryArmGoalArm): IArm => {
+    (arm: ITrajectoryArmGoalArm, a: number): IArm => {
       const span: IAutoMovieMotionHumanArmPlanned.ISpan =
         arm.span ?? props.span;
       return {
@@ -46,6 +46,7 @@ export function trajectoryArmGoalBase(
         end: span.end,
         without: prepareHumanArmObservationLimbs(arm.side),
         ended: prepareTrajectoryArmGoalBaseEnded(arm.side),
+        returned: returned[a]!,
       };
     },
   );
@@ -127,7 +128,7 @@ export function trajectoryArmGoalBase(
         // reads them off the composition.
         const angles: IAutoMovieMotionHumanPosture["joints"] = laid()
           ? (kept[a] ?? arm.ended(composed().posture(arm.end)))
-          : returned[a]!;
+          : arm.returned;
         joints = { ...joints, ...angles };
       }
       return { ...posture, limbs, joints };
@@ -168,6 +169,11 @@ interface IArm {
    * Its joints in a posture.
    */
   ended: ReturnType<typeof prepareTrajectoryArmGoalBaseEnded>;
+
+  /*
+   * Its angles where its trajectory is to end, before the composition is laid.
+   */
+  returned: IAutoMovieMotionHumanPosture["joints"];
 }
 
 /*

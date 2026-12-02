@@ -16,9 +16,10 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionManner } from "../../compose/internal/motionManner";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
@@ -53,8 +54,7 @@ export namespace HumanSwordTiming {
     ready: number,
     back: number,
   ): IAutoMovieMotionClock {
-    const attack: number = HumanSkill.jitter(
-      context.skill,
+    const attack: number = HumanSkill.prepareJitter(context.skill)(
       context.random("attack"),
       HumanSwordTiming.peak(length, carried) / speed,
     );
@@ -82,7 +82,7 @@ export namespace HumanSwordTiming {
     from: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     to: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   ): number {
-    return StrikingHeld.strayed(tool, from, to, 0);
+    return StrikingHeld.prepareStrayed(tool, 0)(from, to);
   }
 
   /*
@@ -110,15 +110,17 @@ export namespace HumanSwordTiming {
       ? AutoMovieEngineBoneIndex.leftLowerArm
       : AutoMovieEngineBoneIndex.rightLowerArm;
     const readElbow = preparePoseBones(context.body, elbows);
-    const goalAt: ReturnType<typeof StrikingHeld.prepareGoal> =
-      StrikingHeld.prepareGoal(context, tool, 0);
+    const goalAt: ReturnType<typeof StrikingHeldGoal.prepare> =
+      StrikingHeldGoal.prepare(context, tool, 0);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
     const elbowOf = (
       on: IAutoMovieMotionHumanPosture,
       frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       bend: IAutoMovieVector3,
     ): IAutoMovieVector3 =>
       readElbow(
-        resolveHumanPosture(context.body, {
+        resolve({
           ...on,
           limbs: left
             ? { ...on.limbs, leftArm: goalAt(frame, bend) }
@@ -128,7 +130,7 @@ export namespace HumanSwordTiming {
     const landedElbow: IAutoMovieVector3 = elbowOf(
       posture,
       landed,
-      AutoMovieMotionHumanBend.hang(context.body, posture, side),
+      AutoMovieMotionHumanBend.prepareHang(context.body, side)(posture),
     );
     const startElbow: IAutoMovieVector3 = elbowOf(
       context.entry.posture,

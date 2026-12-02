@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -55,21 +55,18 @@ export function drawFromCarrierPulling(
       fix: "pull back a carrier the drawing performer wears",
     });
   const bone: AutoMovieHumanoidBone = `${other}Hand`;
-  const hand: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const hand: IAutoMovieResolvedBone = preparePoseBones(context.body, [bone])(
     context.entry.pose,
-    [bone],
   )[AutoMovieEngineBoneIndex[bone]]!;
   return {
     side: other,
     part: other === "left" ? "leftHand" : "rightHand",
     limb: other === "left" ? "leftArm" : "rightArm",
     wrist: { position: hand.worldPosition, rotation: hand.worldRotation },
-    bend: AutoMovieMotionHumanBend.hang(
+    bend: AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      context.entry.posture,
       other,
-    ),
+    )(context.entry.posture),
     bone: worn.bone,
     turn: (side === "right" ? 1 : -1) * (pull.turn ?? 0),
   };

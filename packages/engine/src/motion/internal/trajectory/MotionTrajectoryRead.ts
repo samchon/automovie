@@ -187,9 +187,10 @@ export namespace MotionTrajectoryRead {
       prepareMotionTrajectoryInterval(t0, t1, steps);
     const quaternion: (t: number) => IAutoMovieQuaternion | null =
       MotionTrajectoryQuaternion.prepareDense(locate, steps, end.q);
-    const terms: readonly (readonly ((u: number) => number)[])[] = steps.map(
-      (s: IDenseStep): readonly ((u: number) => number)[] =>
-        s.terms.map(
+    const readers: readonly IDenseReader[] = steps.map(
+      (s: IDenseStep): IDenseReader => ({
+        x: s.x,
+        increments: s.terms.map(
           (term: number[]): ((u: number) => number) =>
             MotionTrajectoryPolynomial.prepareValue(
               term[0]!,
@@ -199,6 +200,7 @@ export namespace MotionTrajectoryRead {
               term[4],
             ),
         ),
+      }),
     );
     return {
       start: t0,
@@ -210,8 +212,7 @@ export namespace MotionTrajectoryRead {
       at: prepareOwned((t: number): IAutoMovieIntegrateMotionTrajectory.IState => {
         if (t >= t1) return { x: end.x, q: quaternion(t) };
         const { index, u }: IMotionTrajectoryIntervalResult = locate(t)!;
-        const x: number[] = steps[index]!.x;
-        const increments: readonly ((u: number) => number)[] = terms[index]!;
+        const { x, increments }: IDenseReader = readers[index]!;
         return {
           x:
             x.length === 0
@@ -246,6 +247,21 @@ export namespace MotionTrajectoryRead {
       const value: IAutoMovieIntegrateMotionTrajectory.IState = read(t);
       return { x: [...value.x], q: value.q === null ? null : { ...value.q } };
     };
+  }
+
+  /*
+   * One accepted step's start vector and the readers of its increments.
+   */
+  interface IDenseReader {
+    /*
+     * The vector state at its start.
+     */
+    x: number[];
+
+    /*
+     * Each component's increment at a fraction of the step.
+     */
+    increments: readonly ((u: number) => number)[];
   }
 
   /*

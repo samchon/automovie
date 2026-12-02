@@ -403,34 +403,44 @@ export namespace AutoMovieRenderSceneMotion {
    * mid-scene must restore staged bases itself (the engine's `resolveFrame`
    * falls back to rest instead: it owns node rests; this helper does not).
    */
-  export function applyObjectMotion(
+  export function prepareObjectMotion(
     clip: IAutoMovieClip,
-    seconds: number,
+  ): (
+    t: number,
     resolve: (node: string) => THREE.Object3D | undefined,
-  ): void {
-    applySampledObjectMotion(
-      AutoMovieEngineSequence.sampleClip(clip, seconds),
-      resolve,
-    );
+  ) => void {
+    const sampler: AutoMovieEngineSequence.ISampleClip =
+      AutoMovieEngineSequence.prepareSampleClip(clip);
+    return (
+      t: number,
+      resolve: (node: string) => THREE.Object3D | undefined,
+    ): void => {
+      applySampledObjectMotion(sampler.sample(t), resolve);
+    };
   }
 
   /**
    * Apply a shot's object clips under the engine's per-channel authority rule.
-   * A future-only channel writes nothing. As with {@link applyObjectMotion}, a
+   * A future-only channel writes nothing. As with {@link prepareObjectMotion}, a
    * stateful host must restore staged bases before each seek/frame when no
    * active authority should leave the staged value visible. Samples write
    * parent-local transform fields, so their coordinate frame must match each
    * resolved target.
    */
-  export function applyObjectMotions(
+  export function prepareObjectMotions(
     clips: readonly IAutoMovieClip[],
-    seconds: number,
+  ): (
+    t: number,
     resolve: (node: string) => THREE.Object3D | undefined,
-  ): void {
-    applySampledObjectMotion(
-      AutoMovieEngineSequence.sampleClipSequence(clips, seconds),
-      resolve,
-    );
+  ) => void {
+    const sampler: AutoMovieEngineSequence.ISampleClipSequence =
+      AutoMovieEngineSequence.prepareSampleClipSequence(clips);
+    return (
+      t: number,
+      resolve: (node: string) => THREE.Object3D | undefined,
+    ): void => {
+      applySampledObjectMotion(sampler.sample(t), resolve);
+    };
   }
 
   /**
@@ -451,7 +461,7 @@ export namespace AutoMovieRenderSceneMotion {
    * index built for exactly this call.
    *
    * Every staged light is written, not only the ones a clip addresses, which is
-   * the deliberate difference from {@link applyObjectMotion}. That helper owns
+   * the deliberate difference from {@link prepareObjectMotion}. That helper owns
    * no rest poses, so it must leave an unaddressed channel alone; a light
    * carries its rest on the scene, so writing all of them makes the viewer's
    * lighting a pure function of scene, clips and time. A host swapping clips

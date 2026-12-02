@@ -14,9 +14,9 @@ import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLap
 import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 import { humanInteractionMeshSideRecord } from "./humanInteractionMeshSideRecord";
-import { humanInteractionMeshSideValue } from "./humanInteractionMeshSideValue";
-import { humanInteractionMeshSideGradient } from "./humanInteractionMeshSideGradient";
-import { humanInteractionMeshSideLimit } from "./humanInteractionMeshSideLimit";
+import { prepareHumanInteractionMeshSideValue } from "./humanInteractionMeshSideValue";
+import { prepareHumanInteractionMeshSideGradient } from "./humanInteractionMeshSideGradient";
+import { prepareHumanInteractionMeshSideLimit } from "./humanInteractionMeshSideLimit";
 
 /*
  * Adapt a key pose.
@@ -67,6 +67,8 @@ export function humanInteractionMeshAdapt(
     extent,
     accuracy,
   );
+  const sideLimit: ReturnType<typeof prepareHumanInteractionMeshSideLimit> =
+    prepareHumanInteractionMeshSideLimit(sides);
   const baseStiffness: number = Math.max(
     Number.EPSILON,
     rows.reduce(
@@ -152,11 +154,7 @@ export function humanInteractionMeshAdapt(
       const displacement: Float64Array = direct.map(
         (coordinate: number, i: number): number => coordinate - x[i]!,
       );
-      const safe: number = humanInteractionMeshSideLimit(
-        x,
-        displacement,
-        sides,
-      );
+      const safe: number = sideLimit(x, displacement);
       const candidate: Float64Array =
         safe === 1
           ? direct
@@ -223,11 +221,7 @@ export function humanInteractionMeshAdapt(
         Math.max(maximum, Math.abs(value)),
       0,
     );
-    let fraction: number = humanInteractionMeshSideLimit(
-      x,
-      displacement,
-      sides,
-    );
+    let fraction: number = sideLimit(x, displacement);
     let moved: boolean = false;
     while (fraction * magnitude > limit) {
       const candidate: Float64Array = Float64Array.from(
@@ -283,6 +277,22 @@ function prepareEvaluate(
   sides: readonly IHumanInteractionMeshSideSide[],
   nearBelow: number,
 ): Evaluate {
+  const values: readonly ReturnType<
+    typeof prepareHumanInteractionMeshSideValue
+  >[] = sides.map(
+    (
+      side: IHumanInteractionMeshSideSide,
+    ): ReturnType<typeof prepareHumanInteractionMeshSideValue> =>
+      prepareHumanInteractionMeshSideValue(side),
+  );
+  const gradients: readonly ReturnType<
+    typeof prepareHumanInteractionMeshSideGradient
+  >[] = sides.map(
+    (
+      side: IHumanInteractionMeshSideSide,
+    ): ReturnType<typeof prepareHumanInteractionMeshSideGradient> =>
+      prepareHumanInteractionMeshSideGradient(side),
+  );
   return {
     energy: (
       x: Float64Array,
@@ -310,7 +320,7 @@ function prepareEvaluate(
       let flipped: number = 0;
       let closing: boolean = false;
       for (const [place, side] of sides.entries()) {
-        const altitude: number = humanInteractionMeshSideValue(x, side);
+        const altitude: number = values[place]!(x);
         if (altitude < nearBelow && altitude < (near[place] ?? -Infinity))
           closing = true;
         if (altitude <= 0) ++flipped;
@@ -365,7 +375,7 @@ function prepareEvaluate(
       let flipped: number = 0;
       const near: (number | undefined)[] = [];
       for (const [place, side] of sides.entries()) {
-        const altitude: number = humanInteractionMeshSideValue(x, side);
+        const altitude: number = values[place]!(x);
         if (altitude < nearBelow) near[place] = altitude;
         if (altitude <= 0) ++flipped;
         else if (altitude < side.activation) {
@@ -377,7 +387,7 @@ function prepareEvaluate(
           // rank-one curvature along the altitude's exact gradient.
           const ratio: number = gap / altitude;
           terms.push({
-            ...humanInteractionMeshSideGradient(x, side),
+            ...gradients[place]!(x),
             slope: -stiffness * gap * (2 * log + ratio),
             curvature: stiffness * (-2 * log - 4 * ratio + ratio * ratio),
           });

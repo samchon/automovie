@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { humanTouchEffectorDirection } from "../../compose/internal/humanTouchEffectorDirection";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorDirection } from "../../compose/internal/humanTouchEffectorDirection";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Prepare the effector of a held prop's point: the point
@@ -65,28 +65,27 @@ export function HumanHeldEffector(
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
     });
 
-  const named: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
-    held,
-    name,
-  );
-  const socket: IAutoMovieVector3 = HumanHand.offset(
+  const named: IAutoMovieMotionHumanHeld.IPointResult =
+    prepareHumanHeldPoint(held)(name);
+  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     side,
     "grip",
-  ).point;
+  )().point;
   const normal: IAutoMovieVector3 = named.direction;
+  const directionOf: ReturnType<typeof prepareHumanTouchEffectorDirection> =
+    prepareHumanTouchEffectorDirection(side);
+  const axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis> =
+    prepareHumanTouchEffectorAxis(side);
   function own(
     direction: IAutoMovieMotionHumanTouchEffector.Direction | undefined,
     otherwise: AutoMovieMotionHumanTouchEffectorAxis,
   ): IAutoMovieVector3 {
-    return humanTouchEffectorDirection(
-      side,
-      direction ?? otherwise,
-    );
+    return directionOf(direction ?? otherwise);
   }
   const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(socket, named.point);
   const along: IAutoMovieVector3 = across(
-    side,
+    axisOf,
     normal,
     own(row.effector.along, "fingers"),
   );
@@ -114,7 +113,7 @@ export function HumanHeldEffector(
     const toward: IAutoMovieVector3 =
       namedRim && radius > 0
         ? AutoMovieEngineVector3.scale(radial, 1 / radius)
-        : across(side, normal, own(row.effector.facing, "palm"));
+        : across(axisOf, normal, own(row.effector.facing, "palm"));
     ring = {
       centre,
       radius,
@@ -122,12 +121,12 @@ export function HumanHeldEffector(
       across: AutoMovieEngineVector3.cross(normal, toward),
     };
   }
-  const offset: IAutoMovieVector3 = HumanHand.offset(
+  const offset: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     side,
     row.effector.surface,
     row.effector.shape,
-  ).point;
+  )().point;
   return turning({
     surface: row.effector.surface,
     shape: row.effector.shape,
@@ -138,9 +137,9 @@ export function HumanHeldEffector(
     scale: 1 / context.body.measure.hand,
     ring,
     axes: {
-      fingers: humanTouchEffectorAxis(side, "fingers"),
-      palm: humanTouchEffectorAxis(side, "palm"),
-      thumb: humanTouchEffectorAxis(side, "thumb"),
+      fingers: axisOf("fingers"),
+      palm: axisOf("palm"),
+      thumb: axisOf("thumb"),
     },
   });
 }
@@ -234,7 +233,7 @@ type AcrossSpareAxis = "fingers" | "palm" | "thumb";
  * along the normal when too little is left.
  */
 function across(
-  side: AutoMovieHumanSide,
+  axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis>,
   normal: IAutoMovieVector3,
   direction: IAutoMovieVector3,
 ): IAutoMovieVector3 {
@@ -252,8 +251,7 @@ function across(
     return AutoMovieEngineVector3.normalize(projected);
   const spare: IAutoMovieVector3 = (["fingers", "palm", "thumb"] as const)
     .map(
-      (axis: AcrossSpareAxis): IAutoMovieVector3 =>
-        humanTouchEffectorAxis(side, axis),
+      (axis: AcrossSpareAxis): IAutoMovieVector3 => axisOf(axis),
     )
     .sort(
       (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>

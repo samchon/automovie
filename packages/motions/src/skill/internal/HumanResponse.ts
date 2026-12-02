@@ -8,7 +8,7 @@ import type {
 import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanSkill } from "./HumanSkill";
 import { HUMAN_REACTION_BANDS } from "../../compose/internal/HUMAN_REACTION_BANDS";
-import { humanReactionDraw } from "../../compose/internal/humanReactionDraw";
+import { prepareHumanReactionDraw } from "../../compose/internal/humanReactionDraw";
 
 /*
  * How long a person takes to answer a cue it was waiting for: a spoken command,
@@ -17,7 +17,7 @@ import { humanReactionDraw } from "../../compose/internal/humanReactionDraw";
  *
  * `reaction` is a simple reaction to a heard signal: the generic `heard` band
  * (`HUMAN_REACTION_BANDS`) drawn from the given stream by the one
- * reaction draw (`humanReactionDraw`), the same band and draw
+ * reaction draw (`prepareHumanReactionDraw`), the same band and draw
  * `AutoMovieMotionHumanVariation.reaction` reads inside an action. Morale
  * scales the time by `HUMAN_ATTRIBUTE_EFFECTS.morale.latency` (hesitation).
  * When the command was announced by its preparatory word, a person who
@@ -79,7 +79,7 @@ export namespace HumanResponse {
       : 0;
     return Math.max(
       FLOOR,
-      humanReactionDraw(skill, HUMAN_REACTION_BANDS.heard, random) *
+      prepareHumanReactionDraw(skill, HUMAN_REACTION_BANDS.heard)(random) *
         hesitation -
         lead,
     );

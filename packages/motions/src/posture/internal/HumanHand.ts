@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { solveHumanHandDirection } from "./solveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "./solveHumanHandDirection";
 import { prepareHumanHandTip } from "./HumanHandShape";
 import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
-import { readHumanHandFrame } from "./readHumanHandFrame";
+import { prepareReadHumanHandFrame } from "./readHumanHandFrame";
 import { humanHandFrameBones } from "./readHumanHandFrame";
 import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
@@ -422,11 +422,12 @@ export namespace HumanHand {
     facing: IAutoMovieMotionHumanHand.IFacing,
   ): (yaw: number) => IAutoMovieQuaternion {
     const rotation: ReturnType<typeof prepareRotation> = prepareRotation(side);
+    const fingers: ReturnType<typeof prepareSolveHumanHandDirection> =
+      prepareSolveHumanHandDirection(side, facing.fingers);
+    const palm: ReturnType<typeof prepareSolveHumanHandDirection> =
+      prepareSolveHumanHandDirection(side, facing.palm);
     return (yaw: number): IAutoMovieQuaternion =>
-      rotation({
-        fingers: solveHumanHandDirection(side, yaw, facing.fingers),
-        palm: solveHumanHandDirection(side, yaw, facing.palm),
-      });
+      rotation({ fingers: fingers(yaw), palm: palm(yaw) });
   }
 
   /*
@@ -515,21 +516,13 @@ export namespace HumanHand {
       surface,
       form,
     )();
-    const digit: boolean = digital(surface);
-    return (
-      bones: readonly (
-        | Pick<IAutoMovieResolvedBone, HumanWorldFrameKey>
-        | undefined
-      )[],
-    ): IAutoMovieMotionHumanHand.IFrame =>
-      readHumanHandFrame(
-        body,
-        bones,
-        side,
-        surface,
-        (): IAutoMovieMotionHumanHand.IFrame => local,
-        digit,
-      );
+    return prepareReadHumanHandFrame(
+      body,
+      side,
+      surface,
+      (): IAutoMovieMotionHumanHand.IFrame => local,
+      digital(surface),
+    );
   }
 
   /*

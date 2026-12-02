@@ -167,5 +167,4 @@ export namespace steerCrowdContacts {
      */
     contacts: IAutoMovieCrowdAgent.IContact[];
   }
-
 }

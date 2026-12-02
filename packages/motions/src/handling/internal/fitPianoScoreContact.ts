@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
+import { prepareFitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*
@@ -42,11 +42,20 @@ export function prepareFitPianoScoreContact(
     ({ score, digit, points, normal }: (typeof notes)[number]): IDigit => ({
       score,
       digit,
-      surface: `${score.digit}Tip` as IAutoMovieMotionHumanHand.DigitSurface,
       top: { point: points[0], normal, surface: "tip", contact: true },
       bottom: { point: points[1], normal, surface: "tip", contact: true },
+      tip: HumanHand.prepareFrame(
+        body,
+        score.hand,
+        `${score.digit}Tip` as IAutoMovieMotionHumanHand.DigitSurface,
+      ),
     }),
   );
+  const fit: ReturnType<typeof prepareFitHumanDigits> =
+    prepareFitHumanDigits(body);
+  const clamp: ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose> =
+    AutoMovieEngineKinematics.prepareClampPose(body.skeleton);
+  const placed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const top: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
   const bottom: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
   for (const item of digits) {
@@ -77,21 +86,12 @@ export function prepareFitPianoScoreContact(
     const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = down
       ? bottom
       : top;
-    const fitted: IAutoMoviePose = fitHumanDigits(
-      body,
-      AutoMovieEngineKinematics.clampPose(fingering, body.skeleton),
-      goals,
-    );
+    const fitted: IAutoMoviePose = fit(clamp(fingering), goals);
     if (notes.length > 1) {
-      const bones: IAutoMovieResolvedBones = poseBones(body, fitted);
-      for (const { score, digit, surface, top: reach, bottom: land } of digits) {
+      const bones: IAutoMovieResolvedBones = placed(fitted);
+      for (const { score, digit, tip: frame, top: reach, bottom: land } of digits) {
         const goal: IAutoMovieHumanDigitGoal = down ? land : reach;
-        const tip: IAutoMovieVector3 = HumanHand.frame(
-          body,
-          bones,
-          score.hand,
-          surface,
-        ).point;
+        const tip: IAutoMovieVector3 = frame(bones).point;
         const miss: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(tip, goal.point),
         );
@@ -131,7 +131,7 @@ export function prepareFitPianoScoreContact(
 interface IDigit {
   score: resolvePianoScoreVoicing.Note["score"];
   digit: resolvePianoScoreVoicing.Note["digit"];
-  surface: IAutoMovieMotionHumanHand.DigitSurface;
+  tip: ReturnType<typeof HumanHand.prepareFrame>;
   top: IAutoMovieHumanDigitGoal;
   bottom: IAutoMovieHumanDigitGoal;
 }

@@ -33,14 +33,15 @@ export function prepareClampPreparedJoint(
       body.bones[AutoMovieEngineBoneIndex[bone]]!.constraint,
     ),
   };
+  const decompose: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation
+  > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    axes,
+    rest,
+    domain,
+  );
   return (rotation: IAutoMovieQuaternion): IAutoMovieJointPose => {
-    const angles: IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematics.decomposeJointRotation(
-        rotation,
-        axes,
-        rest,
-        domain,
-      );
+    const angles: IAutoMovieResolvedJointAngles = decompose(rotation);
     return body.projection.values(
       bone,
       angles.flexion,

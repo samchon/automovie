@@ -20,8 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 
 /*
@@ -110,11 +110,11 @@ function captured(
   pose: IAutoMoviePose,
 ): IAutoMovieMotionHumanSegment.ICarry {
   const arm: AutoMovieHumanLimb = `${side}Arm`;
-  const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
     frame,
     `${side}Hand`,
     `${side}LowerArm`,
-  ]);
+  ])(pose);
   const anchor: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame]]!;
   const hand: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
@@ -144,7 +144,7 @@ function captured(
     elbow: local(
       bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     ),
-    reference: humanLimbReference(pose, arm),
+    reference: prepareHumanLimbReference(arm)(pose),
     digits,
   };
 }

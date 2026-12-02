@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
-import { humanQuinticSegmentState } from "./humanQuinticSegmentState";
+import { prepareHumanQuinticSegmentState } from "./humanQuinticSegmentState";
 
 /*
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and
@@ -36,14 +36,13 @@ export function prepareHumanKnotTimingExcess(
       fifth: Math.abs((120 * c[5]!) / T ** 5),
     }),
   );
+  const stateAt: ReturnType<typeof prepareHumanQuinticSegmentState> =
+    prepareHumanQuinticSegmentState(segment);
   return (a: number, b: number) => {
     const delta: number = b - a;
     const chord: number = (delta * delta) / 8;
-    const start: IHumanQuinticSegmentState = humanQuinticSegmentState(
-      segment,
-      a,
-    );
-    const end: IHumanQuinticSegmentState = humanQuinticSegmentState(segment, b);
+    const start: IHumanQuinticSegmentState = stateAt(a);
+    const end: IHumanQuinticSegmentState = stateAt(b);
     const bounds: readonly IBound[] = coordinates.map(
       ({ snap, fifth }: ICoordinate, k: number): IBound => {
         const m4: number = Math.max(snap(a), snap(b));

@@ -79,7 +79,7 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
       for (const { clip, first, last } of envelopes) {
         if (time < first - 1e-9) continue; // not started: no claim yet
         const s: IAutoMovieMotionSample =
-          AutoMovieEngineMotionSampling.sampleMotion(clip, time);
+          AutoMovieEngineMotionSampling.prepareSampleMotion(clip)(time);
         if (time > last + 1e-9) {
           if (s.pose.root !== null)
             samples.push({
@@ -96,7 +96,7 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
         pose:
           samples.length === 0
             ? { skeleton: clips[0]!.skeleton, root: null, joints: [] }
-            : AutoMovieEngineMotionSampling.blendPoses(samples),
+            : AutoMovieEngineMotionSampling.prepareBlendPoses()(samples),
         expression,
         easing: "linear",
         bezier: null,

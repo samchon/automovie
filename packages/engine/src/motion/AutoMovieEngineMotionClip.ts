@@ -525,11 +525,11 @@ export namespace AutoMovieEngineMotionClip {
     // to linearly eased keyframes and gains the knots its bound needs.
     const easing: IAutoMovieKeyframe["easing"] =
       law === "step" ? "step" : "linear";
+    const sampleClip: AutoMovieEngineSequence.ISampleClip =
+      AutoMovieEngineSequence.prepareSampleClip(props.clip);
     function lower(time: number): ILowered {
       // One sampled channel for each track of the clip, in its order.
-      const sampled: IAutoMovieSampledChannel[] = [
-        ...AutoMovieEngineSequence.sampleClip(props.clip, time).values(),
-      ];
+      const sampled: IAutoMovieSampledChannel[] = sampleClip.sample(time);
       const lowered: readonly ILoweredBone[] = readers.map(
         (read: ILowerBone): ILoweredBone => read(sampled, time),
       );

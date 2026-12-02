@@ -9,9 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
-import { humanTouchUprightTilt } from "./humanTouchUprightTilt";
+import { prepareHumanTouchUprightTilt } from "./humanTouchUprightTilt";
 import { humanTouchUprightFacings } from "./humanTouchUprightFacings";
 
 /*
@@ -37,8 +36,8 @@ export function prepareHumanTouchUpright(
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanTouchUpright.IFacing {
-  const read: ReturnType<typeof prepareHumanDrinkingArmRead> =
-    prepareHumanDrinkingArmRead(body, side);
+  const tiltOf: ReturnType<typeof prepareHumanTouchUprightTilt> =
+    prepareHumanTouchUprightTilt(body, side, effector);
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
@@ -46,7 +45,6 @@ export function prepareHumanTouchUpright(
   ): IAutoMovieMotionHumanTouchUpright.IFacing => {
     const level: number = Math.hypot(place.normal.x, place.normal.z);
     if (level <= 1e-6) return { facing: place.normal, lean: 0, tilt: 0 };
-    const tried: ReturnType<typeof read> = read(posture);
     let best: IAutoMovieVector3 = place.normal;
     let least: number = Infinity;
     for (const facing of humanTouchUprightFacings(
@@ -55,16 +53,7 @@ export function prepareHumanTouchUpright(
       HUMAN_TOUCH_UPRIGHT_SPAN,
       side,
     )) {
-      const error: number = humanTouchUprightTilt(
-        body,
-        posture,
-        side,
-        effector,
-        place,
-        hint,
-        facing,
-        tried,
-      );
+      const error: number = tiltOf(posture, place, hint, facing);
       if (error < least - AutoMovieEngineRomTolerance) {
         least = error;
         best = facing;

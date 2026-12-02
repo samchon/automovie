@@ -57,7 +57,11 @@ export function cameraClearanceSampleTimes(
     throw new Error("$input.duration must be non-negative and bounded");
 
   const shared: Set<number> = new Set(
-    AutoMovieEngineMotionSampling.sampleTimes(props.duration, props.sampleRate),
+    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+      0,
+      props.duration,
+      props.sampleRate,
+    ),
   );
   for (const motion of Object.values(props.motions))
     addSequenceBoundaries(shared, props.duration, {

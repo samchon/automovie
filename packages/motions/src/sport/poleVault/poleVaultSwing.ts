@@ -42,7 +42,7 @@ export function poleVaultSwing(
   const samples: readonly poleVaultSwing.ISample[] = outcome.samples;
   return {
     samples,
-    duration: samples[samples.length - 1]!.time,
+    end: samples[samples.length - 1]!.time,
     length: outcome.length,
     at: (t: number): poleVaultSwing.ISample => {
       const k: number = Math.min(
@@ -208,9 +208,9 @@ export namespace poleVaultSwing {
     samples: readonly ISample[];
 
     /*
-     * Seconds from the plant to the release.
+     * The release, seconds after the plant.
      */
-    duration: number;
+    end: number;
 
     /*
      * The pole's chord at rest, the grip's distance from the tip, metres.

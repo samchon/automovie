@@ -13,20 +13,22 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordFollow } from "./HumanSwordFollow";
 import { HumanSwordTiming } from "./HumanSwordTiming";
-import { turnedHandFrame } from "./turnedHandFrame";
+import { prepareTurnedHandFrame } from "./turnedHandFrame";
 
 /*
  * The thrust of blade work: the point driven straight onto the target, from
@@ -93,25 +95,21 @@ export namespace HumanSwordThrust {
         // A thrust states no edge, so the blade is turned about its own line
         // the way the arm holds it with the least strain.
         const least: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-          StrikingRoll.hand(
+          StrikingRollHand(
             context,
             s.tool,
             0,
-            a.target,
             AutoMovieEngineVector3.subtract(a.target, a.reach),
             HumanSword.CONE,
-            a.posture,
-          );
+          )(a.target, a.posture);
         if (context.params.target !== undefined)
           try {
-            StrikingRoll.reachable(
+            StrikingRoll.prepareReachable(
               context,
               s.tool,
-              least,
               0,
-              a.posture,
               HumanSword.FIX,
-            );
+            )(least, a.posture);
           } catch (error) {
             // A pose the arm cannot hold with the hand folded in against the
             // shoulder fails for one cause: the target stands inside the
@@ -174,12 +172,12 @@ export namespace HumanSwordThrust {
             ? AutoMovieEngineBoneIndex.leftUpperArm
             : AutoMovieEngineBoneIndex.rightUpperArm;
         const readUpper = preparePoseBones(context.body, [upper]);
+        const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+          prepareResolveHumanPosture(context.body);
         const shoulderOf = (
           posture: IAutoMovieMotionHumanPosture,
         ): IAutoMovieVector3 =>
-          readUpper(resolveHumanPosture(context.body, posture).pose)[
-            upperIndex
-          ]!.worldPosition;
+          readUpper(resolve(posture).pose)[upperIndex]!.worldPosition;
         const travel: IAutoMovieVector3 =
           a.advance === "none"
             ? { x: 0, y: 0, z: 0 }
@@ -203,6 +201,10 @@ export namespace HumanSwordThrust {
         const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(a.target, a.reach),
         );
+        const miss: ReturnType<typeof StrikingRoll.prepareMiss> =
+          StrikingRoll.prepareMiss(context, s.tool, 0);
+        const turned: ReturnType<typeof prepareTurnedHandFrame> =
+          prepareTurnedHandFrame(a.target, line);
         // The thrust laid from a landing: its chamber, timing and traced plan.
         function lay(
           landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
@@ -229,13 +231,7 @@ export namespace HumanSwordThrust {
           }
           function holds(depth: number): boolean {
             return (
-              StrikingRoll.miss(
-                context,
-                s.tool,
-                drawnAt(depth),
-                0,
-                context.entry.posture,
-              ) <= StrikingRoll.MISS
+              miss(drawnAt(depth), context.entry.posture) <= StrikingRoll.MISS
             );
           }
           let deepest: number = chamberDepth(s.shoulder, hilt, reached, line);
@@ -272,7 +268,7 @@ export namespace HumanSwordThrust {
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
                 a.target,
-                StrikingHeld.point(s.tool, drawn),
+                StrikingHeld.preparePoint(s.tool)(drawn),
               ),
             ),
             s.skill(HumanSword.SPEED.thrust),
@@ -294,19 +290,18 @@ export namespace HumanSwordThrust {
             a.target,
             clock.time("stroke"),
           );
+          const drawing: (ratio: number) => IAutoMovieVector3 =
+            AutoMovieEngineVector3.prepareLerp(drawn.point, landed.point);
+          const turning: (ratio: number) => IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.prepareSlerp(
+              drawn.rotation,
+              landed.rotation,
+            );
           const path = (
             ratio: number,
           ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-            point: AutoMovieEngineVector3.lerp(
-              drawn.point,
-              landed.point,
-              ratio,
-            ),
-            rotation: AutoMovieEngineQuaternion.slerp(
-              drawn.rotation,
-              landed.rotation,
-              Math.min(1, ratio),
-            ),
+            point: drawing(ratio),
+            rotation: turning(Math.min(1, ratio)),
           });
           const planned: IAutoMovieMotionHumanActionPlan = StrikingBlade.traced(
             context,
@@ -328,7 +323,7 @@ export namespace HumanSwordThrust {
                   (
                     ratio: number,
                   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-                    turnedHandFrame(path(ratio), a.target, line, values[0]!),
+                    turned(path(ratio), values[0]!),
               },
               back: 0,
               follow: follow.at,

@@ -19,8 +19,7 @@ export function prepareCarryPreparedFrame(
   ): IAutoMovieRigidTransform =>
     source === undefined
       ? frame
-      : AutoMovieEngineRigidTransform.compose(
+      : AutoMovieEngineRigidTransform.prepareCompose(
           inputs[source]!.transform,
-          frame,
-        );
+        )(frame);
 }

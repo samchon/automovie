@@ -2,6 +2,7 @@ import type { IAutoMovieAttachJob } from "@automovie/interface";
 import {
   IAutoMovieClip,
   IAutoMovieInteractionEvent,
+  IAutoMovieSceneNode,
 } from "@automovie/interface";
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { compilePreparedAttach } from "./compilePreparedAttach";
@@ -38,7 +39,9 @@ export function bakeAttachFollows(
       child,
       bone: job.action.bone,
       offset: job.action.offset,
-      parentTransform: context.nodes.get(parent)!.transform,
+      parentTransform: context.nodes.find(
+        (node: IAutoMovieSceneNode): boolean => node.id === parent,
+      )!.transform,
       parentTransformAt: context.parentPathOf(parent),
       parentSkeleton: context.skeleton(parent)!,
       parentMotion: context.motions[parent],

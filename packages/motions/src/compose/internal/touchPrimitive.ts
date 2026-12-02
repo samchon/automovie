@@ -12,7 +12,6 @@ import { humanHandForm } from "./humanHandForm";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
-import { prepareTouchEnvelope } from "./touchEnvelope";
 import { touchGoal } from "./touchGoal";
 
 /*
@@ -47,7 +46,7 @@ export function touchPrimitive(
     start: 0,
     end: clock.end,
     rest: props.rest,
-    weight: prepareTouchEnvelope(clock),
+    weight: clock.envelope(["start", "ready"], ["relax", "end"]),
     goal: touchGoal(props),
     // A person read as perceived when the plan starts, then followed on the hold.
     ...(props.perceived === undefined

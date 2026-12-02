@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
@@ -38,10 +38,11 @@ export function prepareLayPreparedPosture(
         ? prepareMixPreparedJoint(body, bone, mixes)
         : undefined,
   );
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   return (t: number, posture: IAutoMovieMotionHumanPosture): ILaid => {
     const read: IAutoMovieMotionHumanPosture = track.read(t);
-    const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-      assembleHumanPosture(body, read);
+    const assembled: IAutoMovieMotionHumanPosture.IAssembled = assemble(read);
     const weight: number = weightAt(t);
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
@@ -55,11 +56,10 @@ export function prepareLayPreparedPosture(
       > =
         weight !== 1
           ? humanPostureHeadingAngles(
-              AutoMovieEngineQuaternion.slerp(
+              AutoMovieEngineQuaternion.prepareSlerp(
                 humanPostureHeading(posture),
                 rotation,
-                weight,
-              ),
+              )(weight),
             )
           : read.rotation !== undefined
             ? humanPostureHeadingAngles(rotation)
@@ -69,7 +69,9 @@ export function prepareLayPreparedPosture(
         root:
           weight === 1
             ? translation
-            : AutoMovieEngineVector3.lerp(posture.root, translation, weight),
+            : AutoMovieEngineVector3.prepareLerp(posture.root, translation)(
+                weight,
+              ),
         yaw: heading.yaw,
         pitch: heading.pitch,
         roll: heading.roll,

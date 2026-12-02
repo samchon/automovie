@@ -18,7 +18,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -39,6 +39,8 @@ export function prepareHumanChainPlace(
   const posed: IHumanPoseBones = preparePoseBones(body, chain.requested);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, chain.requested);
+  const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
+    prepareAuthoredHumanTrunkPose(body);
   const axesOf: ReturnType<typeof prepareHumanChainAxesOf> =
     prepareHumanChainAxesOf(body);
   const links: readonly ILink[] = chain.bones.map(
@@ -54,7 +56,7 @@ export function prepareHumanChainPlace(
     const fitted: boolean = held.some((of): boolean => of(posture.limbs));
     const pose: IAutoMoviePose = fitted
       ? resolve(posture).pose
-      : authoredHumanTrunkPose(body, posture, posture.joints);
+      : authored(posture, posture.joints);
     const bones: IAutoMovieResolvedBones = posed(pose);
     const records: (IAutoMovieJointPose | undefined)[] = [];
     for (const joint of pose.joints)

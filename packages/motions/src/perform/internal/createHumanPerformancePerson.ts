@@ -24,8 +24,8 @@ import {
   prepareInitialHoldingArm,
 } from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
-import { standPosture } from "../../compose/locomotion/stand";
-import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * A performer's person as a performance starts resolving it
@@ -58,11 +58,9 @@ export function createHumanPerformancePerson(
         prop,
     ),
   );
-  const standing: IAutoMovieMotionHumanPosture = standPosture(
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(
     performer.body,
-    performer.at,
-    performer.yaw,
-  );
+  )(performer.at, performer.yaw);
   // A holding arm starts in the carrying posture so the prop rides ahead of
   // the body instead of inside the thigh: the elbow is flexed by the
   // `carry.elbow` default and the forearm comes ahead, the upper arm abducted
@@ -95,13 +93,12 @@ export function createHumanPerformancePerson(
             ),
           ),
           // The holding arm is written by its joints, not by a goal.
-          limbs: omitHumanLimbs(
-            standing.limbs,
+          limbs: prepareOmitHumanLimbs(
             held.map(
               (h: prepareInitialPropHolds.IHeld): AutoMovieHumanLimb =>
                 h.side === "left" ? "leftArm" : "rightArm",
             ),
-          ),
+          )(standing.limbs),
         };
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
     performer.proficiency,
@@ -115,7 +112,7 @@ export function createHumanPerformancePerson(
     overlays: [],
     intended: [],
     initial,
-    standing: resolveHumanPosture(body, initial).pose,
+    standing: prepareResolveHumanPosture(body)(initial).pose,
     holds: held.map(
       (
         h: prepareInitialPropHolds.IHeld,
@@ -150,18 +147,15 @@ export function createHumanPerformancePerson(
           (target.kind === "person" && target.subject !== performer.subject)
             ? ["root"]
             : undefined;
+        const postureOf: ReturnType<typeof HumanPerformanceRead.preparePosture> =
+          HumanPerformanceRead.preparePosture(self, performer.subject);
+        const frameOf: ReturnType<typeof HumanPerformanceAim.prepareFrame> =
+          HumanPerformanceAim.prepareFrame(body, performer.subject);
         return (t: number) => {
-          const posture: IAutoMovieMotionHumanPosture =
-            HumanPerformanceRead.posture(
-              self,
-              performer.subject,
-              t,
-              channels,
-            );
+          const posture: IAutoMovieMotionHumanPosture = postureOf(t, channels);
           return read(
             t,
-            HumanPerformanceAim.frame(
-              body,
+            frameOf(
               posture,
               (
                 requested?: readonly AutoMovieHumanoidBone[],
@@ -170,7 +164,6 @@ export function createHumanPerformancePerson(
                   body,
                   requested,
                 )(prepareResolveHumanPosture(body, requested)(posture).pose),
-              performer.subject,
             ),
           );
         };

@@ -189,6 +189,7 @@ interface ICompareCheck {
   type: "compare";
   path: string;
   requirement: PropRequirement;
+  index: number;
 }
 
 interface IViolationsCheck {

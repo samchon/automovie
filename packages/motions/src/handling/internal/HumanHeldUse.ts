@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -26,26 +27,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { motionHumanArmStated } from "../../compose/internal/motionHumanArmStated";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import {
-  humanGraspAround,
-  humanGraspReachable,
-} from "../../compose/internal/HumanGrasp";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
 import type { IHumanGraspFrame } from "../../compose/internal/HumanGrasp";
+import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { humanGripChain } from "../../compose/internal/humanGripChain";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * A held tool used as the grasp it was taken up by presents it: the act that
@@ -138,7 +139,9 @@ export namespace HumanHeldUse {
     region: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanGrasp.IKey {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      context.entry.pose,
+    );
     const hand: IAutoMovieResolvedBone | undefined =
       bones[AutoMovieEngineBoneIndex[`${side}Hand`]];
 
@@ -155,12 +158,12 @@ export namespace HumanHeldUse {
       );
     }
     const digits: IKeyDigitsItem[] = [];
+    const chainOf: ReturnType<typeof prepareHumanGripChain> =
+      prepareHumanGripChain(body, side);
+    const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+      prepareHumanGripBones(side);
     for (const digit of DIGITS) {
-      const chain: ReturnType<typeof humanGripChain> = humanGripChain(
-        body,
-        side,
-        digit,
-      );
+      const chain: ReturnType<typeof chainOf> = chainOf(digit);
       // A joint centre closes the phalanx before it and opens its own, so it
       // takes the wider of their radii; the tip ends the distal phalanx.
       let distal: IAutoMovieResolvedBone | undefined;
@@ -188,17 +191,27 @@ export namespace HumanHeldUse {
           radius: chain.radii.at(-1)!,
         });
     }
-    const holding: RegExp = new RegExp(
-      `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
-    );
+    // The holding arm's own bones, by their place in the pose.
+    const holding: boolean[] = [];
+    for (const bone of [
+      `${side}UpperArm`,
+      `${side}LowerArm`,
+      `${side}Hand`,
+      ...DIGITS.flatMap(
+        (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+          bonesOf(digit),
+      ),
+    ] as const)
+      holding[AutoMovieEngineBoneIndex[bone]] = true;
     const apart: IAutoMovieResolvedBones = bones.map(
       (
         frame: IAutoMovieResolvedBone | undefined,
+        index: number,
       ): IAutoMovieResolvedBone | undefined =>
-        frame !== undefined && holding.test(frame.bone) ? undefined : frame,
+        frame !== undefined && holding[index] === true ? undefined : frame,
     );
-    const geometry: ReturnType<typeof humanCollidersReading> =
-      humanCollidersReading(body, apart);
+    const geometry: ReturnType<ReturnType<typeof prepareHumanCollidersReading>> =
+      prepareHumanCollidersReading(body)(apart);
     function clear(wrist: IAutoMovieMotionHumanHand.IWrist): number {
       let least: number = Infinity;
       for (const digit of digits) {
@@ -257,7 +270,7 @@ export namespace HumanHeldUse {
     );
     const record: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
     const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      HumanHand.offset(body, props.side, "grip").point,
+      HumanHand.prepareOffset(body, props.side, "grip")().point,
       held.frame.position,
     );
 
@@ -286,17 +299,26 @@ export namespace HumanHeldUse {
     // as the place it falls back to where no place is legal.
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const used: IHumanGraspFrame = target(props.key.wrist);
-    const chosen: IAutoMovieMotionHumanGrasp.IReach = humanGraspReachable(
+    const around: ReturnType<typeof prepareHumanGraspReachAround> =
+      prepareHumanGraspReachAround(used);
+    const chosen: IAutoMovieMotionHumanGrasp.IReach = prepareHumanGraspSearch(
       body,
-      entry,
       other,
-      AutoMovieMotionHumanBend.hang(body, entry, other),
+    )(
+      entry,
+      AutoMovieMotionHumanBend.prepareHang(body, other)(entry),
+    )(
       (turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist =>
-        place(humanGraspAround(used, turn), tilt),
+        place(around(turn), tilt),
+      [0],
+      undefined,
+      HUMAN_GRASP_TURNS,
     );
-    const hint: IAutoMovieVector3 = humanFrameLocal(
-      { origin: entry.root, yaw: entry.yaw },
-      poseBones(body, chosen.pose, [`${other}LowerArm`])[
+    const hint: IAutoMovieVector3 = prepareHumanFrameLocal({
+      origin: entry.root,
+      yaw: entry.yaw,
+    })(
+      preparePoseBones(body, [`${other}LowerArm`])(chosen.pose)[
         AutoMovieEngineBoneIndex[`${other}LowerArm`]
       ]!.worldPosition,
     );
@@ -308,7 +330,7 @@ export namespace HumanHeldUse {
       side: other,
       start: 0,
       end: clock.end,
-      rest: humanArmAnglesAngles(context.entry.pose, other),
+      rest: prepareHumanArmAnglesAngles(other)(context.entry.pose),
       weight: props.weight,
       ...(span === undefined ? {} : { span }),
       goal: (
@@ -317,22 +339,21 @@ export namespace HumanHeldUse {
       ): IAutoMovieHumanLimbGoal => {
         const first: IAutoMovieHumanLimbGoal = props.goal(posture, t);
         const wrist: IAutoMovieMotionHumanHand.IWrist = place(
-          humanGraspAround(
+          prepareHumanGraspReachAround(
             target({
               point: first.point,
               rotation: first.rotation ?? props.key.wrist.rotation,
             }),
-            chosen.turn,
-          ),
+          )(chosen.turn),
           chosen.tilt,
         );
         return {
           point: wrist.point,
           rotation: wrist.rotation,
-          bend: humanFramePoint(
-            { origin: posture.root, yaw: posture.yaw },
-            hint,
-          ),
+          bend: prepareHumanFramePoint({
+            origin: posture.root,
+            yaw: posture.yaw,
+          })(hint),
 
           // The elbow is left to the body, on the grasp's own side
           // (`reference`): the one place an elbow is chosen.
@@ -367,9 +388,9 @@ type IKeyDigitsItem = { point: IAutoMovieVector3; radius: number };
 /*
  * The alternatives of `KeyContext`'s site.
  */
-type KeyContext = "body" | "entry" | "prop" | "start";
+type KeyContext = "body" | "entry" | "offset" | "prop";
 
 /*
  * The alternatives of `KeptContext`'s site.
  */
-type KeptContext = "body" | "entry" | "prop" | "start";
+type KeptContext = "body" | "entry" | "offset" | "prop";

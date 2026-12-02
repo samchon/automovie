@@ -2,7 +2,7 @@ import type {
   IAutoMovieStagedSet,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import { IAutoMovieBone, IAutoMovieSkeleton } from "@automovie/interface";
+import { IAutoMovieBone, IAutoMovieSceneNode, IAutoMovieSkeleton } from "@automovie/interface";
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { compilePreparedAttach } from "./compilePreparedAttach";
 import type { ICoupleContext } from "./ICoupleContext";
@@ -46,7 +46,9 @@ export function bakeMountFollow(
     compilePreparedAttach(context, {
       child: mount.node,
       bone: mount.binding.bone,
-      parentTransform: context.nodes.get(parent)!.transform,
+      parentTransform: context.nodes.find(
+        (node: IAutoMovieSceneNode): boolean => node.id === parent,
+      )!.transform,
       parentTransformAt: context.parentPathOf(parent),
       parentSkeleton: parentRig,
       parentMotion: context.motions[parent],

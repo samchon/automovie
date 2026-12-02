@@ -81,7 +81,7 @@ export function planTakeoff(
     );
     const seconds: number = at(plan, "takeoff");
     const read: IOfRead = launch(plan, seconds);
-    taken = { plan, duration: seconds, ...read };
+    taken = { plan, end: seconds, ...read };
     if (pass === GymnasticsTakeoffData.PASSES) break;
 
     // Correct the landing place by what the horizontal launch still
@@ -129,7 +129,7 @@ export namespace GymnasticsTakeoff {
     return takeoff.plan.contacts
       .filter(
         (c: IAutoMovieMotionHumanContactWindow): boolean =>
-          c.start * span < takeoff.duration,
+          c.start * span < takeoff.end,
       )
       .map(
         (
@@ -137,7 +137,7 @@ export namespace GymnasticsTakeoff {
         ): IAutoMovieMotionHumanContactWindow => ({
           ...c,
           start: (c.start * span) / duration,
-          end: Math.min(c.end * span, takeoff.duration) / duration,
+          end: Math.min(c.end * span, takeoff.end) / duration,
         }),
       );
   }

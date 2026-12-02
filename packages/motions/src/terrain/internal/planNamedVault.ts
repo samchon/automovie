@@ -306,11 +306,11 @@ function prepareVaultLayer(
   const around: number = 0.7 * forearm;
   const lifted: number = 0.16 * forearm;
   return (supported: IAutoMovieMotionHumanActionPlan) => {
-  const duration: number = supported.end;
+  const end: number = supported.end;
   const palmWindows: IAutoMovieMotionHumanContactWindow[] =
     supported.contacts.filter(bears);
   const landing: number =
-    palmWindows.length === 0 ? 0 : palmWindows[0]!.start * duration;
+    palmWindows.length === 0 ? 0 : palmWindows[0]!.start * end;
   const landed: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     resolve(supported.posture(landing)).pose,
   );
@@ -325,9 +325,9 @@ function prepareVaultLayer(
       : AutoMovieEngineVector3.normalize(level);
   const merged: readonly IPrepareVaultLayerSpan[] = palmWindows
     .map(
-      ({ start: from, end: to }): IPrepareVaultLayerSpan => ({
-        start: from * duration,
-        end: to * duration,
+      (window): IPrepareVaultLayerSpan => ({
+        start: window.start * end,
+        end: window.end * end,
       }),
     )
     .sort((a, b): number => a.start - b.start)
@@ -350,10 +350,10 @@ function prepareVaultLayer(
     merged.length,
     (index: number): number => merged[index]!.end,
   );
-  const leave: number = merged.at(-1)?.end ?? duration;
+  const leave: number = merged.at(-1)?.end ?? end;
   // A window that reaches the vault's end holds its last instant.
-  const held: boolean = merged.length !== 0 && leave >= duration;
-  const leaving: number = Math.max(1e-9, duration - leave);
+  const held: boolean = merged.length !== 0 && leave >= end;
+  const leaving: number = Math.max(1e-9, end - leave);
   const arms: ReturnType<typeof prepareVaultArmFrames> = prepareVaultArmFrames(
     body,
     supported,
@@ -370,7 +370,7 @@ function prepareVaultLayer(
       ? 0
       : Math.min(
           1,
-          Math.max(0, t < landing ? t / landing : (duration - t) / leaving),
+          Math.max(0, t < landing ? t / landing : (end - t) / leaving),
         );
   }
   return (t, channels, projection, evaluation) => {
@@ -386,7 +386,7 @@ function prepareVaultLayer(
         Math.min(
           1,
           t / PlanNamedVaultData.EASE,
-          (duration - t) / PlanNamedVaultData.EASE,
+          (end - t) / PlanNamedVaultData.EASE,
         ),
       ),
     );

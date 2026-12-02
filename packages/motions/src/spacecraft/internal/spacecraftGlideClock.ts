@@ -10,9 +10,9 @@ export function spacecraftGlideClock(
 ): spacecraftGlideClock.IClock {
   const { ramp, coast } = props;
   const catchAt: number = ramp + coast;
-  const duration: number = catchAt + ramp;
+  const end: number = catchAt + ramp;
   // Each phase must stay nonempty after the sums round.
-  if (ramp <= 0 || catchAt <= ramp || duration <= catchAt)
+  if (ramp <= 0 || catchAt <= ramp || end <= catchAt)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "clock",
@@ -23,29 +23,29 @@ export function spacecraftGlideClock(
 
   return {
     catchAt,
-    duration,
+    end,
     prepare: (distance: number): spacecraftGlideClock.ITrajectory => {
       const speed: number = distance / catchAt;
       const rampDistance: number = 0.5 * speed * ramp;
       return {
         rampDistance,
         sample: (t: number): spacecraftGlideClock.ISample => {
-          const time: number = Math.max(0, Math.min(duration, t));
-          const coastShare: number = Math.max(
+          const time: number = Math.max(0, Math.min(end, t));
+          const ratio: number = Math.max(
             0,
             Math.min(1, (time - ramp) / coast),
           );
           const travel: number =
-            time <= ramp
+            time < ramp
               ? rampDistance * (time / ramp) ** 2
               : time >= catchAt
-                ? distance - rampDistance * ((duration - time) / ramp) ** 2
+                ? distance - rampDistance * ((end - time) / ramp) ** 2
                 : rampDistance + speed * (time - ramp);
           return {
             time,
-            coastShare,
+            ratio,
             travel,
-            open: 16 * coastShare ** 2 * (1 - coastShare) ** 2,
+            open: 16 * ratio ** 2 * (1 - ratio) ** 2,
           };
         },
       };
@@ -75,9 +75,9 @@ export namespace spacecraftGlideClock {
     catchAt: number;
 
     /*
-     * Transfer duration, seconds.
+     * Transfer end, seconds since its start.
      */
-    duration: number;
+    end: number;
 
     /*
      * Prepare travel for the placed rails' separation in metres.
@@ -110,9 +110,9 @@ export namespace spacecraftGlideClock {
     time: number;
 
     /*
-     * Progress through the coast alone, held at its ends.
+     * The ratio through the coast alone, held at its ends.
      */
-    coastShare: number;
+    ratio: number;
 
     /*
      * Root displacement from departure, metres.

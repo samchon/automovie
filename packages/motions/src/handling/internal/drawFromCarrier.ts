@@ -29,11 +29,11 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { putDownTarget } from "../../compose/internal/putDownTarget";
+import { preparePutDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { drawFromCarrierJudge } from "./drawFromCarrierJudge";
 import { drawFromCarrierOver } from "./drawFromCarrierOver";
@@ -42,7 +42,7 @@ import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 
 /*
  * Draw a gripped object out of its carrier along a straight line, the inverse
@@ -158,10 +158,10 @@ function plan(
 
   // The object's world frame on the seat and at the opening.
   function at(point: string): IAutoMovieRigidTransform {
-    return putDownTarget(
-      { ...context, params: { prop, onto: { prop: from.prop, point } } },
-      (): IAutoMoviePose => context.entry.pose,
-    )!;
+    return preparePutDownTarget({
+      ...context,
+      params: { prop, onto: { prop: from.prop, point } },
+    })((): IAutoMoviePose => context.entry.pose)!;
   }
   const seat: IAutoMovieRigidTransform = at(from.point);
   const opening: IAutoMovieRigidTransform = at(from.aperture);
@@ -203,10 +203,8 @@ function plan(
   // The grip's rigid offset, from the displayed frames now.
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const bone: AutoMovieHumanoidBone = `${side}Hand`;
-  const hand: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const hand: IAutoMovieResolvedBone = preparePoseBones(context.body, [bone])(
     context.entry.pose,
-    [bone],
   )[AutoMovieEngineBoneIndex[bone]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
@@ -242,10 +240,12 @@ function plan(
   );
   // The drawn wrist is reached by the body as the draw leaves it: a long
   // draw's trunk has turned away from the drawing side by then.
+  const turnedBy: ReturnType<typeof StrikingBlade.prepareTurned> | undefined =
+    pulled === null ? undefined : StrikingBlade.prepareTurned(pulled.turn);
   const turnedAway: IAutoMovieMotionHumanPosture =
-    pulled === null || context.carrier !== undefined
+    turnedBy === undefined || context.carrier !== undefined
       ? context.entry.posture
-      : StrikingBlade.turned(context.entry.posture, pulled.turn);
+      : turnedBy(context.entry.posture);
   // A pulled carrier slides back along its line and turns about where it
   // hangs while the slider runs, so the blade leaves low and in front along
   // the moving line; otherwise the line holds.
@@ -297,10 +297,10 @@ function plan(
   const carried: number = HumanPrehension.carry(
     AutoMovieEngineVector3.distance(start.position, end.position),
   );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function progress(t: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerk(
-      Math.min(1, Math.max(0, t / carried)),
-    ).s;
+    return share(Math.min(1, Math.max(0, t / carried)));
   }
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
     pivot === null
@@ -335,15 +335,13 @@ function plan(
       pulled.side,
     )(turnedAway)(pivot.carry(pulled.wrist, 1).position);
   const duration: number = transport.duration;
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    held,
     side,
-  );
-  const reference: IAutoMovieHumanLimbReference = humanLimbReference(
-    context.entry.pose,
+  )(held);
+  const reference: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
     limb,
-  );
+  )(context.entry.pose);
   const part: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
 
@@ -432,10 +430,7 @@ function plan(
         start: 0,
         end: 1,
         travel: (t: number): number =>
-          distance *
-          AutoMovieEngineMotionSampling.minimumJerk(
-            Math.min(1, Math.max(0, t / duration)),
-          ).s,
+          distance * share(Math.min(1, Math.max(0, t / duration))),
       },
     ],
     holds: [
@@ -443,27 +438,18 @@ function plan(
         side,
         prop,
         start: 1,
-        fingers: humanGripFingers(context.entry.pose, side),
+        fingers: prepareHumanGripFingers(side)(context.entry.pose),
         ...(use === undefined ? {} : { use }),
       },
     ],
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.min(duration, Math.max(0, t));
       const body: IAutoMovieMotionHumanPosture =
-        pulled === null
+        turnedBy === undefined
           ? stance === null
             ? held
-            : stance.at(
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  clamped / duration,
-                ),
-              )
-          : StrikingBlade.turned(
-              held,
-              pulled.turn *
-                AutoMovieEngineMotionSampling.minimumJerk(clamped / duration)
-                  .s,
-            );
+            : stance.at(share(clamped / duration))
+          : turnedBy(held, share(clamped / duration));
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...body.limbs };
       if (pulled !== null && retreat !== null) {
         const pulling: IAutoMovieHumanLimbGoal = {
@@ -484,9 +470,7 @@ function plan(
         // instead of costing the hand its attitude at the top.
         reference: {
           ...reference,
-          weight:
-            1 -
-            AutoMovieEngineMotionSampling.minimumJerk(clamped / duration).s,
+          weight: 1 - share(clamped / duration),
         },
         planted: true,
       };

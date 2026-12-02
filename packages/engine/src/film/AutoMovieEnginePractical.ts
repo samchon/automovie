@@ -15,7 +15,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { EMITTER_FORWARD } from "./internal/EMITTER_FORWARD";
 import { SPOT_FORWARD } from "./internal/SPOT_FORWARD";
-import { practicalPropWorld } from "./internal/practicalPropWorld";
+import { preparePracticalPropWorld } from "./internal/preparePracticalPropWorld";
 import { practicalTrack } from "./internal/practicalTrack";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 
@@ -102,14 +102,12 @@ export namespace AutoMovieEnginePractical {
         emitter.frame.rotation,
         AutoMovieEngineMath.rotationBetween(SPOT_FORWARD, EMITTER_FORWARD),
       );
+    const worldAt: (time: number) => IAutoMovieTransform =
+      preparePracticalPropWorld(prop, propClips);
     const positions: number[] = [];
     const rotations: number[] = [];
     for (const time of times) {
-      const world: IAutoMovieTransform = practicalPropWorld(
-        prop,
-        propClips,
-        time,
-      );
+      const world: IAutoMovieTransform = worldAt(time);
       const position: IAutoMovieVector3 = AutoMovieEngineBeat.placeTransformedPoint(
         world,
         emitter.frame.translation,

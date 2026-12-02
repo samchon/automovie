@@ -8,7 +8,7 @@ import type {
 
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 
 /*
  * The trunk and head of a posture placed in the world without solving its
@@ -47,9 +47,11 @@ export function prepareResolveHumanTrunk(
       ? (pose: IAutoMoviePose): IAutoMovieResolvedBones =>
           body.poseResolution.resolveMap(pose)
       : preparePoseBones(body, requested);
+  const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
+    prepareAuthoredHumanTrunkPose(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
   ): IAutoMovieResolvedBones =>
-    frames(authoredHumanTrunkPose(body, posture, joints));
+    frames(authored(posture, joints));
 }

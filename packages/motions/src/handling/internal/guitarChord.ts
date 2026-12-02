@@ -105,10 +105,9 @@ function act(
   function fixedKey(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
     return {
       type: "world",
-      transform: AutoMovieMotionHumanFrame.at(context, {
+      transform: AutoMovieMotionHumanFrame.prepareAt(context, {
         target: on(point),
-        seconds: 0,
-      }),
+      })(0),
     };
   }
   // The fretting hand's frame turns about the board's normal so its X runs
@@ -120,8 +119,7 @@ function act(
   );
   const fretting: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     board,
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       (Math.atan2(-voicing.z, voicing.x) * 180) / Math.PI + 180,
     ),
   );
@@ -133,11 +131,10 @@ function act(
   const down: boolean = p.direction === "down";
   const first: IAutoMovieVector3 = (down ? index : middle).pluck;
   const second: IAutoMovieVector3 = (down ? middle : index).pluck;
-  const third: number = AutoMovieMotionHumanPhases.progress({
-    value: 1 / 3,
+  const third: number = AutoMovieMotionHumanPhases.prepareProgress({
     from: 0,
     to: 1,
-  });
+  })(1 / 3);
   const overrun: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.subtract(second, first),
     third / (1 - 2 * third),

@@ -14,10 +14,12 @@ import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
  * exhaustiveness for future unions.
  */
 export function applySampledObjectMotion(
-  sampled: ReadonlyMap<string, IAutoMovieSampledChannel>,
+  sampled: readonly (IAutoMovieSampledChannel | undefined)[],
   resolve: (node: string) => THREE.Object3D | undefined,
 ): void {
-  for (const { channel, value } of sampled.values()) {
+  for (const entry of sampled) {
+    if (entry === undefined) continue;
+    const { channel, value }: IAutoMovieSampledChannel = entry;
     if (channel.kind !== "node") continue;
     const object: THREE.Object3D | undefined = resolve(channel.node);
     if (object === undefined) continue;

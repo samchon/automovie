@@ -42,7 +42,7 @@ import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { solveHumanLeanInto } from "../../compose/internal/solveHumanLeanInto";
+import { prepareHumanLeanInto } from "../../compose/internal/solveHumanLeanInto";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -207,9 +207,8 @@ export namespace operate {
     const standing: IAutoMovieMotionHumanPosture = base.posture(0);
     const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
       prepareHumanArmTargetGoal(body, side);
-    const lean: IAutoMovieMotionHumanLeanInto.ILean = solveHumanLeanInto({
+    const lean: IAutoMovieMotionHumanLeanInto.ILean = prepareHumanLeanInto({
       body,
-      standing,
       side,
       share: HUMAN_OPERATE_REACH,
       // A part below the hips is stooped to, further than a standing reach.
@@ -223,7 +222,7 @@ export namespace operate {
         goal(target(posture, 0)),
       refuse: (beyond: number, limit: number): string =>
         `${context.subject}: the ${mechanism.kind} stays ${(1000 * beyond).toFixed(0)} mm beyond the ${side} arm at a lean of ${limit} degrees; a part this far is walked up to first`,
-    });
+    })(standing);
     // Refuse at plan time a part whose movement leaves the reach. Over a
     // carrier the trunk is the carrier's (`overlay`: it claims only the
     // parts it moves), so the part is worked by the arm alone, and one that

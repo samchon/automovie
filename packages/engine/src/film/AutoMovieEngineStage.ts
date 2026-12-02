@@ -1,5 +1,6 @@
 import {
   IAutoMovieLight,
+  IAutoMovieQuaternion,
   IAutoMovieSceneNode,
   IAutoMovieScript,
   IAutoMovieStage,
@@ -229,6 +230,8 @@ export namespace AutoMovieEngineStage {
 
     if (out.items.length > 0) return { success: false, violations: out.items };
 
+    const facingBy: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     const nodes: IAutoMovieSceneNode[] = [
       ...staging.actors.map(
         (actor: IAutoMovieStageActor): IAutoMovieSceneNode => ({
@@ -236,7 +239,7 @@ export namespace AutoMovieEngineStage {
           model: cast.get(actor.node)!.modelRef ?? actor.node,
           transform: AutoMovieEngineTransform.of(
             actor.position,
-            AutoMovieEngineQuaternion.fromAxisAngle(UP, actor.facingDeg),
+            facingBy(actor.facingDeg),
           ),
           motion: null,
           pose: null,

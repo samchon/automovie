@@ -653,7 +653,7 @@ export namespace AutoMovieRenderSceneLayout {
    * solver rather than the viewer's, so a handle declared to mirror its hinge
    * is honored where the shot is gated and stands still where the shot is
    * drawn. Only the channels a clip carries move here, exactly as
-   * {@link applyObjectMotions} states for every other object it drives.
+   * {@link prepareObjectMotions} states for every other object it drives.
    */
   export function buildPropArticulation(
     props: IAutoMovieRenderBuildPropArticulationProps,
@@ -699,7 +699,7 @@ export namespace AutoMovieRenderSceneLayout {
      * drivers are resolved by `resolveFrame`, which is the engine's frame solver
      * rather than the viewer's, so a handle declared to mirror its hinge is honored
      * where the shot is gated and stands still where the shot is drawn. Only the
-     * channels a clip carries move here, exactly as applyObjectMotions
+     * channels a clip carries move here, exactly as prepareObjectMotions
      * states for every other object it drives.
      */
     const registry: Map<string, IAutoMoviePropSpec> = new Map<

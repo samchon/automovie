@@ -49,10 +49,9 @@ export function prepareLayPreparedCompression(
               0,
               AutoMovieEngineVector3.dot(
                 AutoMovieEngineVector3.subtract(
-                  AutoMovieEngineRigidTransform.localPoint(
+                  AutoMovieEngineRigidTransform.prepareLocalPoint(
                     place(posture),
-                    inputs[source!]!.transform.position,
-                  ),
+                  )(inputs[source!]!.transform.position),
                   point,
                 ),
                 inward,

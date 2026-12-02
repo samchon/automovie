@@ -60,7 +60,7 @@ export function poleVaultBend(
       ),
   );
   function parameter(t: number): number {
-    if (t >= swing.duration) return parameters.at(-1)!;
+    if (t >= swing.end) return parameters.at(-1)!;
     const k: number = Math.min(
       parameters.length - 2,
       Math.floor(Math.max(0, t) / poleVaultSwing.STEP),

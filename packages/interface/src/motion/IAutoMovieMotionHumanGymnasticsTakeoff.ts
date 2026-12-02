@@ -21,8 +21,8 @@ export namespace IAutoMovieMotionHumanGymnasticsTakeoff {
     /** The jump's plan; its postures up to `seconds` are the push-off. */
     plan: IAutoMovieMotionHumanActionPlan;
 
-    /** The take-off, seconds of the plan. */
-    duration: number;
+    /** The take-off: the push-off ends there, seconds of the plan. */
+    end: number;
 
     /** The centre of mass at the take-off, world metres. */
     centre: IAutoMovieVector3;

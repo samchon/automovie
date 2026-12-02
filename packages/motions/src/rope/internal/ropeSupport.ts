@@ -116,10 +116,9 @@ export namespace ropeSupport {
     const holds: ropeHolds.IOn = ropeHolds.on(context, p.rope, p.line);
     const atHeight: ReturnType<typeof ropeLine.prepareAtHeight> =
       ropeLine.prepareAtHeight(line);
-    const toBody: IAutoMovieVector3 = ropeHolds.toward(
-      line,
-      context.entry.posture.root,
-    );
+    const toward: ReturnType<typeof ropeHolds.prepareToward> =
+      ropeHolds.prepareToward(line);
+    const toBody: IAutoMovieVector3 = toward(context.entry.posture.root);
     function hand(
       side: AutoMovieHumanSide,
       height: number,

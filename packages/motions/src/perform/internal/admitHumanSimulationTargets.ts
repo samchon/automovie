@@ -79,16 +79,17 @@ export function prepareAdmitHumanSimulationTargets(
           joint.parentFrame.rotation,
         ),
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, relative),
+          AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint)(
+            relative,
+          ),
           anchor,
         ),
       );
       frames[child] = {
         position: AutoMovieEngineVector3.subtract(
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            above,
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
             joint.parentFrame.position,
-          ),
+          )(above),
           AutoMovieEngineQuaternion.rotateVector(
             rotation,
             joint.childFrame.position,

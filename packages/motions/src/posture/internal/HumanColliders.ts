@@ -19,10 +19,11 @@ export function prepareHumanCollidersReading(
 ): (bones: IAutoMovieResolvedBones) => IReadingResult {
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(body);
+  const distance: ReturnType<typeof prepareHumanColliderDistance> =
+    prepareHumanColliderDistance(body.colliders.segments);
   return (bones: IAutoMovieResolvedBones): IReadingResult => {
   const placements: ReturnType<typeof place> = place(bones);
-  const segment: IReadingResult["segment"] =
-    prepareHumanColliderDistance(placements)(placements);
+  const segment: IReadingResult["segment"] = distance(placements);
   return {
     segment,
     cast: (

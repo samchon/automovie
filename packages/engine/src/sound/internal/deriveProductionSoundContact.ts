@@ -57,12 +57,13 @@ export function deriveProductionSoundContact(
   const striker: string | null =
     recorded === undefined ? null : (recorded.object ?? recorded.actor);
   const before: number = time - VELOCITY_STEP_SECONDS;
-  const now: ReadonlyMap<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
-    compiled.shot.objectMotions,
-    time,
-  );
-  const earlier: ReadonlyMap<string, IAutoMovieSampledChannel> =
-    AutoMovieEngineSequence.sampleClipSequence(compiled.shot.objectMotions, before);
+  const objects: AutoMovieEngineSequence.ISampleClipSequence =
+    AutoMovieEngineSequence.prepareSampleClipSequence(
+      compiled.shot.objectMotions,
+    );
+  const now: (IAutoMovieSampledChannel | undefined)[] = objects.sample(time);
+  const earlier: (IAutoMovieSampledChannel | undefined)[] =
+    objects.sample(before);
   const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
   const velocities: IAutoMovieVector3[] = [];
   let moving: boolean = recorded !== undefined;
@@ -72,6 +73,7 @@ export function deriveProductionSoundContact(
       compiled,
       subject,
       time,
+      objects.keys,
       now,
     );
     if (current === undefined) continue;
@@ -83,6 +85,7 @@ export function deriveProductionSoundContact(
         compiled,
         subject,
         before,
+        objects.keys,
         earlier,
       )!;
       const sampled: boolean = current.moving && previous.moving;

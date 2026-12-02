@@ -20,11 +20,11 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
       q: IAutoMovieQuaternion | null,
     ) => IAutoMovieIntegrateMotionTrajectory.IRate;
 
-    /** The vector state at `t0`. */
+    /** The vector state at `start`. */
     x0: readonly number[];
 
     /**
-     * The orientation at `t0`, a unit quaternion; absent for a state without
+     * The orientation at `start`, a unit quaternion; absent for a state without
      * one.
      */
     q0?: IAutoMovieQuaternion;
@@ -32,7 +32,7 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     /** The first second. */
     start: number;
 
-    /** The last second, after `t0`. */
+    /** The last second, after `start`. */
     end: number;
 
     /**
@@ -171,7 +171,7 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     knots: number;
 
     /**
-     * The knots' times, seconds, from `t0` to `t1`: a fixed grid, or the
+     * The knots' times, seconds, from `start` to `end`: a fixed grid, or the
      * accepted steps' ends under a tolerance.
      */
     times: readonly number[];
@@ -188,7 +188,7 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     interval?: (t: number) => IAutoMovieMotionTrajectoryInterval;
 
     /**
-     * The state at a time, held at the ends outside `[t0, t1]`. Each call owns
+     * The state at a time, held at the ends outside `[start, end]`. Each call owns
      * its mutable vector and quaternion, including repeated reads.
      */
     at: (t: number) => IAutoMovieIntegrateMotionTrajectory.IState;
@@ -201,7 +201,7 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     orientation?: (t: number) => IAutoMovieQuaternion | null;
 
     /**
-     * The event that ended the trajectory at `t1`, by its index in the
+     * The event that ended the trajectory at `end`, by its index in the
      * props' `events`; absent when it ran to the asked end.
      */
     stopped?: number;

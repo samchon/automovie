@@ -39,7 +39,7 @@ import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
 import { propSupportProbes } from "./internal/propSupportProbes";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
@@ -262,7 +262,7 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: readSurfaceGround(entry.surface, anchor.x, anchor.z),
+            y: prepareSurfaceGround(entry.surface)(anchor.x, anchor.z),
             z: anchor.z,
           },
           { x: 0, y: 0, z: 0, w: 1 },
@@ -346,7 +346,7 @@ export namespace AutoMovieEngineProp {
     return (props.prop.placement?.clearance ?? []).map(
       (clearance: IAutoMovieClearanceBox): IAutoMoviePropClearanceBounds => ({
         id: clearance.id,
-        ...AutoMovieEngineMath.transformedBoxBounds(clearance, matrix),
+        ...AutoMovieEngineMath.prepareTransformedBoxBounds(clearance)(matrix),
       }),
     );
   }
@@ -378,7 +378,7 @@ export namespace AutoMovieEngineProp {
     const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(props.piece);
     const footprint: IAutoMoviePropBox | null =
       props.prop.placement?.footprint ?? null;
-    if (footprint !== null) return AutoMovieEngineMath.transformedBoxBounds(footprint, matrix);
+    if (footprint !== null) return AutoMovieEngineMath.prepareTransformedBoxBounds(footprint)(matrix);
     return AutoMovieEngineFraming.unionSubjectBoxes(AutoMovieEngineBuiltEnvironment.placedPartBoxes(props.prop.model, matrix))!;
   }
 
@@ -544,7 +544,7 @@ export namespace AutoMovieEngineProp {
    * The deepest probe answers, which is what lets a box resting along one edge
    * of a ramp still be resting on it while a box whose near corner has gone
    * through the ramp is not, and it is the same footprint sampling
-   * {@link supportContactsFor} decides a scene's supports by. Relief between the
+   * {@link prepareSupportContacts} decides a scene's supports by. Relief between the
    * probes is not read: a support that rises and falls between them is answered
    * where they stand. Edge intersections are not added as probes, so a thin
    * overlap can be missed and even a planar support need not expose its deepest
@@ -558,9 +558,11 @@ export namespace AutoMovieEngineProp {
   ): number | null {
     const bounds: IAutoMoviePropBox = props.bounds;
     let gap: number | null = null;
+    const ground: (x: number, z: number) => number = prepareSurfaceGround(
+      props.face.height,
+    );
     for (const probe of propSupportProbes(props.face, bounds)) {
-      const rise: number =
-        bounds.min.y - readSurfaceGround(props.face.height, probe.x, probe.z);
+      const rise: number = bounds.min.y - ground(probe.x, probe.z);
       gap = gap === null ? rise : Math.min(gap, rise);
     }
     return gap;

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { solveHumanLeanInto } from "./solveHumanLeanInto";
+import { prepareHumanLeanInto } from "./solveHumanLeanInto";
 import { humanRangeDegrees } from "./humanRangeDegrees";
 import { prepareCheckHumanReach } from "./checkHumanReach";
 import { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
@@ -120,20 +120,17 @@ export function solveHumanTouchStance(
     girdle,
     raise,
   );
-  function leanOn(
+  const leanOn: (
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanLeanInto.ILean {
-    return solveHumanLeanInto({
-      body,
-      standing: posture,
-      ...(props.balance === true ? { balance: true } : {}),
-      side: props.side,
-      share: props.share,
-      wrist: props.wrist,
-      ...(props.arm === undefined ? {} : { arm: props.arm }),
-      refuse: props.refuse,
-    });
-  }
+  ) => IAutoMovieMotionHumanLeanInto.ILean = prepareHumanLeanInto({
+    body,
+    ...(props.balance === true ? { balance: true } : {}),
+    side: props.side,
+    share: props.share,
+    wrist: props.wrist,
+    ...(props.arm === undefined ? {} : { arm: props.arm }),
+    refuse: props.refuse,
+  });
 
   // Two hands' regions off to one side are faced first (`faces`): the trunk
   // turns toward their middle from the pelvis, so both arms reach from that

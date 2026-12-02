@@ -70,12 +70,14 @@ function readRing(
     size,
     yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
   };
+  const cornerOf: ReturnType<typeof KickboxingRing.prepareCorner> =
+    KickboxingRing.prepareCorner(ring);
   for (const [name, id] of Object.entries(KickboxingRing.POSTS) as [
     IAutoMovieMotionHumanKickboxingRing.Corner,
     string,
   ][]) {
     const post: IAutoMovieVector3 = at(id);
-    const foot: IAutoMovieVector3 = KickboxingRing.corner(ring, name);
+    const foot: IAutoMovieVector3 = cornerOf(name);
     if (Math.hypot(post.x - foot.x, post.z - foot.z) > 1e-3)
       throw refuse(
         `${prop.subject}'s ${id} stands off the ${name} corner its ropes put it at`,
@@ -116,17 +118,15 @@ export namespace KickboxingRing {
   };
 
   /*
-   * A corner's floor point, a margin inside the ropes along both sides.
+   * Prepare a corner's floor point, a margin inside the ropes along both sides.
    * Parameter ring: The ring.
-   * Parameter corner: Which corner.
    * Parameter margin: How far inside the ropes, metres.
-   * Returns: World metres.
+   * Returns: The reader of a corner, world metres.
    */
-  export function corner(
+  export function prepareCorner(
     ring: IAutoMovieMotionHumanKickboxingRing.IRing,
-    corner: IAutoMovieMotionHumanKickboxingRing.Corner,
     margin: number = 0,
-  ): IAutoMovieVector3 {
+  ): (corner: IAutoMovieMotionHumanKickboxingRing.Corner) => IAutoMovieVector3 {
     const h: number = ring.size / 2 - margin;
     const local: Record<
       IAutoMovieMotionHumanKickboxingRing.Corner,
@@ -137,8 +137,14 @@ export namespace KickboxingRing {
       neutralA: [h, -h],
       neutralB: [-h, h],
     };
-    const [x, z] = local[corner];
-    return prepareWorld(ring)(x, z);
+    const world: (x: number, z: number) => IAutoMovieVector3 =
+      prepareWorld(ring);
+    return (
+      corner: IAutoMovieMotionHumanKickboxingRing.Corner,
+    ): IAutoMovieVector3 => {
+      const [x, z] = local[corner];
+      return world(x, z);
+    };
   }
 
   /*

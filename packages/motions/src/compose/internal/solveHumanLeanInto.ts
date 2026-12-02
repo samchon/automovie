@@ -34,14 +34,15 @@ import { prepareCheckHumanReach } from "./checkHumanReach";
  */
 
 /*
- * Solve the lean of a stroke.
- * Parameter props: The body, the standing posture, the hand, the share, the
- * wrist's goal and the arm's.
- * Returns: The lean.
+ * Prepare the lean of a stroke.
+ * Parameter props: The body, the hand, the share, the wrist's goal and the
+ * arm's.
+ * Returns: The stage of the posture the body stands in before it leans, whose
+ * reader is the lean.
  */
-export function solveHumanLeanInto(
+export function prepareHumanLeanInto(
   props: IAutoMovieMotionHumanLeanInto.IProps,
-): IAutoMovieMotionHumanLeanInto.ILean {
+): (standing: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanLeanInto.ILean {
   // The step of the scan for the first pitch that reaches, degrees
   // (provisional: the measured distances change by a few millimetres per
   // five degrees near their least, so a reach is not stepped over).
@@ -60,6 +61,10 @@ export function solveHumanLeanInto(
     prepareHumanTrunkPoseTip(body);
   const check: ReturnType<typeof prepareCheckHumanReach> =
     prepareCheckHumanReach(body, limb);
+  const offset: ReturnType<typeof prepareHumanBalanceOffset> | undefined =
+    props.balance === true ? prepareHumanBalanceOffset(body) : undefined;
+  const shifted: ReturnType<typeof prepareHumanBalanceShift> | undefined =
+    offset === undefined ? undefined : prepareHumanBalanceShift(props.body);
 
   // The standing posture as the balance weighs it: lowered onto the
   // planted legs, the working arm on its goal.
@@ -79,137 +84,132 @@ export function solveHumanLeanInto(
         : { ...lowered.limbs, rightArm: goal },
     };
   }
-  // The hips' shift at each step of the pitch, solved on the standing
-  // posture tipped there: the centre held where the unleaned body with its
-  // arm placed has it, so a pitch of 0 shifts nothing. Only when balance
-  // is asked (`props.balance`); otherwise the hips stay where they stand.
-  // Every knot the pitch can reach, 0 to the limit, solved here.
-  const held: number | undefined =
-    props.balance === true
-      ? prepareHumanBalanceOffset(body)(weighed(props.standing))
-      : undefined;
-  const shifted: ReturnType<typeof prepareHumanBalanceShift> | undefined =
-    held === undefined ? undefined : prepareHumanBalanceShift(props.body);
-  const steps: readonly number[] = Array.from(
-    { length: Math.ceil(limit / KNOT) + 1 },
-    (_: unknown, index: number): number =>
-      index === 0 || held === undefined || shifted === undefined
-        ? 0
-        : shifted(
-            (shift: number): IAutoMovieMotionHumanPosture =>
-              weighed(
-                tipped(
-                  props.standing,
-                  Math.min(limit, index * KNOT),
-                  shift,
+  return (
+    standing: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanLeanInto.ILean => {
+    // The hips' shift at each step of the pitch, solved on the standing
+    // posture tipped there: the centre held where the unleaned body with its
+    // arm placed has it, so a pitch of 0 shifts nothing. Only when balance
+    // is asked (`props.balance`); otherwise the hips stay where they stand.
+    // Every knot the pitch can reach, 0 to the limit, solved here.
+    const held: number | undefined =
+      offset === undefined ? undefined : offset(weighed(standing));
+    const steps: readonly number[] = Array.from(
+      { length: Math.ceil(limit / KNOT) + 1 },
+      (_: unknown, index: number): number =>
+        index === 0 || held === undefined || shifted === undefined
+          ? 0
+          : shifted(
+              (shift: number): IAutoMovieMotionHumanPosture =>
+                weighed(
+                  tipped(standing, Math.min(limit, index * KNOT), shift),
                 ),
-              ),
-            HUMAN_BALANCE_RANGE,
-            held,
-          ),
-  );
-  // Between two steps the shift is carried in proportion, so it follows
-  // the pitch continuously.
-  function back(pitch: number): number {
-    const knot: number = Math.min(limit, Math.max(0, pitch)) / KNOT;
-    const below: number = Math.floor(knot);
-    const u: number = knot - below;
-    return u === 0
-      ? steps[below]!
-      : steps[below]! * (1 - u) + steps[below + 1]! * u;
-  }
-  const tip: IAutoMovieMotionHumanLeanInto.ILean["tip"] = (
-    posture: IAutoMovieMotionHumanPosture,
-    pitch: number,
-  ): IAutoMovieMotionHumanPosture =>
-    tipped(posture, pitch, back(pitch));
-  const pitch: IAutoMovieMotionHumanLeanInto.ILean["pitch"] = (
-    posture: IAutoMovieMotionHumanPosture,
-    ratio: number,
-  ): number => {
-    const wrist: IAutoMovieVector3 = props.wrist(posture, ratio);
-    function beyond(degrees: number): number {
-      const reach: IAutoMovieMotionHumanReach.ICheck = check(
-        tip(posture, degrees),
-        wrist,
-      );
-      return reach.distance - share * reach.length;
+              HUMAN_BALANCE_RANGE,
+              held,
+            ),
+    );
+    // Between two steps the shift is carried in proportion, so it follows
+    // the pitch continuously.
+    function back(pitch: number): number {
+      const knot: number = Math.min(limit, Math.max(0, pitch)) / KNOT;
+      const below: number = Math.floor(knot);
+      const u: number = knot - below;
+      return u === 0
+        ? steps[below]!
+        : steps[below]! * (1 - u) + steps[below + 1]! * u;
     }
-    const upright: number = beyond(0);
-    if (upright <= 0) return 0;
-
-    // The distance does not always fall with the lean: a wrist above the
-    // shoulder comes nearer for the first degrees and moves away after,
-    // as the shoulder drops. So the lean is scanned upward for the first
-    // pitch that reaches, and the least pitch lies between it and the
-    // sample before; a reach that opens and closes inside one step of the
-    // scan is not found.
-    let low: number = 0;
-    let high: number | undefined;
-    let nearest: IPitchReach = {
-      pitch: 0,
-      beyond: upright,
-    };
-    for (let k: number = 1; k * SCAN < limit + SCAN; ++k) {
-      const degrees: number = Math.min(limit, k * SCAN);
-      const short: number = beyond(degrees);
-      if (short <= 0) {
-        high = degrees;
-        break;
+    const tip: IAutoMovieMotionHumanLeanInto.ILean["tip"] = (
+      posture: IAutoMovieMotionHumanPosture,
+      pitch: number,
+    ): IAutoMovieMotionHumanPosture => tipped(posture, pitch, back(pitch));
+    const pitch: IAutoMovieMotionHumanLeanInto.ILean["pitch"] = (
+      posture: IAutoMovieMotionHumanPosture,
+      ratio: number,
+    ): number => {
+      const wrist: IAutoMovieVector3 = props.wrist(posture, ratio);
+      function beyond(degrees: number): number {
+        const reach: IAutoMovieMotionHumanReach.ICheck = check(
+          tip(posture, degrees),
+          wrist,
+        );
+        return reach.distance - share * reach.length;
       }
-      if (short < nearest.beyond) nearest = { pitch: degrees, beyond: short };
-      low = degrees;
-    }
-    if (high === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "target",
-        value: nearest.beyond,
-        feasible: { kind: "range", minimum: null, maximum: 0, unit: "m" },
-        reason: refuse(nearest.beyond, nearest.pitch),
-        fix: "come nearer first (approach the target), or aim at a region within the arm's reach",
-      });
-    while (high - low > 0.01) {
-      const middle: number = (low + high) / 2;
-      if (beyond(middle) <= 0) high = middle;
-      else low = middle;
-    }
-    return high;
-  };
-  return {
-    pitch,
-    tip,
-    primitive: (
-      clock: IAutoMovieMotionClock,
-    ): IAutoMovieMotionHumanPrimitive => {
-      const envelope: (t: number) => number = clock.envelope(
-        ["start", "ready"],
-        ["relax", "end"],
-      );
-      const stroke: (t: number) => number = clock.ratio(
-        "strokeStart",
-        "strokeEnd",
-      );
-      return {
-        channels: ["root", "trunk"],
-        start: 0,
-        end: clock.end,
-        write: (
-          posture: IAutoMovieMotionHumanPosture,
-          t: number,
-          _before?: IAutoMovieMotionHumanPrimitive.Reader,
-        ): IAutoMovieMotionHumanPosture => {
-          const leaned: IAutoMovieMotionHumanPosture = tip(
-            posture,
-            envelope(t) * pitch(posture, stroke(t)),
-          );
-          return {
-            ...leaned,
-            root: lower(leaned).root,
-          };
-        },
+      const upright: number = beyond(0);
+      if (upright <= 0) return 0;
+
+      // The distance does not always fall with the lean: a wrist above the
+      // shoulder comes nearer for the first degrees and moves away after,
+      // as the shoulder drops. So the lean is scanned upward for the first
+      // pitch that reaches, and the least pitch lies between it and the
+      // sample before; a reach that opens and closes inside one step of the
+      // scan is not found.
+      let low: number = 0;
+      let high: number | undefined;
+      let nearest: IPitchReach = {
+        pitch: 0,
+        beyond: upright,
       };
-    },
+      for (let k: number = 1; k * SCAN < limit + SCAN; ++k) {
+        const degrees: number = Math.min(limit, k * SCAN);
+        const short: number = beyond(degrees);
+        if (short <= 0) {
+          high = degrees;
+          break;
+        }
+        if (short < nearest.beyond) nearest = { pitch: degrees, beyond: short };
+        low = degrees;
+      }
+      if (high === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "target",
+          value: nearest.beyond,
+          feasible: { kind: "range", minimum: null, maximum: 0, unit: "m" },
+          reason: refuse(nearest.beyond, nearest.pitch),
+          fix: "come nearer first (approach the target), or aim at a region within the arm's reach",
+        });
+      while (high - low > 0.01) {
+        const middle: number = (low + high) / 2;
+        if (beyond(middle) <= 0) high = middle;
+        else low = middle;
+      }
+      return high;
+    };
+    return {
+      pitch,
+      tip,
+      primitive: (
+        clock: IAutoMovieMotionClock,
+      ): IAutoMovieMotionHumanPrimitive => {
+        const envelope: (t: number) => number = clock.envelope(
+          ["start", "ready"],
+          ["relax", "end"],
+        );
+        const stroke: (t: number) => number = clock.ratio(
+          "strokeStart",
+          "strokeEnd",
+        );
+        return {
+          channels: ["root", "trunk"],
+          start: 0,
+          end: clock.end,
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+            t: number,
+            _before?: IAutoMovieMotionHumanPrimitive.Reader,
+          ): IAutoMovieMotionHumanPosture => {
+            const leaned: IAutoMovieMotionHumanPosture = tip(
+              posture,
+              envelope(t) * pitch(posture, stroke(t)),
+            );
+            return {
+              ...leaned,
+              root: lower(leaned).root,
+            };
+          },
+        };
+      },
+    };
   };
 }
 

@@ -26,11 +26,11 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/HUMAN_ARM_PLANNED_STEP";
 import { HumanMountedPaths } from "./HumanMountedPaths";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareWrittenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
 import { HumanMountPush } from "./HumanMountPush";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
@@ -80,6 +80,8 @@ export namespace HumanSwungLeg {
     plan: IAutoMovieMotionHumanActionPlan,
     swingOf: (side: AutoMovieHumanSide) => Swing | null,
   ): IAutoMovieMotionHumanActionPlan {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const keys = (side: AutoMovieHumanSide): IKeys | null => {
       const swing: Swing | null = swingOf(side);
       if (
@@ -125,9 +127,7 @@ export namespace HumanSwungLeg {
             joints: {
               ...out.joints,
               ...joints(
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (clamped - found.start) / (found.end - found.start),
-                ),
+                share((clamped - found.start) / (found.end - found.start)),
               ),
             },
             limbs: omit(out.limbs),
@@ -195,14 +195,16 @@ export namespace HumanSwungLeg {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     [start, end]: Swing,
-    supported: (seconds: number) => IAutoMovieMotionHumanPosture,
+    supported: (t: number) => IAutoMovieMotionHumanPosture,
     middle: IAutoMovieMotionHumanPosture,
   ): IKeys {
     const field: ILegField = prepareLegField(side);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
     const fitted = (posture: IAutoMovieMotionHumanPosture): Joints =>
       angles(
         side,
-        resolveHumanPosture(body, {
+        resolve({
           ...posture,
           limbs: field.only(posture.limbs),
         }).pose,
@@ -238,10 +240,18 @@ export namespace HumanSwungLeg {
   export function window(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    asked: (seconds: number) => IAutoMovieMotionHumanPosture,
+    asked: (t: number) => IAutoMovieMotionHumanPosture,
     swing: Swing,
   ): IKeys | null {
     const limb: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const written: ReturnType<typeof prepareWrittenHumanSeeds> =
+      prepareWrittenHumanSeeds(body);
+    const readBones: ReturnType<typeof preparePoseBones> =
+      preparePoseBones(body);
+    const socketsOf: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(body, side);
     // One frame's fit: the joints, the seeds the next frame continues and the
     // lowest of its sole sockets, world metres.
     const fitted = (
@@ -256,10 +266,10 @@ export namespace HumanSwungLeg {
       const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
         {};
       if (seeds === undefined) {
-        const written: Partial<
+        const first: Partial<
           Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>
-        > = writtenHumanSeeds(body, posture);
-        for (const [other, seed] of Object.entries(written) as [
+        > = written(posture);
+        for (const [other, seed] of Object.entries(first) as [
           AutoMovieHumanLimb,
           IAutoMovieSwivelNear,
         ][])
@@ -275,12 +285,12 @@ export namespace HumanSwungLeg {
               tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
             };
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, { near });
+        resolve(posture, { near });
       return {
         joints: angles(side, solved.pose),
         seeds: solved.seeds,
         low: Math.min(
-          ...humanFootSockets(body, poseBones(body, solved.pose), side).map(
+          ...socketsOf(readBones(solved.pose)).map(
             (socket: IAutoMovieMotionHumanFoot.ISocket): number =>
               socket.point.y,
           ),
@@ -384,7 +394,7 @@ export namespace HumanSwungLeg {
    *   (`HumanMountPush.DORSAL`) unless an end key itself bends it further.
    * Parameter body: The body, whose joint ranges are read.
    * Parameter keys: The keys.
-   * Parameter share: 0 where the window opens to 1 where it closes.
+   * Parameter ratio: 0 where the window opens to 1 where it closes.
    * Returns: The joints.
    */
   export function prepareAt(

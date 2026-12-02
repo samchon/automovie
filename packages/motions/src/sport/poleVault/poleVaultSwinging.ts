@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { poleVaultBend } from "./poleVaultBend";
 import { poleVaultSwing } from "./poleVaultSwing";
@@ -30,7 +30,7 @@ import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFrameGoal } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
-import { humanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
+import { prepareHumanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
 
 /*
  * A vault's swing on its bending pole (`poleVault.plan`): Linthorne's flexible
@@ -100,7 +100,7 @@ export function poleVaultSwinging(
   // chord: its hinges turn the way that bows its `+Z` there, or the other
   // way when the hands hold it turned.
   const plantBones: IAutoMovieResolvedBones = readGrip(
-    resolveHumanPosture(body, from).pose,
+    prepareResolveHumanPosture(body)(from).pose,
   );
   const plantRotation: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.multiply(
@@ -142,17 +142,20 @@ export function poleVaultSwinging(
       (hand: IWalkPoleFrameHand): boolean => hand.side === side,
     );
     const hand: IWalkPoleFrameHand = pole.hands[index]!;
+    // The carrier that puts the hand's grip on the material, and the one that
+    // puts the held frame where the carried one lands.
+    const carry: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
+      AutoMovieEngineRigidTransform.prepareParent({
+        position: hand.grip,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      });
+    const hold: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
+      AutoMovieEngineRigidTransform.prepareParent(hand.held);
     return (t: number): IAutoMovieRigidTransform => {
       const material: IAutoMovieRigidTransform = materialAt(t)[index + 1]!;
-      const moved: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.parent(material, {
-          position: hand.grip,
-          rotation: AutoMovieEngineQuaternion.identity(),
-        });
-      return AutoMovieEngineRigidTransform.parent(
-        AutoMovieEngineRigidTransform.parent(hand.held, moved),
-        hand.held,
-      );
+      // The moment's carried frame is the child the held frame is placed by.
+      const moved: IAutoMovieRigidTransform = carry(material);
+      return hold(AutoMovieEngineRigidTransform.prepareParent(moved)(hand.held));
     };
   }
   const turnFrom: ReturnType<typeof GymnasticsFlight.prepareTurned> =
@@ -166,6 +169,14 @@ export function poleVaultSwinging(
     (hand: IWalkPoleFrameHand): IAutoMovieQuaternion =>
       AutoMovieEngineQuaternion.inverse(hand.held.rotation),
   );
+  // Each hand's unloaded bend hint.
+  const hung: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>
+  > = {
+    left: AutoMovieMotionHumanBend.prepareHang(body, "left"),
+    right: AutoMovieMotionHumanBend.prepareHang(body, "right"),
+  };
   function swinging(t: number): IAutoMovieMotionHumanPosture {
     const sample: poleVaultSwing.ISample = swing.at(t);
     const chord: number = Math.atan2(sample.position.forward, sample.position.up);
@@ -203,16 +214,16 @@ export function poleVaultSwinging(
       0,
       (chord - chord0) * degrees,
     );
-    const base: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(
+    const base: IAutoMovieMotionHumanPosture = prepareHumanPostureRawTranslated(
       turned,
-      AutoMovieEngineVector3.add(turned.root, shift),
-    );
+    )(AutoMovieEngineVector3.add(turned.root, shift));
+    const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+      AutoMovieEngineRigidTransform.prepareCompose(frame);
     return walkPoleFrameWrite(
       base,
       pole.hands.map(
         (hand: IWalkPoleFrameHand, index: number): IWalkPoleFrameGoal => {
-          const placed: IAutoMovieRigidTransform =
-            AutoMovieEngineRigidTransform.compose(frame, material[index + 1]!);
+          const placed: IAutoMovieRigidTransform = place(material[index + 1]!);
           const rotation: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.multiply(
               placed.rotation,
@@ -229,8 +240,7 @@ export function poleVaultSwinging(
           };
         },
       ),
-      (hand: AutoMovieHumanSide): IAutoMovieVector3 =>
-        AutoMovieMotionHumanBend.hang(body, base, hand),
+      (hand: AutoMovieHumanSide): IAutoMovieVector3 => hung[hand](base),
     );
   }
   return { swing, bend, bow, swinging, prepareSwingGripOffset };

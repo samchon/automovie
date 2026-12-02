@@ -201,7 +201,7 @@ export namespace AutoMovieEngineStaging {
     return {
       translation: piece.position,
       rotation:
-        piece.rotation ?? AutoMovieEngineQuaternion.fromAxisAngle(UP, piece.facingDeg ?? 0),
+        piece.rotation ?? AutoMovieEngineQuaternion.prepareAxisAngle(UP)(piece.facingDeg ?? 0),
       scale: setPieceScale(piece.scale),
     };
   }

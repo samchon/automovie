@@ -80,11 +80,11 @@ export namespace handshakeOffer {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): number {
-    const socket: IAutoMovieVector3 = HumanHand.offset(
+    const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
       body,
       side,
       "palm",
-    ).point;
+    )().point;
     return AutoMovieEngineVector3.length({
       ...socket,
       x: socket.x + (side === "left" ? 1 : -1) * body.measure.forearm,

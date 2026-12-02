@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
 /*
@@ -52,12 +52,13 @@ export function drawFromCarrierJudge(
     context.body,
     pulled === null ? [bone] : [bone, `${pulled.side}Hand`],
   );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
   for (let k: number = 0; k <= drawFromCarrierJudge.JUDGED; ++k) {
     const t: number = (duration * k) / drawFromCarrierJudge.JUDGED;
-    const pose: IAutoMoviePose = resolveHumanPosture(
-      context.body,
-      plan.posture(t), { base: context.entry.pose },
-    ).pose;
+    const pose: IAutoMoviePose = resolve(plan.posture(t), {
+      base: context.entry.pose,
+    }).pose;
     const hands: IAutoMovieResolvedBones = readHands(pose);
     const off: number = Math.max(
       AutoMovieEngineVector3.distance(

@@ -288,7 +288,7 @@ export namespace AutoMovieMotionHumanHighJump {
         },
         p.takeoffFoot ?? approach?.foot,
       );
-    const off: number = takeoff.duration;
+    const off: number = takeoff.end;
     // The flight leaves from the take-off posture's own centre, so the body
     // does not step at the take-off where the push-off's flight, which the
     // launch is read from, does not meet its take-off pose. Its vertical

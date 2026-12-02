@@ -56,12 +56,16 @@ export namespace HumanPreshape {
     // that sense, so every trial is a pose the joint can take.
     const thumb: AutoMovieHumanoidBone =
       `${side}ThumbMetacarpal` as AutoMovieHumanoidBone;
+    const clamp: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareClampJointToSkeletonOf
+    > = AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      thumb,
+      body.skeleton,
+    );
     function limit(sense: number): number {
       return (
-        AutoMovieEngineKinematics.clampJointToSkeleton(
-          { bone: thumb, flexion: 0, abduction: sense * 180, twist: 0 },
-          body.skeleton,
-        ).abduction ?? 0
+        clamp({ bone: thumb, flexion: 0, abduction: sense * 180, twist: 0 })
+          .abduction ?? 0
       );
     }
     function prepareAbducted(

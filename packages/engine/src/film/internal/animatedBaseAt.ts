@@ -1,6 +1,7 @@
 import {
   IAutoMovieMotion,
   IAutoMovieQuaternion,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
@@ -22,19 +23,21 @@ import { ZERO } from "./ZERO";
  * @param base The node's staged world position, in metres.
  * @param facing The node's staged world rotation.
  * @param motion The node's compiled clip.
- * @returns A function from shot-local seconds to world position in metres.
+ * @returns A function from shot-local time to world position in metres.
  */
 export function animatedBaseAt(
   base: IAutoMovieVector3,
   facing: IAutoMovieQuaternion,
   motion: IAutoMovieMotion,
-): (seconds: number) => IAutoMovieVector3 {
-  return (seconds: number): IAutoMovieVector3 =>
+): (t: number) => IAutoMovieVector3 {
+  const rootAt: (t: number) => IAutoMovieTransform | null =
+    AutoMovieEngineMotionSampling.prepareSampleRoot(motion);
+  return (t: number): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(
       base,
       AutoMovieEngineQuaternion.rotateVector(
         facing,
-        AutoMovieEngineMotionSampling.sampleRoot(motion, seconds)?.translation ?? ZERO,
+        rootAt(t)?.translation ?? ZERO,
       ),
     );
 }

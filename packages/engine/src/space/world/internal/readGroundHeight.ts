@@ -6,6 +6,7 @@ import type {
 
 import { prepareSurfaceGroundSample } from "../../internal/readSurfaceGround";
 import { AutoMovieEngineWorld } from "../../AutoMovieEngineWorld";
+import { prepareSurfaceContainsPoint } from "./surfaceContainsPoint";
 
 /*
  * Prepare the height of the selected world terrain, null for absent support.
@@ -13,12 +14,30 @@ import { AutoMovieEngineWorld } from "../../AutoMovieEngineWorld";
 export function prepareReadGroundHeight(
   surfaces: readonly IAutoMovieWorldSurface[],
 ): (point: IAutoMovieGroundQueryPoint) => number | null {
-  const selected: (point: IAutoMovieGroundQueryPoint) => number =
-    AutoMovieEngineWorld.prepareGroundSurfaceIndex(surfaces);
-  const heights: ((point: IAutoMovieGroundQueryPoint) => number)[] =
-    surfaces.map(AutoMovieEngineWorld.prepareSurfaceHeight);
+  const readers: readonly {
+    contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+    height: (point: IAutoMovieGroundQueryPoint) => number;
+  }[] = surfaces.map(
+    (
+      surface: IAutoMovieWorldSurface,
+    ): {
+      contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+      height: (point: IAutoMovieGroundQueryPoint) => number;
+    } => ({
+      contains: prepareSurfaceContainsPoint(surface.polygon),
+      height: AutoMovieEngineWorld.prepareSurfaceHeight(surface),
+    }),
+  );
   return (point: IAutoMovieGroundQueryPoint): number | null =>
-    heights[selected(point)]?.(point) ?? null;
+    readers
+      .find(
+        ({
+          contains,
+        }: {
+          contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+        }): boolean => contains(point),
+      )
+      ?.height(point) ?? null;
 }
 
 export namespace prepareReadGroundHeight {
@@ -27,13 +46,31 @@ export namespace prepareReadGroundHeight {
   export function prepareSample(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
-    const selected: (point: IAutoMovieGroundQueryPoint) => number =
-      AutoMovieEngineWorld.prepareGroundSurfaceIndex(surfaces);
-    const samples: ((x: number, z: number) => IAutoMovieWorldGroundSample)[] =
-      surfaces.map(prepareSurfaceGroundSample);
+    const readers: readonly {
+      contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+      sample: (x: number, z: number) => IAutoMovieWorldGroundSample;
+    }[] = surfaces.map(
+      (
+        surface: IAutoMovieWorldSurface,
+      ): {
+        contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+        sample: (x: number, z: number) => IAutoMovieWorldGroundSample;
+      } => ({
+        contains: prepareSurfaceContainsPoint(surface.polygon),
+        sample: prepareSurfaceGroundSample(surface),
+      }),
+    );
     return (
       point: IAutoMovieGroundQueryPoint,
     ): IAutoMovieWorldGroundSample | null =>
-      samples[selected(point)]?.(point.x, point.z) ?? null;
+      readers
+        .find(
+          ({
+            contains,
+          }: {
+            contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+          }): boolean => contains(point),
+        )
+        ?.sample(point.x, point.z) ?? null;
   }
 }

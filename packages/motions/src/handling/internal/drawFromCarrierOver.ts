@@ -24,7 +24,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
 /*
@@ -98,6 +98,8 @@ export function drawFromCarrierOver(
       ? undefined
       : prepareGoal(retreat, pulled.bend);
   const travelled: number = AutoMovieEngineVector3.length(line);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     end: duration,
     events: [
@@ -150,10 +152,7 @@ export function drawFromCarrierOver(
         start: 0,
         end: 1,
         travel: (t: number): number =>
-          travelled *
-          AutoMovieEngineMotionSampling.minimumJerk(
-            Math.min(1, Math.max(0, t / duration)),
-          ).s,
+          travelled * share(Math.min(1, Math.max(0, t / duration))),
       },
     ],
     holds: [
@@ -161,7 +160,7 @@ export function drawFromCarrierOver(
         side,
         prop,
         start: 1,
-        fingers: humanGripFingers(context.entry.pose, side),
+        fingers: prepareHumanGripFingers(side)(context.entry.pose),
         ...(use === undefined ? {} : { use }),
       },
     ],

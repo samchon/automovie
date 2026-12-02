@@ -19,6 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
 import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
@@ -30,35 +31,23 @@ import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColli
  * Parameter borne: The borne body.
  * Parameter coupling: The coupling.
  * Parameter row: The carry's row.
- * Returns: At the bearer whose hands and anchor are read and the carry posture
- * builder, called only for a bearer with a hold, the two holds, each the held
- * region's point and outward normal in that bearer's anchor frame, and the
- * anchor bone.
+ * Returns: At the bearer whose hands and anchor are read, the two holds, each
+ * the held region's point and outward normal in that bearer's anchor frame,
+ * and the anchor bone; the carry's key posture is read only for a bearer with
+ * a hold.
  */
 export function prepareCarriedHoldGeometry(
   borne: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   row: IAutoMovieMotionHumanCarried.IRow,
-): (
-  role: string,
-  key: CarriedKey,
-) => IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult {
+): (role: string) => IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult {
   const placement: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(borne);
-  return (
-    role: string,
-    key: CarriedKey,
-  ): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =>
+  const key: ReturnType<typeof prepareHumanCarriedCouplingPoseKey> =
+    prepareHumanCarriedCouplingPoseKey(row);
+  return (role: string): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =>
     held(borne, coupling, row, placement, role, key);
 }
-
-/*
- * The carry posture builder.
- */
-type CarriedKey = (
-  row: IAutoMovieMotionHumanCarried.IRow,
-  legs: readonly [number, number, number],
-) => IAutoMovieMotionHumanPosture;
 
 /*
  * One bearer's two holds.
@@ -69,7 +58,7 @@ function held(
   row: IAutoMovieMotionHumanCarried.IRow,
   placement: ReturnType<typeof prepareHumanColliderPlacement>,
   role: string,
-  key: CarriedKey,
+  key: ReturnType<typeof prepareHumanCarriedCouplingPoseKey>,
 ): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult {
   // A further bearer reads the places in its own anchor frame.
   const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
@@ -90,7 +79,7 @@ function held(
   if (left === undefined && right === undefined)
     return { anchor, places: [null, null] };
 
-  const keyed: IAutoMovieMotionHumanPosture = key(row, coupling.key.legs);
+  const keyed: IAutoMovieMotionHumanPosture = key(coupling.key.legs);
   const leftSurface: Surface | undefined =
     left === undefined ? undefined : borne.surfaces.regions[left.region];
   const rightSurface: Surface | undefined =

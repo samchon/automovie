@@ -177,6 +177,8 @@ export namespace HumanHandoverMeeting {
     // The exchange share is fixed by the handover; the partners come with the
     // roles.
     const goalOf: ReturnType<typeof prepareGoal> = prepareGoal(props.exchange);
+    const aimed: ReturnType<typeof prepareHumanTimingAimed> =
+      prepareHumanTimingAimed(0);
     function person(
       role: IAutoMovieMotionMeetingRole,
     ): IAutoMovieMotionHumanHandover.IPerson {
@@ -210,6 +212,9 @@ export namespace HumanHandoverMeeting {
           frame: props.frame,
           handle: props.handle,
         });
+        const mutual: ReturnType<
+          typeof AutoMovieEngineCompositionPose.prepareMutualGoal
+        > = AutoMovieEngineCompositionPose.prepareMutualGoal(inputs);
         return {
           meet: HumanSeatedReach.goal(
             [giver, receiver],
@@ -217,12 +222,7 @@ export namespace HumanHandoverMeeting {
             (
               a: IAutoMovieResolveMutualGoal.ISide,
               b: IAutoMovieResolveMutualGoal.ISide,
-            ): IAutoMovieVector3 =>
-              AutoMovieEngineCompositionPose.mutualGoal({
-                height: inputs.height,
-                a,
-                b,
-              }).point,
+            ): IAutoMovieVector3 => mutual(a.shoulder, b.shoulder).point,
           ),
         };
       },
@@ -231,7 +231,7 @@ export namespace HumanHandoverMeeting {
       ): IAutoMovieMotionMeetingTiming => {
         const side: AutoMovieHumanSide =
           role.name === GIVER ? props.giver : props.receiver;
-        const reach: number = humanTimingAimed(
+        const reach: number = aimed(
           handshake.prepareArm(
             role.body,
             side,
@@ -239,7 +239,6 @@ export namespace HumanHandoverMeeting {
             role.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
               .worldPosition,
           ).reach,
-          0,
         );
         return { ready: reach, stroke: reach, relax: reach };
       },

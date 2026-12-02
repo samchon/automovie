@@ -1,4 +1,3 @@
-
 import { AutomovieRigIsPartitionedData } from "./internal/AutomovieRigIsPartitionedData";
 
 /**
@@ -12,4 +11,5 @@ import { AutomovieRigIsPartitionedData } from "./internal/AutomovieRigIsPartitio
  * against whichever `@automovie/interface` it resolves, and read 55 bone
  * literals to learn the type of a constant that is `true`.
  */
-export const AutoMovieEngineRigIsPartitioned: true = AutomovieRigIsPartitionedData.RIG_IS_PARTITIONED;
+export const AutoMovieEngineRigIsPartitioned: true =
+  AutomovieRigIsPartitionedData.RIG_IS_PARTITIONED;

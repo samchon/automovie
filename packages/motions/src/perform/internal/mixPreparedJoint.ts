@@ -21,7 +21,7 @@ export function prepareMixPreparedJoint(
   weight: number,
 ) => readonly [number, number, number] {
   const blend: ReturnType<typeof prepareBlendHumanJoint> | undefined = mixes
-    ? prepareBlendHumanJoint(body, [bone])
+    ? prepareBlendHumanJoint(body, bone)
     : undefined;
   return (
     beneath: readonly [number, number, number] | undefined,
@@ -30,7 +30,6 @@ export function prepareMixPreparedJoint(
   ): readonly [number, number, number] => {
     if (blend === undefined || weight === 1) return angles;
     const mixed: readonly [number, number, number] = blend(
-      bone,
       beneath ?? [0, 0, 0],
       angles,
       weight,

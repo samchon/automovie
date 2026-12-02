@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
@@ -27,23 +28,22 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
-import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
+import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { readUpright } from "../../compose/locomotion/standUpright";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import { SUPPORT_SECONDS } from "../../compose/locomotion/support";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,
@@ -237,10 +237,12 @@ export namespace HumanTravelCar {
 
         // Out of the door: level, across the opening's width, away from the seat.
         const depth: number = seat.depth ?? 0.45;
-        const facing: IAutoMovieVector3 = humanFramePoint(
-          { origin: { x: 0, y: 0, z: 0 }, yaw: seat.yaw },
-          { x: 0, y: 0, z: 1 },
-        );
+        const seatFrame: ReturnType<typeof prepareHumanFramePoint> =
+          prepareHumanFramePoint({
+            origin: { x: 0, y: 0, z: 0 },
+            yaw: seat.yaw,
+          });
+        const facing: IAutoMovieVector3 = seatFrame({ x: 0, y: 0, z: 1 });
         const centre: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           seat.at,
           AutoMovieEngineVector3.scale(facing, depth / 2),
@@ -260,18 +262,15 @@ export namespace HumanTravelCar {
         // The leg nearer the car leads: standing beside the door facing the
         // seat's way, it is the leg on the side away from the door (the seat
         // frame's +X is the sitter's left).
-        const left: IAutoMovieVector3 = humanFramePoint(
-          { origin: { x: 0, y: 0, z: 0 }, yaw: seat.yaw },
-          { x: 1, y: 0, z: 0 },
-        );
+        const left: IAutoMovieVector3 = seatFrame({ x: 1, y: 0, z: 0 });
         const lead: AutoMovieHumanSide =
           left.x * out.x + left.z * out.z > 0 ? "right" : "left";
         const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
         const [leadFloor, trailFloor]: IAutoMovieVector3[] =
-          supportContactOnFloors(body, context.entry.posture, [
+          prepareSupportContactOnFloors(body, [
             `${lead}Foot`,
             `${trail}Foot`,
-          ]);
+          ])(context.entry.posture);
         const inside: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
           seat.footrests ?? {};
         const socket: IAutoMovieVector3 = seated.point(body, seat);
@@ -318,7 +317,10 @@ export namespace HumanTravelCar {
             ? []
             : [
                 bear(`${lead}Foot`, {
-                  ...AutoMovieEngineVector3.lerp(seat.at, inside[lead]!, LAND),
+                  ...AutoMovieEngineVector3.prepareLerp(
+                    seat.at,
+                    inside[lead]!,
+                  )(LAND),
                   y: Math.min(
                     ...rests.map((rest: IAutoMovieVector3): number => rest.y),
                   ),
@@ -348,7 +350,7 @@ export namespace HumanTravelCar {
           roll: 0,
           joints: {
             ...body.relaxed,
-            ...readUpright(body).joints,
+            ...body.upright.joints,
             leftUpperLeg: [SEATED, 0, 0],
             rightUpperLeg: [SEATED, 0, 0],
             leftLowerLeg: [SEATED, 0, 0],
@@ -406,7 +408,7 @@ export namespace HumanTravelCar {
                   : { radius: hold.aperture / 2 }),
               },
             );
-          const rotation: IAutoMovieQuaternion = HumanHand.rotation(lead, {
+          const rotation: IAutoMovieQuaternion = HumanHand.prepareRotation(lead)({
             fingers: wrist.fingers,
             palm: AutoMovieEngineVector3.scale(normal, -1),
           });
@@ -422,7 +424,7 @@ export namespace HumanTravelCar {
                 wrist.point,
                 AutoMovieEngineQuaternion.rotateVector(
                   rotation,
-                  HumanHand.offset(body, lead, "grip").point,
+                  HumanHand.prepareOffset(body, lead, "grip")().point,
                 ),
               ),
             },
@@ -511,9 +513,13 @@ export namespace HumanTravelCar {
           { ...context, params: { stances } },
           trajectory,
         );
-        const duration: number = entered.end;
+        const end: number = entered.end;
         const undocked: IAutoMovieMotionHumanActionPlan["posture"] =
           entered.posture;
+        const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+          AutoMovieEngineMotionSampling.prepareMinimumJerk();
+        const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+          prepareResolveHumanPosture(body);
 
         // The duck each sampled instant needs, by bisection on the share of
         // the bowing joints' remaining flexion it takes (`bowed`).
@@ -539,8 +545,8 @@ export namespace HumanTravelCar {
             : Math.max(
                 0,
                 ...entered.events
-                  .map((event: { share: number }): number => event.share)
-                  .filter((share: number): boolean => share < holding.start),
+                  .map((event: IAutoMovieMotionEvent): number => event.ratio)
+                  .filter((ratio: number): boolean => ratio < holding.start),
               );
         const arm: AutoMovieHumanLimb = lead === "left" ? "leftArm" : "rightArm";
         const hand: AutoMovieHumanoidBone =
@@ -558,6 +564,8 @@ export namespace HumanTravelCar {
             ? AutoMovieEngineBoneIndex.leftLowerArm
             : AutoMovieEngineBoneIndex.rightLowerArm;
         const readArm = preparePoseBones(body, [hand, elbow]);
+        const readSeed: ReturnType<typeof prepareReadHumanLimbSeed> =
+          prepareReadHumanLimbSeed(body, arm);
         const bowed = prepareBowed();
         const ducked = (
           posture: IAutoMovieMotionHumanPosture,
@@ -568,41 +576,33 @@ export namespace HumanTravelCar {
           const bent: IAutoMovieMotionHumanPosture = bowed(posture, ratio);
           if (
             holding === undefined ||
-            t < reaches * duration ||
-            t > holding.end * duration ||
+            t < reaches * end ||
+            t > holding.end * end ||
             (lead === "left" ? posture.limbs.leftArm : posture.limbs.rightArm) !==
               undefined
           )
             return bent;
-          const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+          const pose: IAutoMoviePose = resolve(posture).pose;
           const bones: IAutoMovieResolvedBones = readArm(pose);
-          const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-            body,
-            pose,
-            arm,
-          );
+          const seed: IAutoMovieSwivelSeed | null = readSeed(pose);
           // The ratio of the way from where the ducked trunk carries the
           // hand to where the entry puts it, 1 once the hold has begun.
           const along: number =
-            t >= holding.start * duration
+            t >= holding.start * end
               ? 1
-              : AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - reaches * duration) /
-                    ((holding.start - reaches) * duration),
+              : share(
+                  (t - reaches * end) / ((holding.start - reaches) * end),
                 );
           const carried: IAutoMovieResolvedBones | undefined =
-            along === 1
-              ? undefined
-              : readArm(resolveHumanPosture(body, bent).pose);
+            along === 1 ? undefined : readArm(resolve(bent).pose);
           const toward = (index: number): IAutoMovieVector3 => {
             const entry: IAutoMovieVector3 = bones[index]!.worldPosition;
             return carried === undefined
               ? entry
-              : AutoMovieEngineVector3.lerp(
+              : AutoMovieEngineVector3.prepareLerp(
                   carried[index]!.worldPosition,
                   entry,
-                  along,
-                );
+                )(along);
           };
           // The posture's own arm angles and swivel keep the upper arm's
           // near-free twist, as a held limb's goal keeps its keys'
@@ -612,11 +612,10 @@ export namespace HumanTravelCar {
             rotation:
               carried === undefined
                 ? bones[handIndex]!.worldRotation
-                : AutoMovieEngineQuaternion.slerp(
+                : AutoMovieEngineQuaternion.prepareSlerp(
                     carried[handIndex]!.worldRotation,
                     bones[handIndex]!.worldRotation,
-                    along,
-                  ),
+                  )(along),
             bend: toward(elbowIndex),
             reference: {
               upper: posture.joints[upper] ?? [0, 0, 0],
@@ -632,19 +631,17 @@ export namespace HumanTravelCar {
                 : { ...bent.limbs, rightArm: goal },
           };
         };
+        const crownAt: ReturnType<typeof prepareHumanTrunkRegion> =
+          prepareHumanTrunkRegion({ body, region: "crown" });
         const over = (posture: IAutoMovieMotionHumanPosture): number => {
-          const crown: IAutoMovieVector3 = solveHumanTrunkRegion({
-            body,
-            posture,
-            region: "crown",
-          }).point;
+          const crown: IAutoMovieVector3 = crownAt(posture).point;
           const beyond: number =
             (crown.x - through.at.x) * out.x + (crown.z - through.at.z) * out.z;
           return beyond > HEAD ? -Infinity : crown.y - top;
         };
         const needs: IGetInDuckNeed[] = [];
         for (let k: number = 0; k <= SAMPLES; ++k) {
-          const t: number = (k / SAMPLES) * duration;
+          const t: number = (k / SAMPLES) * end;
           const posture: IAutoMovieMotionHumanPosture = undocked(t, undefined);
           if (over(posture) <= 0) continue;
 
@@ -673,10 +670,10 @@ export namespace HumanTravelCar {
             if (overAt(middle) > 0) low = middle;
             else high = middle;
           }
-          needs.push({ at: t, share: high });
+          needs.push({ at: t, ratio: high });
         }
         // A duck is held in full over the interval on either side of its instant and grows and fades over `LEAD` beyond it.
-        const spacing: number = duration / SAMPLES;
+        const spacing: number = end / SAMPLES;
         const radius: number = LEAD + spacing;
         const firstNeeded: (t: number) => number =
           AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
@@ -691,8 +688,8 @@ export namespace HumanTravelCar {
             if (need.at - t > radius) break;
             most = Math.max(
               most,
-              need.share *
-                AutoMovieEngineMotionSampling.minimumJerkShare(
+              need.ratio *
+                share(
                   Math.min(
                     1,
                     Math.max(
@@ -791,7 +788,7 @@ export namespace HumanTravelCar {
             },
           );
         const plan: IAutoMovieMotionHumanActionPlan = {
-          end: duration,
+          end,
           events: entered.events,
           contacts,
           base: { kind: "seated", seat },
@@ -800,7 +797,7 @@ export namespace HumanTravelCar {
             channels?: readonly AutoMovieMotionHumanChannel[],
             projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IAutoMovieMotionHumanPosture => {
-            const clamped: number = Math.min(duration, Math.max(0, t));
+            const clamped: number = Math.min(end, Math.max(0, t));
             return ducked(
               undocked(clamped, channels, projection),
               duck(clamped),
@@ -823,7 +820,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * A sampled instant's duck: the share of the bowing joints' remaining flexion
  * it takes (`HumanTravelCar.BOW`).
  */
-type IGetInDuckNeed = { at: number; share: number };
+type IGetInDuckNeed = { at: number; ratio: number };
 
 /*
  * The trunk's and neck's joints a duck bows, as people getting into a car flex
@@ -837,7 +834,7 @@ function prepareBowed(): (
   // Each bowing bone with the flexion its range allows.
   const bows: { bone: AutoMovieHumanoidBone; limit: number }[] = [];
   for (const bone of HumanTravelCar.BOW) {
-    const limit: number | null = humanRangeLimit(bone, "flexion");
+    const limit: number | null = prepareHumanRangeLimit(bone)("flexion");
     if (limit !== null) bows.push({ bone, limit });
   }
   return (

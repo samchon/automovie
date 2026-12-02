@@ -131,17 +131,25 @@ function sampledPoint(
 
   const nodes: readonly string[] =
     target.kind === "node" ? [target.node] : target.nodes;
-  const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
-    nodes.length === 0 ? [] : props.objectMotions,
-    seconds,
-  );
+  const objects: AutoMovieEngineSequence.ISampleClipSequence =
+    AutoMovieEngineSequence.prepareSampleClipSequence(
+      nodes.length === 0 ? [] : props.objectMotions,
+    );
+  const sampled: (IAutoMovieSampledChannel | undefined)[] =
+    objects.sample(seconds);
   const positions: Map<string, IAutoMovieVector3> = new Map();
   for (const node of nodes) {
     const base: IAutoMovieVector3 | undefined = context.nodePositions.get(node);
     if (base === undefined) return null;
-    const channel: number[] | undefined = sampled.get(
-      AutoMovieEngineResolve.channelKey({ kind: "node", node, path: "translation" }),
-    )?.value;
+    const channel: number[] | undefined = sampled[
+      objects.keys.indexOf(
+        AutoMovieEngineResolve.channelKey({
+          kind: "node",
+          node,
+          path: "translation",
+        }),
+      )
+    ]?.value;
     const motion: IAutoMovieMotion | undefined = props.motions[node];
     const facing: IAutoMovieQuaternion | undefined = props.rotations.get(node);
     const position: IAutoMovieVector3 =

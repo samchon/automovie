@@ -31,7 +31,7 @@ export namespace IAutoMovieCoupleObjects {
    * first, such as a rider mounted on an animal and carrying a pole. Its riders
    * compose onto its baked frame per sample through any depth. That frame is
    * read from all of the parent's baked clips through
-   * {@link bakedTransformFromClipsAt}, the channel authority playback uses.
+   * {@link prepareBakedTransformFromClipsAt}, the channel authority playback uses.
    * Before the parent's first coupling starts, its riders follow its staged
    * placement. Across a handoff, they follow whichever coupling is in effect. A
    * coupling cycle has no world composition, so its members are reported in one

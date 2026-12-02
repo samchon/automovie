@@ -11,8 +11,9 @@ import type {
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { poseBones } from "./poseBones";
 import type { IHumanLimbView } from "./IHumanLimbView";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * The records a limb's fit reads of a pose: those of its chain, of the bone its
@@ -93,8 +94,9 @@ function byBone(bones: readonly AutoMovieHumanoidBone[]): boolean[] {
 export function prepareAdmitHumanLimbPose(
   body: IAutoMovieMotionHumanBody,
 ): (pose: IAutoMoviePose) => void {
+  const admit: IHumanPoseBones = preparePoseBones(body, NONE);
   return (pose: IAutoMoviePose): void => {
-    poseBones(body, pose, NONE);
+    admit(pose);
   };
 }
 

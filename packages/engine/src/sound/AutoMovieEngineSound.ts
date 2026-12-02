@@ -1458,16 +1458,19 @@ export namespace AutoMovieEngineSound {
     subjects: readonly string[],
     time: number,
   ): IAutoMovieSoundMass {
-    const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
-      compiled.shot.objectMotions,
-      time,
-    );
+    const objects: AutoMovieEngineSequence.ISampleClipSequence =
+      AutoMovieEngineSequence.prepareSampleClipSequence(
+        compiled.shot.objectMotions,
+      );
+    const sampled: (IAutoMovieSampledChannel | undefined)[] =
+      objects.sample(time);
     const resolved: IAutoMovieSoundMass[] = subjects.flatMap(
       (subject: string): IAutoMovieSoundMass[] => {
         const source: sampleSoundSubject.ISample | undefined = sampleSoundSubject(
           compiled,
           subject,
           time,
+          objects.keys,
           sampled,
         );
         return source === undefined ? [] : [source];

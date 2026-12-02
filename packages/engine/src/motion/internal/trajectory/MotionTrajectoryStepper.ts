@@ -95,6 +95,17 @@ export namespace MotionTrajectoryStepper {
     let previous: number = CONTROL.previous;
     let rejection: AutoMovieEngineMotionTrajectoryFailure["rejection"];
     const exponent: number = 0.2 - CONTROL.beta * 0.75;
+
+    // Each stage's node, coefficients and weighted sum, entry `i` for stage
+    // `i + 1`, and the step's weighted error sum.
+    const stages: readonly IStage[] = A.map(
+      (row: readonly number[], i: number): IStage => ({
+        node: C[i]!,
+        row,
+        sum: prepareSum(row, C[i]!),
+      }),
+    );
+    const errorSum: ISum = prepareSum(E, 0);
     let attempts: number = 0;
     while (t < t1) {
       if (attempts > ATTEMPTS)
@@ -133,24 +144,26 @@ export namespace MotionTrajectoryStepper {
       let endpointQ: IAutoMovieQuaternion | null = q;
       let r: IAutoMovieVector3 | undefined;
       for (let i: number = 1; i < 7; i++) {
-        const row: readonly number[] = A[i]!;
+        const { node, row, sum }: IStage = stages[i]!;
         const xi: number[] =
           controlled === 0
             ? x
             : x.map((v: number, c: number): number => {
                 const base: number = ks[0]!.dx[c]!;
-                let increment: number = C[i]! * base;
+                let increment: number = node * base;
                 for (let j: number = 1; j < row.length; j++)
                   if (row[j] !== 0)
                     increment += row[j]! * (ks[j]!.dx[c]! - base);
                 return v + h * increment;
               });
         const vi: IAutoMovieVector3 | undefined = oriented
-          ? STAGE_SUMS[i]!(us!, h)
+          ? sum(us!, h)
           : undefined;
-        const qi: IAutoMovieQuaternion | null = oriented ? MotionTrajectoryRotation.turn(q, vi) : null;
+        const qi: IAutoMovieQuaternion | null = oriented
+          ? MotionTrajectoryRotation.turn(q, vi)
+          : null;
         const ki: IAutoMovieIntegrateMotionTrajectory.IRate = rate(
-          t + C[i]! * h,
+          t + node * h,
           xi,
           qi,
         );
@@ -208,7 +221,7 @@ export namespace MotionTrajectoryStepper {
       if (oriented) {
         // The embedded weights sum to zero mathematically. Differencing
         // their shared first stage avoids a spurious defect for constant rates.
-        const e: IAutoMovieVector3 = ERROR_SUM(us!, h)!;
+        const e: IAutoMovieVector3 = errorSum(us!, h)!;
         const scale: number =
           absolute + relative * AutoMovieEngineVector3.length(r!);
         rotationSquares =
@@ -412,18 +425,6 @@ export namespace MotionTrajectoryStepper {
   }
 
   /*
-   * The stages' weighted sums, entry `i` for stage `i + 1`.
-   */
-  const STAGE_SUMS: readonly ISum[] = A.map(
-    (row: readonly number[], i: number): ISum => prepareSum(row, C[i]!),
-  );
-
-  /*
-   * The step's weighted error sum.
-   */
-  const ERROR_SUM: ISum = prepareSum(E, 0);
-
-  /*
    * One component's squared share of the error norm, zero for no error.
    * Parameter e: The component's error estimate.
    * Parameter scale: Its tolerance.
@@ -441,6 +442,26 @@ export namespace MotionTrajectoryStepper {
       us: readonly (IAutoMovieVector3 | undefined)[],
       h: number,
     ): IAutoMovieVector3 | undefined;
+  }
+
+  /*
+   * One stage of the pair.
+   */
+  interface IStage {
+    /*
+     * Its node, the share of the step it sits at.
+     */
+    node: number;
+
+    /*
+     * Its coefficients over the earlier stages.
+     */
+    row: readonly number[];
+
+    /*
+     * Its weighted sum of the rotation-vector rates.
+     */
+    sum: ISum;
   }
 
   /*

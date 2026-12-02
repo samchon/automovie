@@ -178,8 +178,8 @@ export namespace AutoMovieEngineWorld {
         { cause },
       );
     }
-    prepareAxis(x, originX, spacingX, input.id);
-    prepareAxis(z, originZ, spacingZ, input.id);
+    writeAxis(x, originX, spacingX, input.id);
+    writeAxis(z, originZ, spacingZ, input.id);
 
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = 0; column < columns; ++column) {
@@ -315,10 +315,13 @@ export namespace AutoMovieEngineWorld {
           throw new Error(
             `World blocks "${input.blocks[left]!.id}" and "${input.blocks[right]!.id}" overlap.`,
           );
+    const supports: readonly ((block: IAutoMovieWorldBlock) => boolean)[] =
+      input.surfaces.map(prepareSurfaceSupportsBlock);
     for (const block of input.blocks)
       if (
-        input.surfaces.some((surface: IAutoMovieWorldSurface): boolean =>
-          surfaceSupportsBlock(surface, block),
+        supports.some(
+          (supported: (block: IAutoMovieWorldBlock) => boolean): boolean =>
+            supported(block),
         ) === false
       )
         throw new Error(
@@ -427,10 +430,28 @@ export namespace AutoMovieEngineWorld {
   export function prepareGroundSurface(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldSurface | null {
-    const selected: (point: IAutoMovieGroundQueryPoint) => number =
-      prepareGroundSurfaceIndex(surfaces);
+    const readers: readonly {
+      surface: IAutoMovieWorldSurface;
+      contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+    }[] = surfaces.map(
+      (
+        surface: IAutoMovieWorldSurface,
+      ): {
+        surface: IAutoMovieWorldSurface;
+        contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+      } => ({
+        surface,
+        contains: prepareSurfaceContainsPoint(surface.polygon),
+      }),
+    );
     return (point: IAutoMovieGroundQueryPoint): IAutoMovieWorldSurface | null =>
-      surfaces[selected(point)] ?? null;
+      readers.find(
+        ({
+          contains,
+        }: {
+          contains: (point: IAutoMovieGroundQueryPoint) => boolean;
+        }): boolean => contains(point),
+      )?.surface ?? null;
   }
 
   /**
@@ -477,7 +498,7 @@ export namespace AutoMovieEngineWorld {
 /*
  * Write the world coordinates one axis can actually sample in order.
  */
-function prepareAxis(
+function writeAxis(
   coordinates: number[],
   origin: number,
   spacing: number,
@@ -514,63 +535,65 @@ function overlaps(
 }
 
 /*
- * Whether a surface carries a block's whole footprint at the block's base.
+ * Prepare whether a surface carries a block's whole footprint at the block's
+ * base.
  */
-function surfaceSupportsBlock(
+function prepareSurfaceSupportsBlock(
   surface: IAutoMovieWorldSurface,
-  block: IAutoMovieWorldBlock,
-): boolean {
-  const footprint: IAutoMovieGroundQueryPoint[] = [
-    { x: block.bounds.min.x, z: block.bounds.min.z },
-    { x: block.bounds.max.x, z: block.bounds.min.z },
-    { x: block.bounds.max.x, z: block.bounds.max.z },
-    { x: block.bounds.min.x, z: block.bounds.max.z },
-  ];
+): (block: IAutoMovieWorldBlock) => boolean {
   const contains: (point: IAutoMovieGroundQueryPoint) => boolean =
     prepareSurfaceContainsPoint(surface.polygon);
   const height: (point: IAutoMovieGroundQueryPoint) => number =
     AutoMovieEngineWorld.prepareSurfaceHeight(surface);
-  if (
-    footprint.some(
-      (point: IAutoMovieGroundQueryPoint): boolean =>
-        contains(point) === false ||
-        Math.abs(height(point) - block.bounds.min.y) > SUPPORT_TOLERANCE,
-    )
-  )
-    return false;
-
-  // Four contained corners are insufficient for a concave surface whose notch
-  // cuts through the block. A simple polygon has no holes, so a notch must
-  // either put one of its vertices inside the rectangle or properly cross a
-  // footprint edge.
-  if (
-    surface.polygon.some(
-      (point: IAutoMovieGroundQueryPoint): boolean =>
-        point.x > block.bounds.min.x &&
-        point.x < block.bounds.max.x &&
-        point.z > block.bounds.min.z &&
-        point.z < block.bounds.max.z,
-    )
-  )
-    return false;
-  for (let index: number = 0; index < footprint.length; ++index)
-    for (
-      let surfaceIndex: number = 0;
-      surfaceIndex < surface.polygon.length;
-      ++surfaceIndex
-    )
-      if (
-        AutoMovieEnginePlanarGeometry.segmentsCross(
-          toPlanarPoint(footprint[index]!),
-          toPlanarPoint(footprint[(index + 1) % footprint.length]!),
-          toPlanarPoint(surface.polygon[surfaceIndex]!),
-          toPlanarPoint(
-            surface.polygon[(surfaceIndex + 1) % surface.polygon.length]!,
-          ),
-        )
+  return (block: IAutoMovieWorldBlock): boolean => {
+    const footprint: IAutoMovieGroundQueryPoint[] = [
+      { x: block.bounds.min.x, z: block.bounds.min.z },
+      { x: block.bounds.max.x, z: block.bounds.min.z },
+      { x: block.bounds.max.x, z: block.bounds.max.z },
+      { x: block.bounds.min.x, z: block.bounds.max.z },
+    ];
+    if (
+      footprint.some(
+        (point: IAutoMovieGroundQueryPoint): boolean =>
+          contains(point) === false ||
+          Math.abs(height(point) - block.bounds.min.y) > SUPPORT_TOLERANCE,
       )
-        return false;
-  return true;
+    )
+      return false;
+
+    // Four contained corners are insufficient for a concave surface whose notch
+    // cuts through the block. A simple polygon has no holes, so a notch must
+    // either put one of its vertices inside the rectangle or properly cross a
+    // footprint edge.
+    if (
+      surface.polygon.some(
+        (point: IAutoMovieGroundQueryPoint): boolean =>
+          point.x > block.bounds.min.x &&
+          point.x < block.bounds.max.x &&
+          point.z > block.bounds.min.z &&
+          point.z < block.bounds.max.z,
+      )
+    )
+      return false;
+    for (let index: number = 0; index < footprint.length; ++index)
+      for (
+        let surfaceIndex: number = 0;
+        surfaceIndex < surface.polygon.length;
+        ++surfaceIndex
+      )
+        if (
+          AutoMovieEnginePlanarGeometry.segmentsCross(
+            toPlanarPoint(footprint[index]!),
+            toPlanarPoint(footprint[(index + 1) % footprint.length]!),
+            toPlanarPoint(surface.polygon[surfaceIndex]!),
+            toPlanarPoint(
+              surface.polygon[(surfaceIndex + 1) % surface.polygon.length]!,
+            ),
+          )
+        )
+          return false;
+    return true;
+  };
 }
 
 /*

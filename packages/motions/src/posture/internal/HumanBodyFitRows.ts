@@ -31,6 +31,10 @@ export function prepareHumanBodyFitRows(
     prepareHumanFitGoalsRows(fixed, moves, HUMAN_BODY_FIT_MM);
   const velocities: ReturnType<typeof prepareHumanFitBalanceVelocities> =
     prepareHumanFitBalanceVelocities(fixed.body, moves);
+  const low: ReturnType<typeof prepareHumanBodyFitRowsLow> =
+    prepareHumanBodyFitRowsLow(fixed);
+  const slopes: ReturnType<typeof prepareHumanFitBalanceSlopes> =
+    prepareHumanFitBalanceSlopes(fixed.body);
   return (
     live: Pick<IHumanBodyFitRowsStep, Live>,
   ): IHumanBodyFitRowsRead[] => {
@@ -73,7 +77,7 @@ export function prepareHumanBodyFitRows(
       `touch:${c}`,
       (r: IHumanBodyFitRowsReading): number => r.heights[c]!,
       0,
-      humanBodyFitRowsLow(step, c),
+      low(step, c),
       step.price,
     );
   rows.push(...targetRows(step, equal));
@@ -97,17 +101,14 @@ export function prepareHumanBodyFitRows(
   // function the row linearises.
   if (at.balance !== undefined) {
     const balance: IHumanFitBalanceReading = at.balance;
-    humanFitBalanceSlopes(
-      step.body,
-      at.bones,
-      motions,
-      at.balance,
-      columns,
-    ).forEach((slope: number[], e: number): void => {
+    slopes(at.bones, motions, at.balance, columns).forEach(
+      (slope: number[], e: number): void => {
+      const other: ReturnType<typeof prepareHumanFitBalanceAt> =
+        prepareHumanFitBalanceAt(balance, e);
       function inside(r: IHumanBodyFitRowsReading): number {
         return r === at
           ? balance.inside[e]!
-          : humanFitBalanceAt(balance, e, r.bones, r.balance!.com);
+          : other(r.bones, r.balance!.com);
       }
       rows.push({
         row: {

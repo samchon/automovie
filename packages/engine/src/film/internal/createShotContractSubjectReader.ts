@@ -79,23 +79,10 @@ export function createShotContractSubjectReader(
     (landmark: IAutoMovieWorldLandmark): string => landmark.id,
   );
 
-  const objectChannels: Map<
-    number,
-    Map<string, IAutoMovieSampledChannel>
-  > = new Map();
-  function objectChannelsAt(
-    time: number,
-  ): Map<string, IAutoMovieSampledChannel> {
-    const cached: Map<string, IAutoMovieSampledChannel> | undefined =
-      objectChannels.get(time);
-    if (cached !== undefined) return cached;
-    const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
+  const objects: AutoMovieEngineSequence.ISampleClipSequence =
+    AutoMovieEngineSequence.prepareSampleClipSequence(
       compiled.shot.objectMotions,
-      time,
     );
-    objectChannels.set(time, sampled);
-    return sampled;
-  }
 
   function skeleton(node: IAutoMovieSceneNode): IAutoMovieSkeleton | null {
     const model: IAutoMovieModel | undefined = models.get(node.model);
@@ -116,8 +103,7 @@ export function createShotContractSubjectReader(
       return node.pose ?? { skeleton: rig.id, root: null, joints: [] };
     const motion: IAutoMovieMotion | undefined = motions.get(motionId);
     if (motion === undefined) throw new Error(`motion "${motionId}" is absent`);
-    return AutoMovieEngineMotionSampling.samplePose(
-      motion,
+    return AutoMovieEngineMotionSampling.prepareSamplePose(motion)(
       performance === undefined
         ? time
         : Math.max(0, time - performance.startOffset),
@@ -129,13 +115,16 @@ export function createShotContractSubjectReader(
     if (node === undefined) throw new Error(`node "${actor}" is absent`);
     const pose: IAutoMoviePose | null =
       skeleton(node) === null ? null : poseAt(node, time);
-    const sampled: Map<string, IAutoMovieSampledChannel> =
-      objectChannelsAt(time);
+    const sampled: (IAutoMovieSampledChannel | undefined)[] =
+      objects.sample(time);
     function channel(
       path: "translation" | "rotation" | "scale",
     ): number[] | undefined {
-      return sampled.get(AutoMovieEngineResolve.channelKey({ kind: "node", node: actor, path }))
-        ?.value;
+      return sampled[
+        objects.keys.indexOf(
+          AutoMovieEngineResolve.channelKey({ kind: "node", node: actor, path }),
+        )
+      ]?.value;
     }
     const translation: number[] | undefined = channel("translation");
     const rotation: number[] | undefined = channel("rotation");

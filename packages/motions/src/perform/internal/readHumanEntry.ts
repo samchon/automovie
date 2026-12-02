@@ -26,14 +26,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFrameReader } from "../../authoring/internal/IHumanFrameReader";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { prepareHumanBaseAfter } from "../../law/internal/readHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { humanRig } from "../../posture/internal/humanRig";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareContinueHumanFrame } from "./prepareHumanInertialization";
@@ -66,15 +65,15 @@ export function prepareReadHumanEntry(
   const supportsAt: ReturnType<typeof prepareReadHumanSupports> =
     prepareReadHumanSupports(previous);
   const holdsAt: ReturnType<typeof prepareHeld> = prepareHeld(person.holds);
+  const feetOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_FEET,
+  );
   const left: ReturnType<typeof prepareFoot> = prepareFoot("left", step);
   const right: ReturnType<typeof prepareFoot> = prepareFoot("right", step);
   if (previous === undefined) {
     const pose: IAutoMoviePose = person.standing;
-    const feet: IAutoMovieResolvedBones = poseBones(
-      body,
-      pose,
-      HUMAN_BONES_FEET,
-    );
+    const feet: IAutoMovieResolvedBones = feetOf(pose);
     const bones: readonly IAutoMovieResolvedBones[] = [feet, feet, feet];
     return (t: number): IAutoMovieMotionHumanEntryState => {
       const state: IAutoMoviePoseState =
@@ -143,14 +142,10 @@ export function prepareReadHumanEntry(
     const read: prepareContinueHumanFrame.IContinued =
       blend === undefined ? shown(t) : continued(t, blend);
     const { state, samples }: prepareContinueHumanFrame.IContinued = read;
-    const instant: IAutoMovieResolvedBones = poseBones(
-      body,
-      state.pose,
-      HUMAN_BONES_FEET,
-    );
+    const instant: IAutoMovieResolvedBones = feetOf(state.pose);
     const feet: readonly IAutoMovieResolvedBones[] = samples.map(
       (pose: IAutoMoviePose): IAutoMovieResolvedBones =>
-        pose === state.pose ? instant : poseBones(body, pose, HUMAN_BONES_FEET),
+        pose === state.pose ? instant : feetOf(pose),
     );
     const supports: IAutoMovieMotionHumanEntryState.ISupport[] = supportsAt(t);
     const share: number = (t - start) / duration;
@@ -263,10 +258,13 @@ function prepareEntryPosture(
       false,
     );
   const { context }: IAutoMovieMotionHumanSegment = previous;
-  const inputs: readonly IHumanFrameReader["sample"][] = joined.inputs.map(
-    (input: IAutoMovieMotionHumanPreparedInput): IHumanFrameReader["sample"] =>
-      prepareHumanFrame(context, input.target, input.delay).sample,
-  );
+  const inputs: readonly ReturnType<typeof prepareHumanFrame>[] =
+    joined.inputs.map(
+      (
+        input: IAutoMovieMotionHumanPreparedInput,
+      ): ReturnType<typeof prepareHumanFrame> =>
+        prepareHumanFrame(context, input.target, input.delay),
+    );
   return (t: number): IAutoMovieMotionHumanPosture => {
     const read: IAutoMovieMotionHumanPosture = track.read(
       Math.min(duration, Math.max(0, t - start)),
@@ -278,8 +276,10 @@ function prepareEntryPosture(
       ...lay(
         t,
         inputs.map(
-          (sample: IHumanFrameReader["sample"]): IAutoMovieMotionFrameSample =>
-            sample(t - context.offset, before),
+          (
+            frame: ReturnType<typeof prepareHumanFrame>,
+          ): IAutoMovieMotionFrameSample =>
+            frame(before).sample(t - context.offset),
         ),
         undefined,
         read,

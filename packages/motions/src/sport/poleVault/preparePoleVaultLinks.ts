@@ -47,7 +47,7 @@ export function preparePoleVaultLinks(
     return {
       rest,
       owner: ids.indexOf(owner.id),
-      at: AutoMovieEngineRigidTransform.relative(frame(owner), rest),
+      at: AutoMovieEngineRigidTransform.prepareRelative(frame(owner))(rest),
     };
   });
   const site: IAutoMovieMotionHumanProp["articulateSite"] =
@@ -86,8 +86,7 @@ export function preparePoleVaultLinks(
       (grip: IGrip): IAutoMovieRigidTransform =>
         grip.owner === undefined
           ? grip.rest
-          : AutoMovieEngineRigidTransform.compose(
-              frames[grip.owner]!,
+          : AutoMovieEngineRigidTransform.prepareCompose(frames[grip.owner]!)(
               grip.at!,
             ),
     );

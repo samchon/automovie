@@ -10,7 +10,6 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
 import { prepareHumanReachVariationWidth } from "./humanReachVariationWidth";
-import { scaleHumanReachVariation } from "./scaleHumanReachVariation";
 
 /*
  * A goal's endpoint scatter: the performer's aimed scatter for the move
@@ -41,7 +40,7 @@ export function humanReachVariationScatter(
   );
   const distance: number = AutoMovieEngineVector3.length(move);
   if (distance < HUMAN_REACH_VARIATION_LEAST) return NONE;
-  const direction: IAutoMovieVector3 = scaleHumanReachVariation(move, distance);
+  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(move, 1 / distance);
   const room: number | undefined = prepareHumanReachVariationWidth(props.goal)(
     props.rotation,
     direction,

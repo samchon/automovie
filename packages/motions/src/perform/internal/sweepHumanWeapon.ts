@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { prepareReadHumanFrame } from "./readHumanFrame";
@@ -46,9 +46,11 @@ export function prepareSweepHumanWeapon(
   function axis(t: number): IAutoMovieResolveContactEvents.IWeaponFrame {
     if (t < start || end <= t) return { position: FAR, tail: FAR };
     const frame: IAutoMovieRigidTransform = carrier(t);
+    const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
+      AutoMovieEngineRigidTransform.preparePoint(frame);
     return {
-      position: AutoMovieEngineRigidTransform.point(frame, weapon.tip),
-      tail: AutoMovieEngineRigidTransform.point(frame, weapon.tail),
+      position: place(weapon.tip),
+      tail: place(weapon.tail),
     };
   }
   return {
@@ -61,8 +63,8 @@ export function prepareSweepHumanWeapon(
     ...(weapon.tailRadius === undefined
       ? {}
       : { tailRadius: weapon.tailRadius }),
-    from: start,
-    to: end,
+    start,
+    end,
     position: (t: number): IAutoMovieVector3 => axis(t).position,
     sample: axis,
     tail: (t: number): IAutoMovieVector3 => axis(t).tail!,
@@ -83,10 +85,12 @@ function prepareCarried(
 ): (t: number) => IAutoMovieRigidTransform {
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
   const index: number = AutoMovieEngineBoneIndex[bone];
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
+  );
   return (t: number): IAutoMovieRigidTransform =>
-    AutoMovieEngineRigidTransform.bone(
-      poseBones(body, frame(t).pose, requested)[index]!,
-    );
+    AutoMovieEngineRigidTransform.bone(posed(frame(t).pose)[index]!);
 }
 
 /*
@@ -96,8 +100,7 @@ function preparePropped(
   self: IAutoMovieMotionHumanPerformanceState,
   prop: string,
 ): (t: number) => IAutoMovieRigidTransform {
-  return (t: number): IAutoMovieRigidTransform =>
-    HumanPerformanceRead.prop(self, prop, t);
+  return HumanPerformanceRead.prepareProp(self, prop);
 }
 
 /*

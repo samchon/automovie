@@ -254,7 +254,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * built outside a performance.
    *
    * @param start Seconds since the action's start.
-   * @param end Seconds since the action's start, at least `from`.
+   * @param end Seconds since the action's start, at least `start`.
    * @returns The forces, in the order the performance was given them.
    */
   forces?(start: number, end: number): readonly IAutoMovieMotionHumanForce[];

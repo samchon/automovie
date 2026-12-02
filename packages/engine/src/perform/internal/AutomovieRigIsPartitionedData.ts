@@ -77,8 +77,9 @@ export namespace AutomovieRigIsPartitionedData {
   /*
    * The proof itself: `true` only while nothing escaped the partition.
    */
-  export const RIG_IS_PARTITIONED: UnregionedBone extends never ? true : UnregionedBone =
-    true;
+  export const RIG_IS_PARTITIONED: UnregionedBone extends never
+    ? true
+    : UnregionedBone = true;
 
   /*
    * A bone some region above owns.

@@ -83,7 +83,7 @@ function rates(
     for (const knot of knots.slice(out.length)) {
       const seed: IAutoMovieSwivelSeed | undefined = seedOf(knot);
       if (seed === undefined || seed.branch !== start.branch) break;
-      times.push(knot.seconds);
+      times.push(knot.time);
       run.push(seed);
     }
     const twisted: boolean = run.every(
@@ -143,8 +143,8 @@ export function prepareTrajectoryLimbSwivelKnotsBetween(
 ): (
   t: number,
 ) => Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> {
-  const start: number = a.seconds;
-  const end: number = b.seconds;
+  const start: number = a.time;
+  const end: number = b.time;
   const h: number = end - start;
   const seeds: ITrajectoryLimbSwivelKnotsSwivelKnot["seeds"] = b.seeds;
   const leftArm: Seeding | undefined = prepareLimb(
@@ -243,15 +243,23 @@ function prepareSeed(
   );
   const earlier: IAutoMovieSwivelArcs.IArc | undefined = seed.feasible;
   const later: IAutoMovieSwivelArcs.IArc | undefined = next.feasible;
+  const holdsEarlier: ReturnType<typeof AutoMovieEngineSwivelArcs.prepareHolding> | undefined =
+    earlier === undefined
+      ? undefined
+      : AutoMovieEngineSwivelArcs.prepareHolding([earlier]);
+  const holdsLater: ReturnType<typeof AutoMovieEngineSwivelArcs.prepareHolding> | undefined =
+    later === undefined
+      ? undefined
+      : AutoMovieEngineSwivelArcs.prepareHolding([later]);
   return (u: number): IAutoMovieSwivelSeed => {
     const at: number[] = path(u);
     // When both proximal intervals contain the interpolated swivel, carry
     // the earlier interval in that swivel's turn.
     const feasible: IAutoMovieSwivelArcs.IArc | null =
-      earlier !== undefined &&
-      later !== undefined &&
-      AutoMovieEngineSwivelArcs.holding([later], at[0]!) !== null
-        ? AutoMovieEngineSwivelArcs.holding([earlier], at[0]!)
+      holdsEarlier !== undefined &&
+      holdsLater !== undefined &&
+      holdsLater(at[0]!) !== null
+        ? holdsEarlier(at[0]!)
         : null;
     return {
       swivel: at[0]!,

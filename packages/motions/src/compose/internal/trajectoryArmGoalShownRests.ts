@@ -84,12 +84,15 @@ export function prepareTrajectoryArmGoalShownRests(
       (latest: number, t: number): number => Math.max(latest, t),
       step * Math.floor((start - 1e-9) / step),
     );
-    const placed: readonly boolean[] = members.map(
-      ({ goal }: IArm): boolean => goal(shown(last)) !== undefined,
+    const states: readonly IState[] = members.map(
+      (member: IArm): IState => ({
+        member,
+        placed: member.goal(shown(last)) !== undefined,
+      }),
     );
-    const written: readonly IArm[] = members.filter(
-      (_: IArm, a: number): boolean => placed[a]!,
-    );
+    const written: readonly IArm[] = states
+      .filter(({ placed }: IState): boolean => placed)
+      .map(({ member }: IState): IArm => member);
     const at: IAutoMovieMotionHumanPosture = shown(start);
 
     // An arm with no goal before its trajectory: the plan's own joints.
@@ -144,12 +147,12 @@ export function prepareTrajectoryArmGoalShownRests(
         ...(right === undefined ? {} : { rightArm: prescribed(right) }),
       },
     }).pose;
-    return members.map(
-      (
-        { angles }: IArm,
-        a: number,
-      ): IAutoMovieMotionHumanArmAngles.IAngles =>
-        angles(placed[a]! ? pose : own!),
+    return states.map(
+      ({
+        member: { angles },
+        placed,
+      }: IState): IAutoMovieMotionHumanArmAngles.IAngles =>
+        angles(placed ? pose : own!),
     );
   };
 }
@@ -194,6 +197,14 @@ interface IArm {
    * The angles it is entered at.
    */
   rest: () => IAutoMovieMotionHumanArmAngles.IAngles;
+}
+
+/*
+ * An arm and whether the plan writes it a goal before its trajectory.
+ */
+interface IState {
+  member: IArm;
+  placed: boolean;
 }
 
 /*

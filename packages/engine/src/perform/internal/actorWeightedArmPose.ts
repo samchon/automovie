@@ -29,7 +29,6 @@ export function prepareActorWeightedArmPose(
               twist: number;
             } => ({
               bone: joint.bone,
-
               flexion: joint.flexion! * weight,
               abduction: joint.abduction! * weight,
               twist: joint.twist! * weight,

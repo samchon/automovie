@@ -38,16 +38,19 @@ export namespace MotionTrajectoryQuaternion {
         return {
           start,
           span: times[i + 1]! - start,
+          from: qs[i]!,
+          to: qs[i + 1]!,
+          rate: ks[i]!.w!,
           vector,
           slope: inverseRotationVectorJacobian(vector, ks[i + 1]!.w!),
         };
       });
     return (t: number): IAutoMovieQuaternion | null => {
       const held: number = Math.max(t0, Math.min(t1, t));
-      const i: number = Math.min(turns.length - 1, Math.floor((held - t0) / h));
-      const { start, span, vector, slope }: ITurn = turns[i]!;
+      const { start, span, from, to, rate, vector, slope }: ITurn =
+        turns[Math.min(turns.length - 1, Math.floor((held - t0) / h))]!;
       const u: number = (held - start) / span;
-      if (u >= 1) return qs[i + 1]!;
+      if (u >= 1) return to;
       if (slope === null)
         throw new Error(
           "The fixed orientation's endpoint differential is not representable",
@@ -59,11 +62,10 @@ export namespace MotionTrajectoryQuaternion {
       const h11: number = u3 - u2;
       const slope0: number = h10 * span;
       const slope1: number = h11 * span;
-      const w0: IAutoMovieVector3 = ks[i]!.w!;
-      return MotionTrajectoryRotation.turn(qs[i]!, {
-        x: slope0 * w0.x + h01 * vector.x + slope1 * slope.x,
-        y: slope0 * w0.y + h01 * vector.y + slope1 * slope.y,
-        z: slope0 * w0.z + h01 * vector.z + slope1 * slope.z,
+      return MotionTrajectoryRotation.turn(from, {
+        x: slope0 * rate.x + h01 * vector.x + slope1 * slope.x,
+        y: slope0 * rate.y + h01 * vector.y + slope1 * slope.y,
+        z: slope0 * rate.z + h01 * vector.z + slope1 * slope.z,
       });
     };
   }
@@ -108,6 +110,21 @@ export namespace MotionTrajectoryQuaternion {
      * Its length, seconds.
      */
     span: number;
+
+    /*
+     * The orientation at its start.
+     */
+    from: IAutoMovieQuaternion;
+
+    /*
+     * The orientation at its end.
+     */
+    to: IAutoMovieQuaternion;
+
+    /*
+     * The body rate at its start.
+     */
+    rate: IAutoMovieVector3;
 
     /*
      * The rotation vector from its start to its end.

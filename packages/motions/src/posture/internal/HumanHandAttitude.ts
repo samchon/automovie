@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 
 /*
@@ -116,8 +116,12 @@ export namespace HumanHandAttitude {
       prepareResolveHumanPosture(body);
     const resolveArm: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body, requested);
+    const armBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      requested,
+    );
     function bones(at: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
-      return poseBones(body, resolveArm(at).pose, requested);
+      return armBones(resolveArm(at).pose);
     }
     return (
       posture: IAutoMovieMotionHumanPosture,
@@ -161,7 +165,7 @@ export namespace HumanHandAttitude {
     }
     const forearm: [number, number, number] = triple(pose, lower);
     const first: [number, number, number] = readWrist(
-      poseBones(body, pose, requested)[lowerAt]!.worldRotation,
+      armBones(pose)[lowerAt]!.worldRotation,
       rotation,
     );
     if (preserveForearm) return written(forearm, first);

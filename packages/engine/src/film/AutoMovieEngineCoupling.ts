@@ -186,7 +186,7 @@ export namespace AutoMovieEngineCoupling {
    * such as a rider mounted on an animal and carrying a pole, is baked first,
    * and its riders compose onto its baked frame per sample through any depth.
    * That frame is read from all of the parent's baked clips through
-   * {@link bakedTransformFromClipsAt}, the channel authority playback uses, so
+   * {@link prepareBakedTransformFromClipsAt}, the channel authority playback uses, so
    * before the parent's first coupling starts its riders follow its staged
    * placement and across a handoff they follow whichever coupling is in effect.
    * A coupling cycle has no world composition, so its members are reported in
@@ -210,11 +210,25 @@ export namespace AutoMovieEngineCoupling {
 
     // The shot's coupling graph: coupled child -> the parents it rides. A
     // claimed child's mount was filtered above, so its edge is absent.
-    const parentsOf: Map<string, Set<string>> = new Map();
+    const entries: ICoupling[] = [];
+    function entryOf(node: string): ICoupling | undefined {
+      return entries.find((entry: ICoupling): boolean => entry.node === node);
+    }
     function addEdge(child: string, parent: string): void {
-      const set: Set<string> = parentsOf.get(child) ?? new Set<string>();
-      set.add(parent);
-      parentsOf.set(child, set);
+      let entry: ICoupling | undefined = entryOf(child);
+      if (entry === undefined) {
+        entry = {
+          node: child,
+          parents: [],
+          active: undefined,
+          visited: false,
+          baked: undefined,
+          jobs: undefined,
+          mount: undefined,
+        };
+        entries.push(entry);
+      }
+      if (!entry.parents.includes(parent)) entry.parents.push(parent);
     }
     for (const job of props.attachments)
       for (const child of childrenOf(job.action))
@@ -224,51 +238,40 @@ export namespace AutoMovieEngineCoupling {
     // Cycle gate and bake order (#1140): walk each child up its parent edges. A
     // cycle is reported whole and its members are never baked; the post-order
     // visits every coupled parent before its riders.
-    const order: string[] = [];
-    const visited: string[] = [];
+    const order: ICoupling[] = [];
     const cyclic: string[] = [];
     const stack: string[] = [];
-    const active: Map<string, number> = new Map();
-    function visit(node: string): void {
-      if (visited.includes(node)) return;
-      const at: number | undefined = active.get(node);
-      if (at !== undefined) {
-        const cycle: string[] = stack.slice(at);
+    function visit(entry: ICoupling): void {
+      if (entry.visited) return;
+      if (entry.active !== undefined) {
+        const cycle: string[] = stack.slice(entry.active);
         for (const member of cycle) cyclic.push(member);
         out.push(
           "type",
           "$input",
-          `object couplings form a cycle (${[...cycle, node].join(" → ")}); a coupling chain must end on a parent that rides nothing`,
+          `object couplings form a cycle (${[...cycle, entry.node].join(" → ")}); a coupling chain must end on a parent that rides nothing`,
           cycle,
         );
         return;
       }
-      // `node` is always a graph key: the top-level loop iterates the keys and
-      // the recursion is gated on `parentsOf.has(parent)`. A cycle return leaves
-      // that frame's node unmarked, so the post-order add is unconditional.
-      active.set(node, stack.length);
-      stack.push(node);
-      for (const parent of parentsOf.get(node)!)
-        if (parentsOf.has(parent)) visit(parent);
+      // A cycle return leaves that frame's entry unmarked, so the post-order add
+      // is unconditional.
+      entry.active = stack.length;
+      stack.push(entry.node);
+      for (const parent of entry.parents) {
+        const next: ICoupling | undefined = entryOf(parent);
+        if (next !== undefined) visit(next);
+      }
       stack.pop();
-      active.delete(node);
-      visited.push(node);
-      order.push(node);
+      entry.active = undefined;
+      entry.visited = true;
+      order.push(entry);
     }
-    for (const child of parentsOf.keys()) visit(child);
+    for (const entry of entries) visit(entry);
 
-    const nodes: Map<string, IAutoMovieSceneNode> = new Map(
-      props.scene.nodes.map(
-        (node: IAutoMovieSceneNode): [string, IAutoMovieSceneNode] => [
-          node.id,
-          node,
-        ],
-      ),
-    );
-    const bakedByNode: Map<string, IAutoMovieClip[]> = new Map();
     const clips: IAutoMovieClip[] = [];
     const context: ICoupleContext = {
-      nodes,
+      nodes: props.scene.nodes,
       motions: props.motions,
       skeleton: props.skeleton,
       jointAxes: props.jointAxes,
@@ -279,40 +282,63 @@ export namespace AutoMovieEngineCoupling {
       // all shot, the static path; one with baked follows reads them the way
       // playback does and stands staged wherever none is in effect yet.
       parentPathOf: (parent: string): ParentPath | undefined => {
-        const baked: IAutoMovieClip[] | undefined = bakedByNode.get(parent);
+        const baked: IAutoMovieClip[] | undefined = entryOf(parent)?.baked;
         return baked === undefined
           ? undefined
           : AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(baked, parent);
       },
       keep: (child: string, clip: IAutoMovieClip): void => {
-        const list: IAutoMovieClip[] = bakedByNode.get(child) ?? [];
-        list.push(clip);
-        bakedByNode.set(child, list);
+        const entry: ICoupling = entryOf(child)!;
+        if (entry.baked === undefined) entry.baked = [];
+        entry.baked.push(clip);
         clips.push(clip);
       },
     };
-    const jobsByChild: Map<string, IAutoMovieAttachJob[]> = new Map();
     for (const job of props.attachments)
       for (const child of childrenOf(job.action)) {
-        const list: IAutoMovieAttachJob[] = jobsByChild.get(child) ?? [];
-        list.push(job);
-        jobsByChild.set(child, list);
+        const entry: ICoupling = entryOf(child)!;
+        if (entry.jobs === undefined) entry.jobs = [];
+        entry.jobs.push(job);
       }
-    const mountByChild: Map<string, IAutoMovieStagedSet.IMount> = new Map(
-      mounts.map(
-        (
-          mount: IAutoMovieStagedSet.IMount,
-        ): [string, IAutoMovieStagedSet.IMount] => [mount.node, mount],
-      ),
-    );
+    for (const mount of mounts) entryOf(mount.node)!.mount = mount;
 
     const events: IAutoMovieInteractionEvent[] = [];
-    for (const child of order) {
-      if (cyclic.includes(child)) continue; // unresolvable; the violation stands
-      const jobs: IAutoMovieAttachJob[] | undefined = jobsByChild.get(child);
-      if (jobs !== undefined) bakeAttachFollows(child, jobs, context, events);
-      else bakeMountFollow(mountByChild.get(child)!, context, out);
+    for (const entry of order) {
+      if (cyclic.includes(entry.node)) continue; // unresolvable; the violation stands
+      if (entry.jobs !== undefined)
+        bakeAttachFollows(entry.node, entry.jobs, context, events);
+      else bakeMountFollow(entry.mount!, context, out);
     }
     return { clips, events, violations: out.items };
   }
+}
+
+/*
+ * One coupled child of the shot's coupling graph: the parents it rides, the
+ * cycle walk's state and the follows baked for it.
+ */
+interface ICoupling {
+  node: string;
+  parents: string[];
+
+  /*
+   * Where the cycle walk stands on its stack, while it is on it.
+   */
+  active: number | undefined;
+  visited: boolean;
+
+  /*
+   * The clips baked as driving the child, once any is.
+   */
+  baked: IAutoMovieClip[] | undefined;
+
+  /*
+   * The attach jobs that couple the child, when any does.
+   */
+  jobs: IAutoMovieAttachJob[] | undefined;
+
+  /*
+   * The staged mount that couples the child, when it has one.
+   */
+  mount: IAutoMovieStagedSet.IMount | undefined;
 }

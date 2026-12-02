@@ -83,10 +83,9 @@ function act(
   function waypoint(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
     return {
       type: "world",
-      transform: AutoMovieMotionHumanFrame.at(context, {
+      transform: AutoMovieMotionHumanFrame.prepareAt(context, {
         target: on(point),
-        seconds: 0,
-      }),
+      })(0),
     };
   }
 

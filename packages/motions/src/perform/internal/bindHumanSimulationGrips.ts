@@ -295,12 +295,10 @@ function nearest(a: IColliders, b: IColliders): readonly [string, string] {
   let least: number = Infinity;
   for (const shapeA of a.shapes)
     for (const shapeB of b.shapes) {
-      const distance: number = AutoMovieEnginePhysics.physicalShapePairDistance(
-        a.pose,
+      const distance: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
         shapeA,
-        b.pose,
         shapeB,
-      );
+      )(a.pose, b.pose);
       if (distance < least) {
         least = distance;
         best = [shapeA.id, shapeB.id];

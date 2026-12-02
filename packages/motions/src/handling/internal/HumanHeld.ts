@@ -12,9 +12,10 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
-import { humanTouchUprightTilt } from "../../compose/internal/humanTouchUprightTilt";
-import { solveHumanTouchUpright } from "../../compose/internal/solveHumanTouchUpright";
+import { prepareHumanDrinkingArmRead } from "../../compose/internal/prepareHumanDrinkingArmRead";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { prepareHumanTouchUprightTilt } from "../../compose/internal/humanTouchUprightTilt";
+import { prepareHumanTouchUpright } from "../../compose/internal/solveHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHeldEffector } from "./HumanHeldEffector";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
@@ -134,42 +135,39 @@ export namespace HumanHeld {
     );
     let best: IAutoMovieMotionHumanTouchEffector.IEffector = effect();
     if (row.upright !== true) return best;
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      posture,
       side,
-    );
+    )(posture);
+    const read: ReturnType<typeof prepareHumanDrinkingArmRead> =
+      prepareHumanDrinkingArmRead(context.body, side);
     let least: number = Infinity;
     for (const turn of turns(side)) {
       const candidate: IAutoMovieMotionHumanTouchEffector.IEffector =
         effect(turn);
-      const facing: IAutoMovieVector3 = solveHumanTouchUpright(
+      const facing: IAutoMovieVector3 = prepareHumanTouchUpright(
         context.body,
-        posture,
         side,
         candidate,
-        place,
-        bend,
-      ).facing;
+      )(posture, place, bend).facing;
 
       // The tilt the stroke itself will show: the arm laid with the elbow
       // hint the stroke solves for this side and facing.
-      const tilt: number = humanTouchUprightTilt(
+      const tilt: number = prepareHumanTouchUprightTilt(
         context.body,
-        posture,
         side,
         candidate,
+        read,
+      )(
+        posture,
         place,
-        humanTouchLaidBend(
+        prepareHumanTouchLaidBend(
           context.body,
-          posture,
           side,
           candidate,
-          place,
           "up",
           "upright",
-          facing,
-        ),
+        )(posture, place, facing),
         facing,
       );
 

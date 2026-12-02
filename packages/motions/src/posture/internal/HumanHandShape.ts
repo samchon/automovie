@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import type { HumanSideLabel } from "./HumanSideLabel";
@@ -245,6 +245,7 @@ export function prepareHumanHandDigit(
             AutoMovieEngineBoneIndex.rightIndexProximal,
             AutoMovieEngineBoneIndex.rightIndexDistal,
           ];
+  const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (
     joints: Partial<
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
@@ -270,7 +271,7 @@ export function prepareHumanHandDigit(
       }),
     ),
   };
-  const bones: IAutoMovieResolvedBones = poseBones(body, pose);
+  const bones: IAutoMovieResolvedBones = posing(pose);
   return AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(bones[hand]!.worldRotation),
@@ -385,8 +386,9 @@ export function prepareHumanHandTip(
   )
     ? preparePadOf(body, region.bone)
     : undefined;
+  const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (curl: number): IAutoMovieMotionHumanHand.IFrame => {
-  const bones: IAutoMovieResolvedBones = poseBones(body, {
+  const bones: IAutoMovieResolvedBones = posing({
     skeleton,
     root: null,
     joints: shaped.map(
@@ -455,6 +457,19 @@ function preparePadOf(
   const place: (
     bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced[] = prepareHumanColliderPlacement(body);
+  // The support readers of the shapes of the bone's segments, in their order.
+  const anchors: readonly ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
+  >[] = body.colliders.segments.flatMap(
+    (segment): ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
+    >[] =>
+      segment.bone !== bone
+        ? []
+        : segment.shapes.map((shape) =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape),
+          ),
+  );
   return (
     bones: IAutoMovieResolvedBones,
     placed: Pick<IAutoMovieHumanoidSurfaces.IPlaceResult, "point" | "normal">,
@@ -463,19 +478,18 @@ function preparePadOf(
   let reach: number = -Infinity;
   const only: (IAutoMovieResolvedBone | undefined)[] = [];
   only[rides] = bones[rides];
+  let next: number = 0;
   for (const collider of place(only)) {
     if (collider.bone !== bone) continue;
     const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(collider.pose.rotation),
       placed.normal,
     );
-    for (const shape of collider.shapes) {
-      const anchor: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(
-          collider.pose,
-          shape,
-          outward,
-        ).point;
+    for (let i: number = 0; i < collider.shapes.length; ++i) {
+      const anchor: IAutoMovieVector3 = anchors[next++]!(
+        collider.pose,
+        outward,
+      ).point;
       const along: number = AutoMovieEngineVector3.dot(anchor, placed.normal);
       if (along > reach) {
         reach = along;

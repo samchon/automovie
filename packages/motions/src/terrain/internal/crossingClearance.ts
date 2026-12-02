@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -77,8 +78,33 @@ export function prepareCrossingClearance(
     options.bones ?? body.colliders.bones;
   const readBones: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(names);
-  const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
-    prepareHumanCollidersPlaced(body, names);
+  // Each collider shape's bounds reader and, with each fixture shape, its
+  // distance reader, prepared once where the body's shapes and the fixtures'
+  // are known.
+  const placed: ReturnType<typeof prepareHumanCollidersPlaced<IShape[]>> =
+    prepareHumanCollidersPlaced(
+      body,
+      names,
+      (segment: IAutoMovieMotionHumanColliders.ISegment): IShape[] =>
+        segment.shapes.map(
+          (shape: IAutoMoviePhysicalShape): IShape => ({
+            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+            pairs: fixtures.flatMap(
+              (fixture: IFixture, place: number): IPair[] =>
+                fixture.shapes.map(
+                  (barrier: IFixtureShape): IPair => ({
+                    place,
+                    barrier,
+                    gap: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                      shape,
+                      barrier.shape,
+                    ),
+                  }),
+                ),
+            ),
+          }),
+        ),
+    );
   const resolve = prepareResolveHumanPosture(body);
   const plant = prepareFitHumanPlants(body);
   const room: number = options.allowance ?? CrossingClearanceData.ROOM;
@@ -98,31 +124,25 @@ export function prepareCrossingClearance(
         posture.limbs,
       ).pose;
       let collision: ICollision | undefined = before;
-      for (const { bone, pose, shapes } of placed(readBones.map(posed))) {
-        for (const shape of shapes) {
-          const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-            AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose);
-          for (const { fixture, bearing } of barriers) {
+      for (const { bone, pose, prepared } of placed(readBones.map(posed))) {
+        for (const { bounds: boundsOf, pairs } of prepared) {
+          const bounds: IAutoMoviePhysicalShapeBounds.IResult = boundsOf(pose);
+          for (const { place, barrier, gap: gapOf } of pairs) {
+            const { fixture, bearing } = barriers[place]!;
+            if (!overlap(bounds, barrier.bounds)) continue;
             const allowance: number = bearing(bone, ratio)
               ? CrossingClearanceData.CONTACT
               : room;
-            for (const barrier of fixture.shapes) {
-              if (!overlap(bounds, barrier.bounds)) continue;
-              const gap: number =
-                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                  shape,
-                  barrier.shape,
-                )(pose, fixture.pose);
-              const excess: number = -gap - allowance;
-              if (excess > (collision?.excess ?? 0))
-                collision = {
-                  bone,
-                  subject: fixture.subject,
-                  time: t,
-                  gap,
-                  excess,
-                };
-            }
+            const gap: number = gapOf(pose, fixture.pose);
+            const excess: number = -gap - allowance;
+            if (excess > (collision?.excess ?? 0))
+              collision = {
+                bone,
+                subject: fixture.subject,
+                time: t,
+                gap,
+                excess,
+              };
           }
         }
       }
@@ -281,6 +301,46 @@ interface IFixtureShape {
    * Its world bounds.
    */
   bounds: IAutoMoviePhysicalShapeBounds.IResult;
+}
+
+/*
+ * A body collider shape's prepared readers.
+ */
+interface IShape {
+  /*
+   * Its world bounds at a pose.
+   */
+  bounds: (
+    pose: IAutoMovieRigidTransform,
+  ) => IAutoMoviePhysicalShapeBounds.IResult;
+
+  /*
+   * Its distance to each shape of each fixture, in the fixtures' order.
+   */
+  pairs: IPair[];
+}
+
+/*
+ * One fixture shape against a body collider shape.
+ */
+interface IPair {
+  /*
+   * The fixture's place in the fixtures.
+   */
+  place: number;
+
+  /*
+   * The fixture shape.
+   */
+  barrier: IFixtureShape;
+
+  /*
+   * The signed distance between the two at their poses.
+   */
+  gap: (
+    pose: IAutoMovieRigidTransform,
+    fixture: IAutoMovieRigidTransform,
+  ) => number;
 }
 
 /*

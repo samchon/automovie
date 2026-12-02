@@ -27,12 +27,12 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanClasp } from "./HumanClasp";
-import { humanGraspStanding } from "../../compose/internal/HumanGrasp";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
-import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";
@@ -203,11 +203,10 @@ export namespace handshake {
     ];
     const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
     const handBone: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-    const entered: IAutoMovieResolvedBones = poseBones(
+    const entered: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      context.entry.pose,
       observed,
-    );
+    )(context.entry.pose);
     const mine: IAutoMovieVector3 = entered[upperArm]!.worldPosition;
     const otherBones: ReturnType<
       IAutoMovieMotionHumanPerformerReader["bones"]
@@ -225,9 +224,11 @@ export namespace handshake {
     const meet: IAutoMovieVector3 = meeting.point;
 
     // Shared timing: the slower partner's reach, then the pump, then the return.
+    const aimed: ReturnType<typeof prepareHumanTimingAimed> =
+      prepareHumanTimingAimed(0);
     const reach: number = Math.max(
-      humanTimingAimed(prepareArm(body, side)(mine).reach, 0),
-      humanTimingAimed(prepareArm(partner, side)(theirs).reach, 0),
+      aimed(prepareArm(body, side)(mine).reach),
+      aimed(prepareArm(partner, side)(theirs).reach),
     );
     const back: number = reach;
     const duration: number = reach + shake + back;
@@ -278,14 +279,14 @@ export namespace handshake {
       {
         subject: context.subject,
         body,
-        posture: humanGraspStanding(body, entered),
+        posture: prepareHumanGraspReachStanding(body)(entered),
         palm,
         fingers: meeting.fingers,
       },
       {
         subject: context.params.partner,
         body: partner,
-        posture: humanGraspStanding(partner, otherBones),
+        posture: prepareHumanGraspReachStanding(partner)(otherBones),
         palm: AutoMovieEngineVector3.scale(palm, -1),
         fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
       },
@@ -300,11 +301,11 @@ export namespace handshake {
 
     // Where the hand starts and where it returns to.
     const entry: IAutoMovieResolvedBone = entered[handBone]!;
-    const rest: IAutoMovieResolvedBone = poseBones(
-      body,
-      resolveHumanPosture(body, base.posture(duration)).pose,
-      [`${side}Hand`],
-    )[handBone]!;
+    const rest: IAutoMovieResolvedBone = preparePoseBones(body, [
+      `${side}Hand`,
+    ])(prepareResolveHumanPosture(body)(base.posture(duration)).pose)[
+      handBone
+    ]!;
     const out: IAutoMovieMotionHumanPrehension.ITransport =
       HumanPrehension.prepareTransport(
         entry.worldPosition,
@@ -338,7 +339,7 @@ export namespace handshake {
       ? HumanClasp.prepareClose(side, ...hands)(choice)
       : offered;
     const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
-      entry: humanGripFingers(context.entry.pose, side),
+      entry: prepareHumanGripFingers(side)(context.entry.pose),
       open: offered,
       closed: fingers,
     };
@@ -392,10 +393,10 @@ export namespace handshake {
         ...clock,
         ...(shakes
           ? [
-              { name: "clasp", share: reach / duration },
-              { name: "gripClosed", share: reach / duration },
-              { name: "shakeEnd", share: release / duration },
-              { name: "release", share: release / duration },
+              { name: "clasp", ratio: reach / duration },
+              { name: "gripClosed", ratio: reach / duration },
+              { name: "shakeEnd", ratio: release / duration },
+              { name: "release", ratio: release / duration },
             ]
           : []),
       ],

@@ -15,8 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { prepareGymnasticsFrame } from "../internal/prepareGymnasticsFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -43,15 +42,17 @@ export function preparePoleVaultPlant(
     props.body,
     HumanHand.frameBones(props.body, props.side, "grip"),
   );
+  const freeze: ReturnType<typeof GymnasticsFlight.prepareFrozen> =
+    GymnasticsFlight.prepareFrozen(props.body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(props.body);
+  const gripFrame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(props.body, props.side, "grip");
   function trial(height: number): ITrial {
-    const posture: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
-      props.body,
+    const posture: IAutoMovieMotionHumanPosture = freeze(
       props.posture(height, projection),
     );
-    const pose: IAutoMoviePose = resolveHumanPosture(
-      props.body,
-      posture,
-    ).pose;
+    const pose: IAutoMoviePose = resolve(posture).pose;
     return { posture, pose, bones: readGrip(pose) };
   }
   const hand: number =
@@ -60,7 +61,7 @@ export function preparePoleVaultPlant(
       : AutoMovieEngineBoneIndex.rightHand;
   function endOf(bones: ITrial["bones"]): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      HumanHand.frame(props.body, bones, props.side, "grip").point,
+      gripFrame(bones).point,
       AutoMovieEngineQuaternion.rotateVector(
         bones[hand]!.worldRotation,
         props.end,
@@ -81,20 +82,18 @@ export function preparePoleVaultPlant(
     height = height - miss / slope;
     shown = trial(height);
   }
-  const bones: IAutoMovieResolvedBones = poseBones(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
     props.body,
-    shown.pose,
     prepareGymnasticsFrame.requested([], props.model),
-  );
+  )(shown.pose);
   return {
     height,
     posture: shown.posture,
     tip: endOf(shown.bones),
-    grip: HumanHand.frame(props.body, shown.bones, props.side, "grip").point,
-    centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+    grip: gripFrame(shown.bones).point,
+    centre: AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       props.model,
-      bones,
-    ),
+    )(bones),
   };
 }
 

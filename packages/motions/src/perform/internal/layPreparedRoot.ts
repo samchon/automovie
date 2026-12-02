@@ -60,14 +60,18 @@ export function prepareLayPreparedRoot(
     > = humanPostureHeadingAngles(
       whole === 1
         ? placed.rotation
-        : AutoMovieEngineQuaternion.slerp(beneath, placed.rotation, whole),
+        : AutoMovieEngineQuaternion.prepareSlerp(beneath, placed.rotation)(
+            whole,
+          ),
     );
     return {
       ...posture,
       root:
         whole === 1
           ? placed.position
-          : AutoMovieEngineVector3.lerp(posture.root, placed.position, whole),
+          : AutoMovieEngineVector3.prepareLerp(posture.root, placed.position)(
+              whole,
+            ),
       yaw: heading.yaw,
       pitch: heading.pitch,
       roll: heading.roll,

@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanTrunkRegionInput } from "./IHumanTrunkRegionInput";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
-import { humanTrunkSurfaceOf } from "./humanTrunkSurfaceOf";
+import { prepareHumanTrunkSurfaceOf } from "./humanTrunkSurfaceOf";
 import { prepareHumanTrunkBones } from "./solveHumanTrunkBones";
 
 /*
@@ -24,6 +24,8 @@ export function prepareHumanTrunkRegion(
     body: input.body,
     bones: [frame.bone],
   });
+  const surface: ReturnType<typeof prepareHumanTrunkSurfaceOf> =
+    prepareHumanTrunkSurfaceOf(frame);
   return (posture: IAutoMovieMotionHumanPosture): IHumanTrunkSurface =>
-    humanTrunkSurfaceOf(frame, bones(posture)[0]!);
+    surface(bones(posture)[0]!);
 }

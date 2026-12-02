@@ -14,7 +14,7 @@ import type {
 import { assembleHumanArmTarget } from "../../compose/internal/assembleHumanArmTarget";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { HumanHand } from "./HumanHand";
-import { assembleHumanHandTarget } from "./assembleHumanHandTarget";
+import { prepareAssembleHumanHandTarget } from "./assembleHumanHandTarget";
 import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 import { prepareHumanHandSurface } from "./placeHumanHandSurface";
@@ -45,6 +45,8 @@ export function prepareHumanHandPlacedTarget(
   );
   const wrist: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(local.point);
+  const assemble: ReturnType<typeof prepareAssembleHumanHandTarget> =
+    prepareAssembleHumanHandTarget(body, side, options, surface, shape);
   return (
     posture: IPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, HumanHandTargetPlace>,
@@ -58,14 +60,9 @@ export function prepareHumanHandPlacedTarget(
       normal,
       options.forward,
     );
-    return assembleHumanHandTarget(
-      body,
+    return assemble(
       posture,
-      side,
       place.point,
-      options,
-      surface,
-      shape,
       rotation,
       (): IAutoMovieVector3 => wrist(place.point, rotation).point,
     );
@@ -118,23 +115,26 @@ export function prepareHumanHandTarget(
     fixed.surface ?? "palm",
     fixed.shape ?? "relaxed",
   );
+  const assemble: ReturnType<typeof prepareAssembleHumanHandTarget> =
+    prepareAssembleHumanHandTarget(
+      body,
+      side,
+      fixed,
+      fixed.surface ?? "palm",
+      fixed.shape ?? "relaxed",
+      emit,
+    );
   return (
     posture: IPosture,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanArmTarget.ITarget => {
     const current: ReturnType<ReturnType<typeof prepareHumanHandTargetFrame>> =
       frame(posture);
-    return assembleHumanHandTarget(
-      body,
+    return assemble(
       posture,
-      side,
       point,
-      fixed,
-      current.surface,
-      current.shape,
       current.rotation,
       (): IAutoMovieVector3 => current.place(point).point,
-      emit,
     );
   };
 }
@@ -242,6 +242,8 @@ export function prepareHumanHandMovingTarget(
     surface,
     shape,
   );
+  const assemble: ReturnType<typeof prepareAssembleHumanHandTarget> =
+    prepareAssembleHumanHandTarget(body, side, fixed, surface, shape, emit);
   const frame: ReturnType<typeof prepareHumanHandMovingTarget>["frame"] = (
     posture: IPosture,
     normal: IAutoMovieVector3,
@@ -276,17 +278,11 @@ export function prepareHumanHandMovingTarget(
         place.normal,
         forward,
       );
-      return assembleHumanHandTarget(
-        body,
+      return assemble(
         posture,
-        side,
         place.point,
-        fixed,
-        surface,
-        shape,
         current.rotation,
         (): IAutoMovieVector3 => current.place(place.point).point,
-        emit,
       );
     },
     wrist: (
@@ -339,6 +335,8 @@ export function prepareHumanHandGoal(
   // 1e-9 metres is absent.
   const hasContact: boolean =
     AutoMovieEngineVector3.length(local.point) >= 1e-9;
+  const assemble: ReturnType<typeof prepareAssembleHumanHandTarget> =
+    prepareAssembleHumanHandTarget(body, side, fixed, surface, shape);
   return (
     posture: IPosture,
     place: Pick<
@@ -360,18 +358,12 @@ export function prepareHumanHandGoal(
       place.point,
       rotation,
     );
-    const current: IAutoMovieMotionHumanArmTarget.ITarget =
-      assembleHumanHandTarget(
-        body,
-        posture,
-        side,
-        place.point,
-        fixed,
-        surface,
-        shape,
-        rotation,
-        (): IAutoMovieVector3 => placed.point,
-      );
+    const current: IAutoMovieMotionHumanArmTarget.ITarget = assemble(
+      posture,
+      place.point,
+      rotation,
+      (): IAutoMovieVector3 => placed.point,
+    );
     return assembleHumanArmTarget(
       placed,
       current.bend,

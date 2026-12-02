@@ -10,7 +10,7 @@ export namespace IAutoMovieAffordanceSupportContacts {
    * The world-space support contacts of a `"stack-top"` affordance: its extent
    * corners carried through the affordance frame and the parent's world
    * transform, in exactly the shape {@link detectSupportToppling} and
-   * {@link supportContactsFor} consume.
+   * {@link prepareSupportContacts} consume.
    *
    * A placed crate is stable when its center of mass projects inside these
    * contacts' hull and topples when it overhangs. The object supplies its own

@@ -12,7 +12,6 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
 import { prepareHumanReachVariationWidth } from "./humanReachVariationWidth";
-import { scaleHumanReachVariation } from "./scaleHumanReachVariation";
 
 /*
  * How a reach varies with the performer, the hooks `AutoMovieMotionHumanReach`
@@ -57,7 +56,7 @@ export function prepareHumanReachVariationAimed(
     };
   const width: number | undefined = prepareHumanReachVariationWidth(props.goal)(
     props.rotation,
-    scaleHumanReachVariation(move, distance),
+    AutoMovieEngineVector3.scale(move, 1 / distance),
   );
   const tolerance: IAutoMovieMotionHumanDefault.IValued | undefined =
     width === undefined

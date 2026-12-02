@@ -76,10 +76,12 @@ export namespace AutoMovieEngineSkinning {
     const transforms: (
       posed: readonly IAutoMovieResolvedBone[],
     ) => IJointTransform[] = prepareJointTransforms(skin.joints, rest);
+    const vertices: readonly (readonly IInfluence[])[] =
+      prepareInfluences(skin);
     const blend: IVertexBlend =
       skin.method === "dual-quaternion"
-        ? prepareBlendDualQuaternion(skin)
-        : prepareBlendLinear(skin);
+        ? prepareBlendDualQuaternion(vertices)
+        : prepareBlendLinear(vertices);
     const morphed: (
       morphWeights: readonly (number | undefined)[] | undefined,
     ) => readonly number[] = prepareMorphedPositions(mesh);
@@ -247,10 +249,51 @@ export namespace AutoMovieEngineSkinning {
   }
 
   /*
+   * One joint's pull on a vertex.
+   */
+  interface IInfluence {
+    /*
+     * The joint's index in the skin's joint list.
+     */
+    joint: number;
+
+    /*
+     * Its weight; 0 where the vertex is not bound to it.
+     */
+    weight: number;
+  }
+
+  /*
+   * The four influences of each vertex, read once from the skin's index-aligned
+   * bone indices and weights.
+   */
+  function prepareInfluences(
+    skin: IAutoMovieMeshSkin,
+  ): readonly (readonly IInfluence[])[] {
+    const vertices: IInfluence[][] = [];
+    for (
+      let vertex: number = 0;
+      vertex * 4 < skin.boneIndices.length;
+      ++vertex
+    ) {
+      const influences: IInfluence[] = [];
+      for (let k: number = 0; k < 4; ++k)
+        influences.push({
+          joint: skin.boneIndices[vertex * 4 + k]!,
+          weight: skin.weights[vertex * 4 + k]!,
+        });
+      vertices.push(influences);
+    }
+    return vertices;
+  }
+
+  /*
    * Prepare the weighted matrix blend divided by the weight sum, as
    * `THREE.SkinnedMesh` draws after normalizing its weights.
    */
-  function prepareBlendLinear(skin: IAutoMovieMeshSkin): IVertexBlend {
+  function prepareBlendLinear(
+    vertices: readonly (readonly IInfluence[])[],
+  ): IVertexBlend {
     return (
       joints: readonly IJointTransform[],
       vertex: number,
@@ -260,10 +303,9 @@ export namespace AutoMovieEngineSkinning {
       let y: number = 0;
       let z: number = 0;
       let total: number = 0;
-      for (let k: number = 0; k < 4; ++k) {
-        const weight: number = skin.weights[vertex * 4 + k]!;
+      for (const { joint: index, weight } of vertices[vertex]!) {
         if (weight === 0) continue;
-        const joint: IJointTransform = joints[skin.boneIndices[vertex * 4 + k]!]!;
+        const joint: IJointTransform = joints[index]!;
         const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           joint.rotation,
           point,
@@ -281,32 +323,35 @@ export namespace AutoMovieEngineSkinning {
    * Prepare the hemisphere-aligned weighted dual quaternion sum, normalized by
    * its rotation part and applied to one point.
    */
-  function prepareBlendDualQuaternion(skin: IAutoMovieMeshSkin): IVertexBlend {
+  function prepareBlendDualQuaternion(
+    vertices: readonly (readonly IInfluence[])[],
+  ): IVertexBlend {
     // The joint of each vertex's greatest weight.
-    const pivots: number[] = [];
-    for (
-      let vertex: number = 0;
-      vertex * 4 < skin.boneIndices.length;
-      ++vertex
-    ) {
-      let pivot: number = 0;
-      for (let k: number = 1; k < 4; ++k)
-        if (skin.weights[vertex * 4 + k]! > skin.weights[vertex * 4 + pivot]!)
-          pivot = k;
-      pivots.push(skin.boneIndices[vertex * 4 + pivot]!);
-    }
+    const pivoted: readonly {
+      influences: readonly IInfluence[];
+      pivot: number;
+    }[] = vertices.map(
+      (
+        influences: readonly IInfluence[],
+      ): { influences: readonly IInfluence[]; pivot: number } => {
+        let pivot: number = 0;
+        for (let k: number = 1; k < 4; ++k)
+          if (influences[k]!.weight > influences[pivot]!.weight) pivot = k;
+        return { influences, pivot: influences[pivot]!.joint };
+      },
+    );
     return (
       joints: readonly IJointTransform[],
       vertex: number,
       point: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
-      const reference: IAutoMovieQuaternion = joints[pivots[vertex]!]!.rotation;
+      const { influences, pivot } = pivoted[vertex]!;
+      const reference: IAutoMovieQuaternion = joints[pivot]!.rotation;
       const real: [number, number, number, number] = [0, 0, 0, 0];
       const dual: [number, number, number, number] = [0, 0, 0, 0];
-      for (let k: number = 0; k < 4; ++k) {
-        const weight: number = skin.weights[vertex * 4 + k]!;
+      for (const { joint: index, weight } of influences) {
         if (weight === 0) continue;
-        const joint: IJointTransform = joints[skin.boneIndices[vertex * 4 + k]!]!;
+        const joint: IJointTransform = joints[index]!;
         const q: IAutoMovieQuaternion = joint.rotation;
         const d: IAutoMovieQuaternion = joint.dual;
         const aligned: number =

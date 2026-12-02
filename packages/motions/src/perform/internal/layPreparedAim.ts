@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -70,23 +70,21 @@ export function prepareLayPreparedAim(
       joints[bone.bone] = bone.turn(
         joints[bone.bone],
         joint.rotation,
-        AutoMovieEngineQuaternion.slerp(
+        AutoMovieEngineQuaternion.prepareSlerp(
           AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineKinematics.aimRotation(
+          AutoMovieEngineMath.prepareRotationBetween(
             aimPreparedPoint(
               AutoMovieEngineVector3.subtract(
                 point === undefined
                   ? end.position
-                  : AutoMovieEngineRigidTransform.point(end, point),
+                  : AutoMovieEngineRigidTransform.preparePoint(end)(point),
                 joint.position,
               ),
               AutoMovieEngineQuaternion.rotateVector(end.rotation, axis),
               AutoMovieEngineVector3.length(toward),
             ),
-            toward,
-          ),
-          whole * bone.weight,
-        ),
+          )(toward),
+        )(whole * bone.weight),
       );
     }
     return laid;

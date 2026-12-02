@@ -5,7 +5,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /*
@@ -25,17 +27,17 @@ export function prepareMoveHumanHold(
 ): (t: number) => IAutoMovieRigidTransform {
   if (arrives === undefined) return (): IAutoMovieRigidTransform => kept;
   const { start: start, end: end } = w;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const position: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(kept.position, arrives.position);
+  const rotation: (ratio: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(kept.rotation, arrives.rotation);
   return (t: number): IAutoMovieRigidTransform => {
-    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const u: number = share(
       Math.min(1, Math.max(0, (t - start) / (end - start))),
     );
-    return {
-      position: AutoMovieEngineVector3.lerp(kept.position, arrives.position, u),
-      rotation: AutoMovieEngineQuaternion.slerp(
-        kept.rotation,
-        arrives.rotation,
-        u,
-      ),
-    };
+    return { position: position(u), rotation: rotation(u) };
   };
 }

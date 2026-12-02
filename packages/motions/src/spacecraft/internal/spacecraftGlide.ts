@@ -18,7 +18,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { SpacecraftGlideData } from "./SpacecraftGlideData";
 import { spacecraftGlideClock } from "./spacecraftGlideClock";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -48,7 +48,7 @@ function plan(
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanSpacecraftGlide = context.params;
   const clock: spacecraftGlideClock.IClock = spacecraftGlideClock(p);
-  const { catchAt, duration } = clock;
+  const { catchAt, end } = clock;
 
   const craft: IAutoMovieMotionHumanPropReader = context.prop(p.spacecraft);
   if (
@@ -137,12 +137,12 @@ function plan(
       fix: "place the performer upright beside the departure rail before the start of this clip",
     });
   const trajectory: spacecraftGlideClock.ITrajectory = clock.prepare(distance);
-  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     context.body,
     p.hand,
     "grip",
-  );
-  const turn: IAutoMovieQuaternion = alignHumanHandSurface(surface, {
+  )();
+  const turn: IAutoMovieQuaternion = prepareAlignHumanHandSurface(surface)({
     normal: AutoMovieEngineVector3.scale(inward, -1),
     forward: along,
   });
@@ -253,12 +253,15 @@ function plan(
     ];
   const part: PlanPart = `${p.hand}Hand`;
   const limb: "leftArm" | "rightArm" = p.hand === "left" ? "leftArm" : "rightArm";
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
   return {
-    end: duration,
+    end,
     events: [
-      { name: "release", ratio: p.ramp / duration },
-      { name: "catch", ratio: catchAt / duration },
+      { name: "release", ratio: p.ramp / end },
+      { name: "catch", ratio: catchAt / end },
       { name: "stop", ratio: 1 },
     ],
     contact: "catch",
@@ -267,20 +270,20 @@ function plan(
         part,
         kind: "grip",
         start: 0,
-        end: p.ramp / duration,
+        end: p.ramp / end,
         support: { kind: "prop", subject: p.spacecraft },
       },
       {
         part,
         kind: "grip",
-        start: catchAt / duration,
+        start: catchAt / end,
         end: 1,
         support: { kind: "prop", subject: p.spacecraft },
       },
     ],
     base: { kind: "hanging" },
     posture: (t: number): IAutoMovieMotionHumanPosture => {
-      const { time, coastShare, travel, open } = trajectory.sample(t);
+      const { time, ratio, travel, open } = trajectory.sample(t);
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         origin,
         AutoMovieEngineVector3.scale(direction, travel),
@@ -290,10 +293,7 @@ function plan(
       const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
           start,
-          AutoMovieEngineVector3.scale(
-            delta,
-            AutoMovieEngineMotionSampling.minimumJerkShare(coastShare),
-          ),
+          AutoMovieEngineVector3.scale(delta, share(ratio)),
         ),
         AutoMovieEngineVector3.scale(inward, clearance * open),
       );

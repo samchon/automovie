@@ -95,7 +95,7 @@ export function planNamedCrossing(
             (
               window: IAutoMovieMotionHumanContactWindow,
             ): IAutoMovieMotionHumanContactWindow =>
-              window.support.kind === "ground" && window.end <= takeoff + 1e-9
+              window.support.kind === "ground" && window.end <= takeoff
                 ? { ...window, support: { kind: "prop", subject: departure } }
                 : window,
           ),
@@ -182,6 +182,13 @@ function prepareGapLanding(
 ): (request: IAutoMovieMotionHumanCrossingGap) => ILanding {
   const foot: number = context.body.measure.footLength;
   const surface = crossingSurface.prepareRead(context, frame);
+  const sockets: Record<
+    "left" | "right",
+    ReturnType<typeof prepareHumanFootSockets>
+  > = {
+    left: prepareHumanFootSockets(context.body, "left"),
+    right: prepareHumanFootSockets(context.body, "right"),
+  };
   return (request: IAutoMovieMotionHumanCrossingGap): ILanding => {
   const from: crossingSurface.IExtent = surface(request.from);
   const to: crossingSurface.IExtent = surface(request.to);
@@ -190,7 +197,7 @@ function prepareGapLanding(
   );
   for (const side of ["left", "right"] as const) {
     const contact: IAutoMovieVector3 = frame.local(
-      prepareHumanFootSockets(context.body, side)(entry)[1]!.point,
+      sockets[side](entry)[1]!.point,
     );
     if (
       Math.abs(contact.y - from.height) > SOLE ||

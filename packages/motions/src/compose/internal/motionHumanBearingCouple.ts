@@ -60,7 +60,7 @@ import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCo
 import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
 import { prepareHumanCarriedCouplingLoadLean } from "./humanCarriedCouplingLoadLean";
 import { prepareHumanCarriedCouplingPoseBones } from "./humanCarriedCouplingPoseBones";
-import { humanCarriedCouplingPoseHolds } from "./humanCarriedCouplingPoseHolds";
+import { prepareCarriedHoldGeometry } from "./resolveCarriedHoldGeometry";
 import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseStance } from "./humanCarriedCouplingPoseStance";
 import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
@@ -639,12 +639,11 @@ function bearer(
     props.role === "second" ? props.secondKey! : props.key;
   const own: IAutoMovieMotionHumanCarried.IRow = row(key);
   const coupled: IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =
-    humanCarriedCouplingPoseHolds(
+    prepareCarriedHoldGeometry(
       members.borne.body,
       coupling,
       own,
-      props.role,
-    );
+    )(props.role);
   // A lone bearer carries the body on its own stance; two helpers keep
   // theirs, since the body rides the first and a tip of either would carry
   // the other's contacts off it.

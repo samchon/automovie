@@ -20,7 +20,7 @@ import { HUMAN_TIMING_AMPLITUDE } from "../../compose/internal/HUMAN_TIMING_AMPL
 import { HUMAN_TIMING_INTERCEPT } from "../../compose/internal/HUMAN_TIMING_INTERCEPT";
 import { HUMAN_TIMING_SHORTEST } from "../../compose/internal/HUMAN_TIMING_SHORTEST";
 import { HUMAN_TIMING_WIDTH } from "../../compose/internal/HUMAN_TIMING_WIDTH";
-import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 
 /*
  * Reach to grasp as two coupled components, the model of prehension since
@@ -124,10 +124,9 @@ export namespace HumanPrehension {
     distance: number,
     width: number,
   ): number {
-    return HumanSkill.jitter(
-      skill,
+    return HumanSkill.prepareJitter(skill)(
       random,
-      humanTimingAimed(distance, width),
+      prepareHumanTimingAimed(width)(distance),
     );
   }
 
@@ -140,7 +139,7 @@ export namespace HumanPrehension {
    */
   export function carry(distance: number): number {
     return Math.max(
-      humanTimingAimed(distance, 0),
+      prepareHumanTimingAimed(0)(distance),
       (1.875 * distance) / CARRY_PEAK,
     );
   }
@@ -229,16 +228,19 @@ export namespace HumanPrehension {
       setback === 0 ? duration : APPROACH.start * duration;
     const turned: (ratio: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp(rotation.from, rotation.to);
+    const course: ReturnType<
+      typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
+    > =
+      AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
+        units,
+      );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       duration,
       wrist: (t: number): IAutoMovieVector3 =>
-        AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-          from,
-          units,
-          Math.min(duration, Math.max(0, t)),
-        ),
-      turn: (t: number): IAutoMovieQuaternion =>
-        turned(AutoMovieEngineMotionSampling.minimumJerkShare(t / turning)),
+        course(from, Math.min(duration, Math.max(0, t))),
+      turn: (t: number): IAutoMovieQuaternion => turned(share(t / turning)),
     };
   }
 
@@ -270,6 +272,8 @@ export namespace HumanPrehension {
       prepareHumanShapeBlend(shapes.entry, shapes.open);
     const closing: ReturnType<typeof prepareHumanShapeBlend> =
       prepareHumanShapeBlend(shapes.open, shapes.closed);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (
       ratio: number,
     ): Partial<
@@ -277,11 +281,7 @@ export namespace HumanPrehension {
     > => {
       const s: number = Math.min(1, Math.max(0, ratio));
       const opens: boolean = s <= peak;
-      const w: number = opens
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(s / peak)
-        : AutoMovieEngineMotionSampling.minimumJerkShare(
-            (s - peak) / (1 - peak),
-          );
+      const w: number = opens ? share(s / peak) : share((s - peak) / (1 - peak));
       const blend: ReturnType<typeof prepareHumanShapeBlend> = opens
         ? opening
         : closing;

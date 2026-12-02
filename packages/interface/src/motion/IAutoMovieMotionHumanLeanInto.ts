@@ -20,13 +20,13 @@ import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrim
  * first.
  */
 export namespace IAutoMovieMotionHumanLeanInto {
-  /** What a lean is solved from. */
+  /**
+   * What a lean is prepared from; the posture the body stands in before it
+   * leans is the last stage's.
+   */
   export interface IProps {
     /** The body. */
     body: IAutoMovieMotionHumanBody;
-
-    /** The posture the body stands in before it leans. */
-    standing: IAutoMovieMotionHumanPosture;
 
     /**
      * Whether the hips move back by the balance shift of the lean

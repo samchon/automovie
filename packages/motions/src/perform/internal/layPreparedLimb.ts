@@ -69,7 +69,7 @@ export function prepareLayPreparedLimb(
     const goal: IAutoMovieRigidTransform =
       on === undefined
         ? carry(inputs, local)
-        : AutoMovieEngineRigidTransform.compose(on(posture), local);
+        : AutoMovieEngineRigidTransform.prepareCompose(on(posture))(local);
     const closed: IPreparedLimbJoints = close(parent(posture), {
       position: goal.position,
       rotation: goal.rotation,

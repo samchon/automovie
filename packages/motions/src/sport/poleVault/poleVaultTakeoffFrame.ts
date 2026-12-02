@@ -7,8 +7,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFrameHand } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -41,15 +41,14 @@ export function poleVaultTakeoffFrame(
     );
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const raw: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
-    takeoff.duration,
+    takeoff.end,
     undefined,
     projection,
   );
-  const bones: IAutoMovieResolvedBones = poseBones(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
     body,
-    resolveHumanPosture(body, raw, { requested: shoulderBones }).pose,
     shoulderBones,
-  );
+  )(prepareResolveHumanPosture(body, shoulderBones)(raw).pose);
   const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
   for (const hand of pole.hands)
     shoulders[hand.side] =

@@ -223,17 +223,18 @@ function actorSpatialAt(
       (item: IAutoMovieGeometryActorReader.ICompiledActor["node"]): boolean =>
         item.id === actor,
     )!;
-  const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
-    compiled.shot.objectMotions,
-    time,
-  );
-  const translation: number[] | undefined = sampled.get(
-    `node:${actor}:translation`,
-  )?.value;
-  const rotation: number[] | undefined = sampled.get(
-    `node:${actor}:rotation`,
-  )?.value;
-  const scale: number[] | undefined = sampled.get(`node:${actor}:scale`)?.value;
+  const objects: AutoMovieEngineSequence.ISampleClipSequence =
+    AutoMovieEngineSequence.prepareSampleClipSequence(
+      compiled.shot.objectMotions,
+    );
+  const sampled: (IAutoMovieSampledChannel | undefined)[] =
+    objects.sample(time);
+  const translation: number[] | undefined =
+    sampled[objects.keys.indexOf(`node:${actor}:translation`)]?.value;
+  const rotation: number[] | undefined =
+    sampled[objects.keys.indexOf(`node:${actor}:rotation`)]?.value;
+  const scale: number[] | undefined =
+    sampled[objects.keys.indexOf(`node:${actor}:scale`)]?.value;
   const nodeTransform: IAutoMovieTransform = {
     translation:
       translation === undefined

@@ -13,10 +13,10 @@ import type {
 import { HumanFitBalanceBase } from "./HumanFitBalanceBase";
 import { prepareReadHumanFoot } from "./readHumanFoot";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
-import { humanFitBalanceCentre } from "./humanFitBalanceCentre";
+import { prepareHumanFitBalanceCentre } from "./humanFitBalanceCentre";
 import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
-import { humanFitBalanceDistance } from "./humanFitBalanceDistance";
+import { prepareHumanFitBalanceDistance } from "./humanFitBalanceDistance";
 
 /*
  * The balance of a posed body.
@@ -39,10 +39,12 @@ export function prepareHumanFitBalance(
 ) => IHumanFitBalanceReading {
   const foot: ReturnType<typeof prepareReadHumanFoot> =
     prepareReadHumanFoot(body);
+  const centre: ReturnType<typeof prepareHumanFitBalanceCentre> =
+    prepareHumanFitBalanceCentre(body);
   return (
     bones: IAutoMovieResolvedBones,
     points: readonly IAutoMovieVector3[] = foot(bones).base(),
-    com: IAutoMovieVector3 = humanFitBalanceCentre(body, bones),
+    com: IAutoMovieVector3 = centre(bones),
     owners?: readonly AutoMovieHumanoidBone[],
   ): IHumanFitBalanceReading => {
   // Each corner of the hull keeps the index of the bearing point it
@@ -55,7 +57,9 @@ export function prepareHumanFitBalance(
     anchors: planes.anchors,
     normals: planes.normals,
     inside: planes.anchors.map((_: IOf, k: number): number =>
-      humanFitBalanceDistance(planes.anchors, k, com, planes.normals[k]!),
+      prepareHumanFitBalanceDistance(planes.anchors[k]!, planes.normals[k]!)(
+        com,
+      ),
     ),
     ...(owners === undefined
       ? {}

@@ -18,9 +18,9 @@ import type { ParentPath } from "./ParentPath";
  */
 export interface ICoupleContext {
   /*
-   * Scene nodes by id; every coupling parent is one.
+   * The scene nodes; every coupling parent is one.
    */
-  nodes: ReadonlyMap<string, IAutoMovieSceneNode>;
+  nodes: readonly IAutoMovieSceneNode[];
 
   /*
    * Compiled pose motions by node id; a missing entry holds the rest pose.

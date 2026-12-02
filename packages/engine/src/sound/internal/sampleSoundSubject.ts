@@ -29,25 +29,25 @@ import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/Auto
  * box is transformed by its live cue first (transformFormationBounds), because
  * a cue that rescales spacing changes the approximation the mix uses.
  *
- * `sampled` is the shot's object motions sampled at `time`
- * (sampleClipSequence), read for a node's translation and scale. Returns
+ * `sampled` is the shot's object motions sampled at `time` by place among
+ * `keys` (prepareSampleClipSequence), read for a node's translation and scale. Returns
  * undefined for an id that names none of the three.
  */
 export function sampleSoundSubject(
   compiled: IAutoMovieCompiledShotSource,
   subject: string,
   time: number,
-  sampled: ReadonlyMap<string, IAutoMovieSampledChannel>,
+  keys: readonly string[],
+  sampled: readonly (IAutoMovieSampledChannel | undefined)[],
 ): sampleSoundSubject.ISample | undefined {
   const node: IAutoMovieSceneNode | undefined = compiled.scene.nodes.find(
     (candidate: IAutoMovieSceneNode): boolean => candidate.id === subject,
   );
   if (node !== undefined) {
-    const translation: number[] | undefined = sampled.get(
-      `node:${subject}:translation`,
-    )?.value;
+    const translation: number[] | undefined =
+      sampled[keys.indexOf(`node:${subject}:translation`)]?.value;
     const scale: IAutoMovieVector3 = vector(
-      sampled.get(`node:${subject}:scale`)?.value,
+      sampled[keys.indexOf(`node:${subject}:scale`)]?.value,
       node.transform.scale,
     );
     return {

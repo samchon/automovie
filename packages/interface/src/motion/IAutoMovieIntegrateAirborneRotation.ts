@@ -15,7 +15,7 @@ export namespace IAutoMovieIntegrateAirborneRotation {
   export interface IProps {
     /**
      * Pure shape history sampled synchronously at integration stages. It must
-     * accept every time in [t0, t1]; errors propagate. The completed flight
+     * accept every time in [start, end]; errors propagate. The completed flight
      * does not retain this callback.
      */
     history: IAutoMovieIntegrateAirborneRotation.IHistory;
@@ -26,7 +26,7 @@ export namespace IAutoMovieIntegrateAirborneRotation {
      */
     start: number;
 
-    /** Touchdown on the same clock, finite and strictly after t0. */
+    /** Touchdown on the same clock, finite and strictly after `start`. */
     end: number;
 
     /** The root's world orientation at take-off, unit. */
@@ -176,7 +176,7 @@ export namespace IAutoMovieIntegrateAirborneRotation {
      */
     start: number;
     /**
-     * Last supported shape time, strictly after from. The derivative stencil
+     * Last supported shape time, strictly after `start`. The derivative stencil
      * stays inside this span; the requested inertia sample itself is not
      * clamped.
      */

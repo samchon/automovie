@@ -8,7 +8,10 @@ import type {
 
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { planWalk } from "../../compose/locomotion/walk";
-import { humanTravelDoorWay } from "./humanTravelDoorWay";
+import {
+  humanTravelDoorWay,
+  prepareHumanTravelDoorWay,
+} from "./humanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
@@ -45,11 +48,10 @@ export namespace HumanTravelDoor {
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelDoor.IParams>,
       ): IAutoMovieMotionHumanActionPlan => {
-        const way: humanTravelDoorWay.IWay = humanTravelDoorWay(
+        const way: humanTravelDoorWay.IWay = prepareHumanTravelDoorWay(
           context.obstacles(),
           context.params,
-          context.entry.posture.root,
-        );
+        )(context.entry.posture.root);
         const { obstacle, opening, out } = way;
         if (
           context.params.mode !== undefined &&

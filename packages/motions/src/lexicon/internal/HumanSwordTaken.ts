@@ -55,7 +55,7 @@ export namespace HumanSwordTaken {
         const parry: IAutoMovieMotionHumanPlacedAction = context.action(
           p.against,
         );
-        const theirs: string | undefined = parry.plan.wields?.prop;
+        const theirs: string | undefined = parry.motion.wields?.prop;
         if (theirs === undefined)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
@@ -67,7 +67,7 @@ export namespace HumanSwordTaken {
         const until: IAutoMovieMotionHumanPlacedAction =
           p.until === undefined ? parry : context.action(p.until);
         const duration: number =
-          until.offset + until.plan.duration - context.offset;
+          until.offset + until.motion.end - context.offset;
         if (duration <= 0)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
@@ -80,10 +80,10 @@ export namespace HumanSwordTaken {
         // The parrying blade's translation since this action's start, read no
         // later than the parry's relax, where it leaves the blade.
         const relax: number =
-          parry.plan.events.find(
+          parry.motion.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "relax",
-          )?.share ?? 1;
-        const left: number = parry.offset + relax * parry.plan.duration;
+          )?.ratio ?? 1;
+        const left: number = parry.offset + relax * parry.motion.end;
         const reader: IAutoMovieMotionHumanPropReader = context.prop(theirs);
         // The parrying blade's frame at the start and where the parry lets
         // go, solved once the performance is placed (`prepare`); a read
