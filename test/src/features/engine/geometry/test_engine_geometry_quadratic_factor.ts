@@ -2,8 +2,8 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `createQuadraticFactor` owns one sparse KKT factor of a conic program: it
- * solves only after an update, and each owner keeps its own.
+ * `createQuadraticFactor` prepares sparse KKT solvers for the cone diagonals
+ * of a conic program. Each returned solver owns its numerical factor.
  *
  * Fixture: minimize x0^2 + 4 x1^2 (diagonal 2, 8) subject to x0 + x1 = 3. Its
  * KKT system [[2, 0, 1], [0, 8, 1], [1, 1, -c]] against (0, 0, 3), with the
@@ -12,11 +12,11 @@ import { TestValidator } from "@nestia/e2e";
  *
  * Scenarios:
  *
- * 1. An owner not yet updated refuses to solve (undefined).
+ * 1. A prepared solver refuses a right-hand side with the wrong dimension.
  * 2. Two owners updated at c = 0 each solve to (2.4, 0.6, -4.8) within 1e-10, and
  *    overwriting a returned vector changes neither factor.
- * 3. Updating the first to c = 1 changes its solution only; updating it back
- *    recovers the first one.
+ * 3. Preparing a solver for c = 1 leaves both c = 0 solvers usable, and
+ *    preparing another for c = 0 reproduces their solution.
  * 4. A 2048-variable chain x_i = x_{i+1}, each in [-10, 10], has a tree KKT graph,
  *    so its factor keeps at most 4 x 2048 nonzeros.
  * 5. `addQuadraticProduct` keeps exact sums: (1 + 2^-27)(1 - 2^-27) - 1 is -2^-54,
@@ -41,12 +41,17 @@ export function test_engine_geometry_quadratic_factor(): void {
   const other: ReturnType<typeof AutoMovieEngineMath.createQuadraticFactor> =
     AutoMovieEngineMath.createQuadraticFactor(data);
   const rhs: Float64Array = Float64Array.from([0, 0, 3]);
+  const firstSolve = first.update(Float64Array.from([0]));
+  const otherSolve = other.update(Float64Array.from([0]));
+  if (firstSolve === null || otherSolve === null)
+    throw new Error("Could not factor the fixture's KKT system.");
+
   function solves(
     label: string,
-    owner: ReturnType<typeof AutoMovieEngineMath.createQuadraticFactor>,
+    solve: typeof firstSolve | null,
     expected: number[],
   ): void {
-    const x: Float64Array | undefined = owner.solve(rhs);
+    const x: Float64Array | undefined = solve?.(rhs);
     TestValidator.predicate(
       label,
       x !== undefined &&
@@ -59,39 +64,28 @@ export function test_engine_geometry_quadratic_factor(): void {
   const base: number[] = [2.4, 0.6, -4.8];
 
   // 1.
-  TestValidator.equals("unfactored", first.solve(rhs), undefined);
+  TestValidator.equals(
+    "wrong RHS dimension",
+    firstSolve(rhs.subarray(0, 2)),
+    undefined,
+  );
 
   // 2.
-  TestValidator.equals(
-    "first update",
-    first.update(Float64Array.from([0])),
-    true,
-  );
-  TestValidator.equals(
-    "other update",
-    other.update(Float64Array.from([0])),
-    true,
-  );
-  const returned: Float64Array | undefined = first.solve(rhs);
-  solves("first", first, base);
-  solves("other", other, base);
+  const returned: Float64Array | undefined = firstSolve(rhs);
+  solves("first", firstSolve, base);
+  solves("other", otherSolve, base);
   if (returned !== undefined) returned[0] = 999;
-  solves("first after overwrite", first, base);
+  solves("first after overwrite", firstSolve, base);
 
   // 3.
-  TestValidator.equals(
-    "update c = 1",
-    first.update(Float64Array.from([1])),
-    true,
-  );
-  solves("first at c = 1", first, [12 / 13, 3 / 13, -24 / 13]);
-  solves("other unchanged", other, base);
-  TestValidator.equals(
-    "update back",
-    first.update(Float64Array.from([0])),
-    true,
-  );
-  solves("first recovered", first, base);
+  solves("first at c = 1", first.update(Float64Array.from([1])), [
+    12 / 13,
+    3 / 13,
+    -24 / 13,
+  ]);
+  solves("first c = 0 unchanged", firstSolve, base);
+  solves("other c = 0 unchanged", otherSolve, base);
+  solves("first recovered", first.update(Float64Array.from([0])), base);
 
   // 4.
   const size: number = 2048;

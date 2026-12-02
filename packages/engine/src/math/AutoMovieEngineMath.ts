@@ -64,6 +64,7 @@ import {
   preparePointSegmentSquaredLength,
 } from "./internal/pointSegmentParameter";
 import { prepareDenseSolver } from "./internal/prepareDenseSolver";
+import { overflowsBinary64 as isBinary64Overflow } from "./internal/overflowsBinary64";
 import { readBasisQuaternion } from "./internal/readBasisQuaternion";
 import {
   closestPreparedSegmentPoints,
@@ -84,13 +85,13 @@ export namespace AutoMovieEngineMath {
    * Evaluates the zeroth-order modified Bessel function of the first kind for a
    * Kaiser window.
    *
-   * Sums the power series `Σ ((x / 2)^k / k!)²` until a term falls below
+   * Sums the power series `誇 ((x / 2)^k / k!)짼` until a term falls below
    * `1e-21` of the sum. It suits the bounded finite arguments of Kaiser window
-   * design, `β √(1 − r²)` with `β ≥ 0`. Callers keep their own window, cutoff
+   * design, `棺 ??1 ??r짼)` with `棺 ??0`. Callers keep their own window, cutoff
    * and normalization.
    *
    * @param x Finite argument.
-   * @returns `I₀(x)`.
+   * @returns `I?(x)`.
    */
   export function kaiserBesselI0(x: number): number {
     let sum: number = 1;
@@ -718,7 +719,9 @@ export namespace AutoMovieEngineMath {
    * same end is kept twice in a row its value is halved for the next chord, so
    * both ends close on the root and the order of convergence is about 1.44 on a
    * smooth function, against one bit a step for bisection. The root never
-   * leaves the bracket, so the method needs no derivative and no guard.
+   * leaves the bracket, so the method needs no derivative. A chord that
+   * rounds to an endpoint gets one half-tolerance inward probe before
+   * bisection. The search still requires a sign-changing bracket.
    *
    * @param f The function.
    * @param low One end of the bracket.
@@ -726,9 +729,10 @@ export namespace AutoMovieEngineMath {
    * @param tolerance The bracket width at which the search stops, in the
    *   argument's unit; positive.
    * @param limit The most evaluations after the two ends'.
-   * @returns The last argument evaluated, within `tolerance` of a root unless
-   *   the limit ran out first; an end itself when the function is zero there.
-   * @throws If the two values share a sign or the tolerance is not positive.
+   * @returns The last argument evaluated within `tolerance` of a root, or
+   *   the endpoint itself when the function is zero there.
+   * @throws If the ends share a sign, the tolerance is not positive, or the
+   *   search cannot contract the bracket to the requested width.
    */
   export function bracketedRoot(
     f: (x: number) => number,
@@ -744,8 +748,12 @@ export namespace AutoMovieEngineMath {
       tolerance,
       limit,
     );
-    // A total function cannot report an evaluation failure.
-    if (!found.success) throw new Error("A bracketed root lost its reading");
+    if (!found.success)
+      throw new Error(
+        found.type === "limit"
+          ? "A bracketed root did not reach its requested width"
+          : "A bracketed root lost its reading",
+      );
     return found.value;
   }
 
@@ -761,7 +769,8 @@ export namespace AutoMovieEngineMath {
    *   argument's unit; positive.
    * @param limit The most evaluations after the two ends'.
    * @returns The root as {@link bracketedRoot} returns it, or an `evaluation`
-   *   refusal naming the unread argument.
+   *   refusal naming the unread argument, or a `limit` refusal with the
+   *   last evaluated argument and the remaining bracket.
    * @throws If the two read ends share a sign or the tolerance is not positive.
    */
   export function bracketedRootSearch(
@@ -859,7 +868,7 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Evaluate one finite orientation-preserving 3×3 deformation Jacobian. Input
+   * Evaluate one finite orientation-preserving 3횞3 deformation Jacobian. Input
    * and returned matrix use row-major order and dimensionless entries. The
    * cofactor matrix is det(J) times inverse(J)-transpose, so it transports
    * oriented area vectors and positive determinant leaves normal direction
@@ -936,7 +945,7 @@ export namespace AutoMovieEngineMath {
 
       const hull: IAutoMovieVector3[] = hullVerticesXZ(unique);
 
-      // All input points collinear → the chain collapses to the two extremes.
+      // All input points collinear ??the chain collapses to the two extremes.
       return hull.length >= 3 ? hull : dedupeXZ(hull);
     };
   }
@@ -1239,9 +1248,30 @@ export namespace AutoMovieEngineMath {
    * still establish the original primal/dual residual and objective-gap tests.
    */
   export function createQuadraticFactor(
-    data: IAutoMovieQuadraticConicProgram,
+    data: QuadraticData,
   ): IAutoMovieCreateQuadraticFactor.IResult {
-    const size: number = data.n + data.m;
+    return prepareQuadraticFactor(data)(data);
+  }
+
+  /**
+   * Bind numeric data to one ordered KKT sparsity pattern.
+   *
+   * Keep the constraint column starts, row slots and Hessian edge slots in
+   * their prepared order. Values in those slots can change, including to or
+   * from zero.
+   *
+   * @throws {RangeError} The binding changes the prepared dimensions or slots.
+   */
+  export function prepareQuadraticFactor(
+    data: QuadraticData,
+  ): (numeric: QuadraticData) => IAutoMovieCreateQuadraticFactor.IResult {
+    const { n, m } = data;
+    const columns: Int32Array = data.columns.slice();
+    const rows: Int32Array = data.rows.slice();
+    const edges: Pick<QuadraticEdge, "row" | "column">[] = (
+      data.edges ?? []
+    ).map(({ row, column }) => ({ row, column }));
+    const size: number = n + m;
     const order: Int32Array = AutoMovieEngineMath.orderQuadraticMatrix(data);
     const inverse: Int32Array = new Int32Array(size);
     for (let at: number = 0; at < size; at++) inverse[order[at]!] = at;
@@ -1249,22 +1279,27 @@ export namespace AutoMovieEngineMath {
       { length: size },
       (): { row: number; value: number }[] => [],
     );
-    for (let column: number = 0; column < data.n; column++)
+    for (let column: number = 0; column < n; column++)
       for (
-        let at: number = data.columns[column]!;
-        at < data.columns[column + 1]!;
+        let at: number = columns[column]!;
+        at < columns[column + 1]!;
         at++
       ) {
         const a: number = inverse[column]!;
-        const b: number = inverse[data.n + data.rows[at]!]!;
+        const b: number = inverse[n + rows[at]!]!;
         entries[Math.max(a, b)]!.push({
           row: Math.min(a, b),
-          value: data.values[at]!,
+          value: at,
         });
       }
+    for (const [at, edge] of edges.entries()) {
+      const a = inverse[edge.column]!;
+      const b = inverse[edge.row]!;
+      entries[Math.max(a, b)]!.push({ row: Math.min(a, b), value: ~at });
+    }
     const ap: Int32Array = new Int32Array(size + 1);
-    const ai: Int32Array = new Int32Array(size + data.values.length);
-    const authored: Float64Array = new Float64Array(ai.length);
+    const ai: Int32Array = new Int32Array(size + rows.length + edges.length);
+    const sources = new Int32Array(ai.length);
     const diagonal: Int32Array = new Int32Array(size);
     let cursor: number = 0;
     for (let column: number = 0; column < size; column++) {
@@ -1273,7 +1308,7 @@ export namespace AutoMovieEngineMath {
       );
       for (const entry of entries[column]!) {
         ai[cursor] = entry.row;
-        authored[cursor++] = entry.value;
+        sources[cursor++] = entry.value;
       }
       diagonal[column] = cursor;
       ai[cursor++] = column;
@@ -1376,130 +1411,158 @@ export namespace AutoMovieEngineMath {
       }
       return { error, norm };
     }
-    return {
-      nonzeros: fill,
-      /*
-       * Compute numeric factors of one cone diagonal, and the solver of its
-       * right-hand sides; null where a pivot is zero or overflows.
-       */
-      update(
-        h: Float64Array,
-      ): ((rhs: Float64Array) => Float64Array | undefined) | null {
-        const av: Float64Array = authored.slice();
-        const li: Int32Array = new Int32Array(fill);
-        const lx: Float64Array = new Float64Array(fill);
-        const pivots: Float64Array = new Float64Array(size);
-        const counts: Int32Array = new Int32Array(size);
-        const marks: Int32Array = new Int32Array(size).fill(-1);
-        const y: Float64Array = new Float64Array(2 * size);
-        const pivotSum: Float64Array = new Float64Array(2);
-        const pattern: Int32Array = new Int32Array(size);
-        const path: Int32Array = new Int32Array(size);
-        let maxDiagonal: number = 0;
-        for (let column: number = 0; column < size; column++) {
-          const original: number = order[column]!;
-          const value: number =
-            original < data.n ? data.p[original]! : -h[original - data.n]!;
-          av[diagonal[column]!] = value;
-          maxDiagonal = Math.max(maxDiagonal, Math.abs(value));
-        }
-        const shift: number =
-          1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
-        for (let column: number = 0; column < size; column++) {
-          let top: number = size;
-          marks[column] = column;
-          const sign: number = order[column]! < data.n ? 1 : -1;
-          pivotSum[0] = av[diagonal[column]!]!;
-          pivotSum[1] = 0;
-          AutoMovieEngineMath.addQuadraticProduct(pivotSum, 0, sign, shift);
-          for (let at: number = ap[column]!; at < diagonal[column]!; at++) {
-            let row: number = ai[at]!;
-            AutoMovieEngineMath.addQuadraticProduct(y, row, av[at]!, 1);
-            let length: number = 0;
-            while (marks[row] !== column) {
-              path[length++] = row;
-              marks[row] = column;
-              row = parent[row]!;
+    return (numeric: QuadraticData): IAutoMovieCreateQuadraticFactor.IResult => {
+      const numericEdges: readonly QuadraticEdge[] = numeric.edges ?? [];
+      if (
+        numeric.n !== n ||
+        numeric.m !== m ||
+        numeric.p.length !== n ||
+        numeric.values.length !== rows.length ||
+        numeric.columns.length !== columns.length ||
+        numeric.rows.length !== rows.length ||
+        numericEdges.length !== edges.length ||
+        !columns.every((start, i) => start === numeric.columns[i]) ||
+        !rows.every((row, i) => row === numeric.rows[i]) ||
+        !edges.every(
+          ({ row, column }, i) =>
+            row === numericEdges[i]!.row && column === numericEdges[i]!.column,
+        )
+      )
+        throw new RangeError(
+          "Quadratic data differs from its prepared factor pattern.",
+        );
+      const authored = Float64Array.from(sources, (at) =>
+        at < 0 ? numericEdges[~at]!.value : (numeric.values[at] ?? 0),
+      );
+      return {
+        nonzeros: fill,
+        /*
+         * Compute numeric factors of one cone diagonal, and the solver of its
+         * right-hand sides; null where a pivot is zero or overflows.
+         */
+        update(
+          h: Float64Array,
+        ): ((rhs: Float64Array) => Float64Array | undefined) | null {
+          const av: Float64Array = authored.slice();
+          const li: Int32Array = new Int32Array(fill);
+          const lx: Float64Array = new Float64Array(fill);
+          const pivots: Float64Array = new Float64Array(size);
+          const counts: Int32Array = new Int32Array(size);
+          const marks: Int32Array = new Int32Array(size).fill(-1);
+          const y: Float64Array = new Float64Array(2 * size);
+          const pivotSum: Float64Array = new Float64Array(2);
+          const pattern: Int32Array = new Int32Array(size);
+          const path: Int32Array = new Int32Array(size);
+          let maxDiagonal: number = 0;
+          for (let column: number = 0; column < size; column++) {
+            const original: number = order[column]!;
+            const value: number =
+              original < n ? numeric.p[original]! : -h[original - n]!;
+            av[diagonal[column]!] = value;
+            maxDiagonal = Math.max(maxDiagonal, Math.abs(value));
+          }
+          const shift: number =
+            1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
+          for (let column: number = 0; column < size; column++) {
+            let top: number = size;
+            marks[column] = column;
+            const sign: number = order[column]! < n ? 1 : -1;
+            pivotSum[0] = av[diagonal[column]!]!;
+            pivotSum[1] = 0;
+            AutoMovieEngineMath.addQuadraticProduct(pivotSum, 0, sign, shift);
+            for (let at: number = ap[column]!; at < diagonal[column]!; at++) {
+              let row: number = ai[at]!;
+              AutoMovieEngineMath.addQuadraticProduct(y, row, av[at]!, 1);
+              let length: number = 0;
+              while (marks[row] !== column) {
+                path[length++] = row;
+                marks[row] = column;
+                row = parent[row]!;
+              }
+              while (length !== 0) pattern[--top] = path[--length]!;
             }
-            while (length !== 0) pattern[--top] = path[--length]!;
-          }
-          for (; top < size; top++) {
-            const row: number = pattern[top]!;
-            const value: number = y[2 * row]! + y[2 * row + 1]!;
-            y[2 * row] = 0;
-            y[2 * row + 1] = 0;
-            const end: number = lp[row]! + counts[row]!;
-            for (let at: number = lp[row]!; at < end; at++)
+            for (; top < size; top++) {
+              const row: number = pattern[top]!;
+              const value: number = y[2 * row]! + y[2 * row + 1]!;
+              y[2 * row] = 0;
+              y[2 * row + 1] = 0;
+              const end: number = lp[row]! + counts[row]!;
+              for (let at: number = lp[row]!; at < end; at++)
+                AutoMovieEngineMath.addQuadraticProduct(
+                  y,
+                  li[at]!,
+                  -lx[at]!,
+                  value,
+                );
+              const factor: number = value / pivots[row]!;
               AutoMovieEngineMath.addQuadraticProduct(
-                y,
-                li[at]!,
-                -lx[at]!,
-                value,
+                pivotSum,
+                0,
+                -value,
+                factor,
               );
-            const factor: number = value / pivots[row]!;
-            AutoMovieEngineMath.addQuadraticProduct(
-              pivotSum,
-              0,
-              -value,
+              li[end] = column;
+              lx[end] = factor;
+              counts[row]++;
+            }
+            let pivot: number = pivotSum[0]! + pivotSum[1]!;
+            if (pivot * sign < 1e-13) pivot = sign * 2e-7;
+            // Accumulated products of finite entries can overflow the pivot.
+            if (pivot === 0 || AutoMovieEngineMath.overflowsBinary64(pivot))
+              return null;
+            pivots[column] = pivot;
+          }
+          const factor: INumericFactor = { av, li, lx, pivots };
+          // An owned solution, or a refusal of overflowing factors/refinement.
+          return (rhs: Float64Array): Float64Array | undefined => {
+            if (rhs.length !== size) return undefined;
+            const permuted: Float64Array = new Float64Array(size);
+            let normb: number = 0;
+            for (let at: number = 0; at < size; at++) {
+              permuted[at] = rhs[order[at]!]!;
+              normb = Math.max(normb, Math.abs(permuted[at]!));
+            }
+            let solution: Float64Array = substitute(factor, permuted);
+            // Substitution through finite factors can overflow binary64.
+            if (solution.some(AutoMovieEngineMath.overflowsBinary64))
+              return undefined;
+            let { error, norm }: IQuadraticResidual = residual(
               factor,
+              permuted,
+              solution,
             );
-            li[end] = column;
-            lx[end] = factor;
-            counts[row]++;
-          }
-          let pivot: number = pivotSum[0]! + pivotSum[1]!;
-          if (pivot * sign < 1e-13) pivot = sign * 2e-7;
-          // Accumulated products of finite entries can overflow the pivot.
-          if (pivot === 0 || AutoMovieEngineMath.overflowsBinary64(pivot))
-            return null;
-          pivots[column] = pivot;
-        }
-        const factor: INumericFactor = { av, li, lx, pivots };
-        // An owned solution, or a refusal of overflowing factors/refinement.
-        return (rhs: Float64Array): Float64Array | undefined => {
-          if (rhs.length !== size) return undefined;
-          const permuted: Float64Array = new Float64Array(size);
-          let normb: number = 0;
-          for (let at: number = 0; at < size; at++) {
-            permuted[at] = rhs[order[at]!]!;
-            normb = Math.max(normb, Math.abs(permuted[at]!));
-          }
-          let solution: Float64Array = substitute(factor, permuted);
-          // Substitution through finite factors can overflow binary64.
-          if (solution.some(AutoMovieEngineMath.overflowsBinary64))
-            return undefined;
-          let { error, norm }: IQuadraticResidual = residual(
-            factor,
-            permuted,
-            solution,
-          );
-          if (AutoMovieEngineMath.overflowsBinary64(norm)) return undefined;
-          for (
-            let pass: number = 0;
-            pass < 10 && norm > 1e-12 + 1e-13 * normb;
-            pass++
-          ) {
-            const correction: Float64Array = substitute(factor, error);
-            const trial: Float64Array = solution.map(
-              (value: number, at: number): number => value + correction[at]!,
-            );
-            if (trial.some(AutoMovieEngineMath.overflowsBinary64))
-              return undefined;
-            const next: IQuadraticResidual = residual(factor, permuted, trial);
-            if (AutoMovieEngineMath.overflowsBinary64(next.norm))
-              return undefined;
-            if (next.norm < norm) solution = trial;
-            const ratio: number = norm / next.norm;
-            ({ error, norm } = next);
-            if (ratio < 5) break;
-          }
-          const result: Float64Array = new Float64Array(size);
-          for (let at: number = 0; at < size; at++) {
-            result[order[at]!] = solution[at]!;
-          }
-          return result;
-        };
-      },
+            if (AutoMovieEngineMath.overflowsBinary64(norm)) return undefined;
+            for (
+              let pass: number = 0;
+              pass < 10 && norm > 1e-12 + 1e-13 * normb;
+              pass++
+            ) {
+              const correction: Float64Array = substitute(factor, error);
+              const trial: Float64Array = solution.map(
+                (value: number, at: number): number => value + correction[at]!,
+              );
+              if (trial.some(AutoMovieEngineMath.overflowsBinary64))
+                return undefined;
+              const next: IQuadraticResidual = residual(
+                factor,
+                permuted,
+                trial,
+              );
+              if (AutoMovieEngineMath.overflowsBinary64(next.norm))
+                return undefined;
+              if (next.norm < norm) solution = trial;
+              const ratio: number = norm / next.norm;
+              ({ error, norm } = next);
+              if (ratio < 5) break;
+            }
+            const result: Float64Array = new Float64Array(size);
+            for (let at: number = 0; at < size; at++) {
+              result[order[at]!] = solution[at]!;
+            }
+            return result;
+          };
+        },
+      };
     };
   }
 
@@ -1944,10 +2007,11 @@ export namespace AutoMovieEngineMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
    */
   export function equilibrateQuadraticProgram(
-    program: IAutoMovieQuadraticConicProgram,
-  ): IAutoMovieQuadraticConicProgram {
-    const data: IAutoMovieQuadraticConicProgram = {
+    program: QuadraticData,
+  ): QuadraticData {
+    const data: QuadraticData = {
       ...program,
+      edges: program.edges?.map((edge) => ({ ...edge })),
       p: program.p.slice(),
       q: program.q.slice(),
       b: program.b.slice(),
@@ -1959,6 +2023,10 @@ export namespace AutoMovieEngineMath {
     const en: Float64Array = new Float64Array(data.m);
     for (let pass: number = 0; pass < 10; pass++) {
       dn.set(data.p);
+      for (const edge of data.edges ?? []) {
+        dn[edge.column] = Math.max(dn[edge.column]!, Math.abs(edge.value));
+        dn[edge.row] = Math.max(dn[edge.row]!, Math.abs(edge.value));
+      }
       en.fill(0);
       for (let column: number = 0; column < data.n; column++)
         for (
@@ -1980,6 +2048,8 @@ export namespace AutoMovieEngineMath {
           1e-4 / data.e[row]!,
           Math.min(1e4 / data.e[row]!, 1 / Math.sqrt(en[row] || 1)),
         );
+      for (const edge of data.edges ?? [])
+        edge.value *= dn[edge.row]! * dn[edge.column]!;
       let mean: number = 0;
       let normq: number = 0;
       for (let column: number = 0; column < data.n; column++) {
@@ -2005,6 +2075,7 @@ export namespace AutoMovieEngineMath {
           Math.min(1e4 / data.c, 1 / Math.max(mean, normq)),
         );
         data.c *= scale;
+        for (const edge of data.edges ?? []) edge.value *= scale;
         for (let column: number = 0; column < data.n; column++) {
           data.p[column] *= scale;
           data.q[column] *= scale;
@@ -2028,7 +2099,7 @@ export namespace AutoMovieEngineMath {
    * cancellation between a large translation and a rotated absolute
    * coordinate.
    *
-   * Horn's absolute-orientation method (JOSA A 4, 1987, pp. 629–642, section 4)
+   * Horn's absolute-orientation method (JOSA A 4, 1987, pp. 629??42, section 4)
    * maximizes q^T N q for a unit quaternion. N is symmetric 4 by 4; its largest
    * eigenvector gives the least-squares proper rotation. Scale is fixed at one.
    * Cyclic Jacobi rotations diagonalize N to floating precision. Normalizing
@@ -2228,7 +2299,7 @@ export namespace AutoMovieEngineMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
    */
   export function measureQuadraticState(
-    data: IAutoMovieQuadraticConicProgram,
+    data: QuadraticData,
     state: IAutoMovieQuadraticState,
   ): IAutoMovieMeasureQuadraticState.IResult {
     const gradient: Float64Array = new Float64Array(2 * data.n);
@@ -2255,6 +2326,7 @@ export namespace AutoMovieEngineMath {
           state.x[column]!,
         );
       }
+    const px = multiplyHessian(data, state.x);
     const dots: Float64Array = new Float64Array(8);
     for (let column: number = 0; column < data.n; column++) {
       AutoMovieEngineMath.addQuadraticProduct(
@@ -2266,7 +2338,7 @@ export namespace AutoMovieEngineMath {
       AutoMovieEngineMath.addQuadraticProduct(
         dots,
         3,
-        data.p[column]! * state.x[column]!,
+        px[column]!,
         state.x[column]!,
       );
     }
@@ -2291,14 +2363,24 @@ export namespace AutoMovieEngineMath {
     const ns: number = scaledNorm(state.s, data.e, true);
     const primalInfeasibility: number =
       scaledNorm(rx, data.d, true) / data.c / Math.max(1, nz);
-    const px: Float64Array = Float64Array.from(
-      state.x,
-      (value: number, column: number): number => data.p[column]! * value,
-    );
     const dualInfeasibility: number = Math.max(
       scaledNorm(px, data.d, true) / Math.max(1, nx),
       scaledNorm(rz, data.e, true) / Math.max(1, nx + ns),
     );
+    for (const edge of data.edges ?? []) {
+      AutoMovieEngineMath.addQuadraticProduct(
+        gradient,
+        edge.row,
+        -edge.value,
+        state.x[edge.column]!,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(
+        gradient,
+        edge.column,
+        -edge.value,
+        state.x[edge.row]!,
+      );
+    }
     for (let column: number = 0; column < data.n; column++) {
       AutoMovieEngineMath.addQuadraticProduct(
         gradient,
@@ -2721,9 +2803,7 @@ export namespace AutoMovieEngineMath {
    * without allocating a dense N-by-N matrix. Dense fill is still possible for
    * intrinsically dense graphs; the factor's actual nonzeros own that cost.
    */
-  export function orderQuadraticMatrix(
-    data: IAutoMovieQuadraticConicProgram,
-  ): Int32Array {
+  export function orderQuadraticMatrix(data: QuadraticData): Int32Array {
     const size: number = data.n + data.m;
     const graph: number[][] = Array.from(
       { length: size },
@@ -2743,6 +2823,10 @@ export namespace AutoMovieEngineMath {
         graph[column]!.push(row);
         graph[row]!.push(column);
       }
+    for (const edge of data.edges ?? []) {
+      graph[edge.row]!.push(edge.column);
+      graph[edge.column]!.push(edge.row);
+    }
     const heap: number[] = Array.from(
       { length: size },
       (_: unknown, i: number): number => i,
@@ -2795,7 +2879,7 @@ export namespace AutoMovieEngineMath {
    * Whether one IEEE 754 operation on finite operands overflowed binary64.
    *
    * Rounding a result past `Number.MAX_VALUE` produces a signed infinity (IEEE
-   * 754-2019 §7.4), so a caller tests the result of the operation that can
+   * 754-2019 짠7.4), so a caller tests the result of the operation that can
    * overflow, at that operation, rather than validating its inputs.
    *
    * @param value The rounded result of one sum, difference, product or
@@ -2803,7 +2887,7 @@ export namespace AutoMovieEngineMath {
    * @returns True when the operation overflowed.
    */
   export function overflowsBinary64(value: number): boolean {
-    return value === Infinity || value === -Infinity;
+    return isBinary64Overflow(value);
   }
 
   /**
@@ -3368,6 +3452,10 @@ export namespace AutoMovieEngineMath {
   /**
    * Real polynomial roots on the closed unit interval, from ascending
    * coefficients.
+   *
+   * Derivative roots delimit monotone intervals. A sign-changing interval
+   * shrinks by safeguarded Newton steps and bisection, adapted from Ruckig
+   * 14c9814, `include/ruckig/roots.hpp`, `shrink_interval` (MIT).
    */
   export function polynomialUnitRoots(input: readonly number[]): number[] {
     let degree: number = input.length - 1;
@@ -3398,21 +3486,32 @@ export namespace AutoMovieEngineMath {
       let low: number = horner(coefficients, degree, left);
       const high: number = horner(coefficients, degree, right);
       if (low === 0 || high === 0 || low > 0 === high > 0) continue;
+      let probe: number = left + (right - left) / 2;
+      let previousStep: number = right - left;
       for (;;) {
-        const middle: number = left + (right - left) / 2;
-        if (left >= middle || middle >= right) {
-          roots.push(middle);
+        if (left >= probe || probe >= right) {
+          roots.push(probe);
           break;
         }
-        const value: number = horner(coefficients, degree, middle);
+        const value: number = horner(coefficients, degree, probe);
         if (value === 0) {
-          roots.push(middle);
+          roots.push(probe);
           break;
         }
         if (value > 0 === low > 0) {
-          left = middle;
+          left = probe;
           low = value;
-        } else right = middle;
+        } else right = probe;
+        const correction: number = value / horner(derivative, degree - 1, probe);
+        const candidate: number = probe - correction;
+        const next: number =
+          Math.abs(2 * correction) <= previousStep &&
+          candidate > left &&
+          candidate < right
+            ? candidate
+            : left + (right - left) / 2;
+        previousStep = Math.abs(next - probe);
+        probe = next;
       }
     }
     return roots
@@ -4335,9 +4434,10 @@ export namespace AutoMovieEngineMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
    */
   export function solveQuadraticInterior(
-    data: IAutoMovieQuadraticConicProgram,
+    data: QuadraticData,
     workspace: Float64Array,
     originalCount: number,
+    factor = AutoMovieEngineMath.createQuadraticFactor(data),
   ): IAutoMovieSolveQuadraticKernel.IResult {
     const state: IAutoMovieQuadraticState = {
       x: workspace.subarray(0, data.n),
@@ -4346,8 +4446,6 @@ export namespace AutoMovieEngineMath {
       tau: 1,
       kappa: 1,
     };
-    const factor: IAutoMovieCreateQuadraticFactor.IResult =
-      AutoMovieEngineMath.createQuadraticFactor(data);
     const h: Float64Array = new Float64Array(data.m);
     const applied: Float64Array = new Float64Array(2);
     h.fill(1, data.equalities);
@@ -4667,7 +4765,7 @@ export namespace AutoMovieEngineMath {
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
    */
   export function solveQuadraticStep(
-    data: IAutoMovieQuadraticConicProgram,
+    data: QuadraticData,
     state: IAutoMovieQuadraticState,
     reading: IAutoMovieMeasureQuadraticState.IResult,
     solve: (rhs: Float64Array) => Float64Array | undefined,
@@ -4741,9 +4839,11 @@ export namespace AutoMovieEngineMath {
       state.kappa / state.tau,
       1,
     );
+    const px = data.edges?.length ? multiplyHessian(data, state.x) : undefined;
     for (let column: number = 0; column < data.n; column++) {
       const xi: number = state.x[column]! / state.tau;
       const ci: number = constant[column]!;
+      const pxi = px ? px[column]! / state.tau : data.p[column]! * xi;
       AutoMovieEngineMath.addQuadraticProduct(
         scalars,
         0,
@@ -4753,22 +4853,12 @@ export namespace AutoMovieEngineMath {
       AutoMovieEngineMath.addQuadraticProduct(
         scalars,
         0,
-        2 * data.p[column]! * xi,
+        2 * pxi,
         variable[column]!,
       );
       AutoMovieEngineMath.addQuadraticProduct(scalars, 1, -data.q[column]!, ci);
-      AutoMovieEngineMath.addQuadraticProduct(
-        scalars,
-        1,
-        data.p[column]! * xi,
-        xi,
-      );
-      AutoMovieEngineMath.addQuadraticProduct(
-        scalars,
-        1,
-        -2 * data.p[column]! * xi,
-        ci,
-      );
+      AutoMovieEngineMath.addQuadraticProduct(scalars, 1, pxi, xi);
+      AutoMovieEngineMath.addQuadraticProduct(scalars, 1, -2 * pxi, ci);
     }
     for (let row: number = 0; row < data.m; row++) {
       AutoMovieEngineMath.addQuadraticProduct(
@@ -5506,10 +5596,27 @@ function foldRootSearch<Carried>(
   if (fb === 0) return { search: { success: true, value: b }, carried };
   if (fa > 0 === fb > 0)
     throw new Error("A bracketed root needs opposite signs at its ends");
-  let x: number = Math.abs(fa) < Math.abs(fb) ? a : b;
+  let x: number = b;
   let kept: -1 | 0 | 1 = 0;
+  let probed: boolean = false;
   for (let k: number = 0; k < limit && Math.abs(b - a) > tolerance; k++) {
-    x = (a * fb - b * fa) / (fb - fa);
+    const chord: number = (a * fb - b * fa) / (fb - fa);
+    const lower: number = Math.min(a, b);
+    const upper: number = Math.max(a, b);
+    const inward: number = chord === lower
+      ? lower + tolerance / 2
+      : chord === upper
+        ? upper - tolerance / 2
+        : NaN;
+    const nextX: number =
+      lower < chord && chord < upper
+        ? chord
+        : !probed && lower < inward && inward < upper
+          ? inward
+          : lower / 2 + upper / 2;
+    if (!(lower < nextX && nextX < upper)) break;
+    probed ||= nextX === inward;
+    x = nextX;
     const [fx, next]: readonly [number | null, Carried] = f(x, carried);
     carried = next;
     if (fx === null)
@@ -5527,7 +5634,19 @@ function foldRootSearch<Carried>(
       kept = 1;
     }
   }
-  return { search: { success: true, value: x }, carried };
+  return {
+    search:
+      Math.abs(b - a) <= tolerance
+        ? { success: true, value: x }
+        : {
+            success: false,
+            type: "limit",
+            at: x,
+            low: Math.min(a, b),
+            high: Math.max(a, b),
+          },
+    carried,
+  };
 }
 
 /*
@@ -6527,4 +6646,23 @@ function axisLabel(coordinate: number): string {
   return Math.abs(rounded) <= Number.MAX_SAFE_INTEGER
     ? String(rounded || 0)
     : `=${coordinate}`;
+}
+
+interface QuadraticEdge {
+  row: number;
+  column: number;
+  value: number;
+}
+
+interface QuadraticData extends IAutoMovieQuadraticConicProgram {
+  edges?: readonly QuadraticEdge[];
+}
+
+function multiplyHessian(data: QuadraticData, x: Float64Array): Float64Array {
+  const product = Float64Array.from(x, (value, i) => value * data.p[i]!);
+  for (const edge of data.edges ?? []) {
+    product[edge.row] += edge.value * x[edge.column]!;
+    product[edge.column] += edge.value * x[edge.row]!;
+  }
+  return product;
 }

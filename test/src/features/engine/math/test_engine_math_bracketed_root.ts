@@ -1,4 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
+import type { IAutoMovieRootSearchLimit } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/predicates";
@@ -23,6 +24,8 @@ import { throwsError } from "../../internal/predicates";
  *    at the end 0 refuses with `evaluation` at 0. One with no reading inside
  *    stops at its first chord point, 1 for x^2 - 2 on [0, 2], after reading
  *    only 0, 2 and 1.
+ * 8. One step leaves a bracket of [1, 2] for x^2 - 2 in either order.
+ *    The total-function entry throws when that width exceeds the tolerance.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers reversible brackets, endpoint roots, nonlinear convergence, and invalid root conditions.
  * @evidence contracts/development/testing.md#behavioral-verification Passes continuous scalar functions directly to bracketedRoot and records calls at endpoint and cubic cases. The two invalid inputs are exercised at the same entry.
@@ -152,4 +155,24 @@ export function test_engine_math_bracketed_root(): void {
     ],
   );
   TestValidator.equals("reads before the stop", asked, [0, 2, 1]);
+
+  const exhausted: IAutoMovieRootSearchLimit = {
+    success: false,
+    type: "limit",
+    at: 1,
+    low: 1,
+    high: 2,
+  };
+  TestValidator.equals(
+    "one step leaves an ordered bracket that still contains the root",
+    [
+      AutoMovieEngineMath.bracketedRootSearch(square, 0, 2, 1e-12, 1),
+      AutoMovieEngineMath.bracketedRootSearch(square, 2, 0, 1e-12, 1),
+    ],
+    [exhausted, exhausted],
+  );
+  TestValidator.predicate(
+    "total functions throw when the bracket is still too wide",
+    throwsError(() => AutoMovieEngineMath.bracketedRoot(square, 0, 2, 1e-12, 1)),
+  );
 }

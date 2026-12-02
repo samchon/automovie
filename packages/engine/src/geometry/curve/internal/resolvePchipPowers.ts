@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 
 /*
  * Resolve one segment's local [cubic, quadratic, derivative, value] powers.
@@ -21,9 +21,9 @@ export function resolvePchipPowers(
   // Narrow widths can overflow the computed powers even for valid knots. The
   // operands are tested before their difference can meet another infinity.
   if (
-    AutoMovieEngineMath.overflowsBinary64(t) ||
-    AutoMovieEngineMath.overflowsBinary64(slope) ||
-    powers.some(AutoMovieEngineMath.overflowsBinary64)
+    overflowsBinary64(t) ||
+    overflowsBinary64(slope) ||
+    powers.some(overflowsBinary64)
   )
     throw new Error("Spline power coefficients must be finite");
   return powers;
