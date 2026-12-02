@@ -6,8 +6,10 @@ import type {
 
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 /**
  * The crotch ring the leg starts on, rounded.

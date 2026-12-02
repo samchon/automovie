@@ -1,4 +1,8 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineVector3,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieArcLengthJet,
@@ -9,8 +13,6 @@ import type {
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
 import { AutoMovieHumanWebCurve } from "./AutoMovieHumanWebCurve";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The first stage of a web's build: every web the parent's ring parts at. A
  * web is the saddle where two children part at a pair of pinches (the ring

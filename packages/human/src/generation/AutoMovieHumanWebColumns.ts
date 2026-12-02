@@ -1,6 +1,8 @@
 import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -20,8 +22,6 @@ import type {
 import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanWebCurve } from "./AutoMovieHumanWebCurve";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 /**
  * The second stage of a web's build: every child's columns, and how many rows
  * they are drawn in. A column runs from one vertex of the parent's ring to its

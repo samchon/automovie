@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineEnvelope,
+} from "@automovie/engine";
 
 /**
  * The leg's axis and its section planes, in the left leg's canonical frame.

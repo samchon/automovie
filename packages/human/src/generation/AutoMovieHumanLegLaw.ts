@@ -1,4 +1,7 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineEnvelope,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -16,7 +19,6 @@ import { AutoMovieHumanLegAnkleSeam } from "./AutoMovieHumanLegAnkleSeam";
 import { AutoMovieHumanLegCrotchRoot } from "./AutoMovieHumanLegCrotchRoot";
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The former fitted law of the leg's section, kept as it was while the
