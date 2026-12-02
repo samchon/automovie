@@ -171,6 +171,29 @@ export function prepareSphereImpact(
           upper: separation[1],
         };
         if (state.square.numerator === 0n) return sample;
+        if (state.sign === 0) {
+          // At tangency the exact center distance is the sum of the radii.
+          // Project before rounding so both surfaces share one contact point.
+          const direction: Vector = scaleVector(
+            state.delta,
+            Exact.divide(Exact.one, radius),
+          );
+          const point: IAutoMovieVector3 = support(
+            state.a,
+            direction,
+            first.radius,
+          );
+          return finiteVector(point)
+            ? {
+                ...sample,
+                witness: {
+                  pointA: point,
+                  pointB: { ...point },
+                  normal: asVector(direction.map((x) => Exact.round(x))),
+                },
+              }
+            : sample;
+        }
         const normal: IAutoMovieVector3 = asVector(
           state.delta.map(
             (component: Scalar): number =>

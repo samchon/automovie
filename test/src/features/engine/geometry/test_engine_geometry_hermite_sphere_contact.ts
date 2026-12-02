@@ -25,6 +25,7 @@ const IDENTITY: IAutoMovieRigidTransform = {
  * 3. A right-hand rate change at a shared knot gives a tangent or a hold.
  * 4. Two roots in one open seconds gap give a resolution issue.
  * 5. Invalid Hermite data and an opaque rigid counterpart are refused.
+ * 6. Equal spheres on opposite ends of a 6-8-10 diagonal touch at the origin.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the entry, knot, representability and admission cases.
  * @evidence contracts/development/testing.md#behavioral-verification Binds typed sphere and path data and observes public first, terminal and sample queries.
@@ -45,6 +46,26 @@ export function test_engine_geometry_hermite_sphere_contact(): void {
   if (!geometry.success) throw new Error("Expected a sphere pair.");
   const pair: AutoMovieEngineMotionBound.IImpactBinding = geometry.value;
   const still: IAutoMovieResolveContactEventsAffinePath = stationary(0, 1);
+  const diagonal = AutoMovieEngineMotionBound.timeOfImpact(
+    { ...sphere, radius: 5 },
+    { ...sphere, id: "b", radius: 5 },
+  );
+  if (!diagonal.success) throw new Error("Expected two radius-five spheres.");
+  const fixed = diagonal.value.preparePaths(
+    hermite(cell(0, 1, -3, -3, 0, 0, -4)),
+    hermite(cell(0, 1, 3, 3, 0, 0, 4)),
+  );
+  if (!fixed.success) throw new Error("Expected two stationary Hermite paths.");
+  const initial = fixed.value.first({ start: 0, end: 1 });
+  const touch = initial.type === "hits" ? initial.hits[0] : undefined;
+  TestValidator.predicate(
+    "initial tangent spheres share the exactly representable origin",
+    touch?.contact === "initial-touch" &&
+      touch.witness?.pointA.x === 0 &&
+      touch.witness.pointA.y === 0 &&
+      touch.witness.pointB.x === 0 &&
+      touch.witness.pointB.y === 0,
+  );
   function bind(
     a: IAutoMovieResolveContactEvents.IContinuousPath,
     b: IAutoMovieResolveContactEvents.IContinuousPath = still,
