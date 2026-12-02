@@ -24,6 +24,8 @@ import { TestValidator } from "@nestia/e2e";
  *    whose `of` is "k".
  * 2. The same part aligned with the event `impact` and `index` 0 starts at the
  *    kick's impact, 1.0 s.
+ * 3. A timing law demands a sibling sequence. Its second action fails at
+ *    film second 2, either aligning to occurrence 3 or reading the cue law.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the typed index refusal when the event is absent and the zero-index impact alignment when present.
  * @evidence contracts/development/testing.md#behavioral-verification Passes two authored compositions to Schedule.resolve and checks both the raised ScheduleError fields and the resolved follower's start.
@@ -36,7 +38,7 @@ export function test_engine_composition_resolve_schedule_index_event(): void {
         ? {
             duration: 2,
             contact: "impact",
-            events: [{ name: "impact", share: 0.5 }],
+            events: [{ name: "impact", ratio: 0.5 }],
           }
         : { duration: 1 },
   };
@@ -86,4 +88,33 @@ export function test_engine_composition_resolve_schedule_index_event(): void {
     `aligned to the impact the step starts at 1.0 s (${start})`,
     start !== undefined && Math.abs(start - 1) < 1e-12,
   );
+
+  const alignment = AutoMovieEngineComposition.at("track", step, 0, {
+    event: "beat", index: 3,
+  });
+  const group = AutoMovieEngineComposition.parallel(
+    { subject: "reader", capability: "read" },
+    AutoMovieEngineComposition.sequence(kick, alignment),
+  );
+  const dependent: IAutoMovieScheduleLaws = {
+    timing(intent, context) {
+      if (intent.subject === "reader") context.demand!("a");
+      return { duration: 2 };
+    },
+    instants: () => [{ name: "beat", time: 1 }],
+  };
+  const diagnosis = AutoMovieEngineSchedule.resolveResult(group, dependent);
+  TestValidator.predicate("demand retains the failing alignment", !diagnosis.success &&
+    diagnosis.type === "schedule" && diagnosis.error.code === "index" &&
+    diagnosis.site.placement === alignment && diagnosis.site.slot === 2 &&
+    diagnosis.site.start === 2 && diagnosis.site.ordinal === 3);
+  const payload = new Error("track unavailable");
+  const callback = AutoMovieEngineSchedule.resolveResult(group, {
+    ...dependent,
+    instants: () => { throw payload; },
+  });
+  TestValidator.predicate("demand retains the first callback refusal", !callback.success &&
+    callback.type === "callback" && callback.axis === "instants" &&
+    callback.error === payload && callback.site.placement === alignment &&
+    callback.site.slot === 2 && callback.site.start === 2 && callback.site.ordinal === 3);
 }

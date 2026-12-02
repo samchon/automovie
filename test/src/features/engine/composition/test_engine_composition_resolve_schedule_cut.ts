@@ -61,15 +61,15 @@ export function test_engine_composition_resolve_schedule_cut(): void {
             duration: 2,
             contact: "impact",
             events: [
-              { name: "chamber", share: 0.3 },
-              { name: "impact", share: 0.5 },
+              { name: "chamber", ratio: 0.3 },
+              { name: "impact", ratio: 0.5 },
             ],
           }
         : intent.capability === "sit"
           ? {
               duration: SIT,
               contact: "seatContact",
-              events: [{ name: "seatContact", share: SEATED / SIT }],
+              events: [{ name: "seatContact", ratio: SEATED / SIT }],
             }
           : intent.capability === "guard"
             ? { duration: 2 }
@@ -94,14 +94,14 @@ export function test_engine_composition_resolve_schedule_cut(): void {
   }
 
   const shared: IAutoMovieSchedule = run(
-    kick({ type: "share", share: 0.4 }),
+    kick({ type: "share", ratio: 0.4 }),
     step,
   );
   const [k, s] = shared.entries;
   TestValidator.predicate(
     "cut at share",
     close(k!.end, 0.8) &&
-      k!.cut?.share === 0.4 &&
+      k!.cut?.ratio === 0.4 &&
       close(s!.start, 0.8) &&
       k!.interruptedBy === s!.index,
   );
@@ -122,7 +122,7 @@ export function test_engine_composition_resolve_schedule_cut(): void {
 
   let previous: number = -Infinity;
   for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-    const e: IAutoMovieSchedule = run(kick({ type: "share", share }), step);
+    const e: IAutoMovieSchedule = run(kick({ type: "share", ratio: share }), step);
     TestValidator.predicate(
       `next start moves with the cut (${share})`,
       close(e.entries[1]!.start, 2 * share) && e.entries[1]!.start > previous,
@@ -148,12 +148,12 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     })(),
   );
   TestValidator.error("share outside [0, 1]", (): unknown =>
-    run(kick({ type: "share", share: 1.5 }), step),
+    run(kick({ type: "share", ratio: 1.5 }), step),
   );
   const plain: IAutoMovieSchedule = run(kick(), step);
   const last: IAutoMovieSchedule = run(
     step,
-    kick({ type: "share", share: 0.5 }),
+    kick({ type: "share", ratio: 0.5 }),
   );
   TestValidator.predicate(
     "no interrupter without a cut or a follower",
@@ -249,7 +249,7 @@ export function test_engine_composition_resolve_schedule_cut(): void {
 
   const canonical: IAutoMovieIntent.IUntil = {
     type: "share",
-    share: 0.2,
+    ratio: 0.2,
   };
   TestValidator.predicate(
     "the saved-cut reader keeps a canonical variant",
@@ -257,7 +257,7 @@ export function test_engine_composition_resolve_schedule_cut(): void {
   );
   TestValidator.error(
     "the saved-cut reader rejects an untagged share",
-    (): unknown => AutoMovieEngineScheduleCut.normalize({ share: 0.25 }),
+    (): unknown => AutoMovieEngineScheduleCut.normalize({ ratio: 0.25 }),
   );
   TestValidator.error(
     "the saved-cut reader rejects an untagged anchored event",
@@ -269,14 +269,14 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     (): unknown =>
       AutoMovieEngineScheduleCut.normalize({
         type: "share",
-        share: 0.25,
+        ratio: 0.25,
         event: "chamber",
       }),
   );
   TestValidator.error(
     "the saved-cut reader rejects an unknown tag",
     (): unknown =>
-      AutoMovieEngineScheduleCut.normalize({ type: "mystery", share: 0.25 }),
+      AutoMovieEngineScheduleCut.normalize({ type: "mystery", ratio: 0.25 }),
   );
   const taggedUndefinedIndex: IAutoMovieSchedule = both({
     type: "anchor-event",
@@ -294,7 +294,7 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     ),
   );
   const savedCut: string =
-    '{"proximity":{"effector":"palmLeft","target":{"kind":"none"},"distance":0.1}}';
+    '{"type":"proximity","proximity":{"effector":"palmLeft","target":{"kind":"none"},"distance":0.1}}';
   const savedStep: IAutoMovieIntent = {
     ...step,
     until: AutoMovieEngineScheduleCut.normalize(
@@ -305,7 +305,7 @@ export function test_engine_composition_resolve_schedule_cut(): void {
   const stand: IAutoMovieIntent = {
     subject: "a",
     capability: "stand",
-    until: { type: "share", share: 1 },
+    until: { type: "share", ratio: 1 },
   };
   const seen: IAutoMovieIntent[] = [];
   function record(intent: IAutoMovieIntent): void {

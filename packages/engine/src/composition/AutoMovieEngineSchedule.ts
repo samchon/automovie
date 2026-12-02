@@ -5,6 +5,9 @@ import type {
   IAutoMovieMeasureSchedule,
   IAutoMovieSchedule,
   IAutoMovieScheduleLaws,
+  IAutoMovieScheduleResult,
+  IAutoMovieScheduleCallbackRefusal,
+  IAutoMovieScheduleSite,
   IAutoMovieScheduleEntry,
   IAutoMovieScheduleWalk,
   IAutoMovieScheduleContext,
@@ -13,6 +16,7 @@ import type {
 
 import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
 import { AutoMovieEngineSchedulePlace } from "./AutoMovieEngineSchedulePlace";
+import { AutoMovieEngineScheduleError } from "./AutoMovieEngineScheduleError";
 
 /** Public operations for Auto Movie Engine Schedule. */
 export namespace AutoMovieEngineSchedule {
@@ -287,9 +291,70 @@ export namespace AutoMovieEngineSchedule {
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
   ): IAutoMovieSchedule {
+    const result: Result = resolveResult(composition, laws);
+    if (result.success) return result.value;
+    throw result.error;
+  }
+
+  /** The schedule or the failure at the boundary that produced it. */
+  type Result = IAutoMovieScheduleResult<AutoMovieEngineScheduleError>;
+
+  /**
+   * Place a composition and retain the first failure through nested demands.
+   *
+   * @param composition The authored placement tree, in declaration order.
+   * @param laws The production's callbacks and cue tracks.
+   * @returns The same schedule as `resolve` on success. A failed placement
+   *   retains the Engine diagnosis or the exact value its production law threw.
+   */
+  export function resolveResult(
+    composition: IAutoMovieComposition,
+    laws: IAutoMovieScheduleLaws,
+  ): Result {
+    try {
+      return { success: true, value: place(composition, laws) };
+    } catch (error) {
+      if (error instanceof Failure) return error.result;
+      throw error;
+    }
+  }
+
+  class Failure {
+    constructor(readonly result: Extract<Result, { success: false }>) {}
+  }
+
+  function place(
+    composition: IAutoMovieComposition,
+    laws: IAutoMovieScheduleLaws,
+  ): IAutoMovieSchedule {
+    function callback<A extends unknown[], R>(
+      axis: IAutoMovieScheduleCallbackRefusal["axis"],
+      law: (...args: A) => R,
+    ): (...args: A) => R {
+      return (...args: A): R => {
+        try {
+          return law.apply(laws, args);
+        } catch (error) {
+          if (error instanceof Failure) throw error;
+          throw new Failure({
+            success: false, type: "callback", axis, error, site: walk.site!(),
+          });
+        }
+      };
+    }
     let nextIndex: number = 0;
     const walk: IWalking = {
-      ...AutoMovieEngineScheduleWalk.create(laws),
+      ...AutoMovieEngineScheduleWalk.create({
+        ...(laws.cues === undefined ? {} : { cues: laws.cues }),
+        timing: callback("timing", laws.timing),
+        ...(laws.until && { until: callback("until", laws.until) }),
+        ...(laws.align && { align: callback("align", laws.align) }),
+        ...(laws.instants && { instants: callback("instants", laws.instants) }),
+        ...(laws.outcome && { outcome: callback("outcome", laws.outcome) }),
+        ...(laws.state && { state: callback("state", laws.state) }),
+      }),
+      slot: 0,
+      site: undefined,
       reserveIndex: (): number => nextIndex++,
       waiting: [],
       placing: [],
@@ -335,6 +400,8 @@ export namespace AutoMovieEngineSchedule {
    * being placed has not yet placed, past its leading actions that do not.
    */
   interface IWalking extends IAutoMovieScheduleWalk.IWalk {
+    slot: number;
+    site: (() => IAutoMovieScheduleSite) | undefined;
     reserveIndex: () => number;
 
     /*
@@ -596,7 +663,10 @@ export namespace AutoMovieEngineSchedule {
     node: IAutoMovieComposition,
   ): (start: number) => number {
     if (node.type === "intent")
-      return AutoMovieEngineSchedulePlace.prepareIntent(walk, node.intent, walk.reserveIndex);
+      return located(
+        walk, node, walk.slot++,
+        AutoMovieEngineSchedulePlace.prepareIntent(walk, node.intent, walk.reserveIndex),
+      );
     if (node.type === "sequence") {
       const advance: IAdvance = prepareAdvance(walk, node.parts);
       return (start: number): number => {
@@ -640,14 +710,42 @@ export namespace AutoMovieEngineSchedule {
         );
       };
     }
-    return AutoMovieEngineSchedulePlace.prepareAt(
+    return located(walk, node, walk.slot, AutoMovieEngineSchedulePlace.prepareAt(
       walk,
       node,
       (part: IAutoMovieComposition): ((start: number) => number) =>
         preparePlace(walk, part),
-    );
+    ));
   }
 
+  /** Locate the first failing placement before unwinding a demand or alignment. */
+  function located(
+    walk: IWalking,
+    node: IAutoMovieComposition,
+    slot: number,
+    place: (start: number) => number,
+  ): (start: number) => number {
+    const ordinal: number | undefined = node.type === "at"
+      ? node.index ?? (node.event === undefined ? undefined : 0)
+      : node.type === "intent" && node.intent.until?.type === "anchor-event"
+        ? node.intent.until.index ?? 0
+        : undefined;
+    return (start: number): number => {
+      const outer = walk.site;
+      walk.site = (): IAutoMovieScheduleSite => ({
+        placement: node, slot, start, ...(ordinal === undefined ? {} : { ordinal }),
+      });
+      try {
+        return place(start);
+      } catch (error) {
+        if (error instanceof AutoMovieEngineScheduleError)
+          throw new Failure({ success: false, type: "schedule", error, site: walk.site() });
+        throw error;
+      } finally {
+        walk.site = outer;
+      }
+    };
+  }
   /*
    * Total length of a union of intervals.
    */

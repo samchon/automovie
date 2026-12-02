@@ -3,7 +3,6 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineSchedule,
-  AutoMovieEngineScheduleError,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -55,121 +54,118 @@ export namespace HumanPerformanceSchedule {
     self: IAutoMovieMotionHumanPerformanceState,
     input: IAutoMovieMotionHumanPerformance.IInput,
   ): IAutoMovieSchedule {
-    try {
-      return AutoMovieEngineSchedule.resolve(input.composition, {
-        timing: (
-          intent: IAutoMovieIntent,
-          context: IAutoMovieScheduleContext,
-        ): IAutoMovieIntentTiming => {
-          const where: IAutoMovieMotionHumanRefusal.IWhere =
-            HumanPerformanceReadWhere(self, intent);
-          // A read of a person whose actions a later part of an open group
-          // holds places that part first, through the resolver's demand;
-          // the previous timing's demand comes back after a nested one.
-          const outer: IAutoMovieMotionHumanPerformanceState["demand"] =
-            self.demand;
-          const outerHorizon: IAutoMovieMotionHumanPerformanceState["horizon"] =
-            self.horizon;
-          const outerAnchored: IAutoMovieMotionHumanPerformanceState["demandAnchor"] =
-            self.demandAnchor;
-          const outerMeeting: IAutoMovieMotionHumanPerformanceState["meeting"] =
-            self.meeting;
-          self.demand = context.demand;
-          self.horizon = context.horizon;
-          self.demandAnchor = context.demandAnchor;
-          self.meeting = context.meeting;
-          try {
-            return AutoMovieMotionHumanRefusal.located(
-              where,
-              (): IAutoMovieIntentTiming =>
-                preparePlaceHumanIntent(
-                  self,
-                  intent,
-                  context.entries,
-                  false,
-                )(context.start),
-            );
-          } finally {
-            self.demand = outer;
-            self.horizon = outerHorizon;
-            self.demandAnchor = outerAnchored;
-            self.meeting = outerMeeting;
-          }
-        },
-        until: (
-          intent: IAutoMovieIntent,
-          placed: IResolvePlaced,
-        ): number | undefined =>
-          HumanPerformanceSchedule.proximity(self, intent, placed),
-        state: (entry: IAutoMovieScheduleEntry): void => {
-          const overlay: boolean = self.riding[entry.index] === true;
-          const recordsLayerEvents: boolean =
-            !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
-          if (!overlay && !recordsLayerEvents && entry.cut === undefined)
-            return;
-          const person: IAutoMovieMotionHumanSegment.IPerson =
-            HumanPerformanceRead.person(self, entry.subject);
-          if (recordsLayerEvents)
-            HumanPerformanceActionEvents.record(person, entry);
-          if (!overlay && entry.cut === undefined) return;
-          if (overlay) HumanPerformanceOverlays.finish(person, entry);
-          if (entry.cut !== undefined)
-            HumanPerformanceContacts.cutHolds(person, entry.index, entry.end);
-        },
-        // A struck subject's hits are a track computed from what is placed.
-        instants: (of: string): readonly IAutoMovieScheduleCue[] | undefined =>
-          HumanHitTrack.instants(self, of),
-        cues: {
-          ...self.cues,
-          ...cuedLayers(self),
-        },
-        align: (
-          intent: IAutoMovieIntent,
-          instant: string,
-          target: number,
-          context: IAutoMovieScheduleAlignment,
-        ): number => {
-          const where: IAutoMovieMotionHumanRefusal.IWhere =
-            HumanPerformanceReadWhere(self, intent);
-          return AutoMovieMotionHumanRefusal.located(where, (): number =>
-            HumanPerformanceSchedule.prepareAlign(
-              self,
-              intent,
-              instant,
-              context,
-            )(
-              target +
-                HumanPerformanceSchedule.latency(self, intent, context, where),
-            ),
+    const result = AutoMovieEngineSchedule.resolveResult(input.composition, {
+      timing: (
+        intent: IAutoMovieIntent,
+        context: IAutoMovieScheduleContext,
+      ): IAutoMovieIntentTiming => {
+        const where: IAutoMovieMotionHumanRefusal.IWhere =
+          HumanPerformanceReadWhere(self, intent);
+        // A read of a person whose actions a later part of an open group
+        // holds places that part first, through the resolver's demand;
+        // the previous timing's demand comes back after a nested one.
+        const outer: IAutoMovieMotionHumanPerformanceState["demand"] =
+          self.demand;
+        const outerHorizon: IAutoMovieMotionHumanPerformanceState["horizon"] =
+          self.horizon;
+        const outerAnchored: IAutoMovieMotionHumanPerformanceState["demandAnchor"] =
+          self.demandAnchor;
+        const outerMeeting: IAutoMovieMotionHumanPerformanceState["meeting"] =
+          self.meeting;
+        self.demand = context.demand;
+        self.horizon = context.horizon;
+        self.demandAnchor = context.demandAnchor;
+        self.meeting = context.meeting;
+        try {
+          return AutoMovieMotionHumanRefusal.located(
+            where,
+            (): IAutoMovieIntentTiming =>
+              preparePlaceHumanIntent(
+                self,
+                intent,
+                context.entries,
+                false,
+              )(context.start),
           );
-        },
-      });
-    } catch (error) {
-      throw error instanceof AutoMovieEngineScheduleError
-        ? HumanScheduleRefusal(
-            error,
-            (subject: string, capability: string): number =>
-              HumanPerformanceReadWhere(self, { subject, capability })
-                .instance,
-            (of: string, event: string): string | undefined => {
-              const placed:
-                | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
-                | undefined = findHumanAnchor(self, of);
-              if (placed === undefined) return undefined;
-              const lost: IAutoMovieScheduleCue | undefined =
-                HumanPerformanceActionEvents.abandoned(
-                  placed,
-                  placed.end,
-                  event,
-                  0,
-                );
-              return lost === undefined
-                ? undefined
-                : HumanPerformanceActionEvents.unplayed(of, lost, placed.end);
-            },
-          )
-        : error;
-    }
+        } finally {
+          self.demand = outer;
+          self.horizon = outerHorizon;
+          self.demandAnchor = outerAnchored;
+          self.meeting = outerMeeting;
+        }
+      },
+      until: (
+        intent: IAutoMovieIntent,
+        placed: IResolvePlaced,
+      ): number | undefined =>
+        HumanPerformanceSchedule.proximity(self, intent, placed),
+      state: (entry: IAutoMovieScheduleEntry): void => {
+        const overlay: boolean = self.riding[entry.index] === true;
+        const recordsLayerEvents: boolean =
+          !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
+        if (!overlay && !recordsLayerEvents && entry.cut === undefined)
+          return;
+        const person: IAutoMovieMotionHumanSegment.IPerson =
+          HumanPerformanceRead.person(self, entry.subject);
+        if (recordsLayerEvents)
+          HumanPerformanceActionEvents.record(person, entry);
+        if (!overlay && entry.cut === undefined) return;
+        if (overlay) HumanPerformanceOverlays.finish(person, entry);
+        if (entry.cut !== undefined)
+          HumanPerformanceContacts.cutHolds(person, entry.index, entry.end);
+      },
+      // A struck subject's hits are a track computed from what is placed.
+      instants: (of: string): readonly IAutoMovieScheduleCue[] | undefined =>
+        HumanHitTrack.instants(self, of),
+      cues: {
+        ...self.cues,
+        ...cuedLayers(self),
+      },
+      align: (
+        intent: IAutoMovieIntent,
+        instant: string,
+        target: number,
+        context: IAutoMovieScheduleAlignment,
+      ): number => {
+        const where: IAutoMovieMotionHumanRefusal.IWhere =
+          HumanPerformanceReadWhere(self, intent);
+        return AutoMovieMotionHumanRefusal.located(where, (): number =>
+          HumanPerformanceSchedule.prepareAlign(
+            self,
+            intent,
+            instant,
+            context,
+          )(
+            target +
+              HumanPerformanceSchedule.latency(self, intent, context, where),
+          ),
+        );
+      },
+    });
+    if (result.success) return result.value;
+    if (result.type === "callback") throw result.error;
+    throw HumanScheduleRefusal(
+      result.error,
+      (subject: string, capability: string): number =>
+        HumanPerformanceReadWhere(self, { subject, capability })
+          .instance,
+      (of: string, event: string): string | undefined => {
+        const placed:
+          | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
+          | undefined = findHumanAnchor(self, of);
+        if (placed === undefined) return undefined;
+        const lost: IAutoMovieScheduleCue | undefined =
+          HumanPerformanceActionEvents.abandoned(
+            placed,
+            placed.end,
+            event,
+            result.site.ordinal ?? 0,
+          );
+        return lost === undefined
+          ? undefined
+          : HumanPerformanceActionEvents.unplayed(of, lost, placed.end);
+      },
+    );
   }
 
   /*
