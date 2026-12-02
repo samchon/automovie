@@ -9,7 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
@@ -237,14 +238,61 @@ export namespace AutoMovieEngineMotionFrame {
    * @returns The attached frame, or a refusal: `parents` (axis `parents`) for
    *   none: give one; `opposed` (axis `parents[i].offset`) for parents half a
    *   turn apart at `time`: give the offset.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function attach(
     attachment: IAttachment,
   ):
     | IAutoMovieMotionPreparationSuccess<IAttached>
     | IAutoMovieEngineRefusal<AttachRefusal> {
-    return pendingKernel("AutoMovieEngineMotionFrame.attach", [attachment]);
+    const { child, time, parents } = attachment;
+    if (!parents.length)
+      return { success: false, type: "parents", axis: "parents", value: 0,
+        feasible: null, fix: "Give at least one parent." };
+    const offsets: IAutoMovieRigidTransform[] = [];
+    let rest: IAutoMovieRigidTransform | undefined;
+    const bases: IAutoMovieRigidTransform[] = [];
+    const readers: Array<Pick<IParent, "frame" | "weight"> & {
+      compose: (base: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
+    }> = [];
+    for (const [index, parent] of parents.entries()) {
+      let offset = parent.offset;
+      if (!offset) {
+        const base = (bases[index] ??= parent.frame(time));
+        if (parents.slice(0, index).some((other, i) =>
+          Math.abs(AutoMovieEngineQuaternion.dot((bases[i] ??= other.frame(time)).rotation, base.rotation)) <= 8 * Number.EPSILON))
+          return { success: false, type: "opposed", axis: `parents[${index}].offset`,
+            value: 180, feasible: null, fix: "Give this parent's local offset." };
+        offset = AutoMovieEngineRigidTransform.prepareRelative(base)(rest ??= child(time));
+      }
+      offsets.push(offset);
+      readers.push({ frame: parent.frame, weight: parent.weight, compose: prepareCompose(offset, "of") });
+    }
+    const budget = { maxEntries: Math.max(16, parents.length * 4),
+      maxSweeps: 32, orthogonalityTolerance: 64 * Number.EPSILON };
+    const difference = prepareDifference(STEP);
+    function transform(t: number): IAutoMovieRigidTransform {
+      const weights = readers.map((reader) => reader.weight(t));
+      const maximum = weights.reduce((a, b) => Math.max(a, b), 0);
+      if (maximum === 0) return child(t);
+      const total = weights.reduce((sum, w) => sum + w / maximum, 0);
+      const rows: number[][] = [];
+      let position = { x: 0, y: 0, z: 0 };
+      for (const [i, reader] of readers.entries()) {
+        const share = weights[i]! / maximum / total;
+        if (share === 0) continue;
+        const frame = reader.compose(reader.frame(t));
+        if (share === 1 && weights.every((w, j) => j === i || w === 0)) return frame;
+        position = AutoMovieEngineVector3.add(position, AutoMovieEngineVector3.scale(frame.position, share));
+        const { x, y, z, w } = frame.rotation;
+        const scale = Math.sqrt(share);
+        rows.push([scale * x, scale * y, scale * z, scale * w]);
+      }
+      // The leading right singular vector maximizes Markley's weighted squared dot products.
+      const [x, y, z, w] = AutoMovieEngineMath.decomposeSingularMatrix(rows, budget).rightColumns[0]!;
+      return { position, rotation: { x, y, z, w } };
+    }
+    return { success: true, value: { offsets, transform,
+      sample: (t) => difference(transform(t - STEP), transform(t), transform(t + STEP)) } };
   }
 }
 
