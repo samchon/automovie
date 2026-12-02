@@ -71,7 +71,7 @@ export namespace motionTrajectoryTimed {
       (sample: IAutoMovieMotionTrajectory.ISample, i: number): void => {
         if (i > 0 && sample.time <= samples[i - 1]!.time)
           refuseTrajectory(
-            `samples[${i}].seconds`,
+            `samples[${i}].time`,
             sample.time,
             `a sample's second must come after ${samples[i - 1]!.time}`,
             FIX,

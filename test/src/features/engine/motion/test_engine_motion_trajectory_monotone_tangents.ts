@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
  * monotone region (2α + β ≤ 3, α + 2β ≤ 3), so each interval's position stays
  * between its two samples, even leaving a hold toward a fast next sample.
  *
- * On samples along +X at 0 m (0 s), 1 m (1 s), a hold at 1 m until 2 s, a fast
+ * Scenarios, on samples along +X at 0 m (0 s), 1 m (1 s), a hold at 1 m until 2 s, a fast
  * 3 m in 0.2 s, and 1 m more in a second:
  *
  * 1. The path passes through every sample at its second.
@@ -24,11 +24,12 @@ import { TestValidator } from "@nestia/e2e";
  *    backward, does not overshoot 5 m before settling back onto it.
  * 3. Just after the hold the entity faces +X, the way it then moves, so the hold's
  *    facing is the motion's.
- * 4. A repeated or decreasing sample time is refused before reading geometry.
+ * 4. A repeated or decreasing sample time reports the offending sample's
+ *    `time` field before reading geometry.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the monotone region, the sample passes, the no-dip property and the facing after a hold.
- * @evidence contracts/development/testing.md#behavioral-verification Plans a timed trajectory through the public owner and samples its states densely.
- * @evidence contracts/development/testing.md#independent-expectations A path monotone between collinear samples ordered along +X has non-decreasing x and faces +X wherever it moves.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the monotone region, sample passes, no-dip property, departure facing and time refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public timed planner with collinear samples and with two invalid time orders, observing whether either reads geometry.
+ * @evidence contracts/development/testing.md#independent-expectations Collinear samples ordered along +X require non-decreasing x and +X facing while moving. Both invalid orders first violate strict increase at index 1, so the axis names that sample's public time field.
  */
 export function test_engine_motion_trajectory_monotone_tangents(): void {
   const samples: IAutoMovieMotionTrajectory.ISample[] = [
@@ -104,7 +105,7 @@ export function test_engine_motion_trajectory_monotone_tangents(): void {
     TestValidator.equals(
       `a sample at ${seconds} cannot follow a sample at 1`,
       invalid.success ? undefined : invalid.axis,
-      "samples[1].seconds",
+      "samples[1].time",
     );
   }
   TestValidator.equals(
