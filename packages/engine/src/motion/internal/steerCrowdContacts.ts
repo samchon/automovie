@@ -17,33 +17,26 @@ import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
  * stacked state's canonical order.
  * Parameter obstacleDistances: The obstacle distance readers by knot time.
  * Parameter trajectory: The integrated crowd.
- * Parameter start: The interval's first second.
- * Parameter end: The interval's last second.
  * Returns: Each agent's arrival (null when it never arrives) and the contacts
  * in knot order.
  */
 export function steerCrowdContacts(
   seated: readonly steerCrowdContacts.ISeated[],
   obstacleDistances: readonly steerCrowdContacts.DistanceAt[],
-  trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
-  start: number,
-  end: number,
+  trajectory: Pick<IAutoMovieIntegrateMotionTrajectory.ITrajectory, "times" | "at">,
 ): steerCrowdContacts.IResult {
   const n: number = seated.length;
 
   // The crowd and each obstacle's distance reader at every knot.
-  const knots: readonly IKnot[] = Array.from(
-    { length: trajectory.knots },
-    (_: unknown, s: number): IKnot => {
-      const time: number = Math.min(end, start + s * trajectory.h);
-      return {
-        time,
-        x: trajectory.at(time).x,
-        distances: obstacleDistances.map(
-          (read: steerCrowdContacts.DistanceAt): steerCrowdContacts.Distance => read(time),
-        ),
-      };
-    },
+  const knots: readonly IKnot[] = trajectory.times.map(
+    (time: number): IKnot => ({
+      time,
+      x: trajectory.at(time).x,
+      distances: obstacleDistances.map(
+        (read: steerCrowdContacts.DistanceAt): steerCrowdContacts.Distance =>
+          read(time),
+      ),
+    }),
   );
 
   // Each agent's destination is its own constant.

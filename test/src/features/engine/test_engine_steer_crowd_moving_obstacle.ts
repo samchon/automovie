@@ -119,8 +119,8 @@ export function test_engine_steer_crowd_moving_obstacle(): void {
             }),
           },
         ],
-        from: 0,
-        to: 30,
+        start: 0,
+        end: 30,
       });
 
     let least: number = Infinity;

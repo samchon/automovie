@@ -79,8 +79,8 @@ export function test_engine_steer_crowd(): void {
   const headOn: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer(
     {
       agents: pair,
-      from: 0,
-      to: 14,
+      start: 0,
+      end: 14,
     },
   );
   let closest: number = Infinity;
@@ -138,8 +138,8 @@ export function test_engine_steer_crowd(): void {
   const crossing: IAutoMovieSteerCrowd.IResult =
     AutoMovieEngineMotionCrowd.steer({
       agents: flows,
-      from: 0,
-      to: 30,
+      start: 0,
+      end: 30,
     });
   for (let t: number = 0; t <= 30; t += 1 / 24) {
     const d: number = gap(crossing, flows.length, t);
@@ -225,7 +225,7 @@ export function test_engine_steer_crowd(): void {
     return close;
   }
   const steered: number = ttc(
-    AutoMovieEngineMotionCrowd.steer({ agents: crowd, from: 0, to: 20 }),
+    AutoMovieEngineMotionCrowd.steer({ agents: crowd, start: 0, end: 20 }),
   );
   const control: number = ttc(null);
   if (!(steered < control))
@@ -237,8 +237,8 @@ export function test_engine_steer_crowd(): void {
   const reversed: IAutoMovieSteerCrowd.IResult =
     AutoMovieEngineMotionCrowd.steer({
       agents: [...flows].reverse(),
-      from: 0,
-      to: 30,
+      start: 0,
+      end: 30,
     });
   for (let t: number = 0; t <= 30; t += 0.5)
     flows.forEach((_: IAutoMovieCrowdAgent, i: number): void => {
@@ -260,8 +260,8 @@ export function test_engine_steer_crowd(): void {
   const dodge: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
     agents: [agent(point(0, 0), point(0, 10))],
     obstacles: [box],
-    from: 0,
-    to: 20,
+    start: 0,
+    end: 20,
   });
   for (let t: number = 0; t <= 20; t += 1 / 24) {
     const p: IAutoMovieVector3 = dodge.trajectories[0]!.at(t).position;
@@ -295,8 +295,8 @@ export function test_engine_steer_crowd(): void {
         goal: move(ends[i]!),
       }),
     ),
-    from: 0,
-    to: 14,
+    start: 0,
+    end: 14,
   });
   for (let t: number = 0; t <= 14; t += 0.5)
     for (let i: number = 0; i < 2; ++i) {
@@ -331,13 +331,11 @@ export function test_engine_steer_crowd(): void {
   const direct: IAutoMovieCrowdAgent.ITrajectory = trajectory(destination);
   const single: IAutoMovieCrowdAgent.ITrajectory = trajectory([destination]);
   for (const seconds of [0, 0.7, 1.8, 3, 5]) {
+    const expected: IAutoMovieVector3 = baseline.at(seconds).position;
+    const actual: IAutoMovieVector3 = samePath.at(seconds).position;
     TestValidator.predicate(
-      "an array with point fields follows every waypoint",
-      vclose(
-        baseline.at(seconds).position,
-        samePath.at(seconds).position,
-        1e-10,
-      ),
+      `an array with point fields follows every waypoint at ${seconds} s (expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)})`,
+      vclose(expected, actual, 1e-10),
     );
     TestValidator.predicate(
       "one waypoint and a direct goal agree",
@@ -377,8 +375,8 @@ export function test_engine_steer_crowd(): void {
   ): IAutoMovieCrowdAgent.ITrajectory {
     return AutoMovieEngineMotionCrowd.steer({
       agents: [{ ...agent(point(0, 0), point(0, 0)), goal }],
-      from: 0,
-      to: 5,
+      start: 0,
+      end: 5,
     }).trajectories[0]!;
   }
 }

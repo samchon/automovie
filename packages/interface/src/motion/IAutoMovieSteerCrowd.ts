@@ -23,7 +23,7 @@ export namespace IAutoMovieSteerCrowd {
     /** The first film second. */
     start: number;
 
-    /** The last film second, after ifromi. */
+    /** The last film second, after `start`. */
     end: number;
 
     /**
@@ -40,26 +40,34 @@ export namespace IAutoMovieSteerCrowd {
     law?: IPropsLaw;
 
     /**
-     * Escape-panic contact forces (Helbing, Farkas and Vicsek 2000, Nature
-     * 407:487); none when absent.
-     *
-     * @todo Not implemented: the pass does not read it yet.
+     * Optional planar overlap response for animated discs, adapted from
+     * Helbing, Farkas and Vicsek (2000), equations 2 and 3. When omitted, the
+     * pass uses each agent's desired speed and the ordinary steering law.
      */
     panic?: IPanic;
   }
 
-  /** Body contact between people pressed together. */
+  /** Added acceleration for overlapping discs or obstacle footprints. */
   export interface IPanic {
-    /** The push against overlap, per second squared, not negative. */
+    /** Nonnegative outward acceleration per metre of overlap, in s^-2. */
     body: number;
 
-    /** The sliding friction at overlap, per metre second, not negative. */
+    /**
+     * Nonnegative damping of relative tangential velocity per metre of
+     * overlap, in (m s)^-1. For obstacles, velocity is their planar translation.
+     */
     friction: number;
 
-    /** The speed everyone wants while panicking, metres per second. */
+    /**
+     * Positive desired speed in metres per second while active. Each agent's
+     * existing cap still applies to its position rate.
+     */
     speed: number;
 
-    /** The film second the panic begins; the pass's first when absent. */
+    /**
+     * Activation in film seconds. Defaults to the pass start. An earlier
+     * time applies from the pass start. At or after the pass end it has no effect.
+     */
     start?: number;
   }
 

@@ -12,6 +12,10 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import {
+  type ISteerCrowdContactLaw,
+  prepareSteerCrowdContact,
+} from "./internal/prepareSteerCrowdContact";
 import { steerAutoMovieCrowdGeometry } from "./internal/steerAutoMovieCrowdGeometry";
 import { steerCrowdContacts } from "./internal/steerCrowdContacts";
 import {
@@ -42,7 +46,7 @@ export namespace AutoMovieEngineMotionCrowd {
    * Plan trajectories for a crowd while agents anticipate nearby agents and
    * obstacles.
    *
-   * A crowd's ways planned once: every agent heads for its goals at its own
+   * The pass plans each trajectory once. Every agent heads for its goals at its own
    * desired speed and avoids the others and the obstacles by anticipation, the
    * whole crowd integrated together on a fixed step and each agent's trajectory read
    * back by time.
@@ -117,16 +121,26 @@ export namespace AutoMovieEngineMotionCrowd {
    * others' trajectories. The pass is kinematic and reports a pair in `contacts` when
    * the pair overlaps at two successive knots.
    *
+   * For disc animation, `panic` adds overlap-proportional outward acceleration
+   * and tangential damping. An onset inside the pass splits integration at
+   * that film second. The coefficients are mass-normalized, in s^-2 and
+   * (m s)^-1, respectively. The response uses
+   * the relative planar velocity of two discs or the obstacle's translation
+   * rate. A coincident disc pair has no contact normal. The authored speed
+   * becomes each disc's desired speed and its existing position-speed cap still
+   * applies. Use a step that resolves the authored contact coefficients.
+   *
    * The force scale `K` is the energy's normalisation, which the paper fixes only
    * up to units (E(1) = 1 in its figure); the published simulation's own
    * constants, its force cap and its sensing range were searched for (the paper's
    * supplement and the authors' page could not be read) and are provisional here,
    * as is every other named constant marked so.
-   * @param props The agents, the obstacles, the interval, the step and the law's
-   * two times.
+   * @param props Agents, obstacles, integration interval and step, steering law
+   * times and optional overlap response.
    * @returns Each agent's trajectory in the order given, and the contacts.
-   * @throws When an agent's radius or speed is not positive, a goal list is empty, or
-   * the interval is not forward: a caller's defect.
+   * @throws For a nonpositive agent radius or speed, an empty goal list, or a
+   * nonforward interval. An active contact law requires nonnegative coefficients
+   * and a positive desired speed.
    */
   export function steer(
     props: IAutoMovieSteerCrowd.IProps,
@@ -157,6 +171,16 @@ export namespace AutoMovieEngineMotionCrowd {
     const n: number = agents.length;
     if (n === 0) return { trajectories: [], contacts: [] };
 
+    const settings: IAutoMovieSteerCrowd.IPanic | undefined = props.panic;
+    const contactStart: number = settings?.start ?? props.start;
+    const contact: ISteerCrowdContactLaw | undefined =
+      settings !== undefined && contactStart < props.end
+        ? prepareSteerCrowdContact(settings)
+        : undefined;
+    const contactSpeed: number | undefined = contact?.speed;
+    const firstSpeed: number | undefined =
+      contactStart <= props.start ? contactSpeed : undefined;
+
     // The canonical order: by each agent's own data, so the order given changes nothing.
     const order: number[] = agents
       .map((_: IAutoMovieCrowdAgent, i: number): number => i)
@@ -172,19 +196,33 @@ export namespace AutoMovieEngineMotionCrowd {
       const agent: steerAutoMovieCrowdGeometry.IAgent = agents[i]!;
       const { radius, speed }: steerAutoMovieCrowdGeometry.IAgent = agent;
       const top: number = agent.maximum ?? MAXIMUM * speed;
+      const path: steerAutoMovieCrowdGeometry.IPath =
+        steerAutoMovieCrowdGeometry.pathOf(agent);
+      const followSpeed: number = firstSpeed ?? speed;
+      const follow: IWalker["follow"] = steerAutoMovieCrowdGeometry.prepareFollow(
+        path,
+        followSpeed,
+        tau,
+        LOOKAHEAD,
+        ARRIVAL,
+      );
       return {
         radius,
         speed,
         start: agent.start,
         herding: agent.herding ?? 0,
         top,
-        follow: steerAutoMovieCrowdGeometry.prepareFollow(
-          steerAutoMovieCrowdGeometry.pathOf(agent),
-          speed,
-          tau,
-          LOOKAHEAD,
-          ARRIVAL,
-        ),
+        follow,
+        contactFollow:
+          contactSpeed === undefined || contactSpeed === followSpeed
+            ? follow
+            : steerAutoMovieCrowdGeometry.prepareFollow(
+                path,
+                contactSpeed,
+                tau,
+                LOOKAHEAD,
+                ARRIVAL,
+              ),
         capacity: steerAutoMovieCrowdGeometry.prepareCapacity(top),
         cap: steerAutoMovieCrowdGeometry.prepareDiscs(radius),
         meets: radii.map((other: number): IMeeting => {
@@ -244,9 +282,10 @@ export namespace AutoMovieEngineMotionCrowd {
     const obstacleDistances = obstacleReaders.map(({ distanceAt }) => distanceAt);
 
     // The right-hand side over the stacked state [x, z, vx, vz] per agent in canonical order.
-    function f(
+    function rate(
       t: number,
       x: readonly number[],
+      law: ISteerCrowdContactLaw | undefined,
     ): IAutoMovieIntegrateMotionTrajectory.IRate {
       // The neighbour cut. Two discs whose gap `d - R` exceeds `|v_k - v_j| t0`
       // cannot touch within the horizon at their current velocities, since their
@@ -271,6 +310,12 @@ export namespace AutoMovieEngineMotionCrowd {
       const placed: readonly IPlaced[] = obstacleReaders.map(
         ({ place }: IObstacleReader): IPlaced => place(t),
       );
+      const acceleration: ISteerCrowdContactLaw["acceleration"] =
+        law?.acceleration;
+      const normal: IPush | undefined =
+        acceleration === undefined || placed.length === 0
+          ? undefined
+          : { x: 0, z: 0 };
       for (const [k, agent] of walkers.entries()) {
         if (t < agent.start) continue;
         const px: number = x[4 * k]!;
@@ -278,21 +323,12 @@ export namespace AutoMovieEngineMotionCrowd {
         const vx: number = x[4 * k + 2]!;
         const vz: number = x[4 * k + 3]!;
 
-        // The agents in reach, ascending as a full scan visits them, and of
-        // those the ones the horizon can bring into contact with this agent.
         const reach: readonly number[] = near(k);
-        const meeting: readonly number[] = reach.filter(
-          (j: number): boolean =>
-            Math.hypot(x[4 * j]! - px, x[4 * j + 1]! - pz) -
-              agent.meets[j]!.radii <=
-            Math.hypot(vx - x[4 * j + 2]!, vz - x[4 * j + 3]!) * t0,
-        );
 
         // The desired velocity: along the goals, slowed on arrival, mixed with the neighbours' heading.
-        const want: steerAutoMovieCrowdGeometry.IFollowResult = agent.follow(
-          px,
-          pz,
-        );
+        const follow: IWalker["follow"] =
+          law === undefined ? agent.follow : agent.contactFollow;
+        const want: steerAutoMovieCrowdGeometry.IFollowResult = follow(px, pz);
         let ex: number = want.x;
         let ez: number = want.z;
         const p: number = agent.herding;
@@ -311,8 +347,9 @@ export namespace AutoMovieEngineMotionCrowd {
             weight += w;
           }
           if (weight > 0) {
-            ex = (1 - p) * ex + (p * mx) / (weight * agent.speed);
-            ez = (1 - p) * ez + (p * mz) / (weight * agent.speed);
+            const speed: number = law?.speed ?? agent.speed;
+            ex = (1 - p) * ex + (p * mx) / (weight * speed);
+            ez = (1 - p) * ez + (p * mz) / (weight * speed);
             const e: number = Math.hypot(ex, ez);
             if (e > 1e-9) {
               ex /= e;
@@ -323,23 +360,45 @@ export namespace AutoMovieEngineMotionCrowd {
         let ax: number = (want.speed * ex - vx) / tau;
         let az: number = (want.speed * ez - vz) / tau;
 
-        // The anticipatory push from every agent and obstacle it would meet.
-        for (const j of meeting) {
-          const push: IPush | null = pushed(
-            agent.meets[j]!.discs(
-              px,
-              pz,
-              vx,
-              vz,
-              x[4 * j]!,
-              x[4 * j + 1]!,
-              x[4 * j + 2]!,
-              x[4 * j + 3]!,
-            ),
+        // Keep the agents in horizon reach in canonical order for the projection.
+        const meeting: number[] = [];
+        for (const j of reach) {
+          const pair: IMeeting = agent.meets[j]!;
+          const qx: number = x[4 * j]!;
+          const qz: number = x[4 * j + 1]!;
+          const wx: number = x[4 * j + 2]!;
+          const wz: number = x[4 * j + 3]!;
+          const separation: number = Math.hypot(qx - px, qz - pz);
+          const gap: number = separation - pair.radii;
+          if (!(gap <= Math.hypot(vx - wx, vz - wz) * t0)) continue;
+          meeting.push(j);
+          const hit: steerAutoMovieCrowdGeometry.IHit | null = pair.discs(
+            px,
+            pz,
+            vx,
+            vz,
+            qx,
+            qz,
+            wx,
+            wz,
+            separation,
           );
-          if (push === null) continue;
-          ax += push.x;
-          az += push.z;
+          const push: IPush | null = pushed(hit);
+          if (push !== null) {
+            ax += push.x;
+            az += push.z;
+          }
+          if (acceleration !== undefined && gap < 0 && hit?.time === 0) {
+            const added: IPush = acceleration(
+              -gap,
+              hit.nx,
+              hit.nz,
+              hit.ux,
+              hit.uz,
+            );
+            ax += added.x;
+            az += added.z;
+          }
         }
         // An obstacle is cut as an agent is: one whose gap exceeds what the
         // agent, at the larger of its speed and its cap, and the obstacle's own
@@ -348,25 +407,32 @@ export namespace AutoMovieEngineMotionCrowd {
         // within timeHorizonObst * maxSpeed + radius).
         const { top }: IWalker = agent;
         const pace: number = Math.max(speeds[k]!, top);
-        const reached: readonly IPlaced[] = placed.filter(
-          ({ distance, velocity }: IPlaced): boolean =>
-            distance(px, pz) - agent.radius <=
-            (pace + Math.hypot(velocity.x, velocity.z)) * t0,
-        );
-        for (const { polygon, velocity } of reached) {
+        const reached: IPlaced[] = [];
+        for (const obstacle of placed) {
+          const { distance, polygon, velocity }: IPlaced = obstacle;
+          const gap: number = distance(px, pz, normal) - agent.radius;
+          if (!(gap <= (pace + Math.hypot(velocity.x, velocity.z)) * t0))
+            continue;
+          reached.push(obstacle);
+          const ux: number = vx - velocity.x;
+          const uz: number = vz - velocity.z;
           const push: IPush | null = pushed(
-            polygon(
-              px,
-              pz,
-              vx - velocity.x,
-              vz - velocity.z,
-              agent.radius,
-              agent.cap,
-            ),
+            polygon(px, pz, ux, uz, agent.radius, agent.cap),
           );
-          if (push === null) continue;
-          ax += push.x;
-          az += push.z;
+          if (push !== null) {
+            ax += push.x;
+            az += push.z;
+          }
+          if (
+            acceleration !== undefined &&
+            normal !== undefined &&
+            gap < 0 &&
+            (normal.x !== 0 || normal.z !== 0)
+          ) {
+            const added: IPush = acceleration(-gap, normal.x, normal.z, ux, uz);
+            ax += added.x;
+            az += added.z;
+          }
         }
 
         // A position moves at the velocity nearest the agent's own that keeps it clear of every other agent for the horizon, taking its share of each avoidance, and no faster than its maximum (the ORCA velocity projection; an infeasible program may return a fallback).
@@ -436,17 +502,45 @@ export namespace AutoMovieEngineMotionCrowd {
     }
     const x0: number[] = [];
     for (const i of order) x0.push(agents[i]!.at.x, agents[i]!.at.z, 0, 0);
-    const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    function integrate(
+      start: number,
+      end: number,
+      initial: readonly number[],
+      law: ISteerCrowdContactLaw | undefined,
+    ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+      return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: (
           t: number,
           x: readonly number[],
-        ): IAutoMovieIntegrateMotionTrajectory.IRate => f(t, x),
-        x0,
-        start: props.start,
-        end: props.end,
-        ...(props.step === undefined ? {} : { h: props.step }),
+        ): IAutoMovieIntegrateMotionTrajectory.IRate => rate(t, x, law),
+        x0: initial,
+        start,
+        end,
+        h,
       });
+    }
+    let trajectory: ISteerCrowdTrajectory;
+    if (contact !== undefined && contactStart > props.start) {
+      // Each leg owns its boundary derivative, so a Runge–Kutta stage or a
+      // Hermite read before onset never sees the new law.
+      const before: ISteerCrowdTrajectory = integrate(
+        props.start,
+        contactStart,
+        x0,
+        undefined,
+      );
+      const after: ISteerCrowdTrajectory = integrate(
+        contactStart,
+        props.end,
+        before.at(contactStart).x,
+        contact,
+      );
+      trajectory = {
+        times: [...before.times.slice(0, -1), ...after.times],
+        at: (t: number): IAutoMovieIntegrateMotionTrajectory.IState =>
+          (t < contactStart ? before : after).at(t),
+      };
+    } else trajectory = integrate(props.start, props.end, x0, contact);
 
     // Arrivals and contacts at the knots.
     const seated: steerCrowdContacts.ISeated[] = agents.map(
@@ -459,13 +553,7 @@ export namespace AutoMovieEngineMotionCrowd {
       seated[i]!.slot = k;
     });
     const { arrival, contacts }: steerCrowdContacts.IResult =
-      steerCrowdContacts(
-        seated,
-        obstacleDistances,
-        trajectory,
-        props.start,
-        props.end,
-      );
+      steerCrowdContacts(seated, obstacleDistances, trajectory);
 
     return {
       trajectories: seated.map(
@@ -601,7 +689,7 @@ export namespace AutoMovieEngineMotionCrowd {
    * A reader of one agent's place and velocity.
    */
   function prepareAt(
-    trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
+    trajectory: ISteerCrowdTrajectory,
     slot: number,
   ): (t: number) => ISteerCrowdAtResult {
     const first: number = 4 * slot;
@@ -613,6 +701,11 @@ export namespace AutoMovieEngineMotionCrowd {
       };
     };
   }
+
+  type ISteerCrowdTrajectory = Pick<
+    IAutoMovieIntegrateMotionTrajectory.ITrajectory,
+    "times" | "at"
+  >;
 
   /*
    * A reader of the anticipatory push of one predicted contact, null where the
@@ -670,6 +763,9 @@ export namespace AutoMovieEngineMotionCrowd {
       pz: number,
     ) => steerAutoMovieCrowdGeometry.IFollowResult;
 
+    /** Goal following at the contact interval's desired speed. */
+    contactFollow: IWalker["follow"];
+
     /*
      * The share of a velocity change it can take.
      */
@@ -726,7 +822,7 @@ export namespace AutoMovieEngineMotionCrowd {
   /* One obstacle at one evaluation. */
   interface IPlaced {
     velocity: IAutoMovieVector3;
-    distance: steerCrowdContacts.Distance;
+    distance: steerAutoMovieCrowdGeometry.SignedDistance;
     polygon: (
       px: number,
       pz: number,

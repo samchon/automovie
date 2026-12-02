@@ -25,8 +25,9 @@ export namespace steerAutoMovieCrowdGeometry {
     index: number,
   ): IAgent {
     const goal: IAutoMovieCrowdAgent["goal"] = input.goal;
-    const waypoints: readonly IAutoMovieVector3[] =
-      "x" in goal ? [goal] : goal;
+    const waypoints: readonly IAutoMovieVector3[] = isPath(goal)
+      ? goal
+      : [goal];
     const [first, ...remaining] = waypoints;
     if (first === undefined)
       throw new Error(`steerAutoMovieCrowd: agent ${index} has no goal`);
@@ -68,6 +69,8 @@ export namespace steerAutoMovieCrowdGeometry {
    */
   export interface IPath {
     segments: readonly IPathSegment[];
+    stretches: readonly IPathSegment[];
+    locate: (s: number) => number;
     length: number;
   }
 
@@ -102,6 +105,7 @@ export namespace steerAutoMovieCrowdGeometry {
    */
   export function pathOf(agent: IAgent): IPath {
     const segments: IPathSegment[] = [];
+    const stretches: IPathSegment[] = [];
     let a: IAutoMovieVector3 = agent.at;
     let arc: number = 0;
     for (const b of agent.goal) {
@@ -110,7 +114,7 @@ export namespace steerAutoMovieCrowdGeometry {
       const next: number = arc + Math.hypot(deltaX, deltaZ);
       // Keep the arc subtraction's rounding for short segments late in a path.
       const length: number = next - arc;
-      segments.push({
+      const segment: IPathSegment = {
         x: a.x,
         z: a.z,
         deltaX,
@@ -119,11 +123,21 @@ export namespace steerAutoMovieCrowdGeometry {
         dz: length < 1e-12 ? 0 : deltaZ / length,
         start: arc,
         length,
-      });
+      };
+      segments.push(segment);
+      if (!(length < 1e-12)) stretches.push(segment);
       a = b;
       arc = next;
     }
-    return { segments, length: arc };
+    // As in Godot's Curve3D::_find_interval (scene/resources/curve.cpp),
+    // bisect the baked distances. An exact arc uses the preceding segment,
+    // including the first occurrence of a repeated corner's arc.
+    const locate: IPath["locate"] = AutoMovieEngineKeyframeSearch.prepareSegment(
+      segments.length + 1,
+      (index: number): number => segments[index]!.start,
+      "previous",
+    );
+    return { segments, stretches, locate, length: arc };
   }
 
   /*
@@ -139,21 +153,9 @@ export namespace steerAutoMovieCrowdGeometry {
     lookahead: number,
     arrival: number,
   ): (px: number, pz: number) => IFollowResult {
-    const { segments, length: total }: IPath = path;
-    const stretches: readonly IPathSegment[] = segments.filter(
-      ({ length }: IPathSegment): boolean => !(length < 1e-12),
-    );
+    const { segments, stretches, locate, length: total }: IPath = path;
     const ahead: number = speed * lookahead;
     const slowing: number = speed * tau * arrival;
-    // As in Godot's Curve3D::_find_interval (scene/resources/curve.cpp),
-    // bisect the baked distances. An exact arc uses the preceding segment,
-    // including the first occurrence of a repeated corner's arc.
-    const locate: (s: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareSegment(
-        segments.length + 1,
-        (index: number): number => segments[index]!.start,
-        "previous",
-      );
     return (px: number, pz: number): IFollowResult => {
       // The nearest point of the polyline, the earliest stretch on a tie.
       let best: number = Infinity;
@@ -361,6 +363,7 @@ export namespace steerAutoMovieCrowdGeometry {
       qz: number,
       wx: number,
       wz: number,
+      separation?: number,
     ): IHit | null => {
       const dx: number = qx - px;
       const dz: number = qz - pz;
@@ -370,7 +373,7 @@ export namespace steerAutoMovieCrowdGeometry {
       const b: number = dx * ux + dz * uz;
       const c: number = dx * dx + dz * dz - square;
       if (c <= 0) {
-        const d: number = Math.hypot(dx, dz);
+        const d: number = separation ?? Math.hypot(dx, dz);
         return d < 1e-12 ? null : { time: 0, nx: -dx / d, nz: -dz / d, ux, uz };
       }
       if (a < 1e-12 || b <= 0) return null;
@@ -398,6 +401,7 @@ export namespace steerAutoMovieCrowdGeometry {
       qz: number,
       wx: number,
       wz: number,
+    separation?: number,
     ): IHit | null;
   }
 
@@ -517,28 +521,60 @@ export namespace steerAutoMovieCrowdGeometry {
   }
 
   /*
-   * A reader of the signed distance from a point to a convex polygon, negative
-   * inside.
+   * A reader of the signed distance to a convex polygon, negative inside.
+   * An optional output receives the outward unit normal at the nearest
+   * feature. The first edge wins ties and an empty ring writes zero.
    */
   export function prepareSignedDistance(
     edges: readonly IEdge[],
-  ): (px: number, pz: number) => number {
-    return (px: number, pz: number): number => {
+  ): SignedDistance {
+    return (px: number, pz: number, normal?: IFloorDirection): number => {
       let outside: number = -Infinity;
       let nearest: number = Infinity;
+      let faceX: number = 0;
+      let faceZ: number = 0;
+      let offsetX: number = 0;
+      let offsetZ: number = 0;
       for (const { x, z, dx, dz, length, nx, nz } of edges) {
-        outside = Math.max(outside, (px - x) * nx + (pz - z) * nz);
+        const plane: number = (px - x) * nx + (pz - z) * nz;
+        if (normal !== undefined && plane > outside) {
+          faceX = nx;
+          faceZ = nz;
+        }
+        outside = Math.max(outside, plane);
         const u: number = Math.max(
           0,
           Math.min(length, ((px - x) * dx + (pz - z) * dz) / length),
         );
-        nearest = Math.min(
-          nearest,
-          Math.hypot(x + (dx * u) / length - px, z + (dz * u) / length - pz),
-        );
+        const sx: number = x + (dx * u) / length - px;
+        const sz: number = z + (dz * u) / length - pz;
+        const distance: number = Math.hypot(sx, sz);
+        if (normal !== undefined && distance < nearest) {
+          offsetX = sx;
+          offsetZ = sz;
+        }
+        nearest = Math.min(nearest, distance);
+      }
+      if (normal !== undefined) {
+        const exterior: boolean = outside > 0 && nearest > 0;
+        normal.x = exterior ? -offsetX / nearest : faceX;
+        normal.z = exterior ? -offsetZ / nearest : faceZ;
       }
       return outside <= 0 ? outside : nearest;
     };
+  }
+
+  /** A signed distance read with an optional caller-owned normal. */
+  export type SignedDistance = (
+    px: number,
+    pz: number,
+    normal?: IFloorDirection,
+  ) => number;
+
+  /** A direction in the world floor plane. */
+  interface IFloorDirection {
+    x: number;
+    z: number;
   }
 
   /*
@@ -926,4 +962,11 @@ export namespace steerAutoMovieCrowdGeometry {
     nz: number;
     distance: number;
   }
+}
+
+/** Identify waypoint arrays even when they carry point fields. */
+function isPath(
+  goal: IAutoMovieCrowdAgent["goal"],
+): goal is readonly IAutoMovieVector3[] {
+  return Array.isArray(goal);
 }
