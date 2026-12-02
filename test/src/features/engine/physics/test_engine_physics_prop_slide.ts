@@ -1,16 +1,18 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
-  AutoMovieEnginePhysicalProp,
-  type IAutoMovieEngineRefusal,
+  type AutoMovieEnginePhysicalProp,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { PhysicalPropSlideFixture } from "../../internal/PhysicalPropSlideFixture";
 import { nclose } from "../../internal/nclose";
+
+const { admitted, near, refused, slide } = PhysicalPropSlideFixture;
 
 /**
  * A prop sliding on a plane keeps Coulomb's closed forms.
@@ -24,11 +26,15 @@ import { nclose } from "../../internal/nclose";
  *    0.679350 m after 0.3 s and rests at 0.611830 s, 0.917745 m on, held there.
  * 3. Thrown 2 m/s straight up a 30° slope with friction 0.7 it slows at
  *    g (sin 30° + 0.7 cos 30°) and rests after 0.184361 s, 0.184361 m up.
- * 4. Negative friction and a velocity off the plane are refused.
+ * 4. Negative friction, a downward normal and excessive normal speed refuse.
  * 5. Shifted release and rest seconds, uphill reversal, downhill braking and
  *    balanced friction preserve both motion and the endpoint holds.
  * 6. A transverse launch stops at its Coulomb event and holds the solved
  *    position within the 1 mm film refinement.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the continuing, braking, reversing and held motions, the film clock and the refusal witnesses.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares each slide through the Engine entry point and observes pose, acceleration, velocity, rest and the typed refusals.
+ * @evidence contracts/development/testing.md#independent-expectations Constant-acceleration travel and the transverse Coulomb integral give the expected times and positions. The test uses the film's 1 mm bound for the transverse position and tighter arithmetic bounds for the closed forms.
  */
 export function test_engine_physics_prop_slide(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
@@ -90,6 +96,11 @@ export function test_engine_physics_prop_slide(): void {
     slide({ x: 0, y: 1, z: 0 }, -0.1, { x: 1, y: 0, z: 0 }, 1),
     "surface",
     "surface.friction",
+  );
+  refused(
+    slide({ x: 0, y: -1, z: 0 }, 0.5, { x: 1, y: 0, z: 0 }, 1),
+    "surface",
+    "surface.normal",
   );
   refused(
     slide({ x: 0, y: 1, z: 0 }, 0.5, { x: 1, y: 1, z: 0 }, 1),
@@ -212,11 +223,11 @@ function checkTransverse(): void {
   // gives 1/(3a) downhill and 16/(15a) across. Allow the film's 1 mm
   // position refinement for the integrated terminal position.
   const end: IAutoMovieVector3 = across.at(across.rest).transform.position;
+  const downhill: number = 1 / (3 * a * Math.SQRT2);
   TestValidator.predicate(
     "solved stop position",
-    nclose(end.x, 1 / (3 * a * Math.SQRT2), 0.001) &&
-      nclose(end.y, -1 / (3 * a * Math.SQRT2), 0.001) &&
-      nclose(end.z, 16 / (15 * a), 0.001),
+    Math.hypot(end.x - downhill, end.y + downhill, end.z - 16 / (15 * a)) <=
+      AutoMovieEngineFilmTolerance.REFINEMENT,
   );
   near("held beyond event", across.at(8).transform.position, end);
   near("event is at rest", across.at(across.rest).velocity, {
@@ -224,62 +235,4 @@ function checkTransverse(): void {
     y: 0,
     z: 0,
   });
-}
-
-function slide(
-  normal: IAutoMovieVector3,
-  friction: number,
-  velocity: IAutoMovieVector3,
-  end: number,
-  start: number = 0,
-):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEnginePhysicalProp.ISlidePlan>
-  | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
-  return AutoMovieEnginePhysicalProp.slide({
-    from: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    velocity,
-    surface: {
-      point: { x: 0, y: 0, z: 0 },
-      normal,
-      friction,
-      resistance: 0,
-    },
-    start,
-    end,
-  });
-}
-
-function admitted<Value>(
-  result: IAutoMovieMotionPreparationSuccess<Value> | IAutoMovieEngineRefusal,
-): Value {
-  if (result.success === false)
-    throw new Error(`refused ${result.type} at ${result.axis}`);
-  return result.value;
-}
-
-function refused(
-  result: IAutoMovieMotionPreparationSuccess<unknown> | IAutoMovieEngineRefusal,
-  type: string,
-  axis: string,
-): void {
-  TestValidator.predicate(
-    `refused ${type} at ${axis}: ${JSON.stringify(result)}`,
-    result.success === false && result.type === type && result.axis === axis,
-  );
-}
-
-function near(
-  label: string,
-  actual: IAutoMovieVector3,
-  expected: IAutoMovieVector3,
-): void {
-  TestValidator.predicate(
-    `${label}: ${JSON.stringify(actual)}`,
-    nclose(actual.x, expected.x, 1e-9) &&
-      nclose(actual.y, expected.y, 1e-9) &&
-      nclose(actual.z, expected.z, 1e-9),
-  );
 }

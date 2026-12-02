@@ -8,14 +8,7 @@ import type {
 import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../motion/internal/refuseKernel";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
-import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
-import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
-import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
-import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
-import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+import { preparePhysicalPropSlide } from "./internal/preparePhysicalPropSlide";
 
 /**
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.
@@ -86,25 +79,25 @@ export namespace AutoMovieEnginePhysicalProp {
 
   /** A prop sliding without turning. */
   export interface ISlide {
-    /** Its frame at the start, world metres. */
+    /** Its world frame at release, with position in metres. */
     from: IAutoMovieRigidTransform;
 
     /** Its velocity, metres per second, along the surface. */
     velocity: IAutoMovieVector3;
 
-    /** The surface. */
+    /** The support plane, with an upward normal of any nonzero length. */
     surface: ISurface;
 
     /** The film second it starts. */
     start: number;
 
-    /** The film second it is read to. */
+    /** The requested last film second, strictly after `start`. */
     end: number;
   }
 
   /** A planned slide. */
   export interface ISlidePlan extends IAutoMovieEngineMotionPlan {
-    /** The film second it rests; `Infinity` when it never does. */
+    /** The permanent rest second on the film clock, or `Infinity` for continuing motion. */
     rest: number;
   }
 
@@ -186,14 +179,15 @@ export namespace AutoMovieEnginePhysicalProp {
     rest: IAutoMovieQuaternion;
   }
 
-  /** Why a prop is refused. */
+  /** The failed prop or slide clock condition. */
   export type RefusalKind =
     | "size"
     | "surface"
     | "apart"
     | "leaving"
     | "tilt"
-    | "ground";
+    | "ground"
+    | "interval";
 
   /**
    * Rolls a ball, a barrel or a wheel over a plane, skidding first where it
@@ -221,224 +215,30 @@ export namespace AutoMovieEnginePhysicalProp {
   }
 
   /**
-   * Slides a prop along a plane until friction stops it.
+   * Slide a prop along an upward plane while holding its attitude.
    *
-   * Down a slope of `θ` it accelerates at `g (sin θ − μ cos θ)`. It claims the
-   * prop's frame with its attitude held. Permanent rest ends the plan, even
-   * beyond the requested read window. A continuing slide holds its sampled
-   * position from the supplied end. The initial and final instants sample
-   * with zero rates.
+   * Permanent rest sets the plan's end and emits one `rest` instant. That
+   * may place the end beyond the requested window. A continuing slide ends
+   * at the supplied second. The reader holds the endpoint frames with zero
+   * velocity and acceleration, including at the endpoints.
    *
-   * Follows JoltPhysics 7f019b7, FrictionTest, MIT.
+   * Follows Aghamohammadi and Aghamohammadi, arXiv:1106.2247v1, equations
+   * (1) and (20). JoltPhysics 7f019b7, `Samples/Tests/General/FrictionTest.cpp`
+   * (MIT), demonstrates sliding bodies at different coefficients.
    *
-   * @param props The prop, its start and the surface.
-   * @returns The slide, or a refusal: `surface` (axis `surface.friction`)
-   *   negative: raise it to 0; `surface` (axis `surface.normal`) facing down,
-   *   so gravity does not press the prop on it: turn it up; `leaving` (axis
-   *   `velocity`) the surface by more than 1 mm over the window: use a
-   *   velocity along it.
+   * @param props The release frame, world velocity, plane and film interval.
+   * @returns The prepared slide or the failed admission condition. `interval`
+   *   identifies an `end` at or before `start`. `surface` identifies negative
+   *   `surface.friction` or a `surface.normal` that lacks upward support.
+   *   `leaving` identifies a normal `velocity` component whose travel over the
+   *   requested window exceeds 1 mm. An admitted component is projected out.
    */
   export function slide(
     props: AutoMovieEnginePhysicalProp.ISlide,
   ):
     | IAutoMovieMotionPreparationSuccess<AutoMovieEnginePhysicalProp.ISlidePlan>
     | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
-    const { surface, start, end, from } = props;
-    if (surface.friction < 0)
-      return refuseKernel(
-        "surface",
-        "surface.friction",
-        surface.friction,
-        "raise the friction to 0",
-        { minimum: 0, unit: "" },
-      );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      surface.normal,
-    );
-    const support: number = -AutoMovieEngineVector3.dot(
-      AutoMovieEngineGravity.DOWN,
-      normal,
-    );
-    if (support <= 0)
-      return refuseKernel(
-        "surface",
-        "surface.normal",
-        normal.y,
-        "turn the surface's normal upward so gravity presses the prop on it",
-        { minimum: 0, unit: "" },
-      );
-    // A normal speed that carries the prop off the plane by more than the
-    // film's position refinement over the window leaves the surface.
-    const across: number = AutoMovieEngineVector3.dot(props.velocity, normal);
-    const admitted: number =
-      AutoMovieEngineFilmTolerance.REFINEMENT / (end - start);
-    if (Math.abs(across) > admitted)
-      return refuseKernel(
-        "leaving",
-        "velocity",
-        across,
-        "use a velocity along the surface",
-        { minimum: -admitted, maximum: admitted, unit: "m/s" },
-      );
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      props.velocity,
-      normal,
-      -across,
-    );
-    const position: IAutoMovieVector3 = { ...from.position };
-    const rotation: IAutoMovieQuaternion = { ...from.rotation };
-    const still: (position: IAutoMovieVector3) => IAutoMovieMotionFrameSample =
-      prepareStill(rotation);
-    // The horizontal projection of the normal points downhill. Constructing
-    // its vertical component from sin(theta) avoids subtracting nearly equal
-    // gravity components on a shallow grade.
-    const sine: number = Math.hypot(normal.x, normal.z);
-    const pull: number = AutoMovieEngineGravity.STANDARD * sine;
-    const grip: number = surface.friction * support;
-    // Compute balance from the authored grade. Separately rounded gravity
-    // components can turn an exactly balanced slope into a slow drift.
-    const grade: number =
-      Math.hypot(surface.normal.x, surface.normal.z) / surface.normal.y;
-    const braking: number =
-      grade === Infinity ? grip - pull : support * (surface.friction - grade);
-    const downhill: IAutoMovieVector3 = {
-      x: support * normal.x,
-      y: -pull * sine,
-      z: support * normal.z,
-    };
-    const speed: number = AutoMovieEngineVector3.length(velocity);
-    if (speed === 0 && braking >= 0)
-      return {
-        success: true,
-        value: {
-          start,
-          end: start,
-          instants: [{ time: start, label: "rest" }],
-          rest: start,
-          at: (): IAutoMovieMotionFrameSample => still(position),
-        },
-      };
-
-    let rest: number = Infinity;
-    let finish: number = end;
-    let moving: (t: number) => IAutoMovieMotionFrameSample;
-    // A cross-slope component is horizontal and perpendicular to the normal.
-    // Removing normal velocity preserves this determinant.
-    const straight: boolean =
-      props.velocity.x * surface.normal.z ===
-      props.velocity.z * surface.normal.x;
-    if (grip === 0) {
-      moving = prepareParabola(start, position, velocity, downhill, rotation);
-    } else if (straight || speed === 0) {
-      const uphill: boolean =
-        AutoMovieEngineVector3.dot(velocity, downhill) < 0;
-      const change: number = uphill ? -pull - grip : -braking;
-      const direction: IAutoMovieVector3 =
-        speed === 0
-          ? AutoMovieEngineVector3.normalize(downhill)
-          : {
-              x: velocity.x / speed,
-              y: velocity.y / speed,
-              z: velocity.z / speed,
-            };
-      const acceleration: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        direction,
-        change,
-      );
-      moving = prepareParabola(
-        start,
-        position,
-        velocity,
-        acceleration,
-        rotation,
-      );
-      if (change < 0) {
-        const turn: number = start + speed / -change;
-        if (braking >= 0) {
-          rest = turn;
-          finish = rest;
-        } else if (turn < end) {
-          // The uphill velocity reaches zero. Gravity overcomes static
-          // friction, so the second parabola starts downhill at zero speed.
-          const ascend = moving;
-          const descend = prepareParabola(
-            turn,
-            ascend(turn).transform.position,
-            { x: 0, y: 0, z: 0 },
-            AutoMovieEngineVector3.scale(direction, braking),
-            rotation,
-          );
-          moving = (t: number): IAutoMovieMotionFrameSample =>
-            t < turn ? ascend(t) : descend(t);
-        }
-      }
-    } else {
-      // With transverse speed the friction direction turns. On the moving
-      // branch grip*speed + downhill·velocity decreases at grip² - pull².
-      // Its zero is the physical stop (arXiv:1106.2247, eq. 20). A guard
-      // on this clock remains signed through the last Runge-Kutta step.
-      const stop: number =
-        braking > 0
-          ? start +
-            (speed + AutoMovieEngineVector3.dot(downhill, velocity) / grip) /
-              (braking * (1 + pull / grip))
-          : Infinity;
-      const rate: ReturnType<typeof prepareSlideRate> = prepareSlideRate(
-        downhill,
-        grip,
-      );
-      const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f: rate,
-          x0: [
-            position.x,
-            position.y,
-            position.z,
-            velocity.x,
-            velocity.y,
-            velocity.z,
-          ],
-          start,
-          end: stop === Infinity ? end : stop,
-          events:
-            stop === Infinity
-              ? []
-              : [{ g: (t: number): number => stop - t, direction: "falling" }],
-        });
-      finish = trajectory.end;
-      if (trajectory.stopped === 0) rest = finish;
-      moving = (t: number): IAutoMovieMotionFrameSample => {
-        const x: number[] = trajectory.at(t).x;
-        return {
-          transform: { position: place(x), rotation: { ...rotation } },
-          velocity: motion(x),
-          angularVelocity: { x: 0, y: 0, z: 0 },
-          acceleration: motion(rate(t, x).dx),
-        };
-      };
-    }
-
-    if (finish <= start && rest === Infinity)
-      throw new Error(
-        `slide: the interval ${start} to ${finish} is not forward`,
-      );
-    const final: IAutoMovieVector3 = moving(finish).transform.position;
-    const instants: IAutoMovieMotionTrajectory.IPlanInstant[] =
-      rest === Infinity ? [] : [{ time: rest, label: "rest" }];
-    return {
-      success: true,
-      value: {
-        start,
-        end: finish,
-        rest,
-        instants,
-        at: (t: number): IAutoMovieMotionFrameSample => {
-          if (t <= start) return still(position);
-          if (t >= finish) return still(final);
-          return moving(t);
-        },
-      },
-    };
+    return preparePhysicalPropSlide(props);
   }
 
   /**
@@ -488,101 +288,3 @@ export namespace AutoMovieEnginePhysicalProp {
     return pendingKernel("AutoMovieEnginePhysicalProp.flutter", [props]);
   }
 }
-
-/** Prepare the fixed coefficients of a constant-acceleration segment. */
-function prepareParabola(
-  start: number,
-  position: IAutoMovieVector3,
-  velocity: IAutoMovieVector3,
-  acceleration: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-): (t: number) => IAutoMovieMotionFrameSample {
-  const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    acceleration,
-    0.5,
-  );
-  return (t: number): IAutoMovieMotionFrameSample => {
-    const seconds: number = t - start;
-    return {
-      transform: {
-        position: AutoMovieEngineVector3.addScaled(
-          position,
-          AutoMovieEngineVector3.addScaled(velocity, half, seconds),
-          seconds,
-        ),
-        rotation: { ...rotation },
-      },
-      velocity: AutoMovieEngineVector3.addScaled(
-        velocity,
-        acceleration,
-        seconds,
-      ),
-      angularVelocity: { x: 0, y: 0, z: 0 },
-      acceleration: { ...acceleration },
-    };
-  };
-}
-
-/** Hold a position at the prepared attitude. */
-function prepareStill(
-  rotation: IAutoMovieQuaternion,
-): (position: IAutoMovieVector3) => IAutoMovieMotionFrameSample {
-  return (position: IAutoMovieVector3): IAutoMovieMotionFrameSample => ({
-    transform: { position: { ...position }, rotation: { ...rotation } },
-    velocity: { x: 0, y: 0, z: 0 },
-    angularVelocity: { x: 0, y: 0, z: 0 },
-    acceleration: { x: 0, y: 0, z: 0 },
-  });
-}
-
-/** Apply the slope's pull and oppose the transverse slide's velocity. */
-function prepareSlideRate(
-  downhill: IAutoMovieVector3,
-  grip: number,
-): (
-  t: number,
-  x: readonly number[],
-) => IAutoMovieIntegrateMotionTrajectory.IRate {
-  return (
-    _t: number,
-    x: readonly number[],
-  ): IAutoMovieIntegrateMotionTrajectory.IRate => {
-    const speed: number = Math.hypot(x[3]!, x[4]!, x[5]!);
-    const drag: number = speed > 0 ? grip / speed : 0;
-    return {
-      dx: [
-        x[3]!,
-        x[4]!,
-        x[5]!,
-        downhill.x - drag * x[3]!,
-        downhill.y - drag * x[4]!,
-        downhill.z - drag * x[5]!,
-      ],
-    };
-  };
-}
-
-/*
- * Prepare an offset for the three packed components from it.
- */
-function prepareVector(
-  offset: number,
-): (values: readonly number[]) => IAutoMovieVector3 {
-  return (values: readonly number[]): IAutoMovieVector3 => ({
-    x: values[offset]!,
-    y: values[offset + 1]!,
-    z: values[offset + 2]!,
-  });
-}
-
-/*
- * The place of a packed place and velocity.
- */
-const place: (values: readonly number[]) => IAutoMovieVector3 =
-  prepareVector(0);
-
-/*
- * Its velocity.
- */
-const motion: (values: readonly number[]) => IAutoMovieVector3 =
-  prepareVector(3);
