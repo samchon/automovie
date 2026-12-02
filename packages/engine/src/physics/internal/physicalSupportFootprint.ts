@@ -234,7 +234,7 @@ export namespace preparePhysicalSupportFootprint {
     shape: IAutoMoviePhysicalShape,
   ): readonly IAutoMovieVector3[] | undefined {
     if (shape.kind === "box" || shape.kind === "hull")
-      return AutoMovieEnginePhysics.physicalShapeGjkSolid(LOCAL, shape).points;
+      return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(LOCAL).points;
     return undefined;
   }
 }

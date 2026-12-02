@@ -181,13 +181,13 @@ export function prepareWalkLocomoteSolve(
         // read between them from a knot trajectory (`prepareHumanSampledTrajectory`); a
         // read then raises the foot only by what still sinks (closed form).
         lift: prepareHumanSampledTrajectory({
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           marks: [WALK_REACH_FADE, 1 - WALK_REACH_FADE],
-          sample: (u: number): number[] => [
+          sample: (ratio: number): number[] => [
             ranged(
-              settle(swing.off + u * (swing.on - swing.off)),
-              own.read(u),
+              settle(swing.off + ratio * (swing.on - swing.off)),
+              own.read(ratio),
               undefined,
               undefined,
               undefined,

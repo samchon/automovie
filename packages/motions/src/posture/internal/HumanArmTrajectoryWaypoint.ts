@@ -83,12 +83,7 @@ export function prepareHumanArmTrajectoryWaypoint(
       candidates.forEach(
         (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
           if (on !== undefined && owners[i] !== on.owner) return;
-          const d: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            shape.pose,
-            shape.shape,
-            site.point,
-            site.point,
-          );
+          const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose)(site.point, site.point);
           if (d < least) {
             least = d;
             best = i;

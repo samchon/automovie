@@ -18,8 +18,8 @@ import type {
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * Reconstruct the finite ice blade face from the fitted grip sockets at closure
@@ -51,26 +51,49 @@ export function prepareAdmitPuckContact(
     body.surfaces.sockets.gripLeft.bone,
     body.surfaces.sockets.gripRight.bone,
   ];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
+  );
   function fittedHands(t: number): IAutoMovieResolvedBones {
-    return poseBones(
-      body,
-      resolveHumanPosture(body, action.posture(t), { requested }).pose,
-      requested,
-    );
+    return bones(resolve(action.posture(t)).pose);
   }
+  const frames: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanPropHold.prepareFrame>
+  > = {
+    left: HumanPropHold.prepareFrame(body, { side: "left" }),
+    right: HumanPropHold.prepareFrame(body, { side: "right" }),
+  };
+  // The stick's frame in a hand that holds it from the entry.
+  const held: Record<AutoMovieHumanSide, IAutoMovieRigidTransform | undefined> =
+    {
+      left:
+        context.entry.holds.left === context.params.stick
+          ? motionHumanHeld(context, "left", context.params.stick).frame
+          : undefined,
+      right:
+        context.entry.holds.right === context.params.stick
+          ? motionHumanHeld(context, "right", context.params.stick).frame
+          : undefined,
+    };
+  const placed: IAutoMovieRigidTransform = {
+    position: blade.frame.translation,
+    rotation: blade.frame.rotation,
+  };
   return (t: number, closed: number): void => {
     const entry: IAutoMovieResolvedBones = fittedHands(closed);
     const impact: IAutoMovieResolvedBones = fittedHands(t);
     function grip(side: AutoMovieHumanSide): HumanPropHold.IHand {
       return {
-        hand: HumanPropHold.frame(body, impact, { side }),
+        hand: frames[side](impact),
         offset:
-          context.entry.holds[side] === context.params.stick
-            ? motionHumanHeld(context, side, context.params.stick).frame
-            : AutoMovieEngineRigidTransform.relative(
-                HumanPropHold.frame(body, entry, { side }),
-                initial,
-              ),
+          held[side] ??
+          AutoMovieEngineRigidTransform.prepareRelative(frames[side](entry))(
+            initial,
+          ),
       };
     }
     const fitted: IAutoMovieRigidTransform = HumanPropHold.fit(
@@ -78,10 +101,7 @@ export function prepareAdmitPuckContact(
       grip("right"),
     );
     const face: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.compose(fitted, {
-        position: blade.frame.translation,
-        rotation: blade.frame.rotation,
-      });
+      AutoMovieEngineRigidTransform.prepareCompose(fitted)(placed);
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(face.rotation),
       AutoMovieEngineVector3.subtract(rim, face.position),

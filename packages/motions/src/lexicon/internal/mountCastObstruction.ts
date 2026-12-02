@@ -49,7 +49,7 @@ export function mountCastObstruction(
   }
   function clears(solid: AutoMovieEnginePhysicsGjkTypes.ISolid): boolean {
     const result: AutoMovieEnginePhysicsGjkTypes.IBound =
-      AutoMovieEnginePhysics.physicalShapeGjk(solid, obstacle, precision);
+      AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision)(solid, obstacle);
     if (result.lower >= 0) return true;
     return (
       result.upper > 0 &&

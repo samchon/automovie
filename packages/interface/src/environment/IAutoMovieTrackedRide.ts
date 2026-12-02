@@ -31,7 +31,7 @@ export namespace IAutoMovieTrackedRide {
   /** One authored time and travel distance in the show's clock. */
   export interface IMark {
     /** Seconds on the shot clock, starting at zero. */
-    seconds: number;
+    time: number;
     /**
      * Metres along the path. Equal successive distances pause, while a
      * decrease moves backwards.

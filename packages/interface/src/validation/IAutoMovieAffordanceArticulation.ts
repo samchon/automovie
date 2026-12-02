@@ -7,7 +7,7 @@ import type { IAutoMovieAffordanceArticulationInputSuccess } from "./IAutoMovieA
  */
 export namespace IAutoMovieAffordanceArticulation {
   /**
-   * Fresh result of AffordanceArticulation.input, which follows an acyclic
+   * Fresh result of AffordanceArticulation.prepareInput, which follows an acyclic
    * articulation chain, checks each coordinate's range and inverts only
    * explicitly reversible couplings. Input maps/affordances are borrowed and
    * unchanged. Callers admitting an entire state must separately refuse

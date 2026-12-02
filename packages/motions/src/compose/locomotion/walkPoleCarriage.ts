@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareResolveHumanTrunk } from "../internal/resolveHumanTrunk";
-import { humanGripFingers } from "../internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../internal/humanGripFingers";
 import { walkPoleFrame } from "./walkPoleFrame";
 import { walkPoleFramePlant } from "./walkPoleFrame";
 import { walkPoleFrameNeutral } from "./walkPoleFrame";
@@ -293,7 +293,7 @@ export function walkPoleCarriageKept(
           side: hand.side,
           prop: hold.pole.prop,
           start: 0,
-          fingers: humanGripFingers(context.entry.pose, hand.side),
+          fingers: prepareHumanGripFingers(hand.side)(context.entry.pose),
         }),
       ),
   );
@@ -413,10 +413,10 @@ function prepareCarried({
  * How far a prop is lowered to a plant at a second.
  */
 function prepareDropped(time: number): (t: number) => number {
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(
-      time > 0 ? Math.min(1, Math.max(0, t / time)) : 1,
-    );
+    share(time > 0 ? Math.min(1, Math.max(0, t / time)) : 1);
 }
 
 /*

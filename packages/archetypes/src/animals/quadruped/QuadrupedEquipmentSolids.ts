@@ -180,12 +180,7 @@ export class QuadrupedEquipmentSolids {
     };
     for (const sphere of this.#spheres) {
       const distance: number =
-        AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-          pose,
-          shape,
-          sphere.centre,
-          sphere.centre,
-        );
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose)(sphere.centre, sphere.centre);
       if (distance < sphere.radius + clearance)
         this.refuse(id, { size, at, clearance, sphere: sphere.id }, sphere.id);
     }

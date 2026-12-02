@@ -313,22 +313,21 @@ function swing(
   // The turn about the fixed axis of the stroke, by the angle.
   const turned: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const gripAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(top, contact);
   function pose(ratio: number): LongToolStroke.IPose {
     const s: number = ((ratio % 1) + 1) % 1;
     // Down from the top to the contact, then back up.
     const down: number =
-      s < DOWN
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(s / DOWN)
-        : 1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (s - DOWN) / (1 - DOWN),
-          );
+      s < DOWN ? share(s / DOWN) : 1 - share((s - DOWN) / (1 - DOWN));
     const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       turned((turn * down * 180) / Math.PI),
       raised,
     );
     return {
-      grip: AutoMovieEngineVector3.lerp(top, contact, down),
+      grip: gripAt(down),
       line,
       facing: AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.cross(normal, line),
@@ -512,6 +511,8 @@ function keyed(
       face: AutoMovieEngineVector3.prepareLerp(a.face, b.face),
     };
   });
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const keyBy: (s: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       keys.length,
@@ -525,10 +526,7 @@ function keyed(
     const segment: ISegment =
       segments[after === keys.length ? 0 : Math.max(0, after - 1)]!;
     const { a, span }: ISegment = segment;
-    const u: number =
-      span > 0
-        ? AutoMovieEngineMotionSampling.minimumJerkShare((s - a.share) / span)
-        : 0;
+    const u: number = span > 0 ? share((s - a.share) / span) : 0;
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       segment.line(u),
     );

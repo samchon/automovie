@@ -44,7 +44,7 @@ export function prepareHumanColliderDistance(
         return (k < shaped.length ? shaped[k++]!.framed : frame(shapes)).map(
           ({ shape, sphere }): IHumanColliderDistanceShapeReading => ({
             bound: sphere(pose),
-            distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(pose, shape),
+            distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
           }),
         );
       },

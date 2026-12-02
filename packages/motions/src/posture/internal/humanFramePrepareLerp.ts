@@ -10,7 +10,7 @@ import type { IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/i
  * optional added local height in metres. Ratios extrapolate outside [0,1];
  * absent height performs no extra addition.
  */
-export function humanFramePrepareLerp(
+export function prepareHumanFrameLerp(
   frame: IAutoMovieMotionHumanFrame,
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,

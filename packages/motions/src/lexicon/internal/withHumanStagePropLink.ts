@@ -35,6 +35,9 @@ export function withHumanStagePropLink(
     throw new Error(`${prop.subject}.link requires a poseable hinge`);
   if (keys.length < 2 || keys[0]!.seconds !== 0)
     throw new Error("Give the link track at least two keys starting at zero");
+  const admit: ReturnType<
+    typeof AutoMovieEngineAffordanceArticulation.prepareInput
+  > = AutoMovieEngineAffordanceArticulation.prepareInput(sites, articulation);
 
   const samples: readonly withHumanStagePropLink.IKey[] = keys.map(
     (
@@ -43,13 +46,7 @@ export function withHumanStagePropLink(
     ): withHumanStagePropLink.IKey => {
       if (index > 0 && key.seconds <= keys[index - 1]!.seconds)
         throw new Error("Link key seconds must be strictly increasing");
-      if (
-        !AutoMovieEngineAffordanceArticulation.input(
-          sites,
-          articulation,
-          key.degrees,
-        ).success
-      )
+      if (!admit(key.degrees).success)
         throw new Error(`Inadmissible hinge travel at link key ${index}`);
       return { ...key };
     },

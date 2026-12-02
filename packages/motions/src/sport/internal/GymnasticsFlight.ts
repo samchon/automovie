@@ -18,8 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * The airborne kernel of the gymnastic and jumping laws: a body in flight is a
@@ -65,10 +66,12 @@ export namespace GymnasticsFlight {
   export function prepareFrozen(
     body: IAutoMovieMotionHumanBody,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture =>
-      frozenView(posture, resolveHumanPosture(body, posture).pose);
+      frozenView(posture, resolve(posture).pose);
   }
 
   /*
@@ -87,8 +90,10 @@ export namespace GymnasticsFlight {
   export function prepareFreeze(
     body: IAutoMovieMotionHumanBody,
   ): (posture: IAutoMovieMotionHumanPosture) => IFreezeResult {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
     return (posture: IAutoMovieMotionHumanPosture): IFreezeResult => {
-      const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+      const pose: IAutoMoviePose = resolve(posture).pose;
       return { posture: frozenView(posture, pose), pose };
     };
   }
@@ -115,13 +120,19 @@ export namespace GymnasticsFlight {
         if (!massBones.includes(segment.bone)) massBones.push(segment.bone);
       requested = massBones;
     }
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      requested,
+    );
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
-      const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-      const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
-      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        model,
-        bones,
-      );
+      const pose: IAutoMoviePose = resolve(posture).pose;
+      const bones: IAutoMovieResolvedBones = read(pose);
+      return place(bones);
     };
   }
 
@@ -160,15 +171,7 @@ export namespace GymnasticsFlight {
    * The root and every world limb goal (its point, its bend hint and its
    * rotation) go round with it; a goal attached to a bone moves with that bone
    * already and is kept.
-   * Parameter posture: The posture, its roll 0.
-   * Parameter pivot: The world point that stays.
-   * Parameter yaw: Degrees about +Y.
-   * Parameter pitch: Degrees of forward tip.
-   * Returns: The turned posture.
-   * When the posture has a roll, which this turn would not
-   * carry.
-   */
-  /*
+   *
    * Prepare rigid turns of one unchanged no-roll posture about one fixed
    * world-metre pivot. The caller keeps the source and its borrowed nested
    * articulation/goals unchanged until it releases the returned reader.
@@ -297,8 +300,8 @@ export namespace GymnasticsFlight {
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => number {
-    const rest: ReturnType<typeof humanFloorRestHeight> =
-      humanFloorRestHeight(body);
+    const rest: ReturnType<typeof prepareHumanFloorRestHeight> =
+      prepareHumanFloorRestHeight(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
       projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -308,21 +311,21 @@ export namespace GymnasticsFlight {
   /*
    * The first second at which a falling body's lowest point comes down to a
    * height.
-   * Parameter from: A second at which the lowest point is above the height.
-   * Parameter until: A later second at which it is at or below it.
+   * Parameter start: A second at which the lowest point is above the height.
+   * Parameter end: A later second at which it is at or below it.
    * Parameter lowest: The lowest point's height at a second.
    * Parameter height: The height, metres.
    * Returns: The second, within a tenth of a millisecond, or within adjacent
    * seconds where they lie further apart than that.
    */
   export function touchdown(
-    from: number,
-    until: number,
+    start: number,
+    end: number,
     lowest: (t: number) => number,
     height: number,
   ): number {
-    let low: number = from;
-    let high: number = until;
+    let low: number = start;
+    let high: number = end;
     while (high - low > 1e-4) {
       const middle: number = (low + high) / 2;
       if (middle === low || middle === high) break;

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 /*
@@ -14,21 +15,22 @@ export function prepareHumanFitVariablesWritten(
   const places: IWritten<keyof IWrittenRoot>[] = [];
   const headings: IWritten<keyof IWrittenHeading>[] = [];
   const turned: ITurned[] = [];
+  const turnedAt: (ITurned | undefined)[] = [];
   variables.forEach(
     (v: IAutoMovieMotionHumanJacobian.IVariable, i: number): void => {
       if (v.kind === "place") places.push({ axis: v.axis, i });
       else if (v.kind === "heading") headings.push({ axis: v.axis, i });
       else {
-        const joint: ITurned | undefined = turned.find(
-          (other: ITurned): boolean => other.bone === v.bone,
-        );
-        if (joint === undefined)
-          turned.push({
+        const joint: ITurned | undefined = turnedAt[AutoMovieEngineBoneIndex[v.bone]];
+        if (joint === undefined) {
+          const made: ITurned = {
             bone: v.bone,
             was: posture.joints[v.bone] ?? ZERO_JOINT,
             axes: [{ axis: v.axis, i }],
-          });
-        else joint.axes.push({ axis: v.axis, i });
+          };
+          turned.push(made);
+          turnedAt[AutoMovieEngineBoneIndex[v.bone]] = made;
+        } else joint.axes.push({ axis: v.axis, i });
       }
     },
   );

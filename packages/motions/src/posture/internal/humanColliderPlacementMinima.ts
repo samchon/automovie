@@ -50,11 +50,7 @@ export function prepareHumanColliderPlacementMinima(
         );
       for (const shape of segment.shapes) {
         const low: number =
-          AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
-            position,
-            rotation,
-            shape,
-          );
+          AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent(shape)(position, rotation);
         for (const group of groups)
           result[group] = Math.min(result[group]!, low);
       }

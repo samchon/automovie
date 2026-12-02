@@ -39,7 +39,7 @@ export function humanPoloTimetable(
     contact - HumanPoloForm.PHASES.down - HumanPoloForm.PHASES.takeAway;
   const top: number = contact - HumanPoloForm.PHASES.down;
   const finish: number = contact + HumanPoloForm.PHASES.follow;
-  const duration: number = finish + HumanPoloForm.PHASES.settle;
+  const end: number = finish + HumanPoloForm.PHASES.settle;
   return {
     lean,
     speed,
@@ -47,12 +47,12 @@ export function humanPoloTimetable(
     takeAway,
     top,
     finish,
-    duration,
+    end,
     events: [
-      { name: "takeAway", ratio: takeAway / duration },
-      { name: "top", ratio: top / duration },
-      { name: "contact", ratio: contact / duration },
-      { name: "finish", ratio: finish / duration },
+      { name: "takeAway", ratio: takeAway / end },
+      { name: "top", ratio: top / end },
+      { name: "contact", ratio: contact / end },
+      { name: "finish", ratio: finish / end },
     ],
   };
 }
@@ -96,9 +96,9 @@ export namespace humanPoloTimetable {
     finish: number;
 
     /*
-     * The stroke's whole seconds.
+     * The stroke's own length, seconds.
      */
-    duration: number;
+    end: number;
 
     /*
      * The stroke's cues.

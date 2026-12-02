@@ -105,7 +105,7 @@ function planHumanHandrimStroke(
   const phases: humanHandrimStrokePhases.IPhases = humanHandrimStrokePhases(
     context.params,
   );
-  const { release, duration } = phases;
+  const { release, end } = phases;
 
   const chair: IAutoMovieMotionHumanPropReader = context.prop(on);
   if (chair.prop.motion === undefined)
@@ -120,7 +120,7 @@ function planHumanHandrimStroke(
   const { postureWithFrame, ...base }: WorkingSeatRidePlan.IPlan =
     HumanRide.ride.plan({
       ...context,
-      params: { on, duration: duration },
+      params: { on, duration: end },
     });
   const active: readonly AutoMovieHumanSide[] =
     side === undefined ? HumanHandrimStrokeForm.SIDES : [side];
@@ -319,8 +319,8 @@ function planHumanHandrimStroke(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
       part: `${side}Hand`,
       kind: "grip",
-      start: approach / duration,
-      end: release / duration,
+      start: approach / end,
+      end: release / end,
       support: { kind: "prop", subject: on },
     }),
   );
@@ -334,8 +334,8 @@ function planHumanHandrimStroke(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function posture(t: number): IAutoMovieMotionHumanPosture {
-    const clamped: number = Math.max(0, Math.min(duration, t));
-    if (clamped === 0 || clamped === duration) return base.posture(clamped);
+    const clamped: number = Math.max(0, Math.min(end, t));
+    if (clamped === 0 || clamped === end) return base.posture(clamped);
     const { posture: riding, frame: chairFrame }: WorkingSeatRidePlan.IWritten =
       postureWithFrame(clamped);
     const recovering: number = Math.max(0, (clamped - release) / recovery);

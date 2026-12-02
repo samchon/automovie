@@ -225,10 +225,7 @@ export namespace findCollisionWitness {
     const geometry: IAutoMovieSceneCollision.IPart["geometry"] | undefined = part?.geometry;
     if (geometry?.kind === "shape" && geometry.basis === "displayed") {
       const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-          geometry.collider.pose,
-          geometry.collider.shape,
-        );
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(geometry.collider.shape)(geometry.collider.pose);
       return {
         success: true,
         solid: {

@@ -62,14 +62,7 @@ export namespace AutoMovieEnginePhysicalFloorChainTarget {
         floorPoints.length > 0 ||
         (moment.endpointHeight !== undefined && input.fitPatchMinimum !== true);
       const measure: Measure = prepareMeasure(moment, floorLowerBound);
-      return AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-        profile: input.profile,
-        bones: input.chain,
-        targets: moment.targets,
-        iterations: input.iterations,
-        tolerance: input.tolerance,
-        measure,
-        linearize: (
+      return AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile: input.profile, bones: input.chain })({ targets: moment.targets, iterations: input.iterations, tolerance: input.tolerance, measure, linearize: (
           poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
         ): ((
           probe: Readonly<Record<string, IAutoMovieRigidTransform>>,
@@ -80,8 +73,7 @@ export namespace AutoMovieEnginePhysicalFloorChainTarget {
           return (
             probe: Readonly<Record<string, IAutoMovieRigidTransform>>,
           ): number[] => measure(probe, active);
-        },
-      });
+        } });
     };
 
     /*

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -36,6 +36,11 @@ export function prepareGymnasticsLaunch(
       ? body.colliders.bones
       : prepareGymnasticsFrame.requested([], model),
   );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const centreOf: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   const delta: number = 1e-3;
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   return (plan: IAutoMovieMotionHumanActionPlan, t: number): ILaunch => {
@@ -45,14 +50,8 @@ export function prepareGymnasticsLaunch(
         undefined,
         projection,
       );
-      const pose: IAutoMoviePose = resolveHumanPosture(
-        body,
-        raw,
-      ).pose;
-      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        model,
-        readBones(pose),
-      );
+      const pose: IAutoMoviePose = resolve(raw).pose;
+      return centreOf(readBones(pose));
     }
     const one: IAutoMovieVector3 = observe(t + delta);
     const two: IAutoMovieVector3 = observe(t + 2 * delta);

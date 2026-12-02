@@ -19,7 +19,7 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareSwungArms } from "../../carrier/internal/swungArms";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
@@ -329,6 +329,7 @@ function climb<Instant extends string>(
     prepareHumanTrunkPosePivot(body);
   // The pelvis and both feet at a second, the root as high as both legs
   // reach (`prepareLowerHumanPosture`, closed form) and the hips under it.
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const frameAt: IClimbStairsToesScope["frameAt"] = (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -353,8 +354,7 @@ function climb<Instant extends string>(
       feet.left.placement,
       feet.right.placement,
     );
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
       root,
       humanPostureHeading(placed),
       placed.joints.hips,

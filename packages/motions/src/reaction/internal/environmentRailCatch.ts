@@ -22,9 +22,9 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { standPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
@@ -73,7 +73,9 @@ export function environmentRailCatch(
     ),
   );
   const body: IAutoMovieMotionHumanBody = context.body;
-  const posed: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+  const posed: IAutoMovieResolvedBones = preparePoseBones(body)(
+    context.entry.pose,
+  );
   const shoulder: IAutoMovieVector3 =
     posed[
       rail.hand === "left"
@@ -103,8 +105,7 @@ export function environmentRailCatch(
     kind: "grip",
     target: { kind: "prop", subject: rail.prop, point: rail.point },
   };
-  const settled: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const settled: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     {
       ...AutoMovieEngineVector3.add(
         context.entry.posture.root,

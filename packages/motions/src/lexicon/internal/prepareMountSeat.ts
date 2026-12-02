@@ -36,15 +36,12 @@ export function prepareMountSeat(
   input: prepareMountSeat.IInput,
 ): prepareMountSeat.ISeat | undefined {
   const { deck, pelvis, obstacles } = input;
-  const support = AutoMovieEnginePhysics.physicalShapeBounds(
-    deck.pose,
-    deck.shape,
-  );
+  const support = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(deck.pose);
   if (pelvis.length === 0 || support.min.x > 0 || support.max.x < 0)
     return undefined;
   const bodies = pelvis.map((part: prepareMountSeat.ISolid) => ({
     part,
-    bounds: AutoMovieEnginePhysics.physicalShapeBounds(part.pose, part.shape),
+    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(part.pose),
   }));
   const rise: number =
     support.max.y - Math.min(...bodies.map(({ bounds }) => bounds.min.y));
@@ -52,7 +49,7 @@ export function prepareMountSeat(
   let clear: Span[] = [[support.min.z, support.max.z]];
   const surrounding = obstacles.map((part: prepareMountSeat.ISolid) => ({
     part,
-    bounds: AutoMovieEnginePhysics.physicalShapeBounds(part.pose, part.shape),
+    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(part.pose),
     faces: boxFaces(part),
   }));
   for (const { part: body, bounds } of bodies) {
@@ -65,7 +62,7 @@ export function prepareMountSeat(
       }),
     };
     const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkSolid(raised, body.shape);
+      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(body.shape)(raised);
     for (const { part: obstacle, bounds: limits, faces } of surrounding) {
       if (
         limits.max.x <= bounds.min.x ||
@@ -79,10 +76,7 @@ export function prepareMountSeat(
       if (to <= from) continue;
       const blocked: Span | undefined = mountCastObstruction(
         solid,
-        AutoMovieEnginePhysics.physicalShapeGjkSolid(
-          obstacle.pose,
-          obstacle.shape,
-        ),
+        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(obstacle.pose),
         PrepareMountSeatData.FORWARD,
         [from, to],
         tolerance,
@@ -127,7 +121,7 @@ export namespace prepareMountSeat {
     const { deck, pelvis } = input;
     const support: ReturnType<
       typeof AutoMovieEnginePhysics.physicalShapeBounds
-    > = AutoMovieEnginePhysics.physicalShapeBounds(deck.pose, deck.shape);
+    > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(deck.pose);
     return bearsPatch(
       deck,
       pelvis,

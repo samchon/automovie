@@ -22,7 +22,10 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "./HumanMountRider";
 import { humanAidWalkGrip } from "./humanAidWalkGrip";
-import { humanAidWalkSteps } from "./humanAidWalkSteps";
+import {
+  humanAidWalkSteps,
+  prepareHumanAidWalkSteps,
+} from "./humanAidWalkSteps";
 import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
 
@@ -117,6 +120,10 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
       standQuietKey(body);
+    const stepsAt: ReturnType<typeof prepareHumanAidWalkSteps> =
+      prepareHumanAidWalkSteps(context, walker);
+    const land: ReturnType<typeof humanAidWalkSteps.prepareLand> =
+      humanAidWalkSteps.prepareLand(context);
     let leadAt: IAutoMovieVector3 = initial[0]!;
     let trailAt: IAutoMovieVector3 = initial[1]!;
     let leading: IAutoMovieMotionHumanSupport.IContact = foot(lead, leadAt);
@@ -141,9 +148,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       // The station's authored seconds split by skill and seed between both
       // feet, the lead step and the trailing step, each step landing with
       // its endpoint scatter (`humanAidWalkSteps`).
-      const steps: humanAidWalkSteps.ISteps = humanAidWalkSteps(
-        context,
-        walker,
+      const steps: humanAidWalkSteps.ISteps = stepsAt(
         index,
         station.duration,
       );
@@ -154,8 +159,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
           turn,
           prefer,
         });
-      leadAt = humanAidWalkSteps.land(
-        context,
+      leadAt = land(
         index,
         lead,
         leadAt,
@@ -175,8 +179,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         turn: heading,
         prefer,
       });
-      trailAt = humanAidWalkSteps.land(
-        context,
+      trailAt = land(
         index,
         trail,
         trailAt,

@@ -39,7 +39,7 @@ export function prepareHumanMaterialContactIntervals(
           });
         if (entering) open = at.high;
         else if (open !== undefined) {
-          if (at.low > open) windows.push({ from: open, to: at.low });
+          if (at.low > open) windows.push({ start: open, end: at.low });
           open = undefined;
         }
       }
@@ -47,7 +47,7 @@ export function prepareHumanMaterialContactIntervals(
       before = after;
     }
     if (open !== undefined && end > open)
-      windows.push({ from: open, to: end });
+      windows.push({ start: open, end });
     return windows;
   };
 }

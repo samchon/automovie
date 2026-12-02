@@ -4,14 +4,14 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 
 /*
  * A prepared site read once while its prop is proven at rest
- * (`IAutoMovieMotionHumanPropReader.restsThrough`): every second up to the
- * proven one gives the face read at the prepared second, which a rest
- * certificate makes the same value; later seconds and a prop not proven at
+ * (`IAutoMovieMotionHumanPropReader.restsThrough`): every `t` up to the
+ * proven one gives the face read at the prepared `t`, which a rest
+ * certificate makes the same value; later `t` and a prop not proven at
  * rest read the site as before.
  * Parameter reader: The prop's reader the site was prepared from.
  * Parameter site: The prepared site.
- * Returns: The stage of the film second the site was prepared at and the last
- * film second a caller reads, giving the site to read.
+ * Returns: The stage of the `start` the site was prepared at and the last `t`
+ * a caller reads (`end`), giving the site to read.
  */
 export function prepareHumanMaterialContactStill(
   reader: IAutoMovieMotionHumanPropReader,

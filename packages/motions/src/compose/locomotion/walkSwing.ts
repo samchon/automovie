@@ -13,7 +13,7 @@ import { WALK_TICK } from "./WALK_TICK";
 import { prepareWalkFootSwing } from "./walkFoot";
 import type { IWalkFootEnd } from "./walkFoot";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
-import { walkLocomoteSwingPlace } from "./walkLocomoteSwings";
+import { prepareWalkLocomoteSwingPlace } from "./walkLocomoteSwings";
 import { WALK_STEPS_WIDTH } from "./walkSteps";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
@@ -73,9 +73,17 @@ export function walkSwing(
       read: (swing.side === "left" ? left : right)(swing),
     }),
   );
+  const placeLeft: (off: number) => number = prepareWalkLocomoteSwingPlace(
+    swings,
+    "left",
+  );
+  const placeRight: (off: number) => number = prepareWalkLocomoteSwingPlace(
+    swings,
+    "right",
+  );
   return (side: AutoMovieHumanSide, swing: Swing): ReadSwing => {
     const found: IScheduled | undefined =
-      scheduled[walkLocomoteSwingPlace(swings, side, swing.off)];
+      scheduled[(side === "left" ? placeLeft : placeRight)(swing.off)];
     if (found === undefined || found.on !== swing.on)
       throw new Error(
         `walkSwing: the ${side} swing from ${swing.off} s to ${swing.on} s is not one of the plan's scheduled swings.`,
@@ -184,7 +192,7 @@ function prepareSide(
       },
       to,
       ...(bow === undefined ? {} : { bow }),
-      seconds: swing.on - swing.off,
+      end: swing.on - swing.off,
       lift: walking ? lower : gait.lift,
       ...(gait.toeClearance === undefined
         ? {}

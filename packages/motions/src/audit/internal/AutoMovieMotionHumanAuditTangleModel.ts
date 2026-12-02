@@ -164,12 +164,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
           for (const shape of p.shapes)
             near = Math.min(
               near,
-              AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                ORIGIN,
-                shape,
-                probe,
-                probe,
-              ),
+              AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN)(probe, probe),
             );
           if (near < Infinity) offset = Math.max(offset, near);
         }

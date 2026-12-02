@@ -339,15 +339,10 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
         );
         for (const pole of poles)
           if (
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-              {
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(bounds)({
                 position: { x: 0, y: 0, z: 0 },
                 rotation: AutoMovieEngineQuaternion.identity(),
-              },
-              bounds,
-              pole.from,
-              pole.to,
-            ) <
+              })(pole.from, pole.to) <
             pole.radius - roundoff
           )
             throw refusal(

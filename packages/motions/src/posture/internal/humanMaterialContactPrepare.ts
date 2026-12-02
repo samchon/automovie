@@ -7,10 +7,10 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 /*
  * Snapshot a named face's perimeter. A point-only site has no material
  * perimeter. Seat depth runs back from the front edge; a surface or tread is
- * centered. Site reads follow the displayed articulation at the same film
- * second without rebuilding the perimeter.
+ * centered. Site reads follow the displayed articulation at the same `t`
+ * without rebuilding the perimeter.
  */
-export function humanMaterialContactPrepare(
+export function prepareHumanMaterialContact(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
 ): (t: number) => IHumanMaterialContactSite | undefined {
@@ -26,8 +26,8 @@ export function humanMaterialContactPrepare(
     const outline: readonly IAutoMovieVector3[] | undefined = humanMaterialContactPerimeter(named);
     if (outline === undefined) return undefined;
     const query: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
-    > = AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
+    > = AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
       {
         position: { x: 0, y: 0, z: 0 },
         rotation: AutoMovieEngineQuaternion.identity(),

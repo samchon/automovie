@@ -29,10 +29,7 @@ export function prepareHumanPlacedColliderDistance(
           prepared?.[i]?.bound ?? prepareHumanShapeFramingSphere(shape)(pose),
         distance:
           prepared?.[i]?.distance ??
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-            pose,
-            shape,
-          ),
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
       }),
     );
   return (

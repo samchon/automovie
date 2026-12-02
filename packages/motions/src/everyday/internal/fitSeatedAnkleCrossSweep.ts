@@ -99,14 +99,10 @@ function projectedGap(
 ): number {
   if (plane === undefined) return -Infinity;
   const movingMinimum =
-    AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
-      AutoMovieEngineQuaternion.rotateVectorY(
+    AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent(moving.shape)(AutoMovieEngineQuaternion.rotateVectorY(
         plane.rotation,
         moving.pose.position,
-      ),
-      AutoMovieEngineQuaternion.multiply(plane.rotation, moving.pose.rotation),
-      moving.shape,
-    );
+      ), AutoMovieEngineQuaternion.multiply(plane.rotation, moving.pose.rotation));
   // Both extrema use the same rotated axis. Bound roundoff against the terms
   // before cancellation, using a 64-operation binary64 error bound for the
   // quaternion compositions, projections, normalization and subtraction.

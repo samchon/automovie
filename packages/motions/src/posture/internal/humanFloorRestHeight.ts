@@ -14,7 +14,7 @@ import { prepareHumanFloorRest } from "./prepareHumanFloorRest";
  * optional exact FK source and same-body ROM projector borrowed from the
  * synchronous caller; the height in metres.
  */
-export function humanFloorRestHeight(
+export function prepareHumanFloorRestHeight(
   body: IAutoMovieMotionHumanBody,
 ): (
   posture: IAutoMovieMotionHumanPosture,

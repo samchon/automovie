@@ -250,7 +250,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   const deviated: number = found;
 
   // The instants, the head's angle and the wrist's deviation between them.
-  const { takeAway, top, finish, duration } = timetable;
+  const { takeAway, top, finish, end } = timetable;
 
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -359,7 +359,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   const hitStart: number = contact - HumanPoloForm.HIT;
   const hitEnd: number = contact + HumanPoloForm.HIT;
   const goals: IAutoMovieMotionHumanActionPlan = {
-    end: duration,
+    end,
     events: timetable.events,
 
     contacts: [
@@ -390,7 +390,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
       },
     ],
     posture: (t: number): IAutoMovieMotionHumanPosture => {
-      const clamped: number = Math.max(0, Math.min(duration, t));
+      const clamped: number = Math.max(0, Math.min(end, t));
       const now: IAutoMovieRigidTransform = carrier(context.offset + clamped);
       // Before the lean begins the arm is the entry's; from it on the plan writes the swing's goal to the end, so the trajectory reads it everywhere it lays the arm.
       if (clamped < leanStart)
@@ -427,7 +427,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     start: Math.max(0, takeAway - HumanPoloForm.PHASES.lean),
     ready: takeAway,
     relax: finish,
-    end: duration,
+    end,
   };
   let peak: number = 0;
   for (let k: number = 1; k <= 64; ++k) {

@@ -26,13 +26,13 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { holdInfantBasis } from "./holdInfantBasis";
 import { holdInfantCrook, prepareHoldInfantCrook } from "./holdInfantCrook";
 import { holdInfantEvents } from "./holdInfantEvents";
 import { prepareHoldInfantSway } from "./holdInfantSway";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Hold a taken-up infant (`IAutoMovieMotionHumanHoldInfant`). The infant is
@@ -87,9 +87,8 @@ export namespace holdInfant {
         : "right");
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const yaw: number = entry.posture.yaw;
-    function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
-      return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
-    }
+    const axes: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
     const forward: IAutoMovieVector3 = axes({ x: 0, y: 0, z: 1 });
     const toward: IAutoMovieVector3 = axes({
       x: side === "left" ? 1 : -1,
@@ -116,10 +115,10 @@ export namespace holdInfant {
         refuse(id, `${held.prop} declares no ${id}`)
       );
     }
-    const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose, [
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
       "chest",
       side === "left" ? "leftUpperArm" : "rightUpperArm",
-    ]);
+    ])(entry.pose);
     const chest: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.chest]!.worldPosition;
     const shoulder: IAutoMovieVector3 =
@@ -128,11 +127,11 @@ export namespace holdInfant {
           ? AutoMovieEngineBoneIndex.leftUpperArm
           : AutoMovieEngineBoneIndex.rightUpperArm
       ]!.worldPosition;
-    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       body,
       side,
       "grip",
-    );
+    )();
 
     // In the cradle and the feed the holding arm carries the infant: the
     // upper arm hangs forward of the trunk, the forearm runs across the
@@ -252,7 +251,7 @@ export namespace holdInfant {
         ...(crook === undefined
           ? {
               bend: AutoMovieEngineVector3.add(
-                AutoMovieEngineVector3.lerp(socket, shoulder, 0.5),
+                AutoMovieEngineVector3.prepareLerp(socket, shoulder)(0.5),
                 {
                   x: 0,
                   y: -0.15,
@@ -409,12 +408,12 @@ export namespace holdInfant {
     normal: IAutoMovieVector3,
     forward: IAutoMovieVector3,
   ): (point: IAutoMovieVector3, lift: number) => IAutoMovieHumanLimbGoal {
-    const frame: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    const frame: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       body,
       side,
       "palm",
-    );
-    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(frame, {
+    )();
+    const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(frame)({
       normal: AutoMovieEngineVector3.scale(normal, -1),
       forward,
     });
@@ -482,11 +481,11 @@ export namespace holdInfant {
       hand,
       bottle.frame.position,
     );
-    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       body,
       side,
       "grip",
-    );
+    )();
     const gripOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       hand,
       grip.point,

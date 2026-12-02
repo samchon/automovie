@@ -37,7 +37,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanForceResponse } from "../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { collapse } from "./collapse";
@@ -45,10 +45,10 @@ import { knockdown } from "./knockdown";
 import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:
@@ -223,19 +223,20 @@ export namespace perturb {
         list: readonly AutoMovieHumanoidBone[],
       ): boolean => list.indexOf(value) === at,
     );
-    const bones: IAutoMovieResolvedBones = poseBones(
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      entry.pose,
       requestedBones,
-    );
+    )(entry.pose);
     const centre: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+        bones,
+      );
     const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
       (side: AutoMovieHumanSide): boolean => entry.feet[side].planted,
     );
     const bearing: readonly AutoMovieHumanSide[] =
       planted.length === 0 ? ["left", "right"] : planted;
-    const support: IAutoMovieVector3[] = readHumanFoot(body, bones).base(
+    const support: IAutoMovieVector3[] = prepareReadHumanFoot(body)(bones).base(
       bearing,
     );
     // The steps' times are `stagger`'s: each later one after the swing of a
@@ -379,10 +380,10 @@ export namespace perturb {
     // behind pitches it forward, one from the side topples it to the other
     // side, and one from ahead knocks it down backward as before.
     if (chosen === "fall") {
-      const local: IAutoMovieVector3 = humanFrameLocal(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
-        push,
-      );
+      const local: IAutoMovieVector3 = prepareHumanFrameLocal({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: entry.posture.yaw,
+      })(push);
       if (local.z >= -Math.abs(local.x) && Math.hypot(local.x, local.z) > 0)
         return carry(
           collapse.plan({
@@ -432,10 +433,10 @@ export namespace perturb {
     const clock: IAutoMovieMotionClock = motionClock(duration, [
       { name: "peak", time: 1 / w0 },
     ]);
-    const local: IAutoMovieVector3 = humanFrameLocal(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      push,
-    );
+    const local: IAutoMovieVector3 = prepareHumanFrameLocal({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.yaw,
+    })(push);
     const feet: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -505,16 +506,19 @@ export namespace perturb {
    * Returns: The reader of the outcome by the first step's landing, seconds.
    */
   function prepareDecide(
-    inputs: Omit<
-      Parameters<
-        typeof AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome
-      >[0],
-      "first"
-    >,
+    inputs: Omit<IAutoMovieResolveBalanceOutcome.IProps, "first">,
   ): (first: number) => IAutoMovieResolveBalanceOutcome.IOutcome {
+    const { centre, velocity, impulse, at, support, ...fixed } = inputs;
+    const decide: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(fixed);
     return (first: number): IAutoMovieResolveBalanceOutcome.IOutcome =>
-      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
-        ...inputs,
+      decide({
+        centre,
+        velocity,
+        impulse,
+        ...(at === undefined ? {} : { at }),
+        support,
         first,
       });
   }

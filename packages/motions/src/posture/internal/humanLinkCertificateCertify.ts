@@ -30,8 +30,10 @@ export function prepareHumanLinkCertificateCertify(
     for (const solid of solids) {
       least = Math.min(
         least,
-        AutoMovieEnginePhysics.physicalShapeGjk(solid, shape, floor + offset)
-          .lower - offset,
+        AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor + offset)(
+          solid,
+          shape,
+        ).lower - offset,
       );
       if (least < floor) return least;
     }

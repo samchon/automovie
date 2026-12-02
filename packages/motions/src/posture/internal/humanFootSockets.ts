@@ -29,17 +29,20 @@ export function prepareHumanFootSockets(
         body.surfaces.sockets[
           `${socket}${side === "left" ? "Left" : "Right"}`
         ];
-      return { socket, frame, index: AutoMovieEngineBoneIndex[frame.bone] };
+      return {
+        socket,
+        place: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+          frame,
+        ),
+        index: AutoMovieEngineBoneIndex[frame.bone],
+      };
     },
   );
   return (bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanFoot.ISocket[] =>
     sockets.map(
-      ({ socket, frame, index }): IAutoMovieMotionHumanFoot.ISocket => ({
+      ({ socket, place, index }): IAutoMovieMotionHumanFoot.ISocket => ({
         socket,
-        point: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-          frame,
-          bones[index]!,
-        ),
+        point: place(bones[index]!),
       }),
     );
 }

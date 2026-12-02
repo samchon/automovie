@@ -25,8 +25,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -98,7 +98,7 @@ export namespace humanAidWalkGrip {
     palm?: IAutoMovieMotionHumanHand.IFrame,
   ): (world: IAutoMovieRigidTransform) => HumanRideHands.IMaterialGrip {
     const approach: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, angle);
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle);
     const radius: number = (contact.aperture ?? 0) / 2;
     const along: IAutoMovieVector3 = { x: 0, y: 0, z: offset };
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -147,6 +147,10 @@ export namespace humanAidWalkGrip {
     const hand: "leftHand" | "rightHand" =
       side === "left" ? "leftHand" : "rightHand";
     const place: IHumanPoseBones = preparePoseBones(body, [hand]);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const refit: ReturnType<typeof prepareRefitHumanPosture> =
+      prepareRefitHumanPosture(body);
     const goalOf = (
       arm: IAutoMovieHumanLimbGoal,
     ): IAutoMovieMotionHumanPosture["limbs"] =>
@@ -165,15 +169,10 @@ export namespace humanAidWalkGrip {
         limbs.leftLeg?.on === undefined &&
         limbs.rightLeg?.on === undefined
       ) {
-        const stance: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-        pose = refitHumanPosture(
-          body,
-          stance,
-          goalOf(arm),
-          {},
-        ).pose;
+        const stance: IAutoMoviePose = resolve(posture).pose;
+        pose = refit(stance, goalOf(arm), {}).pose;
       } else
-        pose = resolveHumanPosture(body, {
+        pose = resolve({
           ...posture,
           limbs: { ...limbs, ...goalOf(arm) },
         }).pose;
@@ -221,25 +220,17 @@ export namespace humanAidWalkGrip {
       const palm: IAutoMovieHumanoidSurfaces.IFrame =
         body.surfaces.regions[side === "left" ? "palmLeft" : "palmRight"];
       const measured: IAutoMovieMotionHumanHand.IFrame | undefined =
-        kind === "crutch" ? HumanHand.offset(body, side, "palm") : undefined;
+        kind === "crutch"
+          ? HumanHand.prepareOffset(body, side, "palm")()
+          : undefined;
       const center: IAutoMovieVector3 = prepareTarget(affordance, 0, 0)(start).point;
       const solid: IAutoMoviePhysicalShape | undefined = shapes.reduce<
         IAutoMoviePhysicalShape | undefined
       >(
         (best, shape): IAutoMoviePhysicalShape =>
           best === undefined ||
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            start,
-            shape,
-            center,
-            center,
-          ) <
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-              start,
-              best,
-              center,
-              center,
-            )
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(start)(center, center) <
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(best)(start)(center, center)
             ? shape
             : best,
         undefined,
@@ -247,13 +238,18 @@ export namespace humanAidWalkGrip {
       if (solid === undefined)
         return refuse(id, subject, "the grip has no physical rod");
       const placePalm: ReturnType<typeof preparePalm> = preparePalm(body, side);
+      const hold: ReturnType<typeof HumanMountRider.prepareHold> =
+        HumanMountRider.prepareHold(body, side);
+      const palmPoint: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+          palm,
+        );
       const walk: readonly IWalk[] = stations.map(
         (station: IStation): IWalk => ({
           station,
-          distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-            station.frame,
-            solid,
-          ),
+          distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(solid)(station.frame),
         }),
       );
       // Keep the admitted approach whose worst station misses least, not the
@@ -278,13 +274,9 @@ export namespace humanAidWalkGrip {
               station.frame,
             );
             const { arm }: IAutoMovieMotionHumanMountRider.IHoldResult =
-              HumanMountRider.hold(body, side, station.body, selected, 1, {});
+              hold(station.body, selected, 1, {});
             const wrist: IAutoMovieResolvedBone = placePalm(station.body, arm);
-            const contact: IAutoMovieVector3 =
-              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-                palm,
-                wrist,
-              );
+            const contact: IAutoMovieVector3 = palmPoint(wrist);
             worst = Math.max(worst, Math.abs(distance(contact, contact)));
             if (worst > limit) break;
           }
@@ -304,12 +296,13 @@ export namespace humanAidWalkGrip {
         offset: best.offset,
         angle: best.angle,
         ...(measured === undefined ? {} : { palm: measured }),
-        digits: HumanMountRider.closed(
+        digits: HumanMountRider.prepareClosed(
           body,
           side,
+          shapes,
+        )(
           entry,
           prepareTarget(affordance, best.offset, best.angle, measured)(start),
-          shapes,
           start,
         ),
       };

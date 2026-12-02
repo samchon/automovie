@@ -1,6 +1,7 @@
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEnginePhysics } from "@automovie/engine";
 
+
 /*
  * Model-local plane with an ordered boundary in the local XZ plane.
  */
@@ -17,6 +18,6 @@ export interface IHumanMaterialContactFace {
    * A prepared shape query in the face frame when the site owns one.
    */
   query?: ReturnType<
-    typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
   >;
 }

@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * products.
  * Returns: A fresh world point for each varying origin in metres.
  */
-export function humanFramePreparePoint(
+export function prepareHumanFrameFixedPoint(
   yaw: number,
   local: IAutoMovieVector3,
 ): (origin: IAutoMovieVector3) => IAutoMovieVector3 {

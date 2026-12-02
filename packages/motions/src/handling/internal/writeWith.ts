@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import type { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -33,7 +33,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { pickUpPosture } from "./pickUpPosture";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * The parts a held tool's work shares between `write` and `workHeld`: a surface
@@ -91,7 +91,7 @@ export namespace writeWith {
   ): void {
     if (points.length === 0) return;
     const check: (wrist: IAutoMovieVector3) => void =
-      pickUpPosture.prepareReachable(context, side);
+      pickUpPosture.prepareReachable(context, side)(context.entry.posture);
     for (const point of points)
       check(AutoMovieEngineVector3.subtract(point, lever));
   }
@@ -148,11 +148,10 @@ export namespace writeWith {
       )?.radius ?? 0;
     const target: IAutoMovieVector3 = aim.target;
     reach(context, other, [target], lever);
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      context.entry.posture,
       other,
-    );
+    )(context.entry.posture);
     const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
     return {
       primitive: humanArmCarryCarried({
@@ -167,7 +166,7 @@ export namespace writeWith {
           relax: clock.time("strokeEnd"),
           end: clock.end,
         },
-        rest: humanArmAnglesAngles(context.entry.pose, other),
+        rest: prepareHumanArmAnglesAngles(other)(context.entry.pose),
         disc: radius,
         weight: clock.envelope(["start", "ready"], ["relax", "end"]),
         goal: (
@@ -223,8 +222,8 @@ export namespace writeWith {
         ),
       ),
       contact: AutoMovieEngineVector3.add(
-        HumanHand.offset(context.body, other, "grip").point,
-        humanHeldPoint(held, steady.tip).point,
+        HumanHand.prepareOffset(context.body, other, "grip")().point,
+        prepareHumanHeldPoint(held)(steady.tip).point,
       ),
       target: AutoMovieEngineVector3.add(
         origin,
@@ -360,10 +359,12 @@ export namespace writeWith {
     }
     const s: number = sense(stroke, away);
     const f: number = sense(steady, AutoMovieEngineVector3.scale(away, -1));
+    const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle(up);
     function turns(degrees: number): writeWith.ISplay {
       return {
-        stroke: AutoMovieEngineQuaternion.fromAxisAngle(up, s * degrees),
-        steady: AutoMovieEngineQuaternion.fromAxisAngle(up, f * degrees),
+        stroke: about(s * degrees),
+        steady: about(f * degrees),
       };
     }
     let lo: number = 0;

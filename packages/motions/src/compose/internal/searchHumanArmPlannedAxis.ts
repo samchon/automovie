@@ -10,15 +10,16 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
  * stored item's depth in the hand, judged by the grip's contacts); the
  * preferred value itself is not read, since the caller reads it first.
  */
-export function searchHumanArmPlannedAxis(
+export function searchHumanArmPlannedAxis<Trial>(
   axis: IAutoMovieHumanLimbGoal.IAxis,
-  admits: (value: number) => boolean,
-): IHumanArmPlannedAxisFound {
+  admits: (value: number) => Trial | undefined,
+): IHumanArmPlannedAxisFound<Trial> {
   let lays: number = 0;
   if ("values" in axis) {
     for (const value of axis.values.slice(1)) {
       ++lays;
-      if (admits(value)) return { value, lays };
+      const trial: Trial | undefined = admits(value);
+      if (trial !== undefined) return { value, trial, lays };
     }
     return { lays };
   }
@@ -40,7 +41,8 @@ export function searchHumanArmPlannedAxis(
         if (level === 0 && sign < 0 && axis.periodic === true) continue;
         const value: number = axis.from + sign * offset * span;
         ++lays;
-        if (!admits(value)) continue;
+        let kept: Trial | undefined = admits(value);
+        if (kept === undefined) continue;
         // Its neighbour on the preferred side was refused (or is the
         // preferred end itself): bisect between the two.
         let refused: number =
@@ -49,10 +51,13 @@ export function searchHumanArmPlannedAxis(
         while (Math.abs(admitted - refused) > axis.resolution) {
           const middle: number = (refused + admitted) / 2;
           ++lays;
-          if (admits(middle)) admitted = middle;
-          else refused = middle;
+          const trial: Trial | undefined = admits(middle);
+          if (trial !== undefined) {
+            admitted = middle;
+            kept = trial;
+          } else refused = middle;
         }
-        return { value: admitted, lays };
+        return { value: admitted, trial: kept, lays };
       }
   }
 }
@@ -60,11 +65,16 @@ export function searchHumanArmPlannedAxis(
 /*
  * What an axis's search found.
  */
-export interface IHumanArmPlannedAxisFound {
+export interface IHumanArmPlannedAxisFound<Trial> {
   /*
    * The admitted value; absent where none admits.
    */
   value?: number;
+
+  /*
+   * What the admission read at that value.
+   */
+  trial?: Trial;
 
   /*
    * How many values it read.

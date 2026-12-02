@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
 import { walkHipTwist } from "./walkHipTwist";
@@ -176,9 +176,15 @@ export function walkReachWeight(
   if (foot.swing === undefined) return 1;
   const u: number = foot.swing.u;
   return u < 0.5
-    ? 1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / WALK_REACH_FADE))
-    : AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, (u - (1 - WALK_REACH_FADE)) / WALK_REACH_FADE));
+    ? 1 - WEIGHT(Math.min(1, u / WALK_REACH_FADE))
+    : WEIGHT(Math.max(0, (u - (1 - WALK_REACH_FADE)) / WALK_REACH_FADE));
 }
+
+/*
+ * The minimum-jerk share a claim fades by.
+ */
+const WEIGHT: (u: number) => number =
+  AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
 
 /*
  * Turn the pelvis toward its stances: no further than `TWIST` from each
@@ -202,6 +208,7 @@ export function prepareWalkReachPelvis(
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
   >,
 ) => IWalkReachPelvis {
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   return (
     root: IAutoMovieVector3,
     planned: number,
@@ -215,8 +222,7 @@ export function prepareWalkReachPelvis(
     return {
       yaw,
       pivots,
-      hips: hipJoints(
-        body,
+      hips: hipsOf(
         root,
         humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
         hips,

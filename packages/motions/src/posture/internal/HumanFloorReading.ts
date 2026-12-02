@@ -104,19 +104,14 @@ export function prepareHumanFloorReading(
         shape.transform.rotation,
       );
       const found: ICandidate[] = [];
-      const box: IOfBox = AutoMovieEnginePhysics.physicalShapeBoundsFromFrame(
-        centre,
-        rotation,
-        shape,
-        shape.kind !== "hull"
+      const box: IOfBox = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape)(centre, rotation, shape.kind !== "hull"
           ? undefined
           : (point: IAutoMovieVector3): void => {
               point.x = centre.x + point.x;
               point.y = centre.y + point.y;
               point.z = centre.z + point.z;
               found.push({ point, lift: 0 });
-            },
-      );
+            });
       lows.push(box.min.y);
       owners.push(segment.bone);
       const supports: readonly ICandidate[] =

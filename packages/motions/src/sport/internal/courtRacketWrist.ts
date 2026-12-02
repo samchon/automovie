@@ -17,11 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Orient a held racket at the strike and recover the actual entry wrist,
@@ -41,11 +43,10 @@ export function courtRacketWrist(
   bend: IAutoMovieVector3,
 ): IRacketWrist {
   const hand: CourtRacketWristHand = `${tool.side}Hand`;
-  const bones: IAutoMovieResolvedBones = poseBones(
-    context.body,
-    context.entry.pose,
-    [hand, "chest"],
-  );
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [
+    hand,
+    "chest",
+  ])(context.entry.pose);
   const entryHand: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[hand]]!;
   const entryChest: IAutoMovieResolvedBone =
@@ -64,20 +65,21 @@ export function courtRacketWrist(
     AutoMovieEngineQuaternion.multiply(inverse, entryHand.worldRotation);
   const chest: readonly "chest"[] = ["chest"];
   const impact: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-    StrikingHeld.hand(
+    StrikingHeld.prepareHand(
       tool,
       0,
-      AutoMovieEngineVector3.create(0, 0, 0),
       axis,
       face,
-    );
-  const fit: ReturnType<typeof StrikingHeld.prepareGoal> =
-    StrikingHeld.prepareGoal(context, tool, 0);
-  const grip: IAutoMovieVector3 = HumanHand.offset(
+    )(AutoMovieEngineVector3.create(0, 0, 0));
+  const fit: ReturnType<typeof StrikingHeldGoal.prepare> =
+    StrikingHeldGoal.prepare(context, tool, 0);
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     tool.side,
     "grip",
-  ).point;
+  )().point;
+  const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(context.body, chest);
   return {
     faceOffset: AutoMovieEngineVector3.scale(fit(impact, bend).point, -1),
     goal: (
@@ -89,17 +91,13 @@ export function courtRacketWrist(
       let from: IAutoMovieQuaternion = entryHand.worldRotation;
       let point: IAutoMovieVector3 = wrist;
       if (recovery > 0) {
-        const current: IAutoMovieResolvedBone = resolveHumanTrunk(
-          context.body,
-          posture,
-          undefined,
-          chest,
-        )[AutoMovieEngineBoneIndex.chest]!;
+        const current: IAutoMovieResolvedBone =
+          trunk(posture)[AutoMovieEngineBoneIndex.chest]!;
         from = AutoMovieEngineQuaternion.multiply(
           current.worldRotation,
           wristRotation,
         );
-        point = AutoMovieEngineVector3.lerp(
+        point = AutoMovieEngineVector3.prepareLerp(
           wrist,
           AutoMovieEngineVector3.add(
             current.worldPosition,
@@ -108,14 +106,10 @@ export function courtRacketWrist(
               inChest,
             ),
           ),
-          recovery,
-        );
+        )(recovery);
       }
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        from,
-        impact.rotation,
-        alignment,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareSlerp(from, impact.rotation)(alignment);
       return fit(
         {
           point: AutoMovieEngineVector3.add(
@@ -154,18 +148,18 @@ export namespace courtRacketWrist {
       side,
       implement,
     );
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.read(
-      held,
-      {
+    const tool: IAutoMovieMotionHumanStrikingHeld.ITool =
+      StrikingHeldFrame.read(held, {
         tip: "face",
         edge: "face",
         from: "grip",
-      },
-    );
+      });
+    const point: ReturnType<typeof prepareHumanHeldPoint> =
+      prepareHumanHeldPoint(held);
     return {
       ...tool,
-      axis: humanHeldPoint(held, "sweetSpot").direction,
-      edge: humanHeldPoint(held, "face").direction,
+      axis: point("sweetSpot").direction,
+      edge: point("face").direction,
     };
   }
 }

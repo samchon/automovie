@@ -15,7 +15,7 @@ import { prepareHumanFrameWorld } from "./humanFrameWorld";
  * returning a fresh vector; point may explicitly supply another origin
  * under the same fixed heading.
  */
-export function humanFramePrepare(
+export function prepareHumanFrame(
   frame: IAutoMovieMotionHumanFrame,
 ): IHumanFramePrepared {
   const origin: IAutoMovieVector3 = {

@@ -135,8 +135,10 @@ export function prepareWalkPosture(
         joints.leftLowerArm = [elbow - swung * swing, 0, 0];
         joints.rightLowerArm = [elbow + swung * swing, 0, 0];
       } else {
-        if (channels.includes("leftHand")) Object.assign(joints, leftShape);
-        if (channels.includes("rightHand")) Object.assign(joints, rightShape);
+        if (channels?.includes("leftHand") === true)
+          Object.assign(joints, leftShape);
+        if (channels?.includes("rightHand") === true)
+          Object.assign(joints, rightShape);
       }
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
       let worn: IAutoMovieMotionHumanPosture["joints"] = joints;

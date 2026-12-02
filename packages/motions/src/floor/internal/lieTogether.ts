@@ -281,12 +281,7 @@ function planLieTogether(
           for (const t of y.shapes)
             gap = Math.min(
               gap,
-              AutoMovieEnginePhysics.physicalShapePairDistance(
-                m.pose,
-                s,
-                y.pose,
-                t,
-              ),
+              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(s, t)(m.pose, y.pose),
             );
     if (gap < LieTogetherData.REST)
       slide = AutoMovieEngineVector3.add(

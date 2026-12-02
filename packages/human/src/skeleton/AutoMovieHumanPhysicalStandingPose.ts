@@ -286,13 +286,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
 
     const fit: ReturnType<
       typeof AutoMovieEnginePhysics.solvePhysicalArticulationTargets
-    > = AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-      profile,
-      bones,
-      targets: seeded,
-      tolerance,
-      iterations,
-      measure: (poses: Poses): number[] =>
+    > = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones })({ targets: seeded, tolerance, iterations, measure: (poses: Poses): number[] =>
         goals.flatMap((goal: (typeof goals)[number]): number[] => {
           const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             AutoMovieEnginePhysics.physicalSupportPoint(
@@ -302,8 +296,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
             goal.world,
           );
           return [error.x, error.y, error.z];
-        }),
-    });
+        }) });
     const residual: number = fit.residual;
     if (residual > tolerance)
       return { success: false, reason: "fit", residual };

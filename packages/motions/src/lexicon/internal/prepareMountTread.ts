@@ -55,7 +55,7 @@ export function prepareMountTread(
 ): readonly prepareMountTread.ICandidate[] {
   const { body, side, pose, plate, iron, rotation, depth } = input;
   const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-    AutoMovieEnginePhysics.physicalShapeBounds(plate.pose, plate.shape);
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(plate.pose);
   // Bound only transform and projection roundoff in the local material.
   const precision: number =
     64 *
@@ -120,7 +120,7 @@ export function prepareMountTread(
           bone: part.bone,
           pose,
           shape,
-          bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
+          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
         }),
       );
     },
@@ -186,12 +186,9 @@ export function prepareMountTread(
   let open: Span[] = [[bounds.min.x, bounds.max.x]];
   for (const hardware of below ? [plate, ...iron] : iron) {
     const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkSolid(
-        hardware.pose,
-        hardware.shape,
-      );
+      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(hardware.shape)(hardware.pose);
     const limits: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.physicalShapeBounds(hardware.pose, hardware.shape);
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(hardware.shape)(hardware.pose);
     for (const actor of actors) {
       if (
         (hardware === plate && actor.bounds.min.y >= -precision) ||
@@ -215,7 +212,7 @@ export function prepareMountTread(
       )
         continue;
       const blocked: Span | undefined = mountCastObstruction(
-        AutoMovieEnginePhysics.physicalShapeGjkSolid(actor.pose, actor.shape),
+        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(actor.shape)(actor.pose),
         host,
         ACROSS,
         [from, to],
@@ -377,7 +374,7 @@ function clearsPlaced(
 ): boolean {
   for (const obstacle of [plate, ...iron]) {
     const other: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.physicalShapeBounds(obstacle.pose, obstacle.shape);
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(obstacle.shape)(obstacle.pose);
     const near: ICell[] = actors.filter(
       ({ bounds }: ICell): boolean =>
         bounds.max.x > other.min.x &&
@@ -389,26 +386,14 @@ function clearsPlaced(
     );
     if (near.length === 0) continue;
     const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkSolid(
-        obstacle.pose,
-        obstacle.shape,
-      );
+      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(obstacle.pose);
     for (const actor of near) {
       const gap: AutoMovieEnginePhysicsGjkTypes.IBound =
-        AutoMovieEnginePhysics.physicalShapeGjk(
-          AutoMovieEnginePhysics.physicalShapeGjkSolid(actor.pose, actor.shape),
-          host,
-          precision,
-        );
+        AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision)(AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(actor.shape)(actor.pose), host);
       if (gap.lower >= 0) continue;
       if (
         gap.upper < -precision ||
-        AutoMovieEnginePhysics.physicalShapePairDistance(
-          actor.pose,
-          actor.shape,
-          obstacle.pose,
-          obstacle.shape,
-        ) < -precision
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(actor.shape, obstacle.shape)(actor.pose, obstacle.pose) < -precision
       )
         return false;
     }

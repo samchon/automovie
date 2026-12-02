@@ -89,48 +89,55 @@ export namespace AutoMovieEngineAffordanceArticulation {
    * Input records remain unchanged; a caller admitting a whole authored state
    * must also refuse duplicate independent inputs.
    */
-  export function input(
+  export function prepareInput(
     affordances: readonly IAutoMovieAffordance[],
     id: string,
-    value: number,
-  ): IAutoMovieAffordanceArticulation.IInput {
+  ): (value: number) => IAutoMovieAffordanceArticulation.IInput {
     const path: IAutoMovieAffordance[] | null = chain(affordances, id);
     if (path === null)
+      return (value: number): IAutoMovieAffordanceArticulation.IInput => ({
+        success: false,
+        kind: "reference",
+        id,
+        travel: value,
+      });
+    return (value: number): IAutoMovieAffordanceArticulation.IInput => {
+      let travel: number = value;
+      for (let k: number = 0; k < path.length; k++) {
+        const at: IAutoMovieAffordance = path[k]!;
+        const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(at);
+        if (
+          (minimum !== null && travel < minimum) ||
+          (maximum !== null && travel > maximum)
+        )
+          return { success: false, kind: "range", id: at.id, travel };
+        if (at.follows === undefined)
+          return { success: true, id: at.id, travel };
+        if (at.follows.reversible !== true)
+          return {
+            success: false,
+            kind: "follower",
+            id: at.id,
+            travel,
+            leader: at.follows.id,
+          };
+        const leading: number | null = AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
+          at.follows,
+          travel,
+          AutoMovieEngineAffordanceValidation.affordanceTravelRange(path[k + 1]!),
+        );
+        if (leading === null)
+          return {
+            success: false,
+            kind: "inverse",
+            id: at.id,
+            travel,
+            leader: at.follows.id,
+          };
+        travel = leading;
+      }
       return { success: false, kind: "reference", id, travel: value };
-    let travel: number = value;
-    for (let k: number = 0; k < path.length; k++) {
-      const at: IAutoMovieAffordance = path[k]!;
-      const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(at);
-      if (
-        (minimum !== null && travel < minimum) ||
-        (maximum !== null && travel > maximum)
-      )
-        return { success: false, kind: "range", id: at.id, travel };
-      if (at.follows === undefined) return { success: true, id: at.id, travel };
-      if (at.follows.reversible !== true)
-        return {
-          success: false,
-          kind: "follower",
-          id: at.id,
-          travel,
-          leader: at.follows.id,
-        };
-      const leading: number | null = AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
-        at.follows,
-        travel,
-        AutoMovieEngineAffordanceValidation.affordanceTravelRange(path[k + 1]!),
-      );
-      if (leading === null)
-        return {
-          success: false,
-          kind: "inverse",
-          id: at.id,
-          travel,
-          leader: at.follows.id,
-        };
-      travel = leading;
-    }
-    return { success: false, kind: "reference", id, travel: value };
+    };
   }
 
   /**
@@ -152,11 +159,10 @@ export namespace AutoMovieEngineAffordanceArticulation {
     for (const [authored, requested] of Object.entries(state)) {
       if (leader(affordances, authored) !== degree) continue;
       if (found) return null;
-      const resolved: IAutoMovieAffordanceArticulation.IInput = input(
+      const resolved: IAutoMovieAffordanceArticulation.IInput = prepareInput(
         affordances,
         authored,
-        requested,
-      );
+      )(requested);
       if (!resolved.success) return null;
       found = true;
       value = resolved.travel;

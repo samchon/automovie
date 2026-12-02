@@ -10,13 +10,13 @@ import type {
  * on the support or on a named moving part. A retained stirrup plant keeps
  * its entering socket; a newly placed foot plants by its ball from `take` on. The
  * windows a held prop keeps come first.
- * Parameter input: The support, the ride's seconds and its feet and seat.
+ * Parameter input: The support, the ride's own length and its feet and seat.
  * Returns: The windows.
  */
 export function humanRideWindows(
   input: humanRideWindows.IInput,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const { on, seconds } = input;
+  const { on, end } = input;
   function bears(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
@@ -50,13 +50,13 @@ export function humanRideWindows(
   for (const side of input.placed)
     contacts.push({
       ...bears(side === "left" ? "leftFoot" : "rightFoot", "plant"),
-      start: input.take / seconds,
+      start: input.take / end,
     });
   if (input.offSeat !== undefined) {
     const [lift, settle]: readonly [number, number] = input.offSeat;
     contacts.unshift(
-      { ...bears("seat", "seat"), end: lift / seconds },
-      { ...bears("seat", "seat"), start: settle / seconds },
+      { ...bears("seat", "seat"), end: lift / end },
+      { ...bears("seat", "seat"), start: settle / end },
     );
   } else if (!input.rising) contacts.unshift(bears("seat", "seat"));
   return contacts;
@@ -101,9 +101,9 @@ export namespace humanRideWindows {
     seat?: string;
 
     /*
-     * The ride's seconds.
+     * The ride's own length, seconds.
      */
-    seconds: number;
+    end: number;
 
     /*
      * The windows a held prop keeps.

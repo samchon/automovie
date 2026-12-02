@@ -60,24 +60,14 @@ export function motionHumanArmPlannedChoice<Trial>(
         place,
         i,
       );
-      // The search returns the value of its last admission: a discrete axis
-      // returns at the call that admits; a range returns `admitted`, which is
-      // the first admitted point and then each bisected middle that admitted,
-      // and a refused middle leaves it as it was. So the reading of the last
-      // call that admitted is the reading at `found.value`.
-      let kept: Trial | undefined;
-      const found: IHumanArmPlannedAxisFound = searchHumanArmPlannedAxis(
-        axis,
-        (value: number): boolean => {
-          const admitted: Trial | undefined = admits(at(value));
-          if (admitted === undefined) return false;
-          kept = admitted;
-          return true;
-        },
-      );
+      const found: IHumanArmPlannedAxisFound<Trial> =
+        searchHumanArmPlannedAxis(
+          axis,
+          (value: number): Trial | undefined => admits(at(value)),
+        );
       lays += found.lays;
       if (found.value !== undefined)
-        return { values: at(found.value), trial: kept, lays };
+        return { values: at(found.value), trial: found.trial, lays };
     }
   return { values: choice, trial: undefined, lays };
 }

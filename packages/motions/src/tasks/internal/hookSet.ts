@@ -93,29 +93,31 @@ function planHookSet(
     (context.entry.holds.right === params.rod ? "right" : "left");
   // The performer's own frame: +X its left, +Y up, +Z ahead.
   const frame: IAutoMovieMotionFrameTarget = { type: "root" };
-  const rest: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.relative(
-    context,
-    { target: { type: "root", entity: params.rod }, in: frame, seconds: 0 },
-  );
+  const rest: IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareRelative(context, {
+      target: { type: "root", entity: params.rod },
+      in: frame,
+    })(0);
   // The set is a sharp lift of the forearm about the elbow, the wrist firm:
   // the rod turns with the forearm about the elbow joint, where the elbow
   // stands as the action enters (the lower arm's origin).
-  const pivot: IAutoMovieVector3 = AutoMovieMotionHumanFrame.relative(context, {
-    target: { type: "link", link: `${hand}LowerArm` },
-    in: frame,
-    seconds: 0,
-  }).position;
+  const pivot: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareRelative(
+    context,
+    {
+      target: { type: "link", link: `${hand}LowerArm` },
+      in: frame,
+    },
+  )(0).position;
   // The rod's +Y runs along it.
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rest.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.cross(along, { x: 0, y: 1, z: 0 }),
     ),
-    params.angle,
-  );
+  )(params.angle);
   const set: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(
       pivot,

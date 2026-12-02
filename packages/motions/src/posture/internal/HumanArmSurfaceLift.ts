@@ -35,10 +35,7 @@ export function prepareHumanArmSurfaceLift(
   const height: number = at.height ?? at.gap(at.point);
   const gap: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-    shape.pose,
-    shape.shape,
-  );
+  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose);
   const touch: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
   > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);

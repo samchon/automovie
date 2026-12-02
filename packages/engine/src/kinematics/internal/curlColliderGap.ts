@@ -26,7 +26,7 @@ export function prepareCurlColliderGap(
       frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
     ): ((bone: AutoMovieHumanoidBone, radius: number) => Gap) => {
       const distance: AutoMovieEnginePhysics.ISegmentDistance =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, shape);
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame);
       return (_bone: AutoMovieHumanoidBone, radius: number): Gap =>
         (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>
           distance(from, to) - radius;
@@ -60,14 +60,11 @@ export function prepareCurlColliderGap(
     frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
   ): ((bone: AutoMovieHumanoidBone, radius: number) => Gap) => {
     const distance: AutoMovieEnginePhysics.ISegmentDistance =
-      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, shape);
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame);
     const after: AutoMovieEnginePhysics.ISegmentDistance | undefined =
       shortened === undefined
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-            frame,
-            shortened,
-          );
+        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shortened)(frame);
     return (bone: AutoMovieHumanoidBone, radius: number): Gap => {
       if (bone !== restOverlap.bone)
         return (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>

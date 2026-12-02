@@ -20,20 +20,21 @@ export function sweepEnds(
   span: number,
 ): readonly [IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTarget] {
   const root: IAutoMovieMotionFrameTarget = { type: "root" };
-  const aimed: IAutoMovieVector3 = AutoMovieMotionHumanFrame.relative(context, {
-    target: AutoMovieMotionHumanFrame.of(context, { target }),
-    in: root,
-    seconds: 0,
-  }).position;
+  const aimed: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareRelative(
+    context,
+    {
+      target: AutoMovieMotionHumanFrame.of(context, { target }),
+      in: root,
+    },
+  )(0).position;
+  const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const end = (sign: number): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: root,
     transform: {
       position: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          (sign * span) / 2,
-        ),
+        about((sign * span) / 2),
         aimed,
       ),
       rotation: AutoMovieEngineQuaternion.identity(),

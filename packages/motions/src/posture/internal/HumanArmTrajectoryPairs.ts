@@ -355,10 +355,7 @@ export namespace HumanArmTrajectoryPairs {
       > | undefined =
         shape === undefined
           ? undefined
-          : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-              shape.pose,
-              shape.shape,
-            );
+          : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose);
       const normalOf: ReturnType<
         typeof AutoMovieEnginePhysics.preparePhysicalShapeNormal
       > | undefined =
@@ -428,10 +425,7 @@ export namespace HumanArmTrajectoryPairs {
     > | undefined =
       shape === undefined
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-            shape.pose,
-            shape.shape,
-          );
+        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose);
     const normalOf: ReturnType<
       typeof AutoMovieEnginePhysics.preparePhysicalShapeNormal
     > | undefined =

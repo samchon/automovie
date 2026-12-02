@@ -162,10 +162,7 @@ export function prepareHumanCarriedGrip(
         (
           shape: IAutoMoviePhysicalShape,
         ): AutoMovieEnginePhysics.ISegmentDistance =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-            part.pose,
-            shape,
-          ),
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(part.pose),
       ),
   );
   const preferred: IAutoMovieVector3 | undefined =

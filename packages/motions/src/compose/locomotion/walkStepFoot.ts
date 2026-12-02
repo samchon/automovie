@@ -184,17 +184,17 @@ interface IWindowsResult {
 
 interface IWindowsStance extends IWindowsLanding {
   side: AutoMovieHumanSide;
-  to: number;
+  end: number;
 }
 
 interface IWindowsLanding {
-  from: number;
+  start: number;
   inPlace?: true;
 }
 
 interface IWindowsEvent {
   name: string;
-  seconds: number;
+  time: number;
 }
 
 /*
@@ -239,12 +239,12 @@ function prepareInheritedStance(
       placed.placement.rotation,
     );
   const toes: number = placed.toes - foot.toes;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     if (t <= strike) return { placement: foot.placement, toes: foot.toes };
     if (t >= strike + settle) return staged(t);
-    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - strike) / settle,
-    );
+    const ratio: number = share((t - strike) / settle);
     const rotation: IAutoMovieMotionHumanFoot.IPlacement["rotation"] =
       turn(ratio);
     return {
@@ -428,31 +428,29 @@ export function walkStepFootWindows(
   for (const { side, toeOff, heelStrike } of steps) {
     const count: number = side === "left" ? ++left : ++right;
     events.push(
-      { name: `${side}ToeOff${count}`, seconds: toeOff },
-      { name: `${side}HeelStrike${count}`, seconds: heelStrike },
+      { name: `${side}ToeOff${count}`, time: toeOff },
+      { name: `${side}HeelStrike${count}`, time: heelStrike },
     );
   }
   events.push(
-    { name: "lastFootfall", seconds: last },
-    { name: "arrive", seconds: duration },
+    { name: "lastFootfall", time: last },
+    { name: "arrive", time: duration },
   );
-  events.sort(
-    (a: IWindowsEvent, b: IWindowsEvent): number => a.seconds - b.seconds,
-  );
+  events.sort((a: IWindowsEvent, b: IWindowsEvent): number => a.time - b.time);
   const stances: IWindowsStance[] = [];
   for (const side of ["left", "right"] as const) {
-    let landed: IWindowsLanding = { from: 0 };
+    let landed: IWindowsLanding = { start: 0 };
     for (const step of steps) {
       if (step.side !== side) continue;
       // A foot entered in the air swings from the start: no stance before it.
-      if (step.toeOff > landed.from)
-        stances.push({ side, ...landed, to: step.toeOff });
+      if (step.toeOff > landed.start)
+        stances.push({ side, ...landed, end: step.toeOff });
       landed = {
-        from: step.heelStrike,
+        start: step.heelStrike,
         ...(step.inPlace === true ? { inPlace: true } : {}),
       };
     }
-    stances.push({ side, ...landed, to: duration });
+    stances.push({ side, ...landed, end: duration });
   }
   return { events, stances };
 }

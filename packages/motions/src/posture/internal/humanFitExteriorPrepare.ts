@@ -47,10 +47,12 @@ export function humanFitExteriorPrepare(
         part: segment.part,
         pose,
         shape,
-        bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
-        solid: AutoMovieEnginePhysics.physicalShapeGjkSolid(pose, shape),
+        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
+        solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
       });
   }
+  const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjk(influence);
   scene.sort(
     (a: IObstacle, b: IObstacle): number => a.bounds.min.x - b.bounds.min.x,
   );
@@ -82,7 +84,8 @@ export function humanFitExteriorPrepare(
           : undefined;
       return segment.shapes.map(
         (shape: IAutoMoviePhysicalShape, i: number): IMovingShape => ({
-          shape,
+          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+          solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape),
           held: selected.map(({ groups, obstacle }: IHeldMember) => ({
             groups,
             measure: prepareMeasurePair(segment.bone, shape, s, i, obstacle),
@@ -108,7 +111,12 @@ export function humanFitExteriorPrepare(
       const nearest: (IHumanFitExteriorPair | undefined)[] =
         held === undefined ? [] : new Array(held.groups.length);
       for (const [s, { pose }] of placed.entries())
-        for (const { shape, held: selected, ordinary } of moving[s]!) {
+        for (const {
+          bounds: boundsOf,
+          solid: solidOf,
+          held: selected,
+          ordinary,
+        } of moving[s]!) {
           for (const { groups, measure } of selected) {
             const pair: IHumanFitExteriorPair = measure(pose);
             for (const group of groups) {
@@ -122,8 +130,7 @@ export function humanFitExteriorPrepare(
             }
             if (pair.contact.distance < influence) result.push(pair);
           }
-          const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-            AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
+          const bounds: IAutoMoviePhysicalShapeBounds.IResult = boundsOf(pose);
           const close: IMovingPair[] = [];
           for (const other of ordinary) {
             const { min, max }: IObstacle["bounds"] = other.obstacle.bounds;
@@ -142,17 +149,9 @@ export function humanFitExteriorPrepare(
 
           // A positive GJK query target lets zero-radius cores find a
           // separator. An uncertified bound reaches the signed query.
-          const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-            AutoMovieEnginePhysics.physicalShapeGjkSolid(pose, shape);
+          const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = solidOf(pose);
           for (const { obstacle, measure } of close) {
-            if (
-              AutoMovieEnginePhysics.physicalShapeGjk(
-                solid,
-                obstacle.solid,
-                influence,
-              ).lower >= influence
-            )
-              continue;
+            if (gjk(solid, obstacle.solid).lower >= influence) continue;
             const pair: IHumanFitExteriorPair = measure(pose);
             if (pair.contact.distance >= influence) continue;
             result.push(pair);
@@ -251,14 +250,11 @@ function prepareMeasurePair(
     part: obstacle.part,
     ...(clearance === undefined ? {} : { clearance }),
   };
+  const contact: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact> =
+    AutoMovieEnginePhysics.prepareShapePairContact(shape, obstacle.shape);
   return (pose: IAutoMovieRigidTransform): IHumanFitExteriorPair => ({
     ...fixed,
-    contact: AutoMovieEnginePhysics.shapePairContact(
-      pose,
-      shape,
-      obstacle.pose,
-      obstacle.shape,
-    ),
+    contact: contact(pose, obstacle.pose),
   });
 }
 
@@ -280,7 +276,8 @@ interface IMovingPair {
  * scene's order.
  */
 interface IMovingShape {
-  shape: IAutoMoviePhysicalShape;
+  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
+  solid: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid>;
   held: { groups: readonly number[]; measure: MeasurePair }[];
   ordinary: IMovingPair[];
 }

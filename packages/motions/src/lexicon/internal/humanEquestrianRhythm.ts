@@ -25,6 +25,9 @@ export function prepareHumanEquestrianRhythm(
   const { jump, look } = fixed;
   const rise: (t: number) => number =
     humanEquestrianRhythm.prepareJumping(jump);
+  const turning: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const takeoff: number = jump === undefined ? 0 : jump[1];
   const flight: number = jump === undefined ? 0 : jump[2] - jump[1];
   return (
@@ -56,7 +59,7 @@ export function prepareHumanEquestrianRhythm(
       turn:
         look === undefined
           ? 0
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
+          : turning.share(
               1 - Math.min(1, Math.abs(t - look.peak) / look.half),
             ),
     };
@@ -210,16 +213,13 @@ export namespace humanEquestrianRhythm {
     const [approach, takeoff, landing, recovery]: Jump = jump;
     const up: number = takeoff - approach;
     const down: number = recovery - landing;
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number => {
       if (t <= approach || t >= recovery) return 0;
-      if (t < takeoff)
-        return AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - approach) / up,
-        );
-      if (t > landing)
-        return AutoMovieEngineMotionSampling.minimumJerkShare(
-          (recovery - t) / down,
-        );
+      if (t < takeoff) return share((t - approach) / up);
+      if (t > landing) return share((recovery - t) / down);
       return 1;
     };
   }

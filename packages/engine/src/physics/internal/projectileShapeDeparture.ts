@@ -81,12 +81,7 @@ export function prepareProjectileShapeDeparture(
       contact.start,
     );
     const nearest: IAutoMoviePhysicalShapeNearest.IResult =
-      AutoMovieEnginePhysics.physicalShapeNearest(
-        read(contact.start),
-        shape,
-        centre.position,
-        centre.position,
-      );
+      AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(read(contact.start), centre.position, centre.position);
     if (nearest.distance <= 0) return undefined;
 
     const rotation: number =

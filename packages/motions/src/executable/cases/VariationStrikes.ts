@@ -244,10 +244,7 @@ function strikes(
       ({ pose, shapes }): AutoMovieEnginePhysics.ISegmentDistance[] =>
         shapes.map(
           (shape): AutoMovieEnginePhysics.ISegmentDistance =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-              pose,
-              shape,
-            ),
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
         ),
     );
   const centre: IAutoMovieVector3 = StrikingBody.prepareRegion(

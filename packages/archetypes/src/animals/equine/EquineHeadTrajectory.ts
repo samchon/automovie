@@ -302,10 +302,7 @@ export namespace EquineHeadTrajectory {
       // for segment queries. This reader belongs to the current obstacle pose.
       const distance: ReturnType<
         typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-        ORIGIN,
-        obstacle.shape,
-      );
+      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(obstacle.shape)(ORIGIN);
       return {
         id: obstacle.id,
         gap: (

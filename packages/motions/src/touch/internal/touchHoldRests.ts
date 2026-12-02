@@ -64,7 +64,7 @@ export function touchHoldRests(
           (
             shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
           ): boolean =>
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(segment.pose, shape, at, at) <= hand,
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.pose)(at, at) <= hand,
         ));
   };
 }

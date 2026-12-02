@@ -451,12 +451,7 @@ export function HumanArmTrajectoryAllowances(
                           deepest = Math.max(
                             deepest,
                             r -
-                              AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                                s.pose,
-                                s.shape,
-                                p,
-                                p,
-                              ),
+                              AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose)(p, p),
                           );
                       },
                     );

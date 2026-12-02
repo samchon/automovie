@@ -545,10 +545,7 @@ function prepareKeyboardClearance(
     for (const shape of covers) {
       const distance: ReturnType<
         typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-        propFrame,
-        shape,
-      );
+      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(propFrame);
       if (
         resting.some(
           (point: IAutoMovieVector3): boolean =>

@@ -155,10 +155,7 @@ function prepareCandidates(
   const shapes: readonly IShapeReader[] = room.shapes.map(
     (shape: IHumanArmOvershootRoomShape): IShapeReader => ({
       shape,
-      distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-        shape.pose,
-        shape.shape,
-      ),
+      distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose),
       beyond: prepareHumanShapeFramingBeyond(shape.framed),
     }),
   );

@@ -74,12 +74,7 @@ export function HumanMountedKeys(
       for (const shape of support.prop.shapes ?? [])
         least = Math.min(
           least,
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            placed,
-            shape,
-            world(a),
-            world(b),
-          ),
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(placed)(world(a), world(b)),
         );
       return least;
     },

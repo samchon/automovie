@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
-import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
+import { prepareHumanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
-import { humanJacobianVelocity } from "./humanJacobianVelocity";
+import { prepareHumanJacobianVelocity } from "./humanJacobianVelocity";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 
 /*
@@ -31,18 +31,19 @@ export function prepareHumanFitBalanceSlopes(
     bones: IAutoMovieResolvedBones,
     motions: readonly IAutoMovieMotionHumanJacobian.IMotion[],
     reading: IHumanFitBalanceReading,
-    columns: readonly IAutoMovieVector3[] = humanFitBalanceVelocities(
+    columns: readonly IAutoMovieVector3[] = prepareHumanFitBalanceVelocities(
       body,
-      bones,
-      motions,
-    ),
+      motions.map(
+        (m: IAutoMovieMotionHumanJacobian.IMotion): typeof m.moves => m.moves,
+      ),
+    )(bones, motions),
   ): number[][] => {
     const riders: IHumanFitBalanceRider[] | undefined = reading.riders;
     const corners: IAutoMovieVector3[][] | undefined = riders?.map(
       (r: IHumanFitBalanceRider): IAutoMovieVector3[] =>
         motions.map(
           (m: IAutoMovieMotionHumanJacobian.IMotion): IAutoMovieVector3 =>
-            humanJacobianVelocity(m, r.bone, r.world),
+            prepareHumanJacobianVelocity(m.moves, r.bone)(m, r.world),
         ),
     );
     const c: IAutoMovieVector3 = reading.com;

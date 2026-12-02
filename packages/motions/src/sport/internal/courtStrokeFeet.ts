@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { humanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
 
 /*
  * Prepare the two court stroke foot placements and the corresponding
@@ -39,6 +39,9 @@ export function courtStrokeFeet({
     const leave: number = stepping ? clock.time("stepStart") : 0;
     const plant: number = stepping ? clock.time("plant") : 0;
     const relax: number = clock.time("relax");
+    const arc: ReturnType<typeof prepareHumanLegArc> | undefined = stepping
+      ? prepareHumanLegArc(from, to, clearance)
+      : undefined;
     function planted(t: number): boolean {
       return (
         !flight.airborne(t) &&
@@ -59,9 +62,8 @@ export function courtStrokeFeet({
             t <= relax
               ? stepRatio(t)
               : 1 - relaxRatio(t);
-          const placed: IAutoMovieMotionHumanFoot.IPlacement = stepping
-            ? humanLegArc(from, to, clearance, ratio)
-            : from;
+          const placed: IAutoMovieMotionHumanFoot.IPlacement =
+            arc === undefined ? from : arc(ratio);
           return {
             ...placed,
             ankle: { ...placed.ankle, y: placed.ankle.y + flight.lift(t) },

@@ -151,17 +151,10 @@ export function prepareFitPhysicalWholeBodyTarget(
       return [error.x, error.y, error.z, turned.x, turned.y, turned.z];
     }
     const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-      AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-        profile,
-        bones: moving,
-        targets: {
+      AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones: moving })({ targets: {
           ...authored,
           [pivot]: { position: { ...support.point }, rotation: frame },
-        },
-        measure,
-        iterations: input.iterations,
-        tolerance: input.tolerance,
-      });
+        }, measure, iterations: input.iterations, tolerance: input.tolerance });
     const rows: number[] = measure(solved.targets);
     const { [pivot]: _pivot, ...targets } = solved.targets;
     return {

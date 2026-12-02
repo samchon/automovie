@@ -111,7 +111,7 @@ import {
   tagPhysicalPointReference,
   type TaggedPhysicalPointReference,
 } from "./internal/tagPhysicalPointReference";
-import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
@@ -154,8 +154,8 @@ import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysical
 import type { IAutoMovieSwingTwistRange } from "@automovie/interface";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-import { solvePhysicalTargetForest } from "./internal/solvePhysicalTargetForest";
-import { seedPhysicalChainTarget } from "./internal/seedPhysicalChainTarget";
+import { prepareSolvePhysicalTargetForest } from "./internal/solvePhysicalTargetForest";
+import { prepareSeedPhysicalChainTarget } from "./internal/seedPhysicalChainTarget";
 import { AutoMovieEngineMatrix3 } from "../math/AutoMovieEngineMatrix3";
 
 import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
@@ -1402,15 +1402,12 @@ export namespace AutoMovieEnginePhysics {
   ): (
     poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
   ) => IAutoMovieVector3[] {
+    const footprint: ReturnType<typeof preparePhysicalSupportFootprint> =
+      preparePhysicalSupportFootprint(profile, limb, floor);
     return (
       poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
     ): IAutoMovieVector3[] =>
-      physicalSupportFootprint(
-        profile,
-        physicalSupportFootprint.lookup(profile, poses),
-        limb,
-        floor,
-      );
+      footprint(preparePhysicalSupportFootprint.lookup(profile, poses));
   }
 
   /**
@@ -4947,29 +4944,39 @@ export namespace AutoMovieEnginePhysics {
   }
 
   /**
-   * Solve a bounded metre residual for one admitted articulation with fixed
-   * pivots and projected joint ranges. The caller supplies the pose and row
-   * callbacks in its own bone names.
+   * Prepare the solution of a bounded metre residual for one admitted
+   * articulation with fixed pivots and projected joint ranges. The caller
+   * supplies the pose and row callbacks in its own bone names.
    */
-  export function solvePhysicalArticulationTargets(
-    input: IAutoMovieSolvePhysicalArticulationTargets.IInput,
-  ): IAutoMovieSolvePhysicalArticulationTargets.IResult {
-    /*
-     * Solve a bounded metre residual for one admitted articulation with fixed
-     * pivots and projected joint ranges. The caller supplies the pose and row
-     * callbacks in its own bone names.
-     */
-    const { targets, residual } = solvePhysicalTargetForest({
-      bones: input.bones,
-      iterations: input.iterations,
-      tolerance: input.tolerance,
-      measure: input.measure,
-      linearize: input.linearize,
-      targets: input.targets,
-      segments: input.profile.segments,
-      joints: input.profile.joints,
-    });
-    return { targets, residual };
+  export function prepareSolvePhysicalArticulationTargets(
+    fixed: Pick<IAutoMovieSolvePhysicalArticulationTargets.IInput, "profile" | "bones">,
+  ): (
+    moment: Omit<
+      IAutoMovieSolvePhysicalArticulationTargets.IInput,
+      "profile" | "bones"
+    >,
+  ) => IAutoMovieSolvePhysicalArticulationTargets.IResult {
+    const solve: ReturnType<typeof prepareSolvePhysicalTargetForest> =
+      prepareSolvePhysicalTargetForest({
+        bones: fixed.bones,
+        segments: fixed.profile.segments,
+        joints: fixed.profile.joints,
+      });
+    return (
+      moment: Omit<
+        IAutoMovieSolvePhysicalArticulationTargets.IInput,
+        "profile" | "bones"
+      >,
+    ): IAutoMovieSolvePhysicalArticulationTargets.IResult => {
+      const { targets, residual } = solve({
+        iterations: moment.iterations,
+        tolerance: moment.tolerance,
+        measure: moment.measure,
+        linearize: moment.linearize,
+        targets: moment.targets,
+      });
+      return { targets, residual };
+    };
   }
 
   /**
@@ -5008,6 +5015,13 @@ export namespace AutoMovieEnginePhysics {
         throw new Error("Invalid physical chain target or work budget");
       };
     const endpoint: string = fixed.chain.at(-1)!;
+    const seed: ReturnType<typeof prepareSeedPhysicalChainTarget> =
+      prepareSeedPhysicalChainTarget({
+        profile: fixed.profile,
+        chain: fixed.chain,
+        localPoint: fixed.localPoint,
+        tolerance: fixed.tolerance,
+      });
     const tipOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
       AutoMovieEnginePhysics.preparePhysicalSupportPoint(fixed.localPoint);
     const joints: IAutoMoviePhysicalJoint[] = fixed.chain
@@ -5114,10 +5128,9 @@ export namespace AutoMovieEnginePhysics {
     if (residual > fixed.tolerance) {
       // The seed reads the targets its own turns moved.
       const seeded: Record<string, IAutoMovieRigidTransform> = targets;
-      seedPhysicalChainTarget({
-        ...fixed,
-        ...moment,
+      seed({
         targets: seeded,
+        goal: moment.goal,
         rotate: (joint, axis, request): void => {
           Object.assign(
             seeded,
@@ -6303,6 +6316,10 @@ export namespace AutoMovieEnginePhysics {
       return [
         {
           pattern,
+          compute: AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute(
+            body,
+            pattern,
+          ),
           balanced: pattern === balance,
           limbs: pattern.limbs.map((limb): IPhysicalContactSupportGoalsLimb => {
             const contacts: readonly string[] = limb.contacts ?? [limb.bone];
@@ -6359,9 +6376,12 @@ export namespace AutoMovieEnginePhysics {
      */
     const result: IAutoMoviePhysicalContactSupportRows.ISupport[] = [];
     const identities: number[] = [];
-    for (const { pattern, balanced: own, limbs } of state ? balanced : alone) {
-      const goals: Record<string, IAutoMovieVector3> =
-        AutoMovieEnginePhysicalRecoverySupportGoals.compute(body, target, pattern, state, t);
+    for (const { compute, balanced: own, limbs } of state ? balanced : alone) {
+      const goals: Record<string, IAutoMovieVector3> = compute(
+        target,
+        state,
+        t,
+      );
       for (const {
         limb,
         contacts,
@@ -6422,6 +6442,9 @@ export namespace AutoMovieEnginePhysics {
 
   interface IPhysicalContactSupportGoalsPattern {
     pattern: IAutoMovieFootfallPattern;
+    compute: ReturnType<
+      typeof AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute
+    >;
     balanced: boolean;
     limbs: readonly IPhysicalContactSupportGoalsLimb[];
   }
@@ -6857,21 +6880,13 @@ export namespace AutoMovieEnginePhysics {
     if (!bones.length)
       return { targets: prepared.initial, residuals: {} };
     const result: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-      AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-        profile,
-        targets: prepared.initial,
-        bones,
-        iterations: prepared.iterations,
-        tolerance: prepared.tolerance,
-        measure: (poses: IAutoMoviePoses): number[] =>
+      AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones })({ targets: prepared.initial, iterations: prepared.iterations, tolerance: prepared.tolerance, measure: (poses: IAutoMoviePoses): number[] =>
           prepared.rows.flatMap(
             (row: IAutoMovieLinearizePhysicalTargetRows.IRows): number[] =>
               row.measure(poses),
-          ),
-        linearize: AutoMovieEnginePhysics.prepareLinearizePhysicalTargetRows(
+          ), linearize: AutoMovieEnginePhysics.prepareLinearizePhysicalTargetRows(
           prepared.rows,
-        ),
-      });
+        ) });
     return {
       targets: result.targets,
       residuals: Object.fromEntries(
@@ -6995,9 +7010,20 @@ export namespace AutoMovieEnginePhysics {
     const stances: readonly IPlanPhysicalFloorSupportTargetsStance[] =
       limbs.map((entry): IPlanPhysicalFloorSupportTargetsStance => {
         const planted: boolean = input.planted.includes(entry.limb.bone);
+        const { limb } = entry;
         return {
           entry,
           planted,
+          fit: AutoMovieEnginePhysicalFloorChainTarget.prepareSolve({
+            profile: fixed.profile,
+            chain: limb.chain,
+            contacts: limb.contacts ?? [limb.bone],
+            localPoint: limb.localPoint,
+            floorPoints: planted ? limb.floorPoints : undefined,
+            fitPatchMinimum: planted,
+            iterations: fixed.iterations,
+            tolerance: fixed.tolerance,
+          }),
           height: input.endpointHeights?.[entry.limb.bone],
           plane: planted
             ? fixed.floor
@@ -7027,23 +7053,14 @@ export namespace AutoMovieEnginePhysics {
       targets = result.targets;
       rootDrop += result.rootDrop;
       let settled: boolean = true;
-      for (const { entry, planted, height, plane } of stances) {
+      for (const { entry, height, plane, fit } of stances) {
         const { limb } = entry;
-        const fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-          AutoMovieEnginePhysicalFloorChainTarget.solve({
-            profile: fixed.profile,
-            targets,
-            chain: limb.chain,
-            contacts: limb.contacts ?? [limb.bone],
-            goal: goals[limb.bone]!,
-            localPoint: limb.localPoint,
-            endpointHeight: height,
-            floorPoints: planted ? limb.floorPoints : undefined,
-            fitPatchMinimum: planted,
-            floor: plane,
-            iterations: fixed.iterations,
-            tolerance: fixed.tolerance,
-          });
+        const fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult = fit({
+          targets,
+          goal: goals[limb.bone]!,
+          endpointHeight: height,
+          floor: plane,
+        });
         targets = fitted.targets;
         const error: number = minimum(entry, targets) - plane;
         residuals[limb.bone] = fitted.residual;
@@ -7084,6 +7101,7 @@ export namespace AutoMovieEnginePhysics {
     planted: boolean;
     height: number | undefined;
     plane: number;
+    fit: ReturnType<typeof AutoMovieEnginePhysicalFloorChainTarget.prepareSolve>;
   }
 
   /**
@@ -10274,6 +10292,14 @@ export namespace AutoMovieEnginePhysics {
               joint.child === limb.chain[0],
           ),
           chain,
+          compute: AutoMovieEnginePhysicalSwingReference.prepareCompute(chain),
+          pose: AutoMovieEnginePhysicalSwingReference.preparePose({
+            profile: body.profile,
+            chain: limb.chain,
+            ...(limb.localPoint ? { localPoint: limb.localPoint } : {}),
+            iterations,
+            tolerance,
+          }),
           rigids: chain.length
             ? [chain[0]!.parent, ...chain.map((j) => j.child)].map((bone) => ({
                 bone,
@@ -10285,6 +10311,32 @@ export namespace AutoMovieEnginePhysics {
     const rebase: ReturnType<
       typeof AutoMovieEnginePhysics.prepareRebasePhysicalTargets
     > = AutoMovieEnginePhysics.prepareRebasePhysicalTargets(anchor.bone);
+    const supportGoals: ReturnType<
+      typeof AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute
+    > = AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute(
+      body,
+      policy.pattern,
+    );
+    const referenceOf: ReturnType<
+      typeof AutoMovieEnginePhysicalBalance.prepareReference
+    > = AutoMovieEnginePhysicalBalance.prepareReference({ body, rate });
+    const planOf: ReturnType<
+      typeof AutoMovieEnginePhysicalBalance.preparePlanTargets
+    > = AutoMovieEnginePhysicalBalance.preparePlanTargets({
+      profile: body.profile,
+      pattern: policy.pattern,
+      root: anchor.bone,
+      floor: settings.floor,
+      maximumRootDrop,
+      iterations,
+      tolerance,
+    });
+    const choose: ReturnType<
+      typeof AutoMovieEnginePhysicalSupportFit.prepareChoose
+    > = AutoMovieEnginePhysicalSupportFit.prepareChoose({
+      tolerance,
+      joints: postureJoints,
+    });
     return (
       input: Omit<
         AutoMovieEnginePhysicsTrackingTypes.IBalanceTargetsInput,
@@ -10311,26 +10363,17 @@ export namespace AutoMovieEnginePhysics {
             ),
           };
       const endpoints: Record<string, IAutoMovieVector3> =
-        AutoMovieEnginePhysicalRecoverySupportGoals.compute(
-          body,
-          input.target,
-          policy.pattern,
-          input.state,
-          frameTime,
-          input.path,
-        );
+        supportGoals(input.target, input.state, frameTime, input.path);
       const root: ITrackPhysicalBalanceTargetsRoot = {
         bone: anchor.bone,
         pose: { position: base.translation(), rotation: base.rotation() },
       };
       const reference: IAutoMoviePhysicalBalanceReference.IResult =
-        AutoMovieEnginePhysicalBalance.reference({
-          body,
+        referenceOf({
           target: input.target,
           previous,
           step: input.step,
           start: (Math.round(t * nativeRate) - 1) / nativeRate,
-          rate,
         });
       const planted: string[] = input.planted.filter(
         (bone: string): boolean =>
@@ -10339,19 +10382,13 @@ export namespace AutoMovieEnginePhysics {
       function fit(
         seed?: Record<string, IAutoMovieRigidTransform>,
       ): IAutoMoviePlanPhysicalSupportTargets.IResult {
-        return AutoMovieEnginePhysicalBalance.planTargets({
-          profile: body.profile,
-          pattern: policy.pattern,
+        return planOf({
           targets,
           seed,
           goals: endpoints,
-          root,
+          pose: root.pose,
           intent: targets[anchor.bone]!,
           planted,
-          floor: settings.floor,
-          maximumRootDrop,
-          iterations,
-          tolerance,
         });
       }
       // A lifted swing keeps one joint-space reference, continuous through the
@@ -10381,14 +10418,12 @@ export namespace AutoMovieEnginePhysics {
           })
         : undefined;
       const result: IAutoMoviePlanPhysicalSupportTargets.IResult =
-        AutoMovieEnginePhysicalSupportFit.choose({
+        choose({
           candidates: [
             ...(lifting && warm ? [] : [fit()]),
             ...(warm ? [fit(warm)] : []),
           ],
-          tolerance,
           reference: reference?.completed,
-          joints: postureJoints,
         });
       let chosen: Record<string, IAutoMovieRigidTransform> = result.targets;
       // Each lifted swing's chain is fitted to its foot's full pose, the path's
@@ -10410,19 +10445,12 @@ export namespace AutoMovieEnginePhysics {
         )
           chosen = {
             ...chosen,
-            ...AutoMovieEnginePhysicalSwingReference.pose({
-              profile: body.profile,
-              chain: liftedLimb.chain,
+            ...entry.pose({
               base: chosen[liftedJoint.parent]!,
               seed: warm,
               authored: targets,
               goal: endpoints[liftedLimb.bone]!,
-              ...(liftedLimb.localPoint
-                ? { localPoint: liftedLimb.localPoint }
-                : {}),
               rotation: targets[liftedLimb.bone]!.rotation,
-              iterations,
-              tolerance,
             }).targets,
           };
       }
@@ -10450,15 +10478,21 @@ export namespace AutoMovieEnginePhysics {
           };
         fitted = {
           ...fitted,
-          ...AutoMovieEnginePhysicalSwingReference.compute({
-            joints: chain,
-            base: chosen[chain[0]!.parent]!,
-            actual,
-            fit: chosen,
-            share: ratio,
-          }),
+          ...Object.fromEntries(
+            entry!.compute({
+              base: chosen[chain[0]!.parent]!,
+              actual,
+              fit: chosen,
+              share: ratio,
+            }).map(
+              (
+                pose: IAutoMovieRigidTransform,
+                place: number,
+              ): [string, IAutoMovieRigidTransform] => [chain[place]!.child, pose],
+            ),
+          ),
         };
-        fading.push({ swing, chain, actual });
+        fading.push({ swing, chain, actual, compute: entry!.compute });
       }
       const interval: IAutoMoviePhysicalTargetInterval.IPlan = AutoMovieEnginePhysicalTargetInterval.plan({
         step: input.step,
@@ -10471,20 +10505,29 @@ export namespace AutoMovieEnginePhysics {
         targets: fitted,
       });
       let from: typeof interval.from = interval.from;
-      for (const { swing, chain, actual } of fading)
+      for (const { swing, chain, actual, compute } of fading)
         if (
           Math.abs(t - swing.start) < 0.5 / nativeRate &&
           from[chain[0]!.parent]
         )
           from = {
             ...from,
-            ...AutoMovieEnginePhysicalSwingReference.compute({
-              joints: chain,
-              base: from[chain[0]!.parent]!,
-              actual,
-              fit: actual,
-              share: 0,
-            }),
+            ...Object.fromEntries(
+              compute({
+                base: from[chain[0]!.parent]!,
+                actual,
+                fit: actual,
+                share: 0,
+              }).map(
+                (
+                  pose: IAutoMovieRigidTransform,
+                  place: number,
+                ): [string, IAutoMovieRigidTransform] => [
+                  chain[place]!.child,
+                  pose,
+                ],
+              ),
+            ),
           };
       planned = {
         ...interval,
@@ -10529,6 +10572,8 @@ export namespace AutoMovieEnginePhysics {
     limb: IAutoMovieFootfallPattern["limbs"][number];
     first: IAutoMoviePhysicalJoint | undefined;
     chain: IAutoMoviePhysicalJoint[];
+    compute: ReturnType<typeof AutoMovieEnginePhysicalSwingReference.prepareCompute>;
+    pose: ReturnType<typeof AutoMovieEnginePhysicalSwingReference.preparePose>;
     rigids: readonly ITrackPhysicalBalanceTargetsRigid[];
   }
 
@@ -10831,6 +10876,9 @@ export namespace AutoMovieEnginePhysics {
     const { mass } = body.profile;
     const weight: number =
       body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
+    const forceAt: ReturnType<
+      typeof AutoMovieEnginePhysicalTracking.prepareForce
+    > = AutoMovieEnginePhysicalTracking.prepareForce(dt);
     return (
       input: Omit<
         AutoMovieEnginePhysicsTrackingTypes.IRootExternalInput,
@@ -10850,7 +10898,7 @@ export namespace AutoMovieEnginePhysics {
      * Returns: The force, world newtons, and moment, world N m, to apply.
      */
     const { base, strength } = input;
-    let force: IAutoMovieVector3 = AutoMovieEnginePhysicalTracking.force(
+    let force: IAutoMovieVector3 = forceAt(
       AutoMovieEngineVector3.subtract(input.rootGoal, base.translation()),
       AutoMovieEngineVector3.subtract(
         base.velocityAtPoint(base.translation()),
@@ -10860,7 +10908,6 @@ export namespace AutoMovieEnginePhysics {
       body.rootStiffness * strength,
       body.rootDamping * strength,
       body.maximumRootForce * strength,
-      dt,
     );
     if (body.compensateGravity) {
       force = AutoMovieEngineVector3.subtract(
@@ -10956,11 +11003,21 @@ export namespace AutoMovieEnginePhysics {
     const bounds: AutoMovieEngineXpbdWorld.IBound[] =
       AutoMovieEnginePhysicalRootBounds.set({
         force: input.force,
-        requested: input.requested,
-        stance: input.stance.map(
-          (limb: IAutoMovieFootfallPattern["limbs"][number]): string => limb.bone,
+        requested: input.requested.map(
+          (bone: string): AutoMovieEnginePhysicalRootBounds.IInputLimb => ({
+            bone,
+            seat: input.seating?.[bone],
+          }),
         ),
-        ...(input.seating ? { seating: input.seating } : {}),
+        stance: input.stance.map(
+          (
+            limb: IAutoMovieFootfallPattern["limbs"][number],
+          ): AutoMovieEnginePhysicalRootBounds.IInputStanceLimb => ({
+            bone: limb.bone,
+            seat: input.seating?.[limb.bone],
+            requested: input.requested.includes(limb.bone),
+          }),
+        ),
       }).flatMap(
         (
           bound: AutoMovieEnginePhysicalRootBounds.IBound,
@@ -12060,6 +12117,7 @@ interface ITrackPhysicalBalanceTargetsFadingItem {
   swing: IAutoMovieStepPlanner.IStep;
   chain: IAutoMoviePhysicalJoint[];
   actual: Record<string, IAutoMovieRigidTransform>;
+  compute: ReturnType<typeof AutoMovieEnginePhysicalSwingReference.prepareCompute>;
 }
 
 /*

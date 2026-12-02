@@ -16,7 +16,7 @@ import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
  * Bind the body exterior once. The read places only the selected colliders
  * and returns the lowest eligible contact in the displayed receiving frame.
  */
-export function humanMaterialContactPrepareBody(
+export function prepareHumanMaterialContactBody(
   body: IAutoMovieMotionHumanBody,
   names: readonly AutoMovieHumanoidBone[],
 ): (
@@ -28,10 +28,10 @@ export function humanMaterialContactPrepareBody(
   return (bones, face) => {
     let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
     const query: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
     > =
       face.query ??
-      AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
+      AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
         face.frame,
         face.outline,
       );
@@ -41,7 +41,7 @@ export function humanMaterialContactPrepareBody(
           ? segment.pose
           : AutoMovieEngineRigidTransform.relative(face.frame, segment.pose);
       for (const shape of segment.shapes) {
-        const candidate: AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined = query(pose, shape);
+        const candidate: AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined = query(shape)(pose);
         if (
           candidate !== undefined &&
           (best === undefined || candidate.clearance < best.clearance)

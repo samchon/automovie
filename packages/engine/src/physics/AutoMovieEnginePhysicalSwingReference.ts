@@ -282,11 +282,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     );
     // The joints above the ankle bring the shank's ankle anchor to it.
     const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-      AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-        profile,
-        bones: above,
-        targets: start,
-        measure: (
+      AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones: above })({ targets: start, measure: (
           poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
         ): number[] => {
           const anchor: IAutoMovieVector3 = ankleOf(poses[ankle.parent]!);
@@ -295,10 +291,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
             anchor.y - centre.y,
             anchor.z - centre.z,
           ];
-        },
-        iterations,
-        tolerance,
-      });
+        }, iterations, tolerance });
     let out: Record<string, IAutoMovieRigidTransform> = {
       ...solved.targets,
     };

@@ -32,17 +32,17 @@ export function prepareHumanSittingVolleyPhases(): (
  */
 export namespace humanSittingVolleyPhases {
   /*
-   * The share the palm plants at.
+   * The ratio the palm plants at.
    */
   export const PLANT: number = 0.25;
 
   /*
-   * The share the palm is released at.
+   * The ratio the palm is released at.
    */
   export const RELEASE: number = 0.55;
 
   /*
-   * The share the forearms receive at.
+   * The ratio the forearms receive at.
    */
   export const RECEIVE: number = 0.8;
 

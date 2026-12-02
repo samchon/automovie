@@ -7,5 +7,5 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
  * Returns: The rotation.
  */
 export function humanFrameTurn(yaw: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw);
+  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
 }

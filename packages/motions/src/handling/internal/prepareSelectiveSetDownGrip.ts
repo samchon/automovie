@@ -364,12 +364,10 @@ export function prepareSelectiveSetDownGrip(
       AutoMovieEngineVector3.distance(palm.point, bases),
     unit: "share",
   };
-  if (gripAt(depth.from) !== undefined) return gripAt(depth.from);
-  const found: number | undefined = searchHumanArmPlannedAxis(
-    depth,
-    (share: number): boolean => gripAt(share) !== undefined,
-  ).value;
-  return found === undefined ? undefined : gripAt(found);
+  const first: prepareSelectiveSetDownGrip.IGrip | undefined = gripAt(
+    depth.from,
+  );
+  return first ?? searchHumanArmPlannedAxis(depth, gripAt).trial;
 }
 
 export namespace prepareSelectiveSetDownGrip {

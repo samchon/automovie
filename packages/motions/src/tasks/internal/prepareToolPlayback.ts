@@ -16,9 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmTrajectoryGrid } from "../../compose/internal/humanArmTrajectoryGrid";
-import { humanArmObservationSite } from "../../compose/internal/humanArmObservationSite";
+import { prepareHumanArmObservationSite } from "../../compose/internal/humanArmObservationSite";
 import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -99,9 +99,9 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
             trajectory(props, person, segment),
         }),
     phases: [
-      { from: 0, to: ready, sample },
-      { from: ready, to: recover, sample },
-      { from: recover, to: plan.end, sample },
+      { start: 0, end: ready, sample },
+      { start: ready, end: recover, sample },
+      { start: recover, end: plan.end, sample },
     ],
   });
 }
@@ -234,6 +234,10 @@ function trajectory(
     limbs: IAutoMovieMotionHumanPosture["limbs"],
   ) => IAutoMovieHumanLimbGoal | undefined = prepareArmGoal(side);
   const carry: { side: AutoMovieHumanSide; disc: number } = { side, disc: 0 };
+  const observe: ReturnType<typeof prepareHumanArmObservationSite> =
+    prepareHumanArmObservationSite(body, carry);
+  const anglesOf: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles(side);
   const times = humanArmTrajectoryGrid({
     start: 0,
     ready,
@@ -262,7 +266,7 @@ function trajectory(
     const target =
       time < ready || recover < time
         ? undefined
-        : humanArmObservationSite(body, pose, carry, goal);
+        : observe(pose, goal);
     const site =
       target === undefined
         ? undefined
@@ -281,8 +285,8 @@ function trajectory(
           };
     return { time, pose, goal, site };
   }
-  const rest = humanArmAnglesAngles(at(0).pose, side);
-  const back = humanArmAnglesAngles(at(plan.end).pose, side);
+  const rest = anglesOf(at(0).pose);
+  const back = anglesOf(at(plan.end).pose);
   const reaching: (t: number) => number = clock.ratio("reaching", "ready");
   const recovering: (t: number) => number = clock.ratio("recover", "end");
   function lay(
@@ -293,13 +297,13 @@ function trajectory(
       times: knots.map(({ time }) => time),
       arms: [{ side, rest, back, sites: knots.map(({ site }) => site) }],
       bases: knots.map(({ pose, goal, site }) =>
-        motionHumanArmBase(pose, [goal], [site !== undefined]),
+        motionHumanArmBase(pose, [{ goal, holding: site !== undefined }]),
       ),
       ratio: (t) => reaching(t) - recovering(t),
     };
     const laid = HumanArmTrajectoryLaid.admitted(problem, [
       knots.map(({ pose, site }) =>
-        site === undefined ? undefined : humanArmAnglesAngles(pose, side),
+        site === undefined ? undefined : anglesOf(pose),
       ),
     ]);
     if (!laid.admitted) {
@@ -371,6 +375,8 @@ function trajectory(
     bone === lower ||
     bone === hand ||
     fingers[bone] !== undefined;
+  const posed: ReturnType<typeof HumanArmClearance.preparePosed> =
+    HumanArmClearance.preparePosed(side);
   return (
     t: number,
     pose: IAutoMoviePose,
@@ -378,6 +384,6 @@ function trajectory(
   ): IAutoMoviePose => {
     if (demanded !== undefined && !demanded.some(writes)) return pose;
     const arm: IAutoMovieMotionHumanArmClearance.IArm = read(t);
-    return HumanArmClearance.posed(pose, side, arm);
+    return posed(pose, arm);
   };
 }

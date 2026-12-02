@@ -132,15 +132,15 @@ export function prepareWalkReachGround(
     // stretched leg stands at its straight knee, where the shank's lean turns
     // on a square root; the lowering that asks for itself keeps every knee
     // bent, so none of that reaches the root.
+    const smooth: ((a: number, b: number) => number) | undefined =
+      width === 0
+        ? undefined
+        : AutoMovieEngineMotionSampling.prepareSmoothMinimum(width);
     function asked(drop: number, l: boolean, r: boolean): number {
       const ofLeft: number = claim(short, left, l, drop);
       const ofRight: number = claim(short, right, r, drop);
-      if (width === 0) return Math.max(ofLeft, ofRight, 0);
-      return -AutoMovieEngineMotionSampling.smoothMinimum(
-        AutoMovieEngineMotionSampling.smoothMinimum(-ofLeft, -ofRight, width),
-        0,
-        width,
-      );
+      if (smooth === undefined) return Math.max(ofLeft, ofRight, 0);
+      return -smooth(smooth(-ofLeft, -ofRight), 0);
     }
     function settle(l: boolean, r: boolean): number {
       const first: number = asked(0, l, r);

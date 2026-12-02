@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -19,8 +20,10 @@ export function humanFootBones(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[] = ["left", "right"],
 ): readonly AutoMovieHumanoidBone[] {
-  return sides
-    .flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
+  const seen: boolean[] = [];
+  const out: AutoMovieHumanoidBone[] = [];
+  for (const bone of sides.flatMap(
+    (side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
       ...HUMAN_FOOT_SOCKETS.map(
         (socket): AutoMovieHumanoidBone =>
           body.surfaces.sockets[
@@ -30,8 +33,12 @@ export function humanFootBones(
       ...HumanFootOutline(body, side).map(
         (frame): AutoMovieHumanoidBone => frame.bone,
       ),
-    ])
-    .filter(
-      (bone, i, all): boolean => all.indexOf(bone) === i,
-    );
+    ],
+  )) {
+    const at: number = AutoMovieEngineBoneIndex[bone];
+    if (seen[at] === true) continue;
+    seen[at] = true;
+    out.push(bone);
+  }
+  return out;
 }

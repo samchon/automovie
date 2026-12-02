@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 
 /*
  * A foot bearing on its ball, turned toes-down about the ball by as much as the
@@ -38,7 +38,9 @@ export function prepareHeelMountedFoot(
 ) => IAutoMovieHumanLimbGoal {
   const range: number | null =
     limit ??
-    humanRangeLimit(side === "left" ? "leftFoot" : "rightFoot", "flexion");
+    prepareHumanRangeLimit(side === "left" ? "leftFoot" : "rightFoot")(
+      "flexion",
+    );
   const a: number = body.measure.thigh;
   const b: number = body.measure.shank;
   const gap: number = Math.abs(a - b);
@@ -124,7 +126,7 @@ export function prepareHeelMountedFoot(
     AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
   );
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(lateral, excess),
+    AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(excess),
     goal.rotation,
   );
   return {

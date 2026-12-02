@@ -70,20 +70,10 @@ export function prepareHumanArmRideRiding(
     );
     let least: number = Infinity;
     for (const shape of segment?.shapes ?? []) {
-      const d: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-        segment!.pose,
-        shape,
-        point,
-        point,
-      );
+      const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment!.pose)(point, point);
       if (d < least) {
         least = d;
-        normal = AutoMovieEnginePhysics.physicalShapeNormal(
-          segment!.pose,
-          shape,
-          point,
-          normal,
-        );
+        normal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape)(segment!.pose)(point, normal);
       }
     }
     return {

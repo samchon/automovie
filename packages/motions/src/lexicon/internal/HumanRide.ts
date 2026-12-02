@@ -94,11 +94,11 @@ export namespace HumanRide {
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
     ): WorkingSeatRidePlan.IPlan => {
-      const { on, duration: seconds }: IAutoMovieMotionHumanRide.IParams =
+      const { on, duration }: IAutoMovieMotionHumanRide.IParams =
         context.params;
-      AutoMovieMotionHumanRefusal.Bound.above("duration", seconds, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
       const placeFeet: boolean = context.params.placeFeet === true;
-      if (placeFeet) AutoMovieMotionHumanRefusal.Bound.least("duration", seconds, TAKE, "s");
+      if (placeFeet) AutoMovieMotionHumanRefusal.Bound.least("duration", duration, TAKE, "s");
 
       // Any seated entry rides: straight from sitting down, from another ride, or from an act taken seated, which keeps the seated base.
       const entered: IAutoMovieMotionHumanBase = context.entry.base;
@@ -123,7 +123,7 @@ export namespace HumanRide {
         rising === undefined
           ? undefined
           : rising.type === "period"
-            ? { kind: "period", seconds: rising.period }
+            ? { kind: "period", duration: rising.period }
             : {
                 kind: "strides",
                 cue: rising.cue,
@@ -187,8 +187,8 @@ export namespace HumanRide {
             context.params.hands?.[side] !== undefined,
         ),
       );
-      const shareLeft: (t: number) => number = reach.share("left");
-      const shareRight: (t: number) => number = reach.share("right");
+      const ratioLeft: (t: number) => number = reach.ratio("left");
+      const ratioRight: (t: number) => number = reach.ratio("right");
       const saddle: string | undefined = context.params.seat;
       if (saddle !== undefined && support.prop.points[saddle] === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -235,7 +235,7 @@ export namespace HumanRide {
       const contacts: IAutoMovieMotionHumanContactWindow[] = humanRideWindows({
         on,
         seat: saddle,
-        seconds,
+        end: duration,
         kept: kept.contacts,
         resting,
         placed: placed.map(
@@ -326,7 +326,7 @@ export namespace HumanRide {
           frame: IAutoMovieRigidTransform,
         ) => T,
       ): ((t: number) => T) => (t: number): T => {
-        const film: number = context.offset + Math.min(seconds, Math.max(0, t));
+        const film: number = context.offset + Math.min(duration, Math.max(0, t));
         const now: IAutoMovieRigidTransform = support.frame(film);
         const sample: AutoMovieEngineRigidCarrierSample.IRead | undefined =
           AutoMovieEngineRigidCarrierSample.playback(support.prop)?.sample(
@@ -407,8 +407,8 @@ export namespace HumanRide {
         // A hand told to hold a point of the support goes to it on its own trajectory within `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.prepareHold`). Two hands on the same ratio of their trajectories start from one free posture (`HumanMountRider.prepareTaking`).
         const grasp: IAutoMovieMotionHumanPosture["joints"] = {};
         const shares: Record<AutoMovieHumanSide, number> = {
-          left: shareLeft(t),
-          right: shareRight(t),
+          left: ratioLeft(t),
+          right: ratioRight(t),
         };
         const together: ReturnType<ReturnType<typeof HumanMountRider.prepareTaking>> | undefined =
           shares.left < 1 &&
@@ -482,7 +482,7 @@ export namespace HumanRide {
       const writtenPosture: (t: number) => IAutoMovieMotionHumanPosture =
         prepareWritten(WorkingSeatRidePlan.postureOnly);
       const plan: WorkingSeatRidePlan.IPlan = {
-        end: seconds,
+        end: duration,
         events: [],
         contacts,
 
@@ -523,7 +523,7 @@ export namespace HumanRide {
           pedals,
           turns: (t: number): ankleRidePedalFoot.ITurn[] => {
             const film: number =
-              context.offset + Math.min(seconds, Math.max(0, t));
+              context.offset + Math.min(duration, Math.max(0, t));
             const now: IAutoMovieRigidTransform = support.frame(film);
             const back: IAutoMovieQuaternion =
               AutoMovieEngineQuaternion.inverse(

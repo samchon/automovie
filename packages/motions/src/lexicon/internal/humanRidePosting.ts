@@ -21,7 +21,12 @@ export function prepareHumanRidePosting(
   post: number,
 ): humanRidePosting.IPosting {
   if (rising?.kind === "period")
-    AutoMovieMotionHumanRefusal.Bound.above("rising", rising.seconds, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "rising",
+      rising.duration,
+      0,
+      "s",
+    );
   if (rising?.kind === "strides" && rising.strides.length < 2)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -45,7 +50,7 @@ export function prepareHumanRidePosting(
     AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
   function stride(t: number): number | undefined {
     if (rising === undefined) return undefined;
-    if (rising.kind === "period") return (t / rising.seconds) % 1;
+    if (rising.kind === "period") return (t / rising.duration) % 1;
     const film: number = start + t;
     const window: IWindow | undefined = holding(film);
     return window === undefined ? undefined : (film - window.start) / window.span;
@@ -106,9 +111,9 @@ export namespace humanRidePosting {
     kind: "period";
 
     /*
-     * Seconds per stride.
+     * The stride time, seconds.
      */
-    seconds: number;
+    duration: number;
   }
 
   /** The `kind: "strides"` variant of `Rising`. */

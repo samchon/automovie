@@ -27,10 +27,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -43,7 +43,7 @@ import { writeWith } from "./writeWith";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
@@ -209,12 +209,10 @@ function planWrite(
       AutoMovieEngineQuaternion.inverse(held.frame.rotation),
     ),
   );
-  const tip: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
-    held,
-    p.tip,
-  );
+  const tip: IAutoMovieMotionHumanHeld.IPointResult =
+    prepareHumanHeldPoint(held)(p.tip);
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(context.body, side, "grip").point,
+    HumanHand.prepareOffset(context.body, side, "grip")().point,
     tip.point,
   );
   const site: IAutoMovieAffordance = held.affordances.find(
@@ -249,11 +247,10 @@ function planWrite(
   });
   const ready: number = clock.time("strokeStart");
   const done: number = clock.time("strokeEnd");
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    context.entry.posture,
     side,
-  );
+  )(context.entry.posture);
   // With the other hand steadying a tool of its own, both handles turn out
   // toward their hands so the two grips stay a hand's length apart over the
   // whole stroke (`writeWith.splay`).
@@ -297,16 +294,17 @@ function planWrite(
     asked,
     contact,
   );
-  const holding: IAutoMovieQuaternion = humanArmReachAttitude({
+  const holding: IAutoMovieQuaternion = prepareHumanArmReachAttitude({
     body: context.body,
-    posture: context.entry.posture,
     side,
+    name: "tool",
+  })({
+    posture: context.entry.posture,
     bend,
     requested: asked,
     axis: reach,
     wrist: (): IAutoMovieVector3 =>
       AutoMovieEngineVector3.subtract(first.point, reach),
-    name: "tool",
   }).rotation;
   const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     holding,
@@ -343,7 +341,7 @@ function planWrite(
     end: clock.end,
     span: { start: 0, ready, relax: done, end: clock.end },
     together: group,
-    rest: humanArmAnglesAngles(context.entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     // The mark is as wide as the tip that makes it: the stroke's point may
     // land within the radius the tip declares; a tip declaring none is a point.
     disc: site.radius ?? 0,
@@ -412,7 +410,7 @@ function planWrite(
     holds: [
       ...(plan.holds ?? []),
       { ...kept, start: 1 },
-      ...(steadied === undefined ? [] : [{ ...steadied.hold, from: 1 }]),
+      ...(steadied === undefined ? [] : [{ ...steadied.hold, start: 1 }]),
     ],
     drives: toolDrives,
     launches: (p.release ?? []).map(

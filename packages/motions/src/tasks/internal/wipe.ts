@@ -118,13 +118,12 @@ function planWipe(
     context,
     { path, frame },
   );
-  const travel: number = AutoMovieMotionHumanReach.measure(context, {
+  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: `${side}Arm`,
     side,
     target: start,
-    seconds: 0,
     effector: palm,
-  }).travel;
+  })(0).travel;
   const speed: IAutoMovieMotionHumanDefault.INumbered =
     defaulted("repeat.speed");
   const phases: IAutoMovieMotionHumanPhases<string> =

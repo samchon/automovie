@@ -16,8 +16,8 @@ import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
-import { humanPosturePreparationBones } from "../../posture/internal/humanPosturePreparationBones";
-import { humanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
+import { prepareHumanPosturePreparationBones } from "../../posture/internal/humanPosturePreparationBones";
+import { prepareHumanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
 
 /*
  * Prepare placement of one fixed gymnastic articulation by its centre of mass.
@@ -56,7 +56,7 @@ export function prepareGymnasticsPlacement(
     );
 
   const prepared: IHumanPosturePreparationPrepared =
-    humanPosturePreparationPrepare(body, {
+    humanPosturePreparationPrepare(body)({
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
       pitch: 0,
@@ -68,10 +68,11 @@ export function prepareGymnasticsPlacement(
     prepareGymnasticsFrame.requested([], model);
   // The neutral canonical centre of mass, metres in the body's root frame.
   const local: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      model,
-      humanPosturePreparationBones(prepared, requested),
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+      prepareHumanPosturePreparationBones(body, requested)(prepared),
     );
+  const rigid: ReturnType<typeof prepareHumanPosturePreparationRigid> =
+    prepareHumanPosturePreparationRigid(prepared);
   return (
     heading: Heading,
     centre: IAutoMovieVector3,
@@ -82,8 +83,7 @@ export function prepareGymnasticsPlacement(
       rotation,
       local,
     );
-    return humanPosturePreparationRigid(
-      prepared,
+    return rigid(
       {
         x: centre.x - offset.x,
         y: centre.y - offset.y,

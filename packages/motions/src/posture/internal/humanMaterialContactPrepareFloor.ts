@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShapeSurfaceAnchor,
@@ -18,7 +19,7 @@ import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 /*
  * Bind actual Human exterior geometry against a horizontal unbounded floor.
  */
-export function humanMaterialContactPrepareFloor(
+export function prepareHumanMaterialContactFloor(
   body: IAutoMovieMotionHumanBody,
   names: readonly AutoMovieHumanoidBone[],
 ): (
@@ -29,8 +30,19 @@ export function humanMaterialContactPrepareFloor(
     body,
     names,
   );
-  const placed: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
-    prepareHumanCollidersPlaced(body, names);
+  // Each shape's surface-anchor reader is prepared once with its segment.
+  const placed: (
+    bones: IAutoMovieResolvedBones,
+  ) => IHumanColliderPlacementPlaced<IAnchor[]>[] =
+    prepareHumanCollidersPlaced(
+      body,
+      names,
+      (segment: IAutoMovieMotionHumanColliders.ISegment): IAnchor[] =>
+        segment.shapes.map(
+          (shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]) =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape),
+        ),
+    );
   const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(HUMAN_MATERIAL_CONTACT_NORMAL, -1);
   const resolve = prepareResolveHumanPosture(body);
   return (posture, height) => {
@@ -41,12 +53,11 @@ export function humanMaterialContactPrepareFloor(
           AutoMovieEngineQuaternion.inverse(segment.pose.rotation),
           down,
         );
-      for (const shape of segment.shapes) {
+      for (const anchor of segment.prepared) {
         const {
           point,
-        }: IAutoMoviePhysicalShapeSurfaceAnchor.IResult = AutoMovieEnginePhysics.physicalShapeSurfaceAnchor(
+        }: IAutoMoviePhysicalShapeSurfaceAnchor.IResult = anchor(
           segment.pose,
-          shape,
           direction,
         );
         const clearance: number = point.y - height;
@@ -62,3 +73,10 @@ export function humanMaterialContactPrepareFloor(
     return best;
   };
 }
+
+/*
+ * A shape's surface-anchor reader.
+ */
+type IAnchor = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
+>;

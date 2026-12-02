@@ -79,15 +79,15 @@ export function planTakeoff(
       },
       foot,
     );
-    const seconds: number = at(plan, "takeoff");
-    const read: IOfRead = launch(plan, seconds);
-    taken = { plan, end: seconds, ...read };
+    const time: number = at(plan, "takeoff");
+    const read: IOfRead = launch(plan, time);
+    taken = { plan, end: time, ...read };
     if (pass === GymnasticsTakeoffData.PASSES) break;
 
     // Correct the landing place by what the horizontal launch still
     // misses, over the jump's own flight time.
     const asked: IAutoMovieVector3 = aim(read.centre);
-    const flight: number = at(plan, "touchdown") - seconds;
+    const flight: number = at(plan, "touchdown") - time;
     to = {
       x: to.x + (asked.x - read.velocity.x) * flight,
       y: 0,
@@ -118,12 +118,12 @@ export namespace GymnasticsTakeoff {
    * goes on from it: every window the jump declared before its take-off, cut
    * there, so the feet bear exactly where the push-off bears them.
    * Parameter takeoff: The take-off.
-   * Parameter duration: The whole action's seconds.
-   * Returns: The windows, shares of `duration`.
+   * Parameter end: The whole action's end, seconds.
+   * Returns: The windows, ratios of `end`.
    */
   export function contacts(
     takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff,
-    duration: number,
+    end: number,
   ): IAutoMovieMotionHumanContactWindow[] {
     const span: number = takeoff.plan.end;
     return takeoff.plan.contacts
@@ -136,8 +136,8 @@ export namespace GymnasticsTakeoff {
           c: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...c,
-          start: (c.start * span) / duration,
-          end: Math.min(c.end * span, takeoff.end) / duration,
+          start: (c.start * span) / end,
+          end: Math.min(c.end * span, takeoff.end) / end,
         }),
       );
   }

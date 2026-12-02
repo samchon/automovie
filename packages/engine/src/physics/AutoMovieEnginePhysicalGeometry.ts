@@ -88,12 +88,7 @@ export namespace AutoMovieEnginePhysicalGeometry {
         collider: IAutoMoviePreparePhysicalGeometry.ICollider,
         point: IAutoMovieVector3,
       ): IAutoMovieVector3 => {
-        const near: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
-          collider.pose,
-          collider.shape,
-          point,
-          point,
-        );
+        const near: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.preparePhysicalShapeNearest(collider.shape)(collider.pose, point, point);
         return { ...near.point };
       },
     };

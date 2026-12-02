@@ -91,14 +91,15 @@ export namespace HumanPropDynamics {
       drive.breaks,
     );
     const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
+    const admit: ReturnType<
+      typeof AutoMovieEngineAffordanceArticulation.prepareInput
+    > = AutoMovieEngineAffordanceArticulation.prepareInput(
+      affordances,
+      articulation,
+    );
     function travel(t: number): number {
       const degrees: number = path.at(t).x[0]! * (180 / Math.PI);
-      const input: IAutoMovieAffordanceArticulation.IInput =
-        AutoMovieEngineAffordanceArticulation.input(
-          affordances,
-          articulation,
-          degrees,
-        );
+      const input: IAutoMovieAffordanceArticulation.IInput = admit(degrees);
       if (!input.success)
         throw new Error(
           `${subject}.${input.id}: hinge drive travel ${input.travel} at ${t}s is inadmissible (${input.kind})`,

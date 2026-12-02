@@ -55,6 +55,13 @@ export namespace easeHumanArms {
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
   ) => IAutoMovieMotionHumanPosture {
+    // Each linked bone's blend, by its place in the pose.
+    const blends: ReturnType<typeof prepareBlendHumanJointBetween>[] = [];
+    for (const bone of Object.keys(LINKED) as AutoMovieHumanoidBone[])
+      blends[AutoMovieEngineBoneIndex[bone]] = prepareBlendHumanJointBetween(
+        body,
+        bone,
+      );
     return (
       posture: IAutoMovieMotionHumanPosture,
       weight: number,
@@ -72,7 +79,7 @@ export namespace easeHumanArms {
         const a: readonly [number, number, number] = from(bone) ?? own;
         const b: readonly [number, number, number] = to(bone) ?? own;
         joints[bone] = LINKED[bone] !== undefined
-          ? prepareBlendHumanJointBetween(body, bone)(a, b)(weight)
+          ? blends[AutoMovieEngineBoneIndex[bone]]!(a, b)(weight)
           : [
               a[0] + (b[0] - a[0]) * weight,
               a[1] + (b[1] - a[1]) * weight,

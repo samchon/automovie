@@ -2,9 +2,10 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkPace,
   IAutoMovieVector3,
@@ -76,28 +77,33 @@ export function walkStrideFlight(
     entry.feet.right.planted
   )
     return undefined;
-  let next: IAutoMovieMotionHumanContactWindow | undefined;
-  for (const contact of from.plan.contacts)
+  let next: IAutoMovieMotionHumanPreparedContact | undefined;
+  for (const contact of from.motion.contacts)
     if (
       contact.kind === "plant" &&
       contact.support.kind === "ground" &&
       (contact.part === "leftFoot" || contact.part === "rightFoot") &&
-      contact.from > from.share &&
-      (next === undefined || contact.from < next.start)
+      contact.start > from.share &&
+      (next === undefined || contact.start < next.start)
     )
       next = contact;
   if (next === undefined) return undefined;
+  const base: IAutoMovieMotionHumanPreparedPosture | undefined =
+    from.motion.tracks.find(
+      (track): track is IAutoMovieMotionHumanPreparedPosture =>
+        track.type === "posture" && track.slot === 0,
+    );
+  if (base === undefined) return undefined;
   const side: AutoMovieHumanSide =
     next.part === "leftFoot" ? "left" : "right";
   const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
-  const posture: IAutoMovieMotionHumanPosture = from.plan.posture(
-    next.start * from.plan.duration,
-    ["root", "trunk", leg],
+  const posture: IAutoMovieMotionHumanPosture = base.read(
+    next.start * from.motion.end,
   );
   const planted: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
   return {
     side,
-    remaining: (next.start - from.share) * from.plan.duration,
+    remaining: (next.start - from.share) * from.motion.end,
     ...(planted?.rotation === undefined
       ? {}
       : {

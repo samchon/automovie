@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
 import { prepareHumanFitGoalsAngle } from "./humanFitGoalsAngle";
-import { humanFitBalanceCentre } from "./humanFitBalanceCentre";
+import { prepareHumanFitBalanceCentre } from "./humanFitBalanceCentre";
 
 /*
  * Read the goals on resolved bones.
@@ -21,10 +21,10 @@ export function prepareHumanFitGoalsRead(
   centre?: IAutoMovieMotionHumanFitGoals.ICentre,
 ): (bones: IAutoMovieResolvedBones) => IHumanFitGoalsReading {
   const read = angles.map((target) => prepareHumanFitGoalsAngle(target));
+  const mass: ReturnType<typeof prepareHumanFitBalanceCentre> | undefined =
+    centre === undefined ? undefined : prepareHumanFitBalanceCentre(body);
   return (bones: IAutoMovieResolvedBones): IHumanFitGoalsReading => ({
     angles: read.map((angle): number => angle(bones)),
-    ...(centre === undefined
-      ? {}
-      : { centre: humanFitBalanceCentre(body, bones) }),
+    ...(mass === undefined ? {} : { centre: mass(bones) }),
   });
 }

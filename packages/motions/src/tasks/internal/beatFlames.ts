@@ -65,10 +65,9 @@ function plan(
   };
   const surface: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: AutoMovieMotionHumanFrame.at(context, {
+    transform: AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", entity: partner, site: region },
-      seconds: 0,
-    }),
+    })(0),
   };
   const lower: IAutoMovieMotionFrameTarget = {
     type: "offset",
@@ -87,14 +86,11 @@ function plan(
       rotation: AutoMovieEngineQuaternion.identity(),
     },
   };
-  const inHand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.relative(
-    context,
-    {
+  const inHand: IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareRelative(context, {
       target: { type: "site", entity: prop, site: "face" },
       in: { type: "link", link: `${side}Hand` },
-      seconds: 0,
-    },
-  );
+    })(0);
   const low: IAutoMovieMotionHumanEffectorGoal = {
     effector: face,
     target: lower,
@@ -111,13 +107,12 @@ function plan(
   const high: IAutoMovieMotionHumanEffectorGoal = { ...low, target: upper };
   const movement: IAutoMovieMotionHumanPhasesTransport = {
     type: "transport",
-    reach: AutoMovieMotionHumanReach.measure(context, {
+    reach: AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: side === "left" ? "leftArm" : "rightArm",
       side,
       target: upper,
-      seconds: 0,
       effector: face,
-    }).travel,
+    })(0).travel,
   };
   const repeated: IAutoMovieMotionHumanPhases.IPhase<string>[] =
     count === 1

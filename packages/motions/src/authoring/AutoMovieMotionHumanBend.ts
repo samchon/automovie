@@ -219,12 +219,7 @@ export namespace AutoMovieMotionHumanBend {
           for (const shape of segment.shapes)
             least = Math.min(
               least,
-              AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                segment.pose,
-                shape,
-                axis[0],
-                axis[1],
-              ) - radius,
+              AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.pose)(axis[0], axis[1]) - radius,
             );
       return least;
     }

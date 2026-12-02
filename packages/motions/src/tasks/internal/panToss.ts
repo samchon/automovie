@@ -139,10 +139,11 @@ function planPanToss(
   // The performer's own frame: +X its left, +Y up, +Z ahead.
   const frame: IAutoMovieMotionFrameTarget = { type: "root" };
   // Where the pan is held as the action enters, in that frame.
-  const rest: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.relative(
-    context,
-    { target: { type: "root", entity: params.prop }, in: frame, seconds: 0 },
-  );
+  const rest: IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareRelative(context, {
+      target: { type: "root", entity: params.prop },
+      in: frame,
+    })(0);
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -183,10 +184,8 @@ function planPanToss(
     up: number,
     lip: number,
   ): IAutoMovieRigidTransform {
-    const raise: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
-      -lip,
-    );
+    const raise: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-lip);
     return {
       position: {
         x: rest.position.x,

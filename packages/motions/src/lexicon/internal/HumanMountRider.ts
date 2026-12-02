@@ -313,12 +313,7 @@ export namespace HumanMountRider {
       let distance: number = Infinity;
       for (const shape of shapes) {
         const candidate: number =
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            frame,
-            shape,
-            grip.point,
-            grip.point,
-          );
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame)(grip.point, grip.point);
         if (handle === undefined || candidate < distance) {
           handle = shape;
           distance = candidate;

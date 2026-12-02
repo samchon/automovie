@@ -110,12 +110,7 @@ export function placeOverHeadHandGap(
     (shape: IAutoMoviePhysicalShape): IGripPart => ({
       bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(ORIGIN),
       clasp:
-        AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-          ORIGIN,
-          shape,
-          props.wear,
-          props.wear,
-        ) <= SHAPE_ROUNDING,
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN)(props.wear, props.wear) <= SHAPE_ROUNDING,
       obstacles: upper.flatMap(
         (part: IAutoMovieMotionHumanColliders.IPlaced): IObstacle[] =>
           part.shapes.map(
@@ -277,10 +272,7 @@ function prepareShape(
   return {
     min: { x: min.x - padding, y: min.y - padding, z: min.z - padding },
     max: { x: max.x + padding, y: max.y + padding, z: max.z + padding },
-    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-      pose,
-      shape,
-    ),
+    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
   };
 }
 

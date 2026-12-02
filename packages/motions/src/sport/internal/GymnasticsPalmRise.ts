@@ -46,6 +46,8 @@ export function prepareGymnasticsPalmRise(
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(up, fingers),
   );
+  const turned: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   // The fingers' proximal joints and the thumb's distal joint of the hand.
   const proximal: readonly AutoMovieHumanoidBone[] =
     GymnasticsPalmRiseData.FINGERS.map(
@@ -79,10 +81,7 @@ export function prepareGymnasticsPalmRise(
       ),
     );
     if (rise <= 0) return { goal, joints: {} };
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
-      rise,
-    );
+    const turn: IAutoMovieQuaternion = turned(rise);
     const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       goal.point,
       AutoMovieEngineQuaternion.rotateVector(goal.rotation, knuckle),

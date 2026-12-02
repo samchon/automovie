@@ -20,6 +20,8 @@ export function prepareHumanLinkCertificateClearance(
   b: IAutoMovieMotionHumanColliders.IPlaced,
 ) => number {
   const offset: number = Math.max(aPart.offset, bPart.offset);
+  const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjk(offset);
   return (
     a: IAutoMovieMotionHumanColliders.IPlaced,
     b: IAutoMovieMotionHumanColliders.IPlaced,
@@ -28,18 +30,14 @@ export function prepareHumanLinkCertificateClearance(
       (
         shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
       ): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-        AutoMovieEnginePhysics.physicalShapeGjkSolid(b.pose, shape),
+        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(b.pose),
     );
     let least: number = Infinity;
     for (const shape of a.shapes) {
       const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-        AutoMovieEnginePhysics.physicalShapeGjkSolid(a.pose, shape);
+        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(a.pose);
       for (const other of theirs) {
-        least = Math.min(
-          least,
-          AutoMovieEnginePhysics.physicalShapeGjk(solid, other, offset).lower -
-            offset,
-        );
+        least = Math.min(least, gjk(solid, other).lower - offset);
         if (least <= 0) return least;
       }
     }

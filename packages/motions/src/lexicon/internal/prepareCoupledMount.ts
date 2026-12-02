@@ -171,10 +171,7 @@ export function prepareCoupledMount(
     }));
   // Keep each whole tread as an obstacle. Only its top layer can hold a foot.
   const treadSurfaces = treads.map(({ frame, plate }) => {
-    const { min, max } = AutoMovieEnginePhysics.physicalShapeBounds(
-      plate.pose,
-      plate.shape,
-    );
+    const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(plate.pose);
     const depth = Math.min(max.y - min.y, prepareCoupledMount.PRECISION);
     return {
       subject: support.subject,
@@ -678,7 +675,7 @@ function tread(
         min,
         max,
       }: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-        AutoMovieEnginePhysics.physicalShapeBounds(local, item);
+        AutoMovieEnginePhysics.preparePhysicalShapeBounds(item)(local);
       return (
         Math.abs(min.x + width / 2) <= precision &&
         Math.abs(max.x - width / 2) <= precision &&
@@ -727,10 +724,7 @@ function admitted(
     AutoMovieEngineQuaternion.inverse(frame.rotation),
     AutoMovieEngineVector3.subtract(witness.pointB, frame.position),
   );
-  const { min, max } = AutoMovieEnginePhysics.physicalShapeBounds(
-    plate.pose,
-    plate.shape,
-  );
+  const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(plate.pose);
   const top = {
     x: Math.max(min.x, Math.min(max.x, local.x)),
     y: max.y,

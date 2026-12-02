@@ -56,14 +56,14 @@ export function createTrackedRide(
       ...mark,
     }),
   );
-  if (schedule.length < 2 || schedule[0]!.seconds !== 0)
+  if (schedule.length < 2 || schedule[0]!.time !== 0)
     throw new Error(
       "Tracked ride expects at least two time marks, starting at zero",
     );
   schedule.forEach((mark: IAutoMovieTrackedRide.IMark, index: number): void => {
-    if (index > 0 && mark.seconds <= schedule[index - 1]!.seconds)
+    if (index > 0 && mark.time <= schedule[index - 1]!.time)
       throw new Error(
-        `Tracked ride schedule[${index}] seconds must increase finitely`,
+        `Tracked ride schedule[${index}] time must increase finitely`,
       );
     if (mark.distance < 0 || mark.distance > path.length)
       throw new Error(
@@ -118,7 +118,7 @@ export function createTrackedRide(
     path.stations,
     schedule,
   );
-  const times: number[] = samples.map((key) => key.seconds);
+  const times: number[] = samples.map((key) => key.time);
   const rail: (time: number) => number = prepareRailDistance(samples);
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = times.map(
     (time, index) => ({ name: `railKey${index + 1}`, time }),
@@ -272,16 +272,16 @@ function prepareRailDistance(
   const first: (time: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
       keys.length,
-      (index: number): number => keys[index]!.seconds,
+      (index: number): number => keys[index]!.time,
     );
   return (time: number): number => {
     const index: number = first(time);
     if (index === keys.length) return keys[index - 1]!.distance;
     const next: IAutoMovieTrackedRide.IMark = keys[index]!;
-    if (index === 0 || time === next.seconds) return next.distance;
+    if (index === 0 || time === next.time) return next.distance;
     const prior: IAutoMovieTrackedRide.IMark = keys[index - 1]!;
     const share: number =
-      (time - prior.seconds) / (next.seconds - prior.seconds);
+      (time - prior.time) / (next.time - prior.time);
     return prior.distance + share * (next.distance - prior.distance);
   };
 }
@@ -313,12 +313,12 @@ function trackKeys(
         const share: number =
           (distance - from.distance) / (to.distance - from.distance);
         const time: number =
-          from.seconds + share * (to.seconds - from.seconds);
-        if (time <= keys[keys.length - 1]!.seconds || time >= to.seconds)
+          from.time + share * (to.time - from.time);
+        if (time <= keys[keys.length - 1]!.time || time >= to.time)
           throw new Error(
             `Tracked ride schedule[${i}] interval cannot represent its rail station keys`,
           );
-        keys.push({ seconds: time, distance });
+        keys.push({ time, distance });
       }
     }
     keys.push(to);

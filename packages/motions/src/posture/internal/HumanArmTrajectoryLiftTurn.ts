@@ -70,12 +70,7 @@ export function prepareHumanArmTrajectoryLiftTurn(
       for (const p of hand) {
         if (AutoMovieEngineVector3.distance(p, s.centre) - s.radius > reach)
           continue;
-        const gap: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-          s.pose,
-          s.shape,
-          p,
-          p,
-        );
+        const gap: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose)(p, p);
         if (gap < nearest) {
           nearest = gap;
           point = p;

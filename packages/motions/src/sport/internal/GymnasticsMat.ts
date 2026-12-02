@@ -80,18 +80,19 @@ export namespace GymnasticsMat {
     )(from);
     const blend: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
       prepareHumanShapeBlend(from.joints, lain.joints);
-    const settledProgress: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare(1);
-    const settledCarry: number = AutoMovieEngineMotionSampling.carriedRate(
-      SETTLE,
-      SETTLE,
-    );
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const carried: (t: number) => number =
+      AutoMovieEngineMotionSampling.prepareCarriedRate(SETTLE);
+    const settledProgress: number = share(1);
+    const settledCarry: number = carried(SETTLE);
     function pose(t: number): IAutoMovieMotionHumanPosture {
       t = Math.min(SETTLE, Math.max(0, t));
       const resting: boolean = t === SETTLE;
       const u: number = resting
         ? settledProgress
-        : AutoMovieEngineMotionSampling.minimumJerkShare(t / SETTLE);
+        : share(t / SETTLE);
       const joints: IAutoMovieMotionHumanPosture["joints"] = blend(
         resting ? 1 : u,
       );
@@ -112,7 +113,7 @@ export namespace GymnasticsMat {
       const carry: number =
         t === SETTLE
           ? settledCarry
-          : AutoMovieEngineMotionSampling.carriedRate(SETTLE, t);
+          : carried(t);
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         posed,
         {
@@ -138,8 +139,8 @@ export namespace GymnasticsMat {
           : read(Math.max(0, t), projection);
     }
     const placement: (t: number) => number[] = prepareHumanSampledTrajectory({
-      from: 0,
-      to: SETTLE,
+      start: 0,
+      end: SETTLE,
       sample: (t: number): readonly number[] => {
         const { x, y, z }: IAutoMovieVector3 = read(t).root;
         return [x, y, z];

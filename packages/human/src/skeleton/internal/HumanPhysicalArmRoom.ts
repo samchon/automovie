@@ -99,12 +99,7 @@ function openArm(
           limb.shapes.every((a): boolean =>
             other.shapes.every(
               (b): boolean =>
-                AutoMovieEnginePhysics.physicalShapePairDistance(
-                  turned[limb.bone]!,
-                  a,
-                  poses[other.bone]!,
-                  b,
-                ) >= clearance,
+                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b)(turned[limb.bone]!, poses[other.bone]!) >= clearance,
             ),
           ),
       ),

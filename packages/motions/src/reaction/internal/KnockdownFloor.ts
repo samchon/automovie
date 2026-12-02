@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
 import { prepareHumanRangeLean } from "../../compose/internal/humanRangeLean";
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
@@ -208,13 +208,13 @@ export namespace KnockdownFloor {
     const fitted: IFit = { knee: 0, arm: ANGLES.lift, elbow: 0 };
     fitted.knee = solve(
       0,
-      humanRangeDegrees("leftLowerLeg", "flexion", "full"),
+      prepareHumanRangeDegrees("leftLowerLeg", "flexion")("full"),
       (knee: number): number =>
         knees(prepareFold({ ...fitted, knee })(1, landed)),
     );
     fitted.arm = solve(
       ANGLES.lift,
-      humanRangeLimit("leftUpperArm", "extension") ?? 0,
+      prepareHumanRangeLimit("leftUpperArm")("extension") ?? 0,
       (arm: number): number => arms(prepareFold({ ...fitted, arm })(1, 1)),
     );
 
@@ -303,18 +303,18 @@ export namespace KnockdownFloor {
    */
   const ANGLES: Record<ANGLESEntry, number> = {
     recline: prepareHumanRangeLean()("half"),
-    hip: humanRangeDegrees("leftUpperLeg", "flexion", {
+    hip: prepareHumanRangeDegrees("leftUpperLeg", "flexion")({
       level: "deep",
       scale: 1.1,
     }),
-    lying: humanRangeDegrees("leftLowerLeg", "flexion", "slight"),
-    neck: humanRangeDegrees("neck", "flexion", "half"),
-    lift: humanRangeDegrees("leftUpperArm", "flexion", {
+    lying: prepareHumanRangeDegrees("leftLowerLeg", "flexion")("slight"),
+    neck: prepareHumanRangeDegrees("neck", "flexion")("half"),
+    lift: prepareHumanRangeDegrees("leftUpperArm", "flexion")({
       level: "slight",
       scale: 0.5,
     }),
-    open: humanRangeDegrees("leftUpperArm", "abduction", "slight"),
-    elbow: humanRangeDegrees("leftLowerArm", "flexion", {
+    open: prepareHumanRangeDegrees("leftUpperArm", "abduction")("slight"),
+    elbow: prepareHumanRangeDegrees("leftLowerArm", "flexion")({
       level: "light",
       scale: 0.8,
     }),

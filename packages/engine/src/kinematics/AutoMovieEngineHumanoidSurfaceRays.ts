@@ -58,10 +58,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
           (shape: IAutoMoviePhysicalShape): IShapeReading => ({
             shape,
             exit: prepareExit(part.neutral, shape),
-            normal: AutoMovieEnginePhysics.physicalShapeNormalPrepare(
-              part.neutral,
-              shape,
-            ),
+            normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape)(part.neutral),
           }),
         ),
       };

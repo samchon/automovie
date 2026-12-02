@@ -66,7 +66,7 @@ export function readCollisionMotion(
         return { x: world.x, y: world.y, z: world.z };
       },
     ),
-    box: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
+    box: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
     thickness: local.thickness,
   };
 }

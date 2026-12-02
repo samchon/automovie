@@ -73,12 +73,7 @@ export function prepareReadHumanDigitDepth(
           deepest = Math.max(
             deepest,
             radii[i - 1]! -
-              AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                collider.frame,
-                collider.shape,
-                points[i - 1]!,
-                points[i]!,
-              ),
+              AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(collider.frame)(points[i - 1]!, points[i]!),
           );
           if (deepest > threshold) return deepest;
         }

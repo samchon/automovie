@@ -131,7 +131,7 @@ export namespace vehicleFront {
     };
     const bounds: IAutoMoviePhysicalShapeBounds.IResult[] = shapes.map(
       (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShapeBounds.IResult =>
-        AutoMovieEnginePhysics.physicalShapeBounds(still, shape),
+        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(still),
     );
     const foremost: number = Math.max(
       ...bounds.map(

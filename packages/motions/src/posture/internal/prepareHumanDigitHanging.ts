@@ -128,10 +128,7 @@ export function prepareHumanDigitHanging(
             from: IAutoMovieVector3,
             to: IAutoMovieVector3,
           ) => number =
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-              pose,
-              item.shape,
-            );
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(item.shape)(pose);
           for (const digit of hand.digits)
             for (let i: number = 1; i < digit.points.length; ++i) {
               const depth: number =

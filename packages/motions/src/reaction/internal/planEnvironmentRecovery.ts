@@ -26,12 +26,12 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { environmentRailCatch } from "./environmentRailCatch";
 import { environmentRecoveryCue } from "./environmentRecoveryCue";
 import { perturb } from "./perturb";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Cut a walk at a staged trip or slip and resolve the lost support. The cue is
@@ -118,8 +118,8 @@ export function planEnvironmentRecovery(
     reacted = perturb.plan({
       ...local,
       params: { outcome: asked.outcome ?? "auto" },
-      forces: (from: number, to: number): IAutoMovieMotionHumanForce[] => [
-        ...(context.forces?.(from, to) ?? []),
+      forces: (start: number, end: number): IAutoMovieMotionHumanForce[] => [
+        ...(context.forces?.(start, end) ?? []),
         impact,
       ],
     });
@@ -128,7 +128,7 @@ export function planEnvironmentRecovery(
   // The lost foot's contact ends within the release, and a slipping sole
   // glides along the slide over it.
   const release: number = Math.min(RELEASE, reacted.end * 0.25);
-  const until: number = release / reacted.end;
+  const ratio: number = release / reacted.end;
   const glide: number =
     asked.kind === "slip" ? GLIDE * body.measure.footLength : 0;
   const slid: (t: number, goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal =
@@ -145,8 +145,8 @@ export function planEnvironmentRecovery(
       (
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow[] => {
-        if (window.part !== part || window.start >= until) return [window];
-        return window.end <= until ? [] : [{ ...window, start: until }];
+        if (window.part !== part || window.start >= ratio) return [window];
+        return window.end <= ratio ? [] : [{ ...window, start: ratio }];
       },
     ),
     posture: (
@@ -229,17 +229,17 @@ function trip(
       asked.obstacle,
       "the swinging foot needs a fixed shaped obstruction",
     );
-  const sockets: ReturnType<typeof humanFootSockets> = humanFootSockets(
-    context.body,
-    poseBones(context.body, context.entry.pose),
-    asked.foot,
-  );
+  const sockets: ReturnType<ReturnType<typeof prepareHumanFootSockets>> =
+    prepareHumanFootSockets(
+      context.body,
+      asked.foot,
+    )(preparePoseBones(context.body)(context.entry.pose));
   const ball: IAutoMovieVector3 = sockets[1]!.point;
   const toe: IAutoMovieVector3 = sockets[2]!.point;
   const nearest: number = Math.min(
     ...reader.prop.shapes.map(
       (shape: IAutoMoviePhysicalShape): number =>
-        AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, ball, toe)
+        AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(pose, ball, toe)
           .distance,
     ),
   );

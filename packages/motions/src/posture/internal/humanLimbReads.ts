@@ -14,7 +14,7 @@ import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 /*
  * What each limb's fit reads of a pose, read once off the rig: per limb and per
  * whether the other arm is already placed (an arm's obstacles include it then),
- * the bones whose records a fit's reduced pose keeps (`HumanLimbView.of`: the
+ * the bones whose records a fit's reduced pose keeps (`prepareHumanLimbView`: the
  * obstacles, the limb's own bones and every ancestor of them) and the bone
  * demand of its authored read (the obstacles, the chain's effector and its
  * root's parent: `fitHumanLimb`'s source read), for a goal attached to no bone.

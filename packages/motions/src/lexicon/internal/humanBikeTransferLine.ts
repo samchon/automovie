@@ -17,7 +17,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  * Parameter mount: Whether the transfer mounts.
  * Returns: Whether a sole's points qualify.
  */
-export function humanBikeTransferLine(
+export function prepareHumanBikeTransferLine(
   line: IAutoMovieMotionHumanBikeTransfer["line"],
   mount: boolean,
 ): (sole: readonly IAutoMovieVector3[]) => boolean {

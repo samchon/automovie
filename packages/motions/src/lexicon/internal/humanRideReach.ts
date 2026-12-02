@@ -48,38 +48,40 @@ export function prepareHumanRideReach(
       humanRideReach.REACH[0],
       humanRideReach.REACH[1],
     );
+  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
+    HumanSkill.prepareJitter(context.skill);
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function trajectory(side: AutoMovieHumanSide): ITrajectory {
     const start: number =
       side === humanRideReach.FIRST || sides.length < 2 ? 0 : lag;
     return {
       start,
-      seconds: Math.min(
+      span: Math.min(
         take - start,
-        HumanSkill.jitter(
-          context.skill,
-          context.random(`reach/${side}`),
-          reach,
-        ),
+        jitter(context.random(`reach/${side}`), reach),
       ),
     };
   }
-  function prepareShare({ start, seconds }: ITrajectory): (t: number) => number {
+  function prepareRatio({ start, span }: ITrajectory): (t: number) => number {
     return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, (t - start) / seconds)),
-      );
+      share(Math.min(1, Math.max(0, (t - start) / span)));
   }
-  const left: (t: number) => number = prepareShare(trajectory("left"));
-  const right: (t: number) => number = prepareShare(trajectory("right"));
+  const left: (t: number) => number = prepareRatio(trajectory("left"));
+  const right: (t: number) => number = prepareRatio(trajectory("right"));
   const reaching: readonly ((t: number) => number)[] = sides.map(
     (side: AutoMovieHumanSide): ((t: number) => number) =>
       side === "left" ? left : right,
   );
   return {
-    share: (side: AutoMovieHumanSide): ((t: number) => number) =>
+    ratio: (side: AutoMovieHumanSide): ((t: number) => number) =>
       side === "left" ? left : right,
     lean: (t: number): number =>
-      Math.min(1, ...reaching.map((share: (t: number) => number): number => share(t))),
+      Math.min(
+        1,
+        ...reaching.map((ratio: (t: number) => number): number => ratio(t)),
+      ),
   };
 }
 
@@ -122,7 +124,7 @@ export namespace humanRideReach {
      * Returns: The reader of 0 at its free place to 1 holding, from seconds
      * into the ride.
      */
-    share(side: AutoMovieHumanSide): (t: number) => number;
+    ratio(side: AutoMovieHumanSide): (t: number) => number;
 
     /*
      * The trunk's progress to the lean that brings the grips in reach: as far
@@ -144,9 +146,9 @@ interface ITrajectory {
   start: number;
 
   /*
-   * Seconds the hand takes to its grip.
+   * The length of the hand's trajectory to its grip, seconds.
    */
-  seconds: number;
+  span: number;
 }
 
 /*

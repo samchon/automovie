@@ -34,6 +34,8 @@ export function prepareWalkRoot(
   const l: number = props.body.measure.hipHeight;
   const T: number = props.period;
   const stride: number = 2 * T;
+  const { share, rate }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
   // Walking's pelvic excursions are stated at the reference hip and scale
   // with the body's own hip height, as dynamic similarity scales every
@@ -93,8 +95,7 @@ export function prepareWalkRoot(
     // The swing advances two steps in its swing time. Differentiate its
     // minimum-jerk path at mid-swing to account for distal mass momentum.
     const footSpeed: number =
-      (AutoMovieEngineMotionSampling.minimumJerkRate(0.5) * 2 * props.step) /
-      props.swing;
+      (rate(0.5) * 2 * props.step) / props.swing;
     const residual: number =
       speed - walkRootDistalShare(props.body) * footSpeed;
 
@@ -158,8 +159,7 @@ export function prepareWalkRoot(
   return {
     amount,
     root: (t: number): IAutoMovieVector3 => {
-      const fade: number =
-        1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / WalkPace.FIRST);
+      const fade: number = 1 - share(t / WalkPace.FIRST);
       const point: IAutoMovieVector3 = planned(t);
       return {
         x: point.x + offset.x * fade,
@@ -188,12 +188,11 @@ function prepareAmount(
   stop: number,
   sheds: number,
 ): (t: number) => number {
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
-    const up: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - start) / gathers,
-    );
-    const down: number =
-      1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - stop) / sheds);
+    const up: number = share((t - start) / gathers);
+    const down: number = 1 - share((t - stop) / sheds);
     return Math.max(0, Math.min(1, Math.min(up, down)));
   };
 }

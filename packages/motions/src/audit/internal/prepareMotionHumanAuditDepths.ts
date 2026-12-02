@@ -131,7 +131,7 @@ export function prepareMotionHumanAuditDepths(
           if (shape.kind !== "hull") {
             deepest = Math.max(
               deepest,
-              -AutoMovieEnginePhysics.physicalShapeSegmentDistance(IDENTITY, shape, local, local),
+              -AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(IDENTITY)(local, local),
             );
             continue;
           }

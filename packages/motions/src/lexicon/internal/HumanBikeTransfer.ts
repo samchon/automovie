@@ -19,7 +19,10 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanBikeTransferData } from "./HumanBikeTransferData";
 import { HumanMountOff } from "./HumanMountOff";
-import { humanBikeTransferLine } from "./humanBikeTransferLine";
+import {
+  humanBikeTransferLine,
+  prepareHumanBikeTransferLine,
+} from "./humanBikeTransferLine";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -163,7 +166,7 @@ function planHumanBikeTransfer(
   }
 
   const beyond: (sole: readonly IAutoMovieVector3[]) => boolean =
-    humanBikeTransferLine(line, mount);
+    prepareHumanBikeTransferLine(line, mount);
   /*
    * Whether an entire displayed sole is on the floor on the required side of
    * the line.

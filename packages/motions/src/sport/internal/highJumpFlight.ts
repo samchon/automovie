@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
@@ -55,10 +55,10 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
   function somersault(t: number): number {
     return t < ramp ? (spin * t * t) / (2 * ramp) : spin * (t - ramp / 2);
   }
-  const arching: ReturnType<typeof ExerciseKey.prepareBlend> =
-    ExerciseKey.prepareBlend(start, arch);
-  const piking: ReturnType<typeof ExerciseKey.prepareBlend> =
-    ExerciseKey.prepareBlend(arch, pike);
+  const arching: ReturnType<typeof prepareExerciseKeyBlend> =
+    prepareExerciseKeyBlend(start, arch);
+  const piking: ReturnType<typeof prepareExerciseKeyBlend> =
+    prepareExerciseKeyBlend(arch, pike);
   function raw(t: number): IAutoMovieMotionHumanPosture {
     const ratio: number = ease(t / rising);
     const key: IAutoMovieMotionHumanExerciseKey.IKey =
@@ -70,15 +70,13 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
       pitch: -somersault(t),
     };
   }
+  const centre: ReturnType<typeof GymnasticsFlight.prepareAt> =
+    GymnasticsFlight.prepareAt(c0, v);
   function flying(
     t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture {
-    return placeMass(
-      raw(t),
-      GymnasticsFlight.at(c0, v, t),
-      projection,
-    );
+    return placeMass(raw(t), centre(t), projection);
   }
 
   // The touchdown: the lowest shape meets the surface on the way down.
@@ -88,7 +86,7 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
     function lowest(t: number): number {
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         raw(t),
-        GymnasticsFlight.at(c0, v, t),
+        centre(t),
         floorProjection,
       );
       return frame.posture.root.y - frame.floor();

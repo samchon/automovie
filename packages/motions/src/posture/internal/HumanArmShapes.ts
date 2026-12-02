@@ -268,7 +268,7 @@ export namespace HumanArmShapes {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
     const normal: ReturnType<
       typeof AutoMovieEnginePhysics.physicalShapeNormalPrepare
-    > = AutoMovieEnginePhysics.physicalShapeNormalPrepare(s.pose, s.shape);
+    > = AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(s.pose);
     return (p: IAutoMovieVector3): IAutoMovieVector3 =>
       normal(
         p,
@@ -307,10 +307,7 @@ export namespace HumanArmShapes {
     typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
   > {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-      s.pose,
-      s.shape,
-    );
+    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose);
   }
 
   /*
@@ -323,7 +320,7 @@ export namespace HumanArmShapes {
     index: number,
   ): AutoMovieEnginePhysicsGjkTypes.ISolid {
     const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
-    return AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape);
+    return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape.shape)(shape.pose);
   }
 
   /*
@@ -365,10 +362,7 @@ export namespace HumanArmShapes {
       return {
         shapes,
         solid: (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-          AutoMovieEnginePhysics.physicalShapeGjkSolid(
-            shapes[index]!.pose,
-            shapes[index]!.shape,
-          ),
+          AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shapes[index]!.shape)(shapes[index]!.pose),
       };
     };
   }

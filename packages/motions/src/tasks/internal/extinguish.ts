@@ -78,10 +78,9 @@ function plan(
   admit(context, prop);
   const center: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: AutoMovieMotionHumanFrame.at(context, {
+    transform: AutoMovieMotionHumanFrame.prepareAt(context, {
       target: AutoMovieMotionHumanFrame.of(context, { target }),
-      seconds: 0,
-    }),
+    })(0),
   };
   return {
     phases,

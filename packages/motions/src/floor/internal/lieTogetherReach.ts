@@ -73,12 +73,7 @@ export namespace lieTogetherReach {
             for (const b of y.shapes)
               least = Math.min(
                 least,
-                AutoMovieEnginePhysics.physicalShapePairDistance(
-                  pose,
-                  a,
-                  y.pose,
-                  b,
-                ),
+                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b)(pose, y.pose),
               );
       }
       return least;

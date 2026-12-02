@@ -256,6 +256,8 @@ function prepareClaimOf(
   );
   const flies: boolean = context.gait.swing > 1;
   const { support }: IWalkLocomoteGroundContext = context;
+  const landingOf: ((t: number) => number) | undefined =
+    support?.prepareLanding(side);
   return (
     claims: readonly IClaim[],
     foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
@@ -270,10 +272,9 @@ function prepareClaimOf(
     if (swing.u < WALK_DESCENT_START) return undefined;
     // The airborne ankle does not lower its support. Transfer only the
     // lowering the landing foot actually needs at the instant of strike.
-    if (support !== undefined) {
+    if (landingOf !== undefined) {
       const weight: number = walkReachWeight(foot);
-      const landing: number =
-        weight === 0 ? 0 : support.landing(side, swing.on);
+      const landing: number = weight === 0 ? 0 : landingOf(swing.on);
       return -WALK_REACH_CLAIM + weight * (landing + WALK_REACH_CLAIM);
     }
     const claim: IClaim | undefined = claims[placeOf(swing.off)];

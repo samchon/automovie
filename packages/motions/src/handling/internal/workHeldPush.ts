@@ -444,11 +444,10 @@ function present(
   offset: IAutoMovieVector3,
 ): IAutoMovieMotionHumanPrimitive {
   const ready: number = clock.time("strokeStart");
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    context.entry.posture,
     side,
-  );
+  )(context.entry.posture);
   // The ease into the hold: none to ease over when the hold is at the start.
   const weight: (t: number) => number =
     ready > 0
@@ -463,8 +462,13 @@ function present(
     start: 0,
     end: clock.end,
     span: { start: 0, ready, relax: clock.end, end: clock.end },
-    rest: humanArmAnglesAngles(context.entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     weight,
     goal: (): IAutoMovieHumanLimbGoal => ({
       point: wrist,
-      rotati
+      rotation,
+      contact: offset,
+      bend,
+    }),
+  });
+}

@@ -156,7 +156,7 @@ export namespace HumanObstacle {
         top = Math.max(top, bounds.max.y);
         const solid: ReturnType<
           typeof AutoMovieEnginePhysics.physicalShapeGjkSolid
-        > = AutoMovieEnginePhysics.physicalShapeGjkSolid(placed, shape);
+        > = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(placed);
         for (const point of solid.points) {
           if (shape.kind === "sphere" || shape.kind === "capsule")
             disc(corners, point, solid.radius);

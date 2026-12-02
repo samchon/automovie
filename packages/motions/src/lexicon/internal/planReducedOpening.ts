@@ -260,7 +260,7 @@ function measureOpening(
       };
       for (const shape of segment.shapes) {
         const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-          AutoMovieEnginePhysics.physicalShapeBounds(parent, shape);
+          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(parent);
         if (bounds.max.z < near - ROOM || bounds.min.z > far + ROOM) continue;
         envelope.left = Math.min(envelope.left, bounds.min.x);
         envelope.right = Math.max(envelope.right, bounds.max.x);

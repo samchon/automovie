@@ -101,7 +101,7 @@ function shapePoints(
   shape: IAutoMoviePhysicalShape,
 ): readonly IAutoMovieVector3[] {
   const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-    AutoMovieEnginePhysics.physicalShapeGjkSolid(pose, shape);
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose);
   if (shape.kind === "box" || shape.kind === "hull") return solid.points;
 
   const first: IAutoMovieVector3 = solid.points[0]!;

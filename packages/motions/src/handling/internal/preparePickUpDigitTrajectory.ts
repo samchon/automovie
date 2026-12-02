@@ -63,10 +63,7 @@ export function preparePickUpDigitTrajectory(
       );
   // The closed-hand check measures every pose against the collider as it
   // stands, so its distance is prepared once.
-  const touching = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-    collider.frame,
-    collider.shape,
-  );
+  const touching = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)(collider.frame);
   const aperture = prepareHumanGripAperture(body, side);
   function shape(x: readonly number[]): IShape {
     return {
@@ -161,8 +158,7 @@ export function preparePickUpDigitTrajectory(
       rest.worldRotation,
       AutoMovieEngineQuaternion.inverse(wrist.rotation),
     );
-    const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-      {
+    const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(collider.shape)({
         position: AutoMovieEngineVector3.add(
           rest.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -177,9 +173,7 @@ export function preparePickUpDigitTrajectory(
           rotation,
           collider.frame.rotation,
         ),
-      },
-      collider.shape,
-    );
+      });
     const frames = resolve(reference);
     const other = others.map((digits) => capsules(frames, digits));
     const near = other.flat();

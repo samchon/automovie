@@ -367,12 +367,7 @@ export namespace HumanArmTrajectoryOverlap {
                     continue;
                   }
                   const distance: number =
-                    AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                      shape.pose,
-                      shape.shape,
-                      p,
-                      p,
-                    );
+                    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose)(p, p);
                   const short: number = 1000 * (allowance - (distance - r));
                   noteExact(
                     excess,
@@ -648,12 +643,7 @@ export namespace HumanArmTrajectoryOverlap {
             return;
           }
           const distance: number =
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-              shape.pose,
-              shape.shape,
-              corner.point,
-              corner.point,
-            );
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose)(corner.point, corner.point);
           const short: number = 1000 * (allowance - distance);
           noteExact(excess, held[j]!, short, distance);
           if (known === undefined || short > known.short) {

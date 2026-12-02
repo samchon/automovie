@@ -9,7 +9,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -98,6 +98,11 @@ function preparePlacement(
       model,
     ),
   );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const centreOf: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   return (
     raw: IAutoMovieMotionHumanPosture,
     centre: IAutoMovieVector3,
@@ -122,10 +127,9 @@ function preparePlacement(
       root: { ...raw.root, y: 0 },
     };
     const bones: IAutoMovieResolvedBones = readBones(
-      resolveHumanPosture(body, source).pose,
+      resolve(source).pose,
     );
-    const com: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+    const com: IAutoMovieVector3 = centreOf(bones);
     return {
       posture: {
         ...raw,

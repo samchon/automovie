@@ -30,10 +30,11 @@ export function fieldThrowKeys(
   ] {
     return side === "left" ? [throwing, free] : [free, throwing];
   }
+  const from: ReturnType<typeof ExerciseKey.prepareFrom> =
+    ExerciseKey.prepareFrom(body);
   const wind: IAutoMovieMotionHumanExerciseKey.IKey =
     event === "shot"
-      ? ExerciseKey.from(
-          body,
+      ? from(
           { pitch: 20 },
           { knee: 35, hip: 40, ankle: 15 },
           ...arm(
@@ -42,8 +43,7 @@ export function fieldThrowKeys(
           ),
         )
       : event === "javelin"
-        ? ExerciseKey.from(
-            body,
+        ? from(
             { pitch: -5 },
             { knee: 15, hip: 15, ankle: 5 },
             ...arm(
@@ -51,8 +51,7 @@ export function fieldThrowKeys(
               { shoulder: 90, raise: 10, elbow: 20 },
             ),
           )
-        : ExerciseKey.from(
-            body,
+        : from(
             { pitch: 10 },
             { knee: 25, hip: 25, ankle: 10 },
             ...arm(
@@ -64,8 +63,7 @@ export function fieldThrowKeys(
                 : { shoulder: 0, raise: 90, elbow: 10 },
             ),
           );
-  const release: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
-    body,
+  const release: IAutoMovieMotionHumanExerciseKey.IKey = from(
     { pitch: 10 },
     { knee: 10, hip: 10, ankle: 0 },
     ...arm(

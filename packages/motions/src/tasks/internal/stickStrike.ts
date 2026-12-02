@@ -91,7 +91,7 @@ export function stickStrike(
     AutoMovieMotionHumanVariation.quantity(context, { range: HEIGHT });
   const raised: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: AutoMovieMotionHumanFrame.at(context, {
+    transform: AutoMovieMotionHumanFrame.prepareAt(context, {
       target: {
         type: "offset",
         of: surface,
@@ -100,16 +100,14 @@ export function stickStrike(
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },
-      seconds: 0,
-    }),
+    })(0),
   };
-  const travel: number = AutoMovieMotionHumanReach.measure(context, {
+  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: hand === "left" ? "leftArm" : "rightArm",
     side: hand,
     target: raised,
-    seconds: 0,
     effector: face,
-  }).travel;
+  })(0).travel;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
