@@ -77,8 +77,9 @@ export function prepareHumanCarrier(
   return {
     name: previous.name,
     posture,
-    frame: (t: number): IAutoMovieMotionFrameSample =>
-      AutoMovieEngineMotionFrame.sample(scope, { type: "root" }, t),
+    frame: AutoMovieEngineMotionFrame.prepareSample(scope, { type: "root" })({
+      type: "root",
+    }),
     ...(plant === undefined ? {} : { support: plant.support }),
   };
 }

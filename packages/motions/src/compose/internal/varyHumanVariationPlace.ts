@@ -14,11 +14,11 @@ import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { HUMAN_TARGET_GRID_NUDGE } from "./HUMAN_TARGET_GRID_NUDGE";
-import { humanTargetGridHeight } from "./humanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
 import { humanVariationDrawBasis } from "./humanVariationDrawBasis";
-import { humanVariationDrawCell } from "./humanVariationDrawCell";
-import { humanVariationDrawNormals } from "./humanVariationDrawNormals";
+import { prepareHumanVariationDrawCell } from "./humanVariationDrawCell";
+import { prepareHumanVariationDrawNormals } from "./humanVariationDrawNormals";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
@@ -78,16 +78,27 @@ export function prepareVaryHumanVariationPlace(
     "path",
     HUMAN_VARIATION_SPREADS.place,
   );
+  const gridHeight: ReturnType<typeof prepareHumanTargetGridHeight> =
+    prepareHumanTargetGridHeight(body);
   const heights: readonly number[] = HUMAN_TARGET_GRID_HEIGHTS.map(
-    (name: IAutoMovieMotionHumanTargetGrid.Height): number =>
-      humanTargetGridHeight(body, name),
+    (name: IAutoMovieMotionHumanTargetGrid.Height): number => gridHeight(name),
   );
-  const z: readonly number[] = humanVariationDrawNormals(source.series(key), 3);
+  const lateralCell: ReturnType<typeof prepareHumanVariationDrawCell> =
+    prepareHumanVariationDrawCell(LATERALS);
+  const heightCell: ReturnType<typeof prepareHumanVariationDrawCell> =
+    prepareHumanVariationDrawCell(heights);
+  const distanceCell: ReturnType<typeof prepareHumanVariationDrawCell> =
+    prepareHumanVariationDrawCell(DISTANCES);
+  const scatter: ReturnType<typeof HumanSkill.prepareScatter> =
+    HumanSkill.prepareScatter(skill);
+  const z: readonly number[] = prepareHumanVariationDrawNormals(3)(
+    source.series(key),
+  );
   return (record, travel) => {
   const miss: number =
     travel === undefined
       ? 0
-      : HumanSkill.scatter(skill, travel.distance, travel.duration) / arm;
+      : scatter(travel.distance, travel.duration) / arm;
   const spreads: number[] = [
     1,
     HUMAN_VARIATION_ACROSS,
@@ -105,26 +116,10 @@ export function prepareVaryHumanVariationPlace(
   // floor has no room upward or downward.
   const bounds: IAutoMovieVector3 = {
     x:
-      (humanVariationDrawCell(
-        LATERALS,
-        sign * (record.lateral ?? 0),
-      ) *
-        m.shoulderHalfWidth) /
-      arm,
+      (lateralCell(sign * (record.lateral ?? 0)) * m.shoulderHalfWidth) / arm,
     y:
-      (Math.min(
-        record.height,
-        humanVariationDrawCell(
-          heights,
-          record.height,
-        ),
-      ) *
-        m.stature) /
-      arm,
-    z: humanVariationDrawCell(
-      DISTANCES,
-      record.range,
-    ),
+      (Math.min(record.height, heightCell(record.height)) * m.stature) / arm,
+    z: distanceCell(record.range),
   };
   // Each axis's own factor: 1 while the offset at `TRUNCATE` fits its
   // bound, the share that fits otherwise, and 0 with no room.

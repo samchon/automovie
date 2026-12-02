@@ -257,7 +257,7 @@ export function composeMotionHumanAction(
   // Primitives that move only the head, the arms and the hands leave the
   // root, the trunk and the legs as the base keeps them: still wherever the
   // base keeps its legs still or holds still altogether.
-  const legsStill: readonly [number, number] | undefined = claims.some(
+  const legsStill: { start: number; end: number } | undefined = claims.some(
     ({ claim }: IClaim): boolean => (claim & LEGGED) !== 0,
   )
     ? undefined

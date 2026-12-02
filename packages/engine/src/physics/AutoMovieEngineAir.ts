@@ -170,7 +170,7 @@ export namespace AutoMovieEngineAir {
       id: `trajectory:${node}`,
       name: null,
       duration,
-      loop: false,
+      loop: "none",
       tracks: [
         {
           channel: { kind: "node", node, path: "translation" },

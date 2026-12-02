@@ -17,13 +17,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanFirearmReady } from "./HumanFirearmReady";
@@ -32,7 +32,7 @@ import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPoseReach } from "./HumanWeaponPoseReach";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A presentation's stance and pose with the weapon as a setup holds it.
@@ -93,10 +93,11 @@ export function HumanWeaponPose(
         ? -HumanWeaponPresent.BLADED
         : HumanWeaponPresent.BLADED;
   function ahead(yaw: number): IAutoMovieVector3 {
-    return humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    return prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })({
+      x: 0,
+      y: 0,
+      z: 1,
+    });
   }
   const aimed: IAutoMovieVector3 | undefined =
     p.target === undefined
@@ -525,4 +526,4 @@ const PASSES: number = 3;
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "params" | "body" | "prepareAim";
+type OfContext = "params" | "body" | "pr

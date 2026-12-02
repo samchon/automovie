@@ -18,14 +18,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { KnockdownFloor } from "../../reaction/internal/KnockdownFloor";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatFlight } from "./HumanUnseatFlight";
-import { heelMountedFoot } from "./heelMountedFoot";
+import { prepareHeelMountedFoot } from "./heelMountedFoot";
 
 /*
  * The shapes of a rider leaving a saddle (`HumanUnseat`): the slump over the
@@ -141,6 +141,19 @@ export namespace HumanUnseatPose {
         bend: AutoMovieEngineVector3.subtract(goal.bend, from.root),
       }),
     );
+    const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const leftFoot: ReturnType<typeof prepareHeelMountedFoot> =
+      prepareHeelMountedFoot(
+        body,
+        "left",
+        AutoMovieEngineAnkleDorsiflexion.unloaded,
+      );
+    const rightFoot: ReturnType<typeof prepareHeelMountedFoot> =
+      prepareHeelMountedFoot(
+        body,
+        "right",
+        AutoMovieEngineAnkleDorsiflexion.unloaded,
+      );
     return (
       root: IAutoMovieVector3,
       ratio: number,
@@ -189,36 +202,15 @@ export namespace HumanUnseatPose {
           planted: false,
         });
       // A foot let go of its stirrup bears no weight: it turns toes-down about its ball as far as the shank leans past the unloaded dorsiflexion.
-      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-        body,
+      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
         shown.root,
         humanPostureHeading(shown),
         shown.joints.hips,
       );
       if (limbs.leftLeg !== undefined)
-        limbs = lay(
-          limbs,
-          "leftLeg",
-          heelMountedFoot(
-            body,
-            "left",
-            limbs.leftLeg,
-            hips.left,
-            AutoMovieEngineAnkleDorsiflexion.unloaded,
-          ),
-        );
+        limbs = lay(limbs, "leftLeg", leftFoot(limbs.leftLeg, hips.left));
       if (limbs.rightLeg !== undefined)
-        limbs = lay(
-          limbs,
-          "rightLeg",
-          heelMountedFoot(
-            body,
-            "right",
-            limbs.rightLeg,
-            hips.right,
-            AutoMovieEngineAnkleDorsiflexion.unloaded,
-          ),
-        );
+        limbs = lay(limbs, "rightLeg", rightFoot(limbs.rightLeg, hips.right));
       return { ...shown, limbs };
     };
   }
@@ -288,7 +280,7 @@ export namespace HumanUnseatPose {
             hanging,
             AutoMovieEngineQuaternion.rotateVector(turn, elbow),
           ),
-        point: AutoMovieEngineVector3.lerp(hanging, point, ratio),
+        point: AutoMovieEngineVector3.prepareLerp(hanging, point)(ratio),
         planted: ratio >= 1,
       };
       return {
@@ -406,13 +398,10 @@ export namespace HumanUnseatPose {
       : AutoMovieEngineBoneIndex.rightUpperArm;
     const requested: readonly AutoMovieHumanoidBone[] = [bone];
     const read = preparePoseBones(body, requested);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, requested);
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      read(
-        resolveHumanPosture(
-          body,
-          { ...posture, limbs: {} }, { requested },
-        ).pose,
-      )[index]!.worldPosition;
+      read(resolve({ ...posture, limbs: {} }).pose)[index]!.worldPosition;
   }
 
   /*

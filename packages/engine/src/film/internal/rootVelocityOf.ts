@@ -36,7 +36,7 @@ export function rootVelocityOf(
   clip: IAutoMovieMotion,
   localTime: number,
 ): IAutoMovieVector3 {
-  if (clip.loop && clip.duration > 0) {
+  if (clip.loop === "repeat" && clip.duration > 0) {
     const phase: number = AutoMovieEngineMath.positiveModulo(
       localTime,
       clip.duration,
@@ -44,7 +44,7 @@ export function rootVelocityOf(
     if (phase >= AutoMovieEngineVelocityDt)
       return velocityOver(node, clip, phase - AutoMovieEngineVelocityDt, phase);
     if (phase > 0) return velocityOver(node, clip, 0, phase);
-    const unlooped: IAutoMovieMotion = { ...clip, loop: false };
+    const unlooped: IAutoMovieMotion = { ...clip, loop: "none" };
     return velocityOver(
       node,
       unlooped,

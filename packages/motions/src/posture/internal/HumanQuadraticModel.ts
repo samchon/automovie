@@ -13,7 +13,7 @@ import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";
  * Returns: One caller-owned fixed model.
  * For malformed original data or noninvertible scaling.
  */
-export function HumanQuadraticModel(
+export function prepareHumanQuadraticModel(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   tolerance: number,
 ): IHumanQuadraticModelModel {

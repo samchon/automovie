@@ -124,7 +124,7 @@ export function prepareReadHumanSimulatedPose(
       ): IAutoMovieQuaternion {
         return record === undefined
           ? AutoMovieEngineQuaternion.identity()
-          : codec.rotation(bone.bone, [
+          : codec.rotation(index, [
               record.flexion ?? neutral[0],
               record.abduction ?? neutral[1],
               record.twist ?? neutral[2],
@@ -184,22 +184,18 @@ export function prepareReadHumanSimulatedPose(
             joint.joint.parentFrame.rotation,
           ),
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEnginePhysics.projectPhysicalJointRotation(
-              joint.joint,
-              AutoMovieEnginePhysics.physicalJointRelativeRotation(
-                {
-                  [joint.joint.parent]: frame[joint.joint.parent]!,
-                  [joint.joint.child]: solved,
-                },
-                joint.joint,
-              ),
+            joint.project(
+              joint.relative({
+                [joint.joint.parent]: frame[joint.joint.parent]!,
+                [joint.joint.child]: solved,
+              }),
             ),
             joint.anchor,
           ),
         );
         const [flexion, abduction, twist]: [number, number, number] =
           codec.angles(
-            bone.bone,
+            index,
             AutoMovieEngineQuaternion.multiply(
               inverse,
               AutoMovieEngineQuaternion.multiply(
@@ -220,7 +216,7 @@ export function prepareReadHumanSimulatedPose(
             ),
           );
         const [flexion, abduction, twist]: [number, number, number] =
-          codec.angles(bone.bone, relative);
+          codec.angles(index, relative);
         replaced[index] = { bone: bone.bone, flexion, abduction, twist };
         world[index] = solved.rotation;
       } else
@@ -286,6 +282,14 @@ function linked(
               anchor: AutoMovieEngineQuaternion.inverse(
                 joint.childFrame.rotation,
               ),
+              project:
+                AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(
+                  joint,
+                ),
+              relative:
+                AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(
+                  joint,
+                ),
               mobile:
                 joint.axes.length < 3 && joint.order === undefined
                   ? prepareMobile(bone.bone, joint)
@@ -343,6 +347,16 @@ interface IJoint {
 
   /* Its child frame's rotation, inverted. */
   anchor: IAutoMovieQuaternion;
+
+  /* Its rotation admitted to the joint's own set. */
+  project: ReturnType<
+    typeof AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation
+  >;
+
+  /* Its rotation from the parent frame to the child frame, in a pose record. */
+  relative: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation
+  >;
 
   /* Its record on its own free axes; none for one read otherwise. */
   mobile: ReturnType<typeof prepareMobile> | undefined;

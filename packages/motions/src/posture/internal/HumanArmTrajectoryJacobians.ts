@@ -130,7 +130,7 @@ function waypointJacobian(
   > = columnsIn(frame);
   // The segment each probe rides, by its index.
   const riding: readonly HumanArmTrajectoryModel.Segment[] = Array.from(
-    { length: HUMAN_ARM_SURFACE_PROBE + frame.owners.length },
+    { length: HUMAN_ARM_SURFACE_PROBE + frame.surface.length },
     (_: unknown, i: number): HumanArmTrajectoryModel.Segment =>
       HumanArmShapes.segment(frame, i),
   );

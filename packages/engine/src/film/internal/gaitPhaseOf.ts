@@ -32,6 +32,6 @@ export function gaitPhaseOf(
       cycle.period,
     );
   }
-  if (!clip.loop || clip.duration <= 0) return null;
+  if (clip.loop !== "repeat" || clip.duration <= 0) return null;
   return AutoMovieEngineMath.positiveModulo(localTime, clip.duration);
 }

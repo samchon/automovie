@@ -16,7 +16,7 @@ import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { prepareStandClearArms } from "./standClearArms";
 import { prepareStandFeet } from "./standFeet";
 import { prepareStandRoot } from "./standRoot";
-import { standFeetOffset, writeStandFeet } from "./writeStandFeet";
+import { prepareStandFeetOffset, prepareWriteStandFeet } from "./writeStandFeet";
 import { STAND_SWAY } from "./STAND_SWAY";
 
 /*
@@ -53,12 +53,10 @@ export function settleStand(
     feet,
     from: context.entry.posture.root,
     middle,
-    initial: standFeetOffset(context.body, feet, 0),
+    initial: prepareStandFeetOffset(context.body)(feet)(0),
     joints: {
       ...prepareStandClearArms(context.body)([
-        writeStandFeet(
-          context.body,
-          feet,
+        prepareWriteStandFeet(context.body)(feet)(
           {
             root: middle,
             yaw,

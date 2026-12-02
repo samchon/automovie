@@ -68,13 +68,13 @@ export namespace StrikingStroke {
       units.push({
         displacement: AutoMovieEngineVector3.subtract(d.via.point, d.origin),
         start: d.via.start,
-        duration: d.via.end - d.via.start,
+        end: d.via.end,
       });
       from = d.via.point;
       begin = d.via.end - d.via.overlap;
     }
     const u: number = impactShare(d.speed);
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
+    const s: number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share(u);
     let span: number = d.contact - begin;
     if (span <= 0) throw new Error("A strike's delivery ends after it begins");
     const length: number = AutoMovieEngineVector3.distance(d.impact, from);
@@ -98,7 +98,7 @@ export namespace StrikingStroke {
     units.push({
       displacement: AutoMovieEngineVector3.subtract(through, from),
       start: begin,
-      duration: span / u,
+      end: begin + span / u,
     });
     const reached: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       from,
@@ -112,7 +112,7 @@ export namespace StrikingStroke {
       reached,
     );
     if (AutoMovieEngineVector3.length(fix) > 1e-12)
-      units.push({ displacement: fix, start: begin, duration: span });
+      units.push({ displacement: fix, start: begin, end: begin + span });
     return units;
   }
 
@@ -149,7 +149,7 @@ export namespace StrikingStroke {
                 from,
               ),
               start: at,
-              duration: input.recoil,
+              end: at + input.recoil,
             },
           ]
         : [
@@ -159,7 +159,7 @@ export namespace StrikingStroke {
                 from,
               ),
               start: at,
-              duration: 0.45 * input.recoil,
+              end: at + 0.45 * input.recoil,
             },
             {
               displacement: AutoMovieEngineVector3.subtract(
@@ -167,7 +167,7 @@ export namespace StrikingStroke {
                 input.rechamber,
               ),
               start: at + 0.35 * input.recoil,
-              duration: 0.65 * input.recoil,
+              end: at + input.recoil,
             },
           ];
     }
@@ -186,23 +186,32 @@ export namespace StrikingStroke {
     const preparedRecoil:
       | readonly IAutoMovieSuperposeMinimumJerk.IUnit[]
       | undefined = preparedBack === undefined ? undefined : freeRecoil();
+    const launched: ReturnType<
+      typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
+    > = AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
+      input.units,
+    );
+    const recoiled:
+      | ReturnType<
+          typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
+        >
+      | undefined =
+      preparedRecoil === undefined
+        ? undefined
+        : AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
+            preparedRecoil,
+          );
     function free(t: number): IAutoMovieVector3 {
+      // The corrections that have started by this moment.
       const position: IAutoMovieVector3 =
-        AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-          AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-            input.origin,
-            input.units,
-            t,
-          ),
+        AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
           corrections(t),
-          t,
-        );
+        )(launched(input.origin, t), t);
       return input.contact <= t
-        ? AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-            position,
-            preparedRecoil ?? freeRecoil(),
-            t,
-          )
+        ? (recoiled ??
+            AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
+              freeRecoil(),
+            ))(position, t)
         : position;
     }
 
@@ -221,6 +230,16 @@ export namespace StrikingStroke {
       | readonly IAutoMovieSuperposeMinimumJerk.IUnit[]
       | undefined =
       met === undefined ? undefined : recoil(met, fixed! + DWELL);
+    const stopped:
+      | ReturnType<
+          typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
+        >
+      | undefined =
+      preparedStop === undefined
+        ? undefined
+        : AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
+            preparedStop,
+          );
     return {
       stop,
       free,
@@ -228,11 +247,12 @@ export namespace StrikingStroke {
         const at: number | undefined = stop(t);
         if (at === undefined) return free(t);
         const from: IAutoMovieVector3 = met ?? free(at);
-        return AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-          from,
-          preparedStop ?? recoil(from, at + DWELL),
-          t,
-        );
+        return (
+          stopped ??
+          AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
+            recoil(from, at + DWELL),
+          )
+        )(from, t);
       },
     };
   }

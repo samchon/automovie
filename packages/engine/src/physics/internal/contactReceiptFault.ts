@@ -42,7 +42,7 @@ export function contactReceiptFault(
     if (
       sample.start < previous ||
       sample.start > receipt.end ||
-      sample.duration <= 0 ||
+      sample.end <= sample.start ||
       sample.impulse < 0 ||
       (sample.appliedImpulse !== undefined &&
         (sample.appliedImpulse.a < 0 || sample.appliedImpulse.b < 0)) ||

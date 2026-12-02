@@ -23,16 +23,16 @@ import type {
 
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PianoPedalData } from "./PianoPedalData";
 import { pianoPedalStroke } from "./pianoPedalStroke";
 import { readPianoPedal } from "./readPianoPedal";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * Stage the right forefoot on an upright piano's damper pedal, depress and
@@ -87,16 +87,18 @@ function plan(
   const first: number = presses[0]!.start;
   const last: number = presses[presses.length - 1]!.end;
   const pedal: ReturnType<typeof readPianoPedal> = readPianoPedal(context);
-  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
+  const placeBones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const socketsOf: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "right");
+  const bones: IAutoMovieResolvedBones = placeBones(entry.pose);
   const foot: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex.rightFoot]!;
   const bend: IAutoMovieVector3 =
     bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
-  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-    body,
-    bones,
-    "right",
-  );
+  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = socketsOf(bones);
   const floor: number = sockets[0]!.point.y;
   if (
     sockets.some(
@@ -109,8 +111,16 @@ function plan(
       entry.base.kind,
       "start with the right sole flat on the floor",
     );
-  const heelOffset: IAutoMovieVector3 = humanFootOffset(body, "right", "heel");
-  const ballOffset: IAutoMovieVector3 = humanFootOffset(body, "right", "ball");
+  const heelOffset: IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    "right",
+    "heel",
+  )();
+  const ballOffset: IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    "right",
+    "ball",
+  )();
   const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     ballOffset,
     heelOffset,
@@ -159,6 +169,11 @@ function plan(
 
   const tilted: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(pedal.axis);
+  const pivoted: ReturnType<typeof prepareHumanFootPivotPlacement> =
+    prepareHumanFootPivotPlacement(body, "right", {
+      type: "socket",
+      socket: "heel",
+    });
   /*
    * Intersect the ball's arc around the fixed heel with the rotated plate.
    */
@@ -181,14 +196,7 @@ function plan(
       );
     const pitch: number =
       degrees + ((Math.asin(height / radius) - phase) * 180) / Math.PI;
-    return humanFootPivot(
-      body,
-      "right",
-      { type: "socket", socket: "heel" },
-      heel,
-      heading,
-      pitch,
-    );
+    return pivoted(heel, heading, pitch);
   }
   const staged: IAutoMovieMotionHumanFoot.IPlacement = placed(0);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseStill(
@@ -217,8 +225,10 @@ function plan(
     AutoMovieEngineVector3.prepareLerp(foot.worldPosition, staged.ankle);
   const turned: (ratio: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(foot.worldRotation, staged.rotation);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function move(ratio: number): IAutoMovieMotionHumanFoot.IPlacement {
-    const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+    const blend: number = share(ratio);
     const ankle: IAutoMovieVector3 = swing(blend);
     return {
       ankle: {
@@ -260,15 +270,10 @@ function plan(
 
   // Check the realised fit at three angles of the shared rocker.
   for (const degrees of [0, pedal.travel / 2, pedal.travel]) {
-    const resolved: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, grounded(entry.posture, placed(degrees))).pose,
+    const resolved: IAutoMovieResolvedBones = placeBones(
+      resolve(grounded(entry.posture, placed(degrees))).pose,
     );
-    const actual: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-      body,
-      resolved,
-      "right",
-    );
+    const actual: IAutoMovieMotionHumanFoot.ISocket[] = socketsOf(resolved);
     const untilted: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       tilted(-degrees),
       AutoMovieEngineVector3.subtract(actual[1]!.point, pedal.pivot),
@@ -298,9 +303,8 @@ function plan(
   // The approach and recovery share the same raised path in reverse.
   for (const ratio of [0.25, 0.5, 0.75]) {
     const target: IAutoMovieMotionHumanFoot.IPlacement = move(ratio);
-    const resolved: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, swinging(entry.posture, target)).pose,
+    const resolved: IAutoMovieResolvedBones = placeBones(
+      resolve(swinging(entry.posture, target)).pose,
     );
     const actual: IAutoMovieVector3 =
       resolved[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
@@ -308,7 +312,7 @@ function plan(
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(actual, target.ankle),
       ) > HUMAN_FOOT_BEARING ||
-      humanFootSockets(body, resolved, "right").some(
+      socketsOf(resolved).some(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
           socket.point.y < floor - HUMAN_FOOT_BEARING,
       )

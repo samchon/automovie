@@ -89,15 +89,17 @@ export function prepareHumanArmTrajectoryMaterialSweep(
   // HumanArmFrame appends all material corners of each collider together: the
   // first corner of each corner's part.
   const firsts: number[] = [];
-  frame.segments.forEach((part: number, i: number): void => {
-    firsts.push(
-      i > 0 && frame.segments[i - 1] === part ? firsts[i - 1]! : i,
-    );
-  });
+  frame.surface.forEach(
+    ({ segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe, i: number): void => {
+      firsts.push(
+        i > 0 && frame.surface[i - 1]!.segment === segment ? firsts[i - 1]! : i,
+      );
+    },
+  );
   // A pair's place among the pairs of a part and a shape.
   function placeOf(pair: HumanArmTrajectoryPairs.IPair): number {
     return (
-      frame.segments[pair.probe - HUMAN_ARM_SURFACE_PROBE]! *
+      frame.surface[pair.probe - HUMAN_ARM_SURFACE_PROBE]!.segment *
         frame.shapes.length +
       pair.shape
     );
@@ -119,7 +121,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
       return (
         obstacles[pair.shape] !== undefined &&
         !(pair.short < -HUMAN_ARM_TRAJECTORY_CHECK) &&
-        frame.owners[pair.probe - HUMAN_ARM_SURFACE_PROBE] === "hand"
+        frame.surface[pair.probe - HUMAN_ARM_SURFACE_PROBE]?.owner === "hand"
       );
     }
     const active: HumanArmTrajectoryPairs.IPair[] = [];
@@ -154,10 +156,10 @@ export function prepareHumanArmTrajectoryMaterialSweep(
       let worst: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
       let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;
       const corner: number = pair.probe - HUMAN_ARM_SURFACE_PROBE;
-      const part: number = frame.segments[corner]!;
+      const part: number = frame.surface[corner]!.segment;
       for (
         let index: number = firsts[corner]!;
-        frame.segments[index] === part;
+        frame.surface[index]?.segment === part;
         ++index
       ) {
         const probe: number = HUMAN_ARM_SURFACE_PROBE + index;

@@ -29,7 +29,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
-import { GymnasticsTakeoff } from "../internal/GymnasticsTakeoff";
+import { planTakeoff } from "../internal/GymnasticsTakeoff";
 import { poleVaultFinish } from "./poleVaultFinish";
 import { poleVaultGrip } from "./poleVaultGrip";
 import { poleVaultLean } from "./poleVaultLean";
@@ -42,9 +42,9 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrame";
-import { placeWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
+import { preparePlaceWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 
@@ -175,7 +175,9 @@ export namespace AutoMovieMotionHumanPoleVault {
       side,
       p.pole,
     );
-    const end: IAutoMovieVector3 = humanHeldPoint(held, p.end ?? "tip").point;
+    const end: IAutoMovieVector3 = prepareHumanHeldPoint(held)(
+      p.end ?? "tip",
+    ).point;
     // Held, with its end: the reads above refuse otherwise.
     const pole: IWalkPoleFramePole = found!;
     const length: number = AutoMovieEngineVector3.length(end);
@@ -232,7 +234,7 @@ export namespace AutoMovieMotionHumanPoleVault {
       z: ahead.z * speed * climbCosine,
     };
     const takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff =
-      GymnasticsTakeoff.plan(
+      planTakeoff(
         context,
         (): IAutoMovieVector3 => ({ ...takeoffVelocity }),
       );
@@ -293,12 +295,11 @@ export namespace AutoMovieMotionHumanPoleVault {
     // the pole's length from that grip; each hand placed by its hold on the
     // pole's line (`walkPoleFrame`).
     const root0: IAutoMovieVector3 = context.entry.posture.root;
-    const gripFrom: IAutoMovieVector3 = HumanHand.frame(
+    const gripFrom: IAutoMovieVector3 = HumanHand.prepareFrame(
       body,
-      entered,
       side,
       "grip",
-    ).point;
+    )(entered).point;
     const tipFrom: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       gripFrom,
       AutoMovieEngineQuaternion.rotateVector(hand0.worldRotation, end),
@@ -317,14 +318,26 @@ export namespace AutoMovieMotionHumanPoleVault {
     );
     // The plant's correction of the top wrist's height
     // (`preparePoleVaultPlant`), from the wrist the plant's line places.
-    const wristPlant: IAutoMovieVector3 = placeWalkPoleFrame(
-      pole,
+    const place: ReturnType<typeof preparePlaceWalkPoleFrame> =
+      preparePlaceWalkPoleFrame(pole);
+    const wristPlant: IAutoMovieVector3 = place(
       plantGrip,
       AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(planted, plantGrip),
       ),
       (hand: AutoMovieHumanSide): IAutoMovieVector3 => shoulders[hand]!,
     )[0]!.wrist;
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    // Each hand's unloaded bend hint.
+    const hung: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>
+    > = {
+      left: AutoMovieMotionHumanBend.prepareHang(body, "left"),
+      right: AutoMovieMotionHumanBend.prepareHang(body, "right"),
+    };
     const onLine: ReturnType<typeof preparePoleVaultOnLine> =
       preparePoleVaultOnLine(tipFrom, slide, length);
     const gripPath: (ratio: number) => IAutoMovieVector3 =
@@ -346,9 +359,7 @@ export namespace AutoMovieMotionHumanPoleVault {
           undefined,
           projection,
         );
-        const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          t / off,
-        );
+        const u: number = share(t / off);
         const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           base.root,
           rootT,
@@ -360,8 +371,7 @@ export namespace AutoMovieMotionHumanPoleVault {
         const tip: IAutoMovieVector3 = onLine(grip) ?? planted;
         return walkPoleFrameWrite(
           base,
-          placeWalkPoleFrame(
-            pole,
+          place(
             grip,
             AutoMovieEngineVector3.normalize(
               AutoMovieEngineVector3.subtract(tip, grip),
@@ -369,8 +379,7 @@ export namespace AutoMovieMotionHumanPoleVault {
             (hand: AutoMovieHumanSide): IAutoMovieVector3 =>
               AutoMovieEngineVector3.add(shoulders[hand]!, shift),
           ),
-          (hand: AutoMovieHumanSide): IAutoMovieVector3 =>
-            AutoMovieMotionHumanBend.hang(body, base, hand),
+          (hand: AutoMovieHumanSide): IAutoMovieVector3 => hung[hand](base),
         );
       };
     }

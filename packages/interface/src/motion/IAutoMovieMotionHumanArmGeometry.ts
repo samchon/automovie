@@ -83,8 +83,7 @@ export namespace IAutoMovieMotionHumanArmGeometry {
 
   /**
    * The arm's posed geometry and obstacles prepared for one instant. The
-   * trajectory retains this frame for its solve. `surface`, `owners`,
-   * `segments` and `corners` describe the same probes in matching index order.
+   * trajectory retains this frame for its solve.
    */
   export interface IFrame {
     /** Each segment's farthest read point from its joint in the arm's rest, metres. */
@@ -104,16 +103,10 @@ export namespace IAutoMovieMotionHumanArmGeometry {
      * fingertip.
      */
     tip: IAutoMovieVector3;
-    /** Collider probes in the frame of their owning arm segment, metres. */
-    surface: IAutoMovieVector3[];
-    /** The segment carrying each corresponding surface probe. */
-    owners: ("upper" | "lower" | "hand")[];
+    /** Collider probes, each in the frame of its owning arm segment. */
+    surface: IFrameProbe[];
     /** Broad-phase spheres about each segment's local surface probes. */
     bounds: Record<"upper" | "lower" | "hand", IFrameBoundsEntry>;
-    /** Each surface probe's own-body audit part index. */
-    segments: number[];
-    /** Each surface probe's corner index within that part. */
-    corners: number[];
     /** Own-body part pairs that share a joint or are the same part. */
     related: boolean[][];
 
@@ -133,6 +126,18 @@ export namespace IAutoMovieMotionHumanArmGeometry {
      * `IShape.external`).
      */
     body: IFrameBodyItem[];
+  }
+
+  /** One element of `surface` of `IFrame`. */
+  export interface IFrameProbe {
+    /** The probe in the frame of its owning arm segment, metres. */
+    point: IAutoMovieVector3;
+    /** The segment carrying it. */
+    owner: "upper" | "lower" | "hand";
+    /** Its own-body audit part index. */
+    segment: number;
+    /** Its corner index within that part. */
+    corner: number;
   }
 
   /** The parent object of {@link IFrame}. */

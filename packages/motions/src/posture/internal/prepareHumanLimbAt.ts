@@ -18,7 +18,7 @@ import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { prepareHumanLimbRequest } from "./humanLimbRequest";
 import { prepareReadHumanLimbRequest } from "./readHumanLimbRequest";
-import { mergeHumanLimbView } from "./HumanLimbView";
+import { prepareMergeHumanLimbView } from "./HumanLimbView";
 
 /*
  * One limb of one pose placed toward any point of one goal at a prescribed
@@ -88,19 +88,19 @@ function preparePlaced(
   const back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose = left
     ? mirrorHumanJoint
     : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint;
+  const merge: ReturnType<typeof prepareMergeHumanLimbView> =
+    prepareMergeHumanLimbView(null, back);
   return (pose: IAutoMoviePose, read: IHumanLimbRead) =>
     (posed: IHumanLimbPlaced | null): IHumanLimbPlaced | null =>
       posed === null
         ? null
         : {
             ...posed,
-            pose: mergeHumanLimbView(
+            pose: merge(
               pose,
               read.view,
               read.image.joints,
               posed.pose.joints,
-              null,
-              back,
             ),
           };
 }

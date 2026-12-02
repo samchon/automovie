@@ -27,14 +27,16 @@ export function admitStageSupport(
     return admitted;
 
   const walkable: string[] = [...(space?.walkable ?? [])];
-  const surfaces: Map<string, IAutoMoviePreparedSurface> = new Map(
-    space?.surfaces
-      .filter((surface): boolean => walkable.includes(surface.id))
-      .map((surface): [string, IAutoMoviePreparedSurface] => [
-        surface.id,
+  const surfaces: IAutoMoviePreparedSurface[] = (space?.surfaces ?? [])
+    .filter((surface): boolean => walkable.includes(surface.id))
+    .map(
+      (surface): IAutoMoviePreparedSurface =>
         AutoMovieEngineSpace.prepareSurface(surface),
-      ]),
-  );
+    );
+  const surfaceAt = (id: string): number =>
+    surfaces.findIndex(
+      (entry: IAutoMoviePreparedSurface): boolean => entry.surface.id === id,
+    );
   actors.forEach((actor: IAutoMovieStageActor, i: number): void => {
     const windows: readonly IAutoMovieStageSupportWindow[] | undefined =
       actor.support;
@@ -67,7 +69,8 @@ export function admitStageSupport(
       const seen: string[] = [];
       for (const [k, surface] of window.surfaces.entries()) {
         const field: string = `${entry}.surfaces[${k}]`;
-        if (!surfaces.has(surface))
+        const place: number = surfaceAt(surface);
+        if (place < 0)
           out.push(
             "type",
             field,
@@ -84,7 +87,7 @@ export function admitStageSupport(
         else {
           seen.push(surface);
           const available: number | undefined =
-            surfaces.get(surface)!.surface.availableStart;
+            surfaces[place]!.surface.availableStart;
           if (available !== undefined && available < 0)
             out.push(
               "range",
@@ -100,10 +103,13 @@ export function admitStageSupport(
     if (
       opening.length !== 0 &&
       !opening.some((id: string): boolean => {
-        const entry: IAutoMoviePreparedSurface = surfaces.get(id)!;
+        const entry: IAutoMoviePreparedSurface = surfaces[surfaceAt(id)]!;
         return (
           (entry.surface.availableStart ?? 0) === 0 &&
-          AutoMovieEngineSpace.preparedSurfaceContains(entry, actor.position.x, actor.position.z)
+          AutoMovieEngineSpace.prepareFootprintContains(entry.footprint)(
+            actor.position.x,
+            actor.position.z,
+          )
         );
       })
     ) {

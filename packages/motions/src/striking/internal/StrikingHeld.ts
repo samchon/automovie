@@ -21,7 +21,7 @@ import { StrikingHeldFrame } from "./StrikingHeldFrame";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * A thing held in the hand as the effector of an action: a blade whose point
@@ -102,11 +102,11 @@ export namespace StrikingHeld {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanStrikingHeld.ITool {
-    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       body,
       side,
       "grip",
-    );
+    )();
     const axis: IAutoMovieVector3 = { x: side === "left" ? 1 : -1, y: 0, z: 0 };
     return {
       side,
@@ -147,7 +147,8 @@ export namespace StrikingHeld {
     return (
       at: IAutoMovieVector3,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-      rotation,
+      // Each frame owns its rotation, as the frames it replaces did.
+      rotation: { ...rotation },
       point: AutoMovieEngineVector3.subtract(at, offset),
     });
   }
@@ -243,10 +244,10 @@ export namespace StrikingHeld {
     edge: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
-    return alignHumanHandSurface(
-      { normal: tool.axis, forward: tool.edge },
-      { normal: along, forward: StrikingHeldFrame.square(along, edge) },
-    );
+    return prepareAlignHumanHandSurface({
+      normal: tool.axis,
+      forward: tool.edge,
+    })({ normal: along, forward: StrikingHeldFrame.square(along, edge) });
   }
 
 }

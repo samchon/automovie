@@ -135,30 +135,39 @@ export function prepareMergeHumanLimbView(
     result: readonly IAutoMovieJointPose[],
   ): IAutoMoviePose => {
   if (result === source) return full;
-  const kept: IAutoMovieJointPose[] = [];
-  const swapped: IAutoMovieJointPose[] = [];
-  const appended: IAutoMovieJointPose[] = [];
-  for (const joint of result)
-    if (source.includes(joint)) kept.push(joint);
-    else if (joint.bone === replaced) swapped.push(joint);
-    else appended.push(joint);
 
   // The whole pose's records in order: one outside the reduced pose stays,
-  // one inside it stays, is replaced or leaves as the fit decided.
+  // one inside it stays, is replaced or leaves as the fit decided. The fit
+  // returns the records it kept and the one it replaced in the source's own
+  // order, then the records it appended, so the result is read once, in step
+  // with the source: the record it stands at is the source's own (kept), the
+  // replaced bone's new one (replaced) or another's (the source's record left).
   const joints: IAutoMovieJointPose[] = [];
   let next: number = 0;
-  let swap: number = 0;
+  let there: number = 0;
   full.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
     if (view.at[next] !== index) {
       joints.push(joint);
       return;
     }
     const mine: IAutoMovieJointPose = source[next++]!;
-    if (kept.includes(mine)) joints.push(joint);
-    else if (mine.bone === replaced && swap < swapped.length)
-      joints.push(back(swapped[swap++]!));
+    const fitted: IAutoMovieJointPose | undefined = result[there];
+    if (fitted === mine) {
+      joints.push(joint);
+      ++there;
+    } else if (
+      mine.bone === replaced &&
+      fitted !== undefined &&
+      fitted.bone === replaced
+    ) {
+      joints.push(back(fitted));
+      ++there;
+    }
   });
-  for (const joint of appended) joints.push(back(joint));
+  for (; there < result.length; ++there) {
+    const appended: IAutoMovieJointPose = result[there]!;
+    if (appended.bone !== replaced) joints.push(back(appended));
+  }
   return { ...full, joints };
   };
 }

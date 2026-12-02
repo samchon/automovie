@@ -7,12 +7,14 @@ import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotio
 import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 
 /*
- * The clip's root at `t`, folded through the node's staged placement.
+ * Prepare the clip's root at `t`, folded through the node's staged placement.
  */
-export function rootVelocityOfWorldRootAt(
+export function prepareRootVelocityOfWorldRootAt(
   node: IAutoMovieSceneNode,
   clip: IAutoMovieMotion,
-  t: number,
-): IAutoMovieVector3 {
-  return AutoMovieEngineBeat.foldRoot(node.transform, AutoMovieEngineMotionSampling.sampleRoot(clip, t)).translation;
+): (t: number) => IAutoMovieVector3 {
+  const rootAt: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleRoot> =
+    AutoMovieEngineMotionSampling.prepareSampleRoot(clip);
+  return (t: number): IAutoMovieVector3 =>
+    AutoMovieEngineBeat.foldRoot(node.transform, rootAt(t)).translation;
 }

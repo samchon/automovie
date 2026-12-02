@@ -108,16 +108,19 @@ function grouped(
   // The frame lists a part's probes together, so a part starts where the one
   // before it ends.
   const starts: number[] = [];
-  frame.segments.forEach((part: number, i: number): void => {
-    if (i === 0 || frame.segments[i - 1] !== part) starts.push(i);
-  });
+  frame.surface.forEach(
+    ({ segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe, i: number): void => {
+      if (i === 0 || frame.surface[i - 1]!.segment !== segment) starts.push(i);
+    },
+  );
   return starts.map((start: number, g: number): IGroup => {
-    const part: number = frame.segments[start]!;
+    const { segment: part, owner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
+      frame.surface[start]!;
     return {
       part,
-      owner: frame.owners[start]!,
+      owner,
       probes: Array.from(
-        { length: (starts[g + 1] ?? frame.segments.length) - start },
+        { length: (starts[g + 1] ?? frame.surface.length) - start },
         (_: unknown, i: number): number => HUMAN_ARM_SURFACE_PROBE + start + i,
       ),
       offset: model.parts[part]!.offset,

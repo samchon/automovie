@@ -27,15 +27,18 @@ export namespace IAutoMovieProjectProductionShotEffectFilmIntervals {
      */
     timeline: IAutoMovieFilmEffectClock;
     /**
-     * Borrowed shot-id index; absent entries are skipped. Values and their
-     * effect arrays are read only for this projection and are not retained by
-     * the result.
+     * Borrowed shots by id; a segment whose shot is absent is skipped. Values
+     * and their effect arrays are read only for this projection and are not
+     * retained by the result.
      */
-    shots: ReadonlyMap<string, IPropsShotsEntry>;
+    shots: readonly IPropsShotsEntry[];
   }
 
   /** The `shots` of `IProps`. */
   export interface IPropsShotsEntry {
+    /** The shot's id. */
+    id: string;
+
     /**
      * Shot-local effects in declaration order. Empty arrays contribute nothing;
      * start and end must form a finite nonnegative positive-duration interval

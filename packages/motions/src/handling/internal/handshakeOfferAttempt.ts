@@ -45,6 +45,13 @@ export function prepareHandshakeOfferAttempt(
     handshakeOffer.reach(upper[0], lower[0]),
     handshakeOffer.reach(upper[1], lower[1]),
   ];
+  // The forearms are the two reaches of every meeting of the elbows.
+  const mutual: ReturnType<
+    typeof AutoMovieEngineCompositionPose.prepareMutualGoal
+  > = AutoMovieEngineCompositionPose.prepareMutualGoal({
+    a: { reach: lower[0], limit: lower[0] * (1 + 1e-9) },
+    b: { reach: lower[1], limit: lower[1] * (1 + 1e-9) },
+  });
   return (
     first: handshakeOffer.ISide,
     second: handshakeOffer.ISide,
@@ -94,18 +101,7 @@ export function prepareHandshakeOfferAttempt(
     function meet(
       elbows: [IAutoMovieVector3, IAutoMovieVector3],
     ): IAutoMovieVector3 {
-      return AutoMovieEngineCompositionPose.mutualGoal({
-        a: {
-          shoulder: elbows[0],
-          reach: lower[0],
-          limit: lower[0] * (1 + 1e-9),
-        },
-        b: {
-          shoulder: elbows[1],
-          reach: lower[1],
-          limit: lower[1] * (1 + 1e-9),
-        },
-      }).point;
+      return mutual(elbows[0], elbows[1]).point;
     }
     // How far the pump's lowest point lies from one partner's shoulder, and
     // how far that arm reaches with its elbow flexed EXTENDED.

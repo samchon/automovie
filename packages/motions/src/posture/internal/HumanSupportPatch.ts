@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanFoot } from "./readHumanFoot";
-import { humanSupportPatchPoint } from "./humanSupportPatchPoint";
+import { prepareReadHumanFoot } from "./readHumanFoot";
+import { prepareHumanSupportPatchPoint } from "./humanSupportPatchPoint";
 
 /*
  * A planted sole contributes its bearing outline, and a named region
@@ -32,11 +32,15 @@ export function prepareHumanSupportPatch(
     (part === "leftFoot" || part === "rightFoot")
   ) {
     const side: "left" | "right" = part === "leftFoot" ? "left" : "right";
+    const foot: ReturnType<typeof prepareReadHumanFoot> =
+      prepareReadHumanFoot(body);
     return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] =>
-      readHumanFoot(body, bones).base([side]);
+      foot(bones).base([side]);
   }
   const points: readonly IAutoMovieVector3[] | undefined =
     material === undefined ? undefined : (material.patch ?? [material.point]);
+  const touching: ReturnType<typeof prepareHumanSupportPatchPoint> =
+    prepareHumanSupportPatchPoint(body, contact);
   return (
     bones: IAutoMovieResolvedBones,
     support?: IAutoMovieRigidTransform,
@@ -49,5 +53,5 @@ export function prepareHumanSupportPatch(
               AutoMovieEngineQuaternion.rotateVector(support.rotation, point),
             ),
         )
-      : [humanSupportPatchPoint(body, bones, contact)];
+      : [touching(bones)];
 }

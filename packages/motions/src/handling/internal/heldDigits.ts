@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * The holding hand's digits kept on the moving contacts of a held prop's driven
@@ -53,12 +53,16 @@ export function heldDigits(
 ): (
   t: number,
 ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> {
-  const bones: IAutoMovieResolvedBones = poseBones(
-    context.body,
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
     context.entry.pose,
   );
   const hand: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[`${held.side}Hand`]]!;
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+    context.body,
+    held.side,
+    "grip",
+  )().point;
   const worked: IWorked[] = [];
   drive.forEach((d: IAutoMovieMotionHumanHeldWork.IDrive, k: number): void => {
     if (d.by === undefined) return;
@@ -91,12 +95,11 @@ export function heldDigits(
       });
     const digit: AutoMovieHumanDigit = DIGITS[held.side][d.by.digit];
     // The pad's place in the hand's frame as the work begins.
-    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
+    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareFrame(
       context.body,
-      bones,
       held.side,
       PADS[d.by.digit],
-    );
+    )(bones);
     const pad: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(hand.worldRotation),
       AutoMovieEngineVector3.subtract(surface.point, hand.worldPosition),
@@ -104,10 +107,7 @@ export function heldDigits(
     // The joint's pivot and its axis (a turn's `+Y`, a slide's `+X`) in the
     // hand's frame, from the hand bone's origin as the pad is.
     const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        HumanHand.offset(context.body, held.side, "grip").point,
-        held.frame.position,
-      ),
+      AutoMovieEngineVector3.add(grip, held.frame.position),
       AutoMovieEngineQuaternion.rotateVector(
         held.frame.rotation,
         joint.frame.translation,

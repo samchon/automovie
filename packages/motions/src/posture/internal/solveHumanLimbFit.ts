@@ -18,20 +18,22 @@ import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
 import { mirrorHumanSide } from "./mirrorHumanSide";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import { HumanLimbView } from "./HumanLimbView";
+import {
+  prepareAdmitHumanLimbPose,
+  prepareHumanLimbView,
+  prepareMergeHumanLimbView,
+} from "./HumanLimbView";
 import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { prepareSolveHumanLimbChain } from "./solveHumanLimbChain";
-import { admitHumanLimbPose } from "./HumanLimbView";
 import type { IHumanLimbView } from "./IHumanLimbView";
 import { frameHumanLimbPose } from "./HumanLimbFitFrame";
 import { frameHumanLimbGoal } from "./HumanLimbFitFrame";
 import { frameHumanLimbPoint } from "./HumanLimbFitFrame";
-import { mergeHumanLimbView } from "./HumanLimbView";
 
 /*
  * Solve one limb fit directly, every time, with no memory of earlier fits.
  *
- * The fit runs on the records it reads and no others (`HumanLimbView.of`): its
+ * The fit runs on the records it reads and no others (`prepareHumanLimbView`): its
  * chain's, its attachment's and its colliders' bones with their ancestors,
  * which place every bone it reads where the whole pose does. A left limb is
  * solved as the right limb in the mirror image of that reduced pose and its
@@ -40,9 +42,9 @@ import { mergeHumanLimbView } from "./HumanLimbView";
  * goal point and bend and the other arm's wrist are moved by minus the root's
  * position and turned by minus its heading, so one body doing the same thing in
  * another place solves the same numbers. The solved records are written back
- * into the whole pose (`HumanLimbView.merged`), whose other records and root
+ * into the whole pose (`prepareMergeHumanLimbView`), whose other records and root
  * stay the caller's own objects. The whole pose is admitted first
- * unless the caller already admitted it (`HumanLimbView.admitted`).
+ * unless the caller already admitted it (`prepareAdmitHumanLimbPose`).
  * Parameter props: The fit's fixed inputs; its frame chooses the root-position
  * frame or the world frame the pose is given in.
  * Returns: The reader of the pose with the limb fitted, the seed that continues
@@ -74,6 +76,14 @@ export function prepareSolveHumanLimbFit({
   const back: (joint: IAutoMovieJointPose) => IAutoMovieJointPose = left
     ? mirrorHumanJoint
     : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint;
+  const admit: ReturnType<typeof prepareAdmitHumanLimbPose> =
+    prepareAdmitHumanLimbPose(body);
+  const read: ReturnType<typeof prepareHumanLimbView> = prepareHumanLimbView(
+    body,
+    limb,
+  );
+  const merge: ReturnType<typeof prepareMergeHumanLimbView> =
+    prepareMergeHumanLimbView(toes, back);
   return ({
     pose,
     goal,
@@ -83,14 +93,8 @@ export function prepareSolveHumanLimbFit({
     admitted = false,
     incumbent,
   }: Omit<ISolveHumanLimbFitProps, Fixed>): IAutoMovieSeededChainFit => {
-    if (!admitted) admitHumanLimbPose(body, pose);
-    const view: IHumanLimbView = HumanLimbView(
-      body,
-      pose,
-      limb,
-      goal,
-      placed,
-    );
+    if (!admitted) admit(pose);
+    const view: IHumanLimbView = read(pose, goal, placed);
 
     // The image is read through a fresh reader of its own, so neither the
     // pose's rows nor its image's are recomputed for the other's sake.
@@ -132,13 +136,11 @@ export function prepareSolveHumanLimbFit({
     } catch (error) {
       throw left ? HumanLimbVanishedRefusal.reflected(error) : error;
     }
-    const merged: IAutoMoviePose = mergeHumanLimbView(
+    const merged: IAutoMoviePose = merge(
       pose,
       view,
       image.joints,
       out.pose.joints,
-      toes,
-      back,
     );
     return merged === out.pose ? out : { ...out, pose: merged };
   };

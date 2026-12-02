@@ -34,7 +34,7 @@ export function humanBaseStill(
     contacts: [...contacts],
 
     // One posture throughout: still over the whole plan.
-    still: [0, end],
+    still: { start: 0, end },
     posture: (): IAutoMovieMotionHumanPosture => posture,
   };
 }

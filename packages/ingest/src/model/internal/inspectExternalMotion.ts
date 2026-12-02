@@ -177,7 +177,7 @@ export function inspectExternalMotion(
             Math.max(maximum, track.times[track.times.length - 1]!),
           0,
         ),
-        loop: false,
+        loop: "none",
         tracks,
       };
     },

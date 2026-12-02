@@ -50,13 +50,13 @@ import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { applyHumanLimbFit } from "../../posture/internal/applyHumanLimbFit";
+import { prepareApplyHumanLimbFit } from "../../posture/internal/applyHumanLimbFit";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
-import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
@@ -99,15 +99,14 @@ export function composeHumanSegment(
     ({ time }: IPiece): number => time,
   );
   const timeAt = (index: number): number => times[index]!;
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(times.length, timeAt);
   function piece(t: number): IPiece {
     return pieces[
       Math.max(
         0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          times.length,
-          timeAt,
-          Math.min(segment.motion.end, Math.max(0, t - segment.offset)),
-        ) - 1,
+        after(Math.min(segment.motion.end, Math.max(0, t - segment.offset))) -
+          1,
       )
     ]!;
   }
@@ -349,8 +348,7 @@ function prepareDisplay(
     if (none(built.contacts))
       return { ...built, carried, contact: undefined };
     const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      refitHumanPosture(
-        body,
+      prepareRefitHumanPosture(body)(
         posed(built.posture),
         built.contacts,
         near === undefined ? {} : continued(near.fits.contact, near.tolerance),
@@ -432,10 +430,11 @@ function prepareDisplay(
       for (const stop of segment.stops) {
         if (t <= stop.time) continue;
         extra[stop.limb] = stop.goal;
-        const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
+        const fitted: IAutoMovieSeededChainFit = prepareApplyHumanLimbFit(
           body,
-          posed(posture),
           stop.limb,
+        )(
+          posed(posture),
           stop.goal,
           BOTH,
           undefined,
@@ -594,12 +593,12 @@ function prepareBuild(
           holding[side],
         handed: handed[AutoMovieEngineBoneIndex[bone]],
         retained: releaseAt.retains(bone),
+        mix: prepareBlendHumanJoint(body, bone),
       };
     });
-  const mix: ReturnType<typeof prepareBlendHumanJoint> = prepareBlendHumanJoint(
-    body,
-    bones.map(({ bone }: IOwned): AutoMovieHumanoidBone => bone),
-  );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (
     t: number,
     carried: readonly IAutoMovieMotionHumanSegment.IHeld[],
@@ -608,7 +607,7 @@ function prepareBuild(
     anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
   ): IBuilt => {
     if (!runs(t, entering)) return without(t, carried, near, entering, anchors);
-    const coming: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const coming: number = share(
       Math.min(1, Math.max(0, (t - overlay.entryTime) / HumanSegmentClock.FADE)),
     );
     const release: IRelease = releaseAt.weight(t, entering);
@@ -662,11 +661,10 @@ function prepareBuild(
           : Math.min(coming, leaving);
       joints[bone.bone] =
         given === undefined
-          ? mix(bone.bone, from, to, own)
-          : mix(
-              bone.bone,
+          ? bone.mix(from, to, own)
+          : bone.mix(
               from,
-              mix(bone.bone, given, to, coming),
+              bone.mix(given, to, coming),
               bone.held || retained ? 1 : joined,
             );
     }
@@ -742,10 +740,11 @@ function prepareLeaf(props: IDisplay, used: readonly number[]): Build {
     for (const { side, carry } of own) {
       if (carry === undefined) continue;
       const limb: AutoMovieHumanLimb = ARM[side];
-      const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
+      const fitted: IAutoMovieSeededChainFit = prepareApplyHumanLimbFit(
         body,
-        posed(posture),
         limb,
+      )(
+        posed(posture),
         humanCarriedGoal(carry),
         BOTH,
         undefined,
@@ -813,8 +812,7 @@ function prepareEvaluation(
             track: IAutoMovieMotionHumanPreparedTrack,
           ): readonly [number, number] => [track.start, track.end],
         ),
-      sample: prepareHumanFrame(segment.context, input.target, input.delay)
-        .sample,
+      frame: prepareHumanFrame(segment.context, input.target, input.delay),
     }),
   );
   const whole: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample> =
@@ -839,7 +837,9 @@ function prepareEvaluation(
   ): ReturnType<Evaluate> => {
     const others: readonly (IAutoMovieMotionFrameSample | undefined)[] =
       inputs.map((input: IInput): IAutoMovieMotionFrameSample | undefined =>
-        input.own || !live(input, t) ? undefined : input.sample(t - start),
+        input.own || !live(input, t)
+          ? undefined
+          : input.frame().sample(t - start),
       );
     function before(local: number): IAutoMovieMotionHumanPosture {
       return free(start + local, others).posture;
@@ -852,7 +852,7 @@ function prepareEvaluation(
           i: number,
         ): IAutoMovieMotionFrameSample | undefined =>
           input.own && live(input, t)
-            ? input.sample(t - start, before)
+            ? input.frame(before).sample(t - start)
             : others[i],
       ),
       channels,
@@ -1018,7 +1018,7 @@ function prepareRepresentative(
     )
   )
     return (t: number): number => t;
-  const window: readonly [number, number] | undefined =
+  const window: { start: number; end: number } | undefined =
     segment.motion.tracks.find(
       (
         track: IAutoMovieMotionHumanPreparedTrack,
@@ -1032,7 +1032,8 @@ function prepareRepresentative(
       time += Number.EPSILON * Math.max(1, Math.abs(time));
     return time;
   }
-  const opened: number = window === undefined ? Infinity : least(window[0]);
+  const opened: number =
+    window === undefined ? Infinity : least(window.start);
   const ended: number = least(duration);
   const settled: number =
     transition === undefined || transition.kind === "redirect"
@@ -1120,10 +1121,10 @@ function admitCarry(
   carry: IAutoMovieMotionHumanSegment.ICarry,
   pose: IAutoMoviePose,
 ): void {
-  const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
     carry.frame,
     HAND[side],
-  ]);
+  ])(pose);
   const anchor: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[carry.frame]]!;
   const miss: number =
@@ -1236,17 +1237,17 @@ function prepareContacts(
       // A joint-only path at full weight is displayed on its own joints.
       if (weight >= 1) continue;
       const pose: IAutoMoviePose = posed(over.posture);
-      const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
+      const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
         chain.effector,
         chain.lower,
-      ]);
+      ])(pose);
       const effector: IAutoMovieResolvedBone =
         bones[AutoMovieEngineBoneIndex[chain.effector]]!;
       contacts[limb] = {
         point: effector.worldPosition,
         rotation: effector.worldRotation,
         bend: bones[AutoMovieEngineBoneIndex[chain.lower]]!.worldPosition,
-        reference: humanLimbReference(pose, limb),
+        reference: prepareHumanLimbReference(limb)(pose),
         planted: true,
       };
     }
@@ -1266,6 +1267,7 @@ function prepareRelease(
   handoff: (t: number, release: number) => number;
   retains: (bone: AutoMovieHumanoidBone) => boolean;
 } {
+  const fadeOut: ReturnType<typeof prepareFadeOut> = prepareFadeOut();
   const retained: readonly AutoMovieMotionHumanChannelClaim[] =
     overlays.flatMap(
       (
@@ -1393,10 +1395,12 @@ function endsAt(
 /*
  * Remaining release share for the given fade duration.
  */
-function fadeOut(remaining: number, duration: number): number {
-  return AutoMovieEngineMotionSampling.minimumJerkShare(
-    Math.min(1, Math.max(0, remaining / duration)),
-  );
+function prepareFadeOut(): (remaining: number, duration: number) => number {
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (remaining: number, duration: number): number =>
+    share(Math.min(1, Math.max(0, remaining / duration)));
 }
 
 /*
@@ -1555,10 +1559,10 @@ interface IInput {
   spans: readonly (readonly [number, number])[];
 
   /*
-   * Read its frame at a second of its action, on the body's posture so far when
+   * Its frame, read at a second of its action on the body's posture so far when
    * it is its own.
    */
-  sample: ReturnType<typeof prepareHumanFrame>["sample"];
+  frame: ReturnType<typeof prepareHumanFrame>;
 }
 
 /*
@@ -1579,6 +1583,9 @@ interface IOwned {
 
   /* Whether the next overlay of its chain claims it. */
   retained: boolean;
+
+  /* Its angles part of the way from one set to another. */
+  mix: ReturnType<typeof prepareBlendHumanJoint>;
 }
 
 /*

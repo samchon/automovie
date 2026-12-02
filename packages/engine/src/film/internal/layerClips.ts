@@ -37,10 +37,8 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
       last: clip.keyframes[clip.keyframes.length - 1]!.time,
     }),
   );
-  const timeSet: Set<number> = new Set(
-    clips.flatMap((c: IAutoMovieMotion): number[] =>
-      c.keyframes.map((k: IAutoMovieKeyframe): number => k.time),
-    ),
+  const keyTimes: number[] = clips.flatMap((c: IAutoMovieMotion): number[] =>
+    c.keyframes.map((k: IAutoMovieKeyframe): number => k.time),
   );
   const earliest: number = Math.min(
     ...envelopes.map(
@@ -56,12 +54,15 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
   );
   for (const { first, last } of envelopes) {
     if (first - earliest > BOUNDARY_EPSILON)
-      timeSet.add(first - BOUNDARY_EPSILON);
-    if (latest - last > BOUNDARY_EPSILON) timeSet.add(last + BOUNDARY_EPSILON);
+      keyTimes.push(first - BOUNDARY_EPSILON);
+    if (latest - last > BOUNDARY_EPSILON) keyTimes.push(last + BOUNDARY_EPSILON);
   }
-  const times: number[] = [...timeSet].sort(
-    (a: number, b: number): number => a - b,
-  );
+  const times: number[] = keyTimes
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (time: number, index: number, sorted: number[]): boolean =>
+        index === 0 || time !== sorted[index - 1],
+    );
   const keyframes: IAutoMovieKeyframe[] = times.map(
     (
       time: number,
@@ -118,7 +119,7 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
     id,
     skeleton: clips[0]!.skeleton,
     duration: times[times.length - 1]!,
-    loop: false,
+    loop: "none",
     keyframes,
     gaitCycle: cycles.length === 1 ? cycles[0]! : null,
   };

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * The working points and axes read from a held prop's rigid frame. A two-point
@@ -40,7 +40,9 @@ export namespace StrikingHeldFrame {
   ): IAutoMovieMotionHumanStrikingHeld.ITool {
     const prop: string = held.prop;
     const side: AutoMovieHumanSide = held.side;
-    const tip: IReadEdged = humanHeldPoint(held, points.tip);
+    const pointOf: ReturnType<typeof prepareHumanHeldPoint> =
+      prepareHumanHeldPoint(held);
+    const tip: IReadEdged = pointOf(points.tip);
     // An explicit origin defines the working line separately from the
     // point's normal. Without one, a working
     // affordance whose +Y the archetype declares along the tool (a muzzle, a
@@ -54,7 +56,7 @@ export namespace StrikingHeldFrame {
         ? undefined
         : AutoMovieEngineVector3.subtract(
             tip.point,
-            humanHeldPoint(held, points.from).point,
+            pointOf(points.from).point,
           );
     if (runFrom !== undefined && AutoMovieEngineVector3.length(runFrom) === 0)
       throw new AutoMovieMotionHumanRefusal({
@@ -83,7 +85,7 @@ export namespace StrikingHeldFrame {
     );
     const edged: IReadEdged | undefined =
       points.edge !== undefined && edge !== undefined
-        ? humanHeldPoint(held, points.edge)
+        ? pointOf(points.edge)
         : undefined;
     const run: number | undefined = edge?.length;
     const length: number =

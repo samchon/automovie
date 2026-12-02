@@ -52,7 +52,7 @@ export function preparePreparedLimbGeometry(
       twist,
     });
     const root: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.compose(parent, upper);
+      AutoMovieEngineRigidTransform.prepareCompose(parent)(upper);
     return {
       upper: { worldPosition: root.position, worldRotation: root.rotation },
       midOffset: constants.lowerOffset,

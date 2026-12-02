@@ -5,7 +5,8 @@ import type {
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readSurfaceGround } from "../../../space/internal/readSurfaceGround";
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import { prepareSurfaceGround } from "../../../space/internal/readSurfaceGround";
 import type { IStageGround } from "../IStageGround";
 import { AutoMovieEngineSpace } from "../../../space/AutoMovieEngineSpace";
 
@@ -15,102 +16,107 @@ import { AutoMovieEngineSpace } from "../../../space/AutoMovieEngineSpace";
  */
 export function prepareStageSupport(
   staged: IAutoMovieStagedSetSuccess,
-): ReadonlyMap<string, IStageGround> {
-  const support: ReadonlyMap<string, IStageGround> = new Map();
-  if (staged.supports === undefined) return support;
+): readonly IStageGround[] {
+  if (staged.supports === undefined) return [];
 
-  const source: Map<string, IAutoMovieSurface> = new Map(
-    staged.scene.space?.surfaces.map(
-      (surface: IAutoMovieSurface): [string, IAutoMovieSurface] => [
-        surface.id,
-        surface,
-      ],
-    ),
+  // Each surface a window cites is prepared once, where its id enters.
+  const surfaces: readonly IAutoMovieSurface[] =
+    staged.scene.space?.surfaces ?? [];
+  const prepared: (ISupportSurface | undefined)[] = surfaces.map(
+    (): ISupportSurface | undefined => undefined,
   );
-  const prepared: Map<string, IAutoMoviePreparedSurface> = new Map();
-  return new Map(
-    staged.supports.map(({ node, windows }): [string, IStageGround] => {
-      const scopes: IAutoMoviePreparedSurface[][] = windows.map(
-        (window: IAutoMovieStageSupportWindow): IAutoMoviePreparedSurface[] =>
-          window.surfaces.map((id: string): IAutoMoviePreparedSurface => {
-            const existing: IAutoMoviePreparedSurface | undefined =
-              prepared.get(id);
-            if (existing !== undefined) return existing;
-            const entry: IAutoMoviePreparedSurface = AutoMovieEngineSpace.prepareSurface(
-              source.get(id)!,
-            );
-            prepared.set(id, entry);
-            return entry;
-          }),
+  for (const { windows } of staged.supports)
+    for (const window of windows)
+      for (const id of window.surfaces) {
+        const place: number = surfaces.findIndex(
+          (surface: IAutoMovieSurface): boolean => surface.id === id,
+        );
+        if (prepared[place] !== undefined) continue;
+        const entry: IAutoMoviePreparedSurface =
+          AutoMovieEngineSpace.prepareSurface(surfaces[place]!);
+        prepared[place] = {
+          start: entry.surface.availableStart ?? 0,
+          contains: AutoMovieEngineSpace.prepareFootprintContains(
+            entry.footprint,
+          ),
+          ground: prepareSurfaceGround(entry.surface),
+        };
+      }
+  return staged.supports.map(({ node, windows }): IStageGround => {
+      const scopes: ISupportSurface[][] = windows.map(
+        (window: IAutoMovieStageSupportWindow): ISupportSurface[] =>
+          window.surfaces.map(
+            (id: string): ISupportSurface =>
+              prepared[
+                surfaces.findIndex(
+                  (surface: IAutoMovieSurface): boolean => surface.id === id,
+                )
+              ]!,
+          ),
       );
       const windowStarts: number[] = windows.map(
         (window: IAutoMovieStageSupportWindow): number => window.from,
       );
+      // The last window that has started, the first window for an earlier time.
+      const firstAfter: (t: number) => number =
+        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+          windowStarts.length,
+          (index: number): number => windowStarts[index]!,
+        );
       function indexAt(time: number): number {
-        return windowAt(windowStarts, time);
+        return Math.max(0, firstAfter(time) - 1);
       }
-      const boundaries: Set<number> = new Set(windowStarts);
-      scopes.forEach((scope: IAutoMoviePreparedSurface[], i: number): void => {
+      const boundaries: number[] = [...windowStarts];
+      scopes.forEach((scope: ISupportSurface[], i: number): void => {
         for (const entry of scope) {
-          const time: number = entry.surface.availableStart ?? 0;
+          const time: number = entry.start;
           if (
             time > windowStarts[i]! &&
             time < (windowStarts[i + 1] ?? Infinity)
           )
-            boundaries.add(time);
+            boundaries.push(time);
         }
       });
-      return [
+      return {
         node,
-        {
-          boundaries: [...boundaries].sort(
-            (a: number, b: number): number => a - b,
+        boundaries: boundaries
+          .sort((a: number, b: number): number => a - b)
+          .filter(
+            (time: number, index: number, sorted: number[]): boolean =>
+              index === 0 || time !== sorted[index - 1],
           ),
-          windowStarts,
-          indexAt,
-          at: (
-            time: number,
-            point: IAutoMovieVector3,
-          ): number | null | undefined => {
-            const scope: IAutoMoviePreparedSurface[] = scopes[indexAt(time)]!;
-            if (scope.length === 0) return undefined;
-            let height: number | null = null;
-            let distance: number = Infinity;
-            for (const entry of scope) {
-              if (
-                time < (entry.surface.availableStart ?? 0) ||
-                !AutoMovieEngineSpace.preparedSurfaceContains(entry, point.x, point.z)
-              )
-                continue;
-              const value: number = readSurfaceGround(
-                entry.surface,
-                point.x,
-                point.z,
-              );
-              const delta: number = Math.abs(value - point.y);
-              if (delta < distance) {
-                height = value;
-                distance = delta;
-              }
+        windowStarts,
+        indexAt,
+        at: (
+          time: number,
+          point: IAutoMovieVector3,
+        ): number | null | undefined => {
+          const scope: ISupportSurface[] = scopes[indexAt(time)]!;
+          if (scope.length === 0) return undefined;
+          let height: number | null = null;
+          let distance: number = Infinity;
+          for (const entry of scope) {
+            if (time < entry.start || !entry.contains(point.x, point.z))
+              continue;
+            const value: number = entry.ground(point.x, point.z);
+            const delta: number = Math.abs(value - point.y);
+            if (delta < distance) {
+              height = value;
+              distance = delta;
             }
-            return height;
-          },
+          }
+          return height;
         },
-      ];
-    }),
-  );
+      };
+  });
 }
 
 /*
- * Index of the last inclusive boundary on a nonempty, increasing clock.
+ * One cited surface: when it becomes available, whether it covers a plan point
+ * and its ground height there.
  */
-function windowAt(boundaries: readonly number[], time: number): number {
-  let low: number = 0;
-  let high: number = boundaries.length;
-  while (high - low > 1) {
-    const middle: number = Math.floor((low + high) / 2);
-    if (boundaries[middle]! <= time) low = middle;
-    else high = middle;
-  }
-  return low;
+interface ISupportSurface {
+  start: number;
+  contains: (x: number, z: number) => boolean;
+  ground: (x: number, z: number) => number;
 }

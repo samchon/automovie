@@ -24,8 +24,8 @@ import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
  * against every placement in the scene.
  * Parameter camera: The staged camera.
  * Parameter path: Violation path of the camera.
- * Parameter placedPoints: The positions a node target resolves against, keyed by
- * node id.
+ * Parameter placedPoint: The position a node target resolves against, or
+ * `undefined` for a node nothing places.
  * Parameter out: Collector the violations are appended to.
  * Returns: The unnormalized direction from the camera to its target, metres, or
  * `undefined` when the aim was refused or could not be derived.
@@ -33,7 +33,7 @@ import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
 export function validateStageCamera(
   camera: IAutoMovieStageCamera,
   path: string,
-  placedPoints: ReadonlyMap<string, IAutoMovieVector3>,
+  placedPoint: (node: string) => IAutoMovieVector3 | undefined,
   out: IAutoMovieViolationCollector,
 ): IAutoMovieVector3 | undefined {
   if (camera.fovDeg <= 0 || camera.fovDeg >= 180)
@@ -62,7 +62,8 @@ export function validateStageCamera(
     `${path}.depthPrecision`,
     out,
   );
-  if (camera.lookAt.kind === "node" && !placedPoints.has(camera.lookAt.node))
+  if (camera.lookAt.kind === "node" &&
+    placedPoint(camera.lookAt.node) === undefined)
     out.push(
       "type",
       `${path}.lookAt.node`,
@@ -72,7 +73,7 @@ export function validateStageCamera(
 
   const target: IAutoMovieVector3 | undefined =
     camera.lookAt.kind === "node"
-      ? placedPoints.get(camera.lookAt.node)
+      ? placedPoint(camera.lookAt.node)
       : camera.lookAt.point;
   let direction: IAutoMovieVector3 | undefined;
   if (target !== undefined) {

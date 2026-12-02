@@ -24,7 +24,7 @@ import { prepareWalkHorizontalRoot } from "./walkHorizontalRoot";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
 import { prepareWalkPosture } from "./walkPosture";
 import { walkStepsTempo } from "./walkStepsTempo";
-import { walkSupportHeight } from "./walkSupportHeight";
+import { prepareWalkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { walkWindows } from "./walkWindows";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -172,9 +172,10 @@ export function walkLocomote(
 
   const walking: boolean =
     gait.swing < 1 && gait.bob === undefined && steps.inPlace !== true;
-  const support: ReturnType<typeof walkSupportHeight> | undefined = walking
-    ? walkSupportHeight(steps, body, gait.lift, pelvis, claim)
-    : undefined;
+  const support: ReturnType<typeof prepareWalkSupportHeight> | undefined =
+    walking
+      ? prepareWalkSupportHeight(steps, body, gait.lift, pelvis, claim)
+      : undefined;
   const ground: IWalkLocomoteGroundGround = prepareWalkLocomoteGround(
     {
       body,
@@ -256,10 +257,11 @@ function preparePeriod(
   context: IAutoMovieMotionHumanActionContext,
   gait: Pick<IAutoMovieMotionHumanWalkGait, "called">,
 ): (period: number) => number {
-  return gait.called === true
-    ? (period: number): number => period
-    : (period: number): number =>
-        HumanSkill.jitter(context.skill, walkStepsTempo(context), period);
+  if (gait.called === true) return (period: number): number => period;
+  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
+    HumanSkill.prepareJitter(context.skill);
+  return (period: number): number =>
+    jitter(walkStepsTempo(context), period);
 }
 
 /*

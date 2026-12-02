@@ -30,13 +30,13 @@ import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { typeText } from "../../everyday/internal/typeText";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { PianoScoreData } from "./PianoScoreData";
 import { prepareFitPianoScoreContact } from "./fitPianoScoreContact";
 import { pianoScoreEvents } from "./pianoScoreEvents";
 import { pianoScoreHand, preparePianoScoreHand } from "./pianoScoreHand";
 import { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
-import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
 
 /*
  * Play named keys on a fixed upright piano from a seated base. The authored
@@ -99,18 +99,16 @@ function plan(
     piano.state?.(context.offset) ?? {};
   const frame: IAutoMovieRigidTransform = piano.frame(context.offset);
   const bends: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: AutoMovieMotionHumanBend.hang(
+    left: AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      entry.posture,
       "left",
       0.1,
-    ),
-    right: AutoMovieMotionHumanBend.hang(
+    )(entry.posture),
+    right: AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      entry.posture,
       "right",
       0.1,
-    ),
+    )(entry.posture),
   };
   const notes: IStruck[] = [];
   const entryShape: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -216,7 +214,9 @@ function plan(
     context,
     duration,
   );
-  const bones: IAutoMovieResolvedBones = poseBones(context.body, entry.pose);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+    entry.pose,
+  );
   const byHand: Record<AutoMovieHumanSide, resolvePianoScoreVoicing.Voicing[]> =
     {
       left: groups.left.map(
@@ -304,6 +304,8 @@ function plan(
     else boundaries.push({ time, contacts: [contact], order });
   }
   boundaries.sort((a: IBoundary, b: IBoundary): number => a.order - b.order);
+  const refit: ReturnType<typeof prepareRefitHumanPosture> =
+    prepareRefitHumanPosture(context.body);
   for (const { time, contacts } of boundaries) {
     const arms: IAutoMovieMotionHumanPosture["limbs"] = {
       leftArm: entry.posture.limbs.leftArm,
@@ -314,12 +316,7 @@ function plan(
       if (play.side === "left") arms.leftArm = goal;
       else arms.rightArm = goal;
     }
-    const pose: IAutoMoviePose = refitHumanPosture(
-      context.body,
-      entry.pose,
-      arms,
-      {},
-    ).pose;
+    const pose: IAutoMoviePose = refit(entry.pose, arms, {}).pose;
     for (const { voicing, fit, end } of contacts) {
       const joints: IAutoMovieMotionHumanPosture["joints"] = fit(
         pose,
@@ -391,6 +388,8 @@ function plan(
 function prepareDepression(
   score: IAutoMovieMotionHumanPianoScore.INote,
 ): (t: number) => number {
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     if (t <= score.start || t >= score.end) return 0;
     if (t >= score.time && t <= score.release) return 1;
@@ -400,7 +399,7 @@ function prepareDepression(
       t < score.time
         ? (t - score.start) / (score.time - score.start)
         : (score.end - t) / (score.end - score.release);
-    return Math.min(1, AutoMovieEngineMotionSampling.minimumJerkShare(ratio));
+    return Math.min(1, share(ratio));
   };
 }
 
@@ -417,11 +416,10 @@ function prepareMovingArm(
     transport,
   }: pianoScoreHand.ISample): IAutoMovieHumanLimbGoal => {
     if (transport === 1) return note.arm;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       previous?.arm.point ?? entry.worldPosition,
       note.arm.point,
-      transport,
-    );
+    )(transport);
     return {
       ...note.arm,
       point: AutoMovieEngineVector3.add(
@@ -431,16 +429,14 @@ function prepareMovingArm(
           typeText.HOVER * Math.sin(Math.PI * transport),
         ),
       ),
-      bend: AutoMovieEngineVector3.lerp(
+      bend: AutoMovieEngineVector3.prepareLerp(
         previous?.arm.bend ?? elbow,
         note.arm.bend,
-        transport,
-      ),
-      rotation: AutoMovieEngineQuaternion.slerp(
+      )(transport),
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(
         previous?.arm.rotation ?? entry.worldRotation,
         note.arm.rotation!,
-        transport,
-      ),
+      )(transport),
     };
   };
 }
@@ -492,11 +488,10 @@ function prepareFingers(
     const travel: number = depressions[index]!(t);
     for (const contact of note.notes)
       digits[contact.digit] = goal(
-        AutoMovieEngineVector3.lerp(
+        AutoMovieEngineVector3.prepareLerp(
           contact.points[0],
           contact.points[1],
-          travel,
-        ),
+        )(travel),
         contact.normal,
       );
     return {

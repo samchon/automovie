@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
@@ -290,6 +290,9 @@ export function planHangBraced(
   const facing: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
   const heading: number = humanFootHeading(facing);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
 
   // Where a limb is at a second: its stance index, and its progress when it
   // moves into that stance.
@@ -318,9 +321,7 @@ export function planHangBraced(
         u:
           !moves || length <= 0
             ? 1
-            : AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - start) / length,
-              ),
+            : share((t - start) / length),
       };
     };
   }
@@ -439,10 +440,7 @@ export function planHangBraced(
   const settle: (t: number) => number =
     reach <= 0
       ? (): number => 1
-      : (t: number): number =>
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, t / reach),
-          );
+      : (t: number): number => share(Math.min(1, t / reach));
   const turn: number = wrap(yaw - entry.yaw);
 
   // The body at a second: the root behind the grip plane at the feet's
@@ -470,8 +468,7 @@ export function planHangBraced(
       leftLeg: leftFoot.goal(base, left.placement, left.planted),
       rightLeg: rightFoot.goal(base, right.placement, right.planted),
     };
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
-      body,
+    const hips: ReturnType<typeof hipsOf> = hipsOf(
       root,
       humanPostureHeading(base),
       base.joints.hips,

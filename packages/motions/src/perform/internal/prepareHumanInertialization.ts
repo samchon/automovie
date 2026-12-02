@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionSampleSide,
   IAutoMovieMotionHumanComposed,
@@ -31,6 +34,13 @@ export function prepareContinueHumanFrame(
   const way: number = side === "before" ? -1 : 1;
   const near: number = way * step;
   const far: number = way * 2 * step;
+  const sampled: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity
+  > = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+    AutoMovieEngineKinematics.preparePoseJointCodec(rig),
+    step,
+    side,
+  );
   return (
     t: number,
     duration: number,
@@ -50,12 +60,9 @@ export function prepareContinueHumanFrame(
       posed(read(t + far, continued).posture),
     ];
     return {
-      state: AutoMovieEngineMotionSampling.samplePoseVelocity(
+      state: sampled(
         (): IAutoMoviePose => shown,
         t,
-        step,
-        side,
-        rig,
         (at: number): IAutoMoviePose =>
           at === t ? samples[0] : at === t + near ? samples[1] : samples[2],
       ),

@@ -166,7 +166,7 @@ export namespace AutoMovieEnginePractical {
         ),
       );
     }
-    return { id, name: null, duration, loop: false, tracks };
+    return { id, name: null, duration, loop: "none", tracks };
   }
 
   /**

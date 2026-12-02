@@ -648,7 +648,10 @@ export namespace AutoMovieEngineEffect {
         segment: IAutoMovieFilmTimelineSegment,
       ): IAutoMovieShotEffectFilmInterval[] => {
         const shot: IProjectProductionShotEffectFilmIntervalsShot | undefined =
-          props.shots.get(segment.shot);
+          props.shots.find(
+            (candidate: IProjectProductionShotEffectFilmIntervalsShot): boolean =>
+              candidate.id === segment.shot,
+          );
         if (shot === undefined) return [];
         const intervals: ISourceInterval[] = shot.effects.map(
           (effect: IAutoMovieShotEffect): ISourceInterval =>
@@ -1078,6 +1081,7 @@ export namespace AutoMovieEngineEffect {
   }
 
   interface IProjectProductionShotEffectFilmIntervalsShot {
+    id: string;
     effects: readonly IAutoMovieShotEffect[];
   }
 

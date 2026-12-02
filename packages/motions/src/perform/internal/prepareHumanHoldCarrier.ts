@@ -36,18 +36,18 @@ export function prepareHumanHoldCarrier(
 ): IHumanHoldCarrier {
   if (w.mount !== undefined) return prepareSocket(self, w.mount);
   const { subject, side, bone } = w;
-  if (bone === undefined)
+  if (bone === undefined) {
+    const handOf: ReturnType<typeof HumanPerformanceRead.prepareHand> =
+      HumanPerformanceRead.prepareHand(self, subject, side);
     return (t: number): IAutoMovieRigidTransform =>
-      w.hand?.(t) ?? HumanPerformanceRead.hand(self, subject, side, t);
+      w.hand?.(t) ?? handOf(t);
+  }
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
   const index: number = AutoMovieEngineBoneIndex[bone];
+  const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+    HumanPerformanceRead.prepareBones(self, subject, requested);
   return (t: number): IAutoMovieRigidTransform => {
-    const worn: IAutoMovieResolvedBone = HumanPerformanceRead.bones(
-      self,
-      subject,
-      t,
-      requested,
-    )[index]!;
+    const worn: IAutoMovieResolvedBone = shown(t)[index]!;
     return { position: worn.worldPosition, rotation: worn.worldRotation };
   };
 }
@@ -78,6 +78,10 @@ function prepareSocket(
     rest === undefined ? undefined : socket(rest, mount.point);
   const moves: ReturnType<NonNullable<typeof onto.point>> | undefined =
     onto.point?.(mount.point);
+  const stateOf: ReturnType<typeof HumanPerformanceObject.prepareState> =
+    HumanPerformanceObject.prepareState(self, onto);
+  const poseOf: ReturnType<typeof HumanPerformanceObject.preparePose> =
+    HumanPerformanceObject.preparePose(self, onto);
   return (
     t: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
@@ -86,12 +90,12 @@ function prepareSocket(
     // A receiver that publishes its contacts' displayed frames carries the
     // socket where it displays it, as a put-down onto it aimed.
     const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      moves?.(t, HumanPerformanceObject.state(self, onto, t));
+      moves?.(t, stateOf(t));
     if (placed?.rotation !== undefined)
       return { position: placed.point, rotation: placed.rotation };
     const frame: IAutoMovieRigidTransform = state.frame(t, own, path);
     const posed: readonly IAutoMovieAffordance[] =
-      rest ?? HumanPerformanceObject.pose(self, onto, t).affordances;
+      rest ?? poseOf(t).affordances;
     const found: IAutoMovieAffordance | undefined =
       still ?? socket(posed, mount.point);
     if (found === undefined)

@@ -20,7 +20,7 @@ import type {
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
 import { humanTrickSchedule } from "./humanTrickSchedule";
@@ -196,21 +196,27 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
         }),
       ),
   );
+  // Each figure's blend from the key before it, prepared once.
+  const mixes: ((weight: number) => IAutoMovieMotionHumanPosture)[] = keys.map(
+    (k: IKey, i: number): ((weight: number) => IAutoMovieMotionHumanPosture) =>
+      prepareMixHumanPosture(
+        i === 0 ? legsOnly(entry) : keys[i - 1]!.posture,
+        k.posture,
+      ),
+  );
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: schedule.events,
 
     contacts,
     base: context.entry.base,
-    posture: (requested: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, requested));
-      const film: number = context.offset + t;
-      const { index, share: ratio } = at(t);
-      const before: IAutoMovieMotionHumanPosture =
-        index === 0 ? legsOnly(entry) : keys[index - 1]!.posture;
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const film: number = context.offset + clamped;
+      const { index, share: ratio } = at(clamped);
       const now: IAutoMovieRigidTransform = carrier(film);
       let shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
-        mixHumanPosture(before, keys[index]!.posture, ratio),
+        mixes[index]!(ratio),
         HumanMountedFrame.LOCAL,
         now,
       );
@@ -231,7 +237,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
             point:
               goal === undefined
                 ? ankle
-                : AutoMovieEngineVector3.lerp(goal.point, ankle, ratio),
+                : AutoMovieEngineVector3.prepareLerp(goal.point, ankle)(ratio),
             // The knee bends toward a point ahead of the foot at the knee's height.
             bend: AutoMovieEngineVector3.add(
               ankle,

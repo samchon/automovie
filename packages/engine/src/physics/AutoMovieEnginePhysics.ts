@@ -7638,7 +7638,7 @@ export namespace AutoMovieEnginePhysics {
     } else
       receipt.samples!.push({
         start: input.time,
-        duration: input.dt,
+        end: input.time + input.dt,
         impulse: input.impulse,
         appliedImpulse,
         point: { ...input.point },

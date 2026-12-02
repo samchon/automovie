@@ -459,13 +459,13 @@ export namespace AutoMovieEngineCompositionContact {
         }
       if (step === undefined || step.impulse <= 0 || step.separation > 0)
         continue;
-      if (step.duration <= 0)
+      if (step.end <= step.start)
         throw new Error(
           `markAutoMovieContacts: contact ${receipt.id} has a step without a positive duration`,
         );
-      if (t - step.start >= step.duration) continue;
+      if (t >= step.end) continue;
       const scaled: number =
-        (step.impulse / step.duration) * props.metresPerNewton;
+        (step.impulse / (step.end - step.start)) * props.metresPerNewton;
 
       // Past the stated maximum the arrow keeps its direction and declares its clamp in its kind.
       const clamp: boolean = maximum !== undefined && scaled > maximum;

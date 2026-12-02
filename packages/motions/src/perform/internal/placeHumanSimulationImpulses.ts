@@ -165,10 +165,9 @@ function struck(
     bones[step - 1]![AutoMovieEngineBoneIndex[bone]]!;
   const point: IAutoMovieVector3 =
     site.type === "region"
-      ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      ? AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           body.surfaces.regions[site.region],
-          frame,
-        ).point
+        )(frame).point
       : AutoMovieEngineVector3.add(
           frame.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(

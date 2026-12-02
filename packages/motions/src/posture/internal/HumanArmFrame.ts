@@ -230,10 +230,7 @@ export function prepareHumanArmFrame(
 
     // The arm's own colliders and their probes, the audit's corners, each
     // carried into the frame of the arm's segment it rides on.
-    const surface: IAutoMovieVector3[] = [];
-    const owners: HumanArmSegment[] = [];
-    const segments: number[] = [];
-    const indices: number[] = [];
+    const surface: IAutoMovieMotionHumanArmGeometry.IFrameProbe[] = [];
     const colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"] = [];
     const corners: IAutoMovieMotionHumanArmGeometry.IFrame["body"] = [];
     const upper: ICarrier = {
@@ -307,9 +304,6 @@ export function prepareHumanArmFrame(
         // and the points along its bone, which alone catch a limb crossing
         // another between their corners (`AutoMovieMotionHumanAuditTangleModel.reference`).
         part.probes.forEach((probe: IAutoMovieVector3, corner: number): void => {
-          segments.push(i);
-          indices.push(corner);
-          owners.push(by.segment);
           const point: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(
               by.inverse,
@@ -324,7 +318,7 @@ export function prepareHumanArmFrame(
                 by.frame.worldPosition,
               ),
             );
-          surface.push(point);
+          surface.push({ point, owner: by.segment, segment: i, corner });
           by.points.push(point);
         });
       },
@@ -456,9 +450,6 @@ export function prepareHumanArmFrame(
       shoulder,
       tip,
       surface,
-      owners,
-      segments,
-      corners: indices,
       related: model.related,
       resting,
       bounds,

@@ -87,7 +87,7 @@ export namespace AutoMovieEngineStage {
     const set: IAutoMovieStageSetPiece[] = staging.set ?? [];
     const claim: ReturnType<typeof prepareStageNodeClaim> =
       prepareStageNodeClaim(out);
-    const cast: Map<string, IAutoMovieScript["cast"][number]> = admitStageCast(
+    const cast: IAutoMovieScript["cast"][number][] = admitStageCast(
       script.cast,
       staging.actors,
       claim,
@@ -98,26 +98,19 @@ export namespace AutoMovieEngineStage {
     // first, the precedence `scenePlacements` uses, so an id illegally repeated
     // between a camera and an actor resolves to the actor in both tables. A
     // camera naming itself is refused by the zero-length look check below.
-    const placedPoints: Map<string, IAutoMovieVector3> = new Map([
-      ...staging.cameras.map(
-        (camera: IAutoMovieStageCamera): [string, IAutoMovieVector3] => [
-          camera.node,
-          camera.position,
-        ],
-      ),
-      ...staging.actors.map(
-        (actor: IAutoMovieStageActor): [string, IAutoMovieVector3] => [
-          actor.node,
-          actor.position,
-        ],
-      ),
-      ...set.map(
-        (piece: IAutoMovieStageSetPiece): [string, IAutoMovieVector3] => [
-          piece.node,
-          piece.position,
-        ],
-      ),
-    ]);
+    const placedPoint = (node: string): IAutoMovieVector3 | undefined => {
+      for (const placements of [
+        set,
+        staging.actors,
+        staging.cameras,
+      ] as readonly (readonly {
+        node: string;
+        position: IAutoMovieVector3;
+      }[])[])
+        for (let index: number = placements.length - 1; index >= 0; --index)
+          if (placements[index]!.node === node) return placements[index]!.position;
+      return undefined;
+    };
 
     set.forEach((piece: IAutoMovieStageSetPiece, i: number): void => {
       const path: string = `$input.set[${i}]`;
@@ -206,18 +199,17 @@ export namespace AutoMovieEngineStage {
           );
     }
 
-    const cameraDirections: Map<IAutoMovieStageCamera, IAutoMovieVector3> =
-      new Map();
+    const cameraDirections: (IAutoMovieVector3 | undefined)[] = [];
     staging.cameras.forEach((camera: IAutoMovieStageCamera, i: number): void => {
       const path: string = `$input.cameras[${i}]`;
       claim(camera.node, `${path}.node`);
       const direction: IAutoMovieVector3 | undefined = validateStageCamera(
         camera,
         path,
-        placedPoints,
+        placedPoint,
         out,
       );
-      if (direction !== undefined) cameraDirections.set(camera, direction);
+      cameraDirections[i] = direction;
     });
 
     staging.lights.forEach(
@@ -236,7 +228,10 @@ export namespace AutoMovieEngineStage {
       ...staging.actors.map(
         (actor: IAutoMovieStageActor): IAutoMovieSceneNode => ({
           id: actor.node,
-          model: cast.get(actor.node)!.modelRef ?? actor.node,
+          model: cast.find(
+            (member: IAutoMovieScript["cast"][number]): boolean =>
+              member.node === actor.node,
+          )!.modelRef ?? actor.node,
           transform: AutoMovieEngineTransform.of(
             actor.position,
             facingBy(actor.facingDeg),
@@ -258,12 +253,12 @@ export namespace AutoMovieEngineStage {
       ),
     ];
     const cameras: IAutoMovieCamera[] = staging.cameras.map(
-      (camera: IAutoMovieStageCamera): IAutoMovieCamera => {
+      (camera: IAutoMovieStageCamera, place: number): IAutoMovieCamera => {
         return {
           id: camera.node,
           transform: AutoMovieEngineTransform.of(
             camera.position,
-            AutoMovieEngineCamera.lookRotation(cameraDirections.get(camera)!),
+            AutoMovieEngineCamera.lookRotation(cameraDirections[place]!),
           ),
           fovY: camera.fovDeg,
           near: camera.near,

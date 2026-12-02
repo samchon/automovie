@@ -26,7 +26,11 @@ export function StrikingStrain(
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   shoulder: IAutoMovieVector3,
 ) => number {
-  const grip: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+    body,
+    side,
+    "grip",
+  )().point;
 
   // The forearm's line in the hand's rest frame: the fingers point away
   // from the body's midline along the hand bone's x axis.

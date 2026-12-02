@@ -76,7 +76,7 @@ export namespace IAutoMovieContactReceipt {
   /** One element of `samples` of `IAutoMovieContactReceipt`. */
   export interface ISample {
     /** Completed fixed-step second. */ start: number;
-    /** Step duration used to convert impulse to mean force. */ duration: number;
+    /** Step end, used to convert impulse to mean force. */ end: number;
     /** This step's normal impulse, N s. */ impulse: number;
     /**
      * Normal impulse actually transferred to each canonical side after explicit

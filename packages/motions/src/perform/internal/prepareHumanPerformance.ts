@@ -122,7 +122,7 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
       t: number,
       requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieResolvedBones {
-      return HumanPerformanceRead.bones(self, subject, t, requested);
+      return HumanPerformanceRead.prepareBones(self, subject, requested)(t);
     }
     for (const { motion, entryTime, end } of [
       ...person.segments,
@@ -213,9 +213,8 @@ function prepareHand(
   const person: IAutoMovieMotionHumanSegment.IPerson =
     HumanPerformanceRead.person(self, subject);
   const length: number = person.performer.body.measure.hand;
-  function read(t: number): IAutoMovieRigidTransform {
-    return HumanPerformanceRead.hand(self, subject, side, t);
-  }
+  const read: ReturnType<typeof HumanPerformanceRead.prepareHand> =
+    HumanPerformanceRead.prepareHand(self, subject, side);
   if (end <= start) {
     const frame: IAutoMovieRigidTransform = read(start);
     return (): IAutoMovieRigidTransform => ({
@@ -323,8 +322,8 @@ function prepareCoordinates(
     );
   if (breaks.length === 0) {
     const { trajectory } = prepareHumanAdaptiveKnots({
-      from: start,
-      to: end,
+      start,
+      end,
       evaluate: coordinates,
       tolerance,
       finest: FINEST,
@@ -336,23 +335,23 @@ function prepareCoordinates(
   const ends: readonly (readonly number[])[] = times.map(coordinates);
   const trajectories: readonly IPrepareHumanKnotTrajectoryTrajectory[] = times
     .slice(1)
-    .map((to: number, i: number): IPrepareHumanKnotTrajectoryTrajectory => {
-      const from: number = times[i]!;
+    .map((finish: number, i: number): IPrepareHumanKnotTrajectoryTrajectory => {
+      const first: number = times[i]!;
       return prepareHumanAdaptiveKnots({
-        from,
-        to,
+        start: first,
+        end: finish,
         evaluate: (t: number): readonly number[] =>
-          t === from ? ends[i]! : t === to ? ends[i + 1]! : coordinates(t),
+          t === first ? ends[i]! : t === finish ? ends[i + 1]! : coordinates(t),
         tolerance,
         finest: FINEST,
         requiredTimes: handoffs,
       }).trajectory;
     });
   const timeAt = (index: number): number => breaks[index]!;
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(breaks.length, timeAt);
   return (t: number): readonly number[] =>
-    trajectories[
-      AutoMovieEngineKeyframeSearch.firstAfter(breaks.length, timeAt, t)
-    ]!.position(t);
+    trajectories[after(t)]!.position(t);
 }
 
 /*

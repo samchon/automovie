@@ -192,7 +192,7 @@ export function buildingDoor(
         id: `${id}/swing`,
         name: "door swing",
         duration: to,
-        loop: false,
+        loop: "none",
         tracks: [
           {
             channel: { kind: "node", node: id, path: "rotation" },

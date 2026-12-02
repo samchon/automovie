@@ -45,8 +45,10 @@ export class AutoMovieEngineSubjectDescriber {
   private readonly elementChildren: Map<string, string[]> = new Map();
   private readonly geometry: Map<string, IAutoMovieModelPartPoints.IResult> =
     new Map();
-  private readonly partBoxes: Map<string, Map<string, IAutoMovieSubjectBox[]>> =
-    new Map();
+  private readonly partBoxes: Map<
+    string,
+    (IAutoMovieSubjectBox[] | undefined)[]
+  > = new Map();
 
   /**
    * Index one artifact for description. Environment-owned models are merged
@@ -349,7 +351,7 @@ export class AutoMovieEngineSubjectDescriber {
     environment: IAutoMovieBuiltEnvironment,
     building: IAutoMovieBuildingUnit,
   ): IAutoMovieSubjectDescription {
-    let boxes: Map<string, IAutoMovieSubjectBox[]> | undefined =
+    let boxes: (IAutoMovieSubjectBox[] | undefined)[] | undefined =
       this.partBoxes.get(environment.id);
     if (boxes === undefined) {
       boxes = AutoMovieEngineBuiltEnvironment.environmentPartBoxes(environment);

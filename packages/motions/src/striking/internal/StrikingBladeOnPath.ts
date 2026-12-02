@@ -36,6 +36,8 @@ export function StrikingBladeOnPath(
   // by what the shoulder is ahead of or behind that: otherwise a lunge
   // drives the body through its own hand and folds the arm to its limit.
   const carried: boolean = stroke.advance !== "none" && stop > 0;
+  const shoulderAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(borne[0], borne[1]);
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -63,11 +65,7 @@ export function StrikingBladeOnPath(
         sought.point,
         AutoMovieEngineVector3.subtract(
           shoulderOf(posture, read),
-          AutoMovieEngineVector3.lerp(
-            borne[0],
-            borne[1],
-            Math.min(1, Math.max(0, ratio / stop)),
-          ),
+          shoulderAt(Math.min(1, Math.max(0, ratio / stop))),
         ),
       ),
     };

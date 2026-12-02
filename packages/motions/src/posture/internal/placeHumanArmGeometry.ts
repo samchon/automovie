@@ -7,7 +7,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * Attach the existing axis and optional collider probes to a completed arm
@@ -37,8 +36,9 @@ export function preparePlaceHumanArmGeometry(
     tip: forearmRadius * 0.4,
   };
   return (at: IAutoMovieMotionHumanArmGeometry.IFrame) => {
-    const { tip: fingertip, owners } = at;
-    const offsets: readonly IAutoMovieVector3[] = surface ? at.surface : [];
+    const { tip: fingertip } = at;
+    const offsets: readonly IAutoMovieMotionHumanArmGeometry.IFrameProbe[] =
+      surface ? at.surface : [];
     return (
       chain: Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes">,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced => {
@@ -65,7 +65,8 @@ export function preparePlaceHumanArmGeometry(
         [tip, radii.tip],
       ];
       for (let i: number = 0; i < offsets.length; ++i) {
-        const owner: HumanArmSegment = owners[i]!;
+        const { point: offset, owner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
+          offsets[i]!;
         const origin: IAutoMovieVector3 =
           owner === "upper" ? pu : owner === "lower" ? pl : ph;
         const rotation: IAutoMovieQuaternion =
@@ -75,7 +76,7 @@ export function preparePlaceHumanArmGeometry(
         // reads it, with no second record per probe.
         const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           rotation,
-          offsets[i]!,
+          offset,
         );
         p.x = origin.x + p.x;
         p.y = origin.y + p.y;

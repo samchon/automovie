@@ -230,7 +230,7 @@ export namespace HumanSwordLanding {
       )
       .slice(0, StrikingRoll.TRIED)
       .map((c: [number[], number]): number[] => c[0]);
-    return StrikingRoll.chosen(context, tool, {
+    return StrikingRoll.prepareChosen(context, tool, back)({
       frame: free,
       tried: [
         ...LEANS.map((lean: number): number[] => [lean, 0, 0, 0, 0]),
@@ -257,7 +257,6 @@ export namespace HumanSwordLanding {
         { kind: "bounded", step: TILT_STEP, least: 0, greatest: props.cone },
         { kind: "wrapped", step: 45, period: 360 },
       ],
-      back,
       posture,
     });
   }

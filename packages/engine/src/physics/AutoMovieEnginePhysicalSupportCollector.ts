@@ -160,7 +160,7 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
             }
           if (
             !sample ||
-            t - sample.start > sample.duration + input.dt ||
+            t > sample.end + input.dt ||
             sample.impulse <= 0 ||
             (sample.appliedImpulse?.[first ? "a" : "b"] ?? 0) <= 0 ||
             sample.separation > 0 ||
@@ -170,7 +170,7 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
           loaded = true;
           impulse +=
             (sample.appliedImpulse![first ? "a" : "b"]! * input.dt) /
-            Math.max(input.dt, sample.duration);
+            Math.max(input.dt, sample.end - sample.start);
           const carrier: string = first ? receipt.a.bone : receipt.b.bone;
           if (!known(samples, sample.point, carrier))
             samples.push({

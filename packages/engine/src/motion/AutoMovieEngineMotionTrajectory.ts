@@ -335,8 +335,7 @@ export namespace AutoMovieEngineMotionTrajectory {
    * normalized-time admission; an empty unit list performs no time admission,
    * as in the complete reader.
    *
-   * @param units Displacements in metres with their start and duration in
-   *   seconds.
+   * @param units Displacements in metres with their start and end in seconds.
    * @returns A reader of the position (m), velocity (m/s) and acceleration
    *   (m/s²) by where the point starts, metres, and `t` seconds.
    */
@@ -346,11 +345,16 @@ export namespace AutoMovieEngineMotionTrajectory {
     origin: IAutoMovieVector3,
     t: number,
   ) => IAutoMovieSuperposeMinimumJerk.IState {
-    const ratios: readonly ((t: number) => number)[] =
-      units.map(prepareUnitRatio);
-    const squares: readonly number[] = units.map(
-      ({ duration }: IAutoMovieSuperposeMinimumJerk.IUnit): number =>
-        duration * duration,
+    const prepared: readonly IPreparedUnit[] = units.map(
+      (unit: IAutoMovieSuperposeMinimumJerk.IUnit): IPreparedUnit => {
+        const duration: number = unit.end - unit.start;
+        return {
+          displacement: unit.displacement,
+          duration,
+          square: duration * duration,
+          ratio: prepareUnitRatio(unit),
+        };
+      },
     );
     const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -361,12 +365,9 @@ export namespace AutoMovieEngineMotionTrajectory {
       const position: IAutoMovieVector3 = { ...origin };
       const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       const acceleration: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      for (let k: number = 0; k < units.length; ++k) {
-        const { displacement, duration }: IAutoMovieSuperposeMinimumJerk.IUnit =
-          units[k]!;
-        const square: number = squares[k]!;
+      for (const { displacement, duration, square, ratio } of prepared) {
         const { s, ds, dds }: IAutoMovieMinimumJerk.IProfile = profile(
-          ratios[k]!(t),
+          ratio(t),
         );
         position.x += displacement.x * s;
         position.y += displacement.y * s;
@@ -391,16 +392,23 @@ export namespace AutoMovieEngineMotionTrajectory {
   export function prepareSuperposeMinimumJerkPosition(
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
   ): (origin: IAutoMovieVector3, t: number) => IAutoMovieVector3 {
-    const ratios: readonly ((t: number) => number)[] =
-      units.map(prepareUnitRatio);
+    const prepared: readonly {
+      displacement: IAutoMovieVector3;
+      ratio: (t: number) => number;
+    }[] = units.map(
+      (
+        unit: IAutoMovieSuperposeMinimumJerk.IUnit,
+      ): { displacement: IAutoMovieVector3; ratio: (t: number) => number } => ({
+        displacement: unit.displacement,
+        ratio: prepareUnitRatio(unit),
+      }),
+    );
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (origin: IAutoMovieVector3, t: number): IAutoMovieVector3 => {
       const position: IAutoMovieVector3 = { ...origin };
-      for (let k: number = 0; k < units.length; ++k) {
-        const { displacement }: IAutoMovieSuperposeMinimumJerk.IUnit =
-          units[k]!;
-        const s: number = share(ratios[k]!(t));
+      for (const { displacement, ratio } of prepared) {
+        const s: number = share(ratio(t));
         position.x += displacement.x * s;
         position.y += displacement.y * s;
         position.z += displacement.z * s;
@@ -858,7 +866,7 @@ export namespace AutoMovieEngineMotionTrajectory {
         id: props.id,
         skeleton: props.gait.skeleton,
         duration,
-        loop: false,
+        loop: "none",
         keyframes,
         // The path bake repeats the gait cycle continuously (phase never resets
         // across corners), so the composite's stride clock is the gait's own.
@@ -987,7 +995,7 @@ export namespace AutoMovieEngineMotionTrajectory {
       id,
       skeleton: base.skeleton,
       duration,
-      loop: false,
+      loop: "none",
       keyframes,
       // Travel repeats the base cyclically, so the composite's stride clock is
       // the base's own: carry its cycle, or stamp one from the repeated base (a
@@ -1229,12 +1237,23 @@ function prepareArrival(
 }
 
 /*
+ * A superposed unit with its length, the square of it and its ratio reader.
+ */
+interface IPreparedUnit {
+  displacement: IAutoMovieVector3;
+  duration: number;
+  square: number;
+  ratio: (t: number) => number;
+}
+
+/*
  * A reader of a unit's ratio at a second, or of its refusal.
  */
 function prepareUnitRatio({
   start,
-  duration,
+  end,
 }: IAutoMovieSuperposeMinimumJerk.IUnit): (t: number) => number {
+  const duration: number = end - start;
   if (duration <= 0)
     return (): never => {
       throw new Error("A minimum-jerk unit's duration is positive");

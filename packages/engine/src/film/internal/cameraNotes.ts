@@ -11,7 +11,7 @@ import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import type { ICameraNotesProps } from "./ICameraNotesProps";
 import { inFrame } from "./inFrame";
 import type { IPerformer } from "./IPerformer";
-import { worldRootAt } from "./worldRootAt";
+import { prepareWorldRootAt } from "./worldRootAt";
 
 /*
  * The framing and silhouette notes, from one table of cameras and roots.
@@ -29,9 +29,7 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
   const cameras: IAutoMovieResolvedCamera[] = props.times.map(cameraAt);
   const roots: IAutoMovieVector3[][] = props.performers.map(
     (performer: IPerformer): IAutoMovieVector3[] =>
-      props.times.map(
-        (time: number): IAutoMovieVector3 => worldRootAt(performer, time),
-      ),
+      props.times.map(prepareWorldRootAt(performer)),
   );
 
   props.performers.forEach((actor: IPerformer, p: number): void => {

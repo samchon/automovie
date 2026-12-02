@@ -64,7 +64,7 @@ function prepareHand(
 ) => IAutoMovieHumanLimbGoal {
   const goal: ReturnType<typeof prepareHumanArmTargetFromWrist> =
     prepareHumanArmTargetFromWrist(
-      HumanHand.offset(body, side, "grip", "relaxed").point,
+      HumanHand.prepareOffset(body, side, "grip", "relaxed")().point,
     );
   const pole: ReturnType<typeof AutoMovieMotionHumanBend.prepareArm> =
     AutoMovieMotionHumanBend.prepareArm(body, side, "hang");

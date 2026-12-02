@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import type { KnockdownFloor } from "../../reaction/internal/KnockdownFloor";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatFlight } from "./HumanUnseatFlight";
@@ -120,9 +120,11 @@ export namespace HumanUnseatDrag {
     const legLength: number =
       context.body.measure.thigh + context.body.measure.shank;
     const stirrup = HumanMountedFrame.prepareContact(support, props.stirrup);
-    // The seat's posture at the release is fixed.
-    const released: IAutoMovieMotionHumanPosture = seatedAt(release);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const dragged = (film: number): IAutoMovieMotionHumanPosture => {
+      // The seat's posture at the release, a fresh one at each read.
+      const released: IAutoMovieMotionHumanPosture = seatedAt(release);
       const foot: IAutoMovieVector3 = stirrup(film);
       const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         carrier(film).rotation,
@@ -183,55 +185,54 @@ export namespace HumanUnseatDrag {
           );
     const sliding: ((t: number) => IAutoMovieVector3) | undefined =
       slide === undefined ? undefined : HumanUnseatFlight.prepareAt(slide);
-    const duration: number =
+    const end: number =
       freed === undefined
         ? release + HumanUnseatPose.DRAW + lie
         : freed + slide!.stop + lie;
     const on: string = context.params.on;
     return {
-      end: duration,
+      end,
       events: [
-        { name: "release", ratio: release / duration },
+        { name: "release", ratio: release / end },
         ...(freed === undefined
           ? []
-          : [{ name: "free", share: freed / duration }]),
+          : [{ name: "free", ratio: freed / end }]),
       ],
       contacts: [
-        props.window("seat", "seat", 0, release / duration, on),
+        props.window("seat", "seat", 0, release / end, on),
         props.window(
           `${side}Foot`,
           "plant",
           0,
-          freed === undefined ? 1 : freed / duration,
+          freed === undefined ? 1 : freed / end,
           on,
         ),
         props.window(
           "back",
           "lie",
-          (release + HumanUnseatPose.DRAW) / duration,
+          (release + HumanUnseatPose.DRAW) / end,
           1,
         ),
       ],
       base: { kind: "lying" },
-      posture: (requested: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, Math.min(duration, requested));
-        if (t <= release) return seatedAt(t);
-        if (freed !== undefined && t > freed)
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const clamped: number = Math.max(0, Math.min(end, t));
+        if (clamped <= release) return seatedAt(clamped);
+        if (freed !== undefined && clamped > freed)
           return {
             ...dragged(context.offset + freed),
-            root: sliding!(t - freed),
+            root: sliding!(clamped - freed),
             limbs: {},
           };
-        const shown: IAutoMovieMotionHumanPosture = dragged(context.offset + t);
-        return t >= release + HumanUnseatPose.DRAW
+        const shown: IAutoMovieMotionHumanPosture = dragged(
+          context.offset + clamped,
+        );
+        return clamped >= release + HumanUnseatPose.DRAW
           ? shown
-          : mixHumanPosture(
-              released,
+          : prepareMixHumanPosture(
+              seatedAt(release),
               shown,
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - release) / HumanUnseatPose.DRAW,
-              ),
-            );
+            )(share((clamped - release) / HumanUnseatPose.DRAW));
       },
     };
   }

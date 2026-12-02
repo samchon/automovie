@@ -30,7 +30,7 @@ import type {
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { GymnasticsMat } from "../internal/GymnasticsMat";
 import { GymnasticsTakeoff } from "../internal/GymnasticsTakeoff";
@@ -44,9 +44,9 @@ import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMat
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
-import { humanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
+import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
 import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
-import { humanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
+import { prepareHumanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
 
 /*
  * A vault from its release on (`poleVault.plan`): the grip's state where the
@@ -92,8 +92,11 @@ export function poleVaultFinish(
     (last.position.up * last.velocity.forward -
       last.position.forward * last.velocity.up) /
     (last.position.forward ** 2 + last.position.up ** 2);
-  const released: IAutoMovieMotionHumanPosture = swinging(swing.duration);
-  const cr: IAutoMovieVector3 = GymnasticsFlight.centre(body, model, released);
+  const released: IAutoMovieMotionHumanPosture = swinging(swing.end);
+  const cr: IAutoMovieVector3 = GymnasticsFlight.prepareCentre(
+    body,
+    model,
+  )(released);
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     cr,
     AutoMovieEngineVector3.add(
@@ -115,7 +118,9 @@ export function poleVaultFinish(
   );
   // The flight keeps the articulation the swing reached at the release: the
   // hands' goals on the pole are let go, their solved angles kept.
-  const releasedPose: IAutoMoviePose = resolveHumanPosture(body, released).pose;
+  const releasedPose: IAutoMoviePose = prepareResolveHumanPosture(body)(
+    released,
+  ).pose;
   const articulation: IAutoMovieMotionHumanPosture = {
     root: released.root,
     yaw: released.yaw,
@@ -132,6 +137,8 @@ export function poleVaultFinish(
     ];
   const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
     prepareGymnasticsPlacement(body, model, articulation);
+  const centreAt: ReturnType<typeof GymnasticsFlight.prepareAt> =
+    GymnasticsFlight.prepareAt(cr, velocity);
   function flying(t: number): IAutoMovieMotionHumanPosture {
     return placeFlight(
       {
@@ -139,18 +146,18 @@ export function poleVaultFinish(
         pitch: released.pitch + omega * degrees * t,
         roll: 0,
       },
-      GymnasticsFlight.at(cr, velocity, t),
+      centreAt(t),
     );
   }
 
   // The touchdown on the landing surface, and the landing.
-  const release: number = off + swing.duration;
+  const release: number = off + swing.end;
   const reader: IAutoMovieMotionHumanPropReader | undefined =
     p.on === undefined ? undefined : context.prop(p.on);
   const pad: IHumanMaterialContactSite | undefined =
     reader === undefined
       ? undefined
-      : humanMaterialContactPrepare(reader, "surface", context.offset + release);
+      : humanMaterialContactPrepare(reader, "surface")(context.offset + release);
   const surface: number =
     pad?.at(context.offset + release).frame.position.y ??
     (p.on === undefined
@@ -165,21 +172,23 @@ export function poleVaultFinish(
   const descent: IHumanMaterialContactSite | undefined =
     pad === undefined
       ? undefined
-      : humanMaterialContactStill(
+      : prepareHumanMaterialContactStill(
           reader!,
           pad,
+        )(
           context.offset + release,
           context.offset + release + fallen + GymnasticsMat.HOLD,
         );
-  const material: ReturnType<typeof humanMaterialContactArrival> =
+  const material: ReturnType<
+    ReturnType<typeof prepareHumanMaterialContactArrival>
+  > =
     descent === undefined || exterior === undefined
       ? undefined
-      : humanMaterialContactArrival(
-          fallen + GymnasticsMat.HOLD,
+      : prepareHumanMaterialContactArrival(fallen + GymnasticsMat.HOLD)(
           (
-            time: number,
+            t: number,
           ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
-            exterior(flying(time), descent.at(context.offset + release + time)),
+            exterior(flying(t), descent.at(context.offset + release + t)),
         );
   if (pad !== undefined && material === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -190,7 +199,7 @@ export function poleVaultFinish(
       fix: "move the mat under the vaulter's flight",
     });
   const down: number =
-    material?.seconds ??
+    material?.time ??
     ((): number => {
       const floorProjection: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
@@ -259,9 +268,9 @@ export function poleVaultFinish(
 
   const touchdown: number = release + down;
   const settled: number = touchdown + GymnasticsMat.SETTLE;
-  const duration: number = settled + GymnasticsMat.HOLD;
+  const end: number = settled + GymnasticsMat.HOLD;
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    ...GymnasticsTakeoff.contacts(takeoff, duration),
+    ...GymnasticsTakeoff.contacts(takeoff, end),
     // Every holding hand grips the pole to the release, the top hand
     // first so it carries and the lower steadies (`HumanPerformanceHold`).
     ...pole.hands.map((hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => {
@@ -271,21 +280,21 @@ export function poleVaultFinish(
         part: hand.side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
         start: 0,
-        end: release / duration,
+        end: release / end,
         support: { kind: "prop", subject: p.pole },
-        inHand: (share: number): IAutoMovieRigidTransform =>
-          share * release < off
+        inHand: (ratio: number): IAutoMovieRigidTransform =>
+          ratio * release < off
             ? {
                 position: { x: 0, y: 0, z: 0 },
                 rotation: AutoMovieEngineQuaternion.identity(),
               }
-            : gripOffset(share * release - off),
+            : gripOffset(ratio * release - off),
       };
     }),
     {
       part: "back",
       kind: "lie",
-      start: touchdown / duration,
+      start: touchdown / end,
       end: 1,
       support:
         pad?.support ??
@@ -296,32 +305,28 @@ export function poleVaultFinish(
     },
   ];
   const events: IAutoMovieMotionEvent[] = [
-    { name: "takeoff", ratio: off / duration },
-    { name: "release", ratio: release / duration },
-    { name: "touchdown", ratio: touchdown / duration },
-    { name: "settled", ratio: settled / duration },
-    { name: "relax", ratio: settled / duration },
+    { name: "takeoff", ratio: off / end },
+    { name: "release", ratio: release / end },
+    { name: "touchdown", ratio: touchdown / end },
+    { name: "settled", ratio: settled / end },
+    { name: "relax", ratio: settled / end },
   ];
 
   // The released pole leaves its held frame on the grip with the velocity
   // the rigid swing about the planted end gives its origin.
-  const releasedGrip: IAutoMovieResolvedBones = readGrip(
-    resolveHumanPosture(body, released).pose,
-  );
+  const releasedGrip: IAutoMovieResolvedBones = readGrip(releasedPose);
   const hand: IAutoMovieResolvedBone =
     releasedGrip[
       AutoMovieEngineBoneIndex[side === "left" ? "leftHand" : "rightHand"]
     ]!;
   const poleFrame: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.compose(
-      {
-        position: HumanHand.frame(body, releasedGrip, side, "grip").point,
-        rotation: hand.worldRotation,
-      },
-      AutoMovieEngineRigidTransform.compose(
-        prepareSwingGripOffset(side)(swing.duration),
-        held.frame,
-      ),
+    AutoMovieEngineRigidTransform.prepareCompose({
+      position: HumanHand.prepareFrame(body, side, "grip")(releasedGrip).point,
+      rotation: hand.worldRotation,
+    })(
+      AutoMovieEngineRigidTransform.prepareCompose(
+        prepareSwingGripOffset(side)(swing.end),
+      )(held.frame),
     );
   const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     poleFrame.position,
@@ -349,14 +354,14 @@ export function poleVaultFinish(
     (articulation: string, k: number): IAutoMovieMotionPropDrive => ({
       prop: p.pole,
       articulation,
-      start: off / duration,
-      end: release / duration,
+      start: off / end,
+      end: release / end,
       travel: (t: number): number =>
-        bow * bend.turn(k, Math.min(swing.duration, Math.max(0, t - off))),
+        bow * bend.turn(k, Math.min(swing.end, Math.max(0, t - off))),
     }),
   );
   return {
-    end: duration,
+    end,
     events,
     contacts,
     launches: [launch],
@@ -368,7 +373,7 @@ export function poleVaultFinish(
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const clamped: number = Math.min(duration, Math.max(0, t));
+      const clamped: number = Math.min(end, Math.max(0, t));
       if (clamped < off) return pushing(clamped, projection);
       if (clamped < release) return swinging(clamped - off);
       if (clamped < touchdown) return flying(clamped - release);

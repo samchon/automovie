@@ -149,7 +149,7 @@ export namespace AutoMovieEngineCoupling {
       id: `attach:${props.child}`,
       name: null,
       duration: props.shotDuration,
-      loop: false,
+      loop: "none",
       tracks: [
         {
           channel: { kind: "node", node: props.child, path: "translation" },

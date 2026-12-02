@@ -407,12 +407,12 @@ export namespace AutoMovieEngineProp {
     props: IAutoMoviePropSpaceContainsBounds.IProps,
   ): boolean {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(props.environment, props.space);
-    const included: Set<string> = AutoMovieEngineBuiltEnvironment.spaceSubtree(
+    const included: string[] = AutoMovieEngineBuiltEnvironment.spaceSubtree(
       props.environment.spaces,
       props.space,
     );
     const subtree: IAutoMovieBuiltSpace[] = props.environment.spaces.filter(
-      (space: IAutoMovieBuiltSpace): boolean => included.has(space.id),
+      (space: IAutoMovieBuiltSpace): boolean => included.includes(space.id),
     );
     if (!subtree.some(AutoMovieEngineBuiltEnvironment.spaceStatesVolume)) return true;
     const min: IAutoMovieVector3 = props.bounds.min;

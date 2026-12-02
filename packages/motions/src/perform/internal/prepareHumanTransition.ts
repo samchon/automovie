@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanEntryState,
@@ -72,7 +75,7 @@ export function prepareHumanTransition(
         sourceRoot: left.pose.root?.translation,
         targetRoot: entered.pose.root?.translation,
       },
-      AutoMovieEngineMotionSampling.inertializePose(
+      AutoMovieEngineMotionSampling.prepareInertializePose(
         left,
         entered,
         blend,
@@ -81,7 +84,7 @@ export function prepareHumanTransition(
         true,
         // Joints blend as rotations read through the displayed rig, so an arm
         // hanging at its shoulder chart's gimbal does not swing on the way.
-        rig,
+        AutoMovieEngineKinematics.preparePoseJointCodec(rig),
       ),
     ),
   };

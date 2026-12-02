@@ -70,9 +70,10 @@ export namespace StrikingContact {
   export function prepareDistance(
     shape: IAutoMovieMotionHumanStrikingContact.ICollider,
   ): (p: IAutoMovieVector3) => number {
-    return (p: IAutoMovieVector3): number =>
-      AutoMovieEnginePhysics.physicalShapeNearest(shape.pose, shape.shape, p, p)
-        .distance;
+    const nearest: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+    > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
+    return (p: IAutoMovieVector3): number => nearest(shape.pose, p, p).distance;
   }
 
   /*

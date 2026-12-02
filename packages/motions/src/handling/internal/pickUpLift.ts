@@ -19,10 +19,10 @@ import type {
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLower } from "../../compose/internal/prepareBendLower";
-import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
+import { prepareBendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { pickUpPosture } from "./pickUpPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -137,10 +137,12 @@ export namespace pickUpLift {
     }
     // A foot that stepped stays where it landed: the stance straightens no
     // further than the share of the way at which it lands.
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const floor: number =
-      stance?.step === undefined
-        ? 0
-        : AutoMovieEngineMotionSampling.minimumJerkShare(stance.step.on);
+      stance?.step === undefined ? 0 : share(stance.step.on);
+    const solveTrunk: ReturnType<typeof prepareBendLowerSolve> =
+      prepareBendLowerSolve(body, side, "stoop");
 
     // A standing body lowered on its legs lifts with them: the least
     // straightening whose shoulder has risen by the lift. A seated body's
@@ -171,7 +173,7 @@ export namespace pickUpLift {
       // The trunk, inclined toward the lifted place.
       try {
         return {
-          trunk: bendLowerSolve(body, held, lifted, side, "stoop", reach),
+          trunk: solveTrunk(held, lifted, reach),
           share: 1,
         };
       } catch (error) {
@@ -275,10 +277,11 @@ export namespace pickUpLift {
     const requested: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
     const readHand: IHumanPoseBones = preparePoseBones(body, requested);
     const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
     function wrist(t: number): number {
-      return readHand(
-        resolveHumanPosture(body, plan.posture(t, undefined)).pose,
-      )[hand]!.worldPosition.y;
+      return readHand(resolve(plan.posture(t, undefined)).pose)[hand]!
+        .worldPosition.y;
     }
     const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
     const allowed: number = 1000 * AutoMovieEngineFilmTolerance.SELF;

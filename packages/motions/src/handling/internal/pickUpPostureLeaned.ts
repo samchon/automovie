@@ -17,12 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { seated } from "../../everyday/internal/seated";
+import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { pickUpPosture } from "./pickUpPosture";
 import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines
@@ -60,11 +61,10 @@ export function pickUpPostureLeaned(
     `${free}Hand`,
   ];
   // The free arm as the entry shows it, the rest it slides on from.
-  const initial: IAutoMovieResolvedBones = poseBones(
+  const initial: IAutoMovieResolvedBones = preparePoseBones(
     context.body,
-    context.entry.pose,
     requested,
-  );
+  )(context.entry.pose);
   const wrist: IAutoMovieResolvedBone =
     initial[AutoMovieEngineBoneIndex[`${free}Hand`]]!;
   const elbow: IAutoMovieResolvedBone =
@@ -83,6 +83,15 @@ export function pickUpPostureLeaned(
     preparePickUpPostureShoulder(context, free);
   const sideShoulder: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, side);
+  const socketOf: ReturnType<typeof seated.prepareSocket> =
+    seated.prepareSocket(context.body);
+  const rootOf: ReturnType<typeof seated.prepareRoot> = seated.prepareRoot(
+    context.body,
+  );
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const settle: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(context.body)();
   // Reach probes read only the trunk, so hand-rest goals belong to actual
   // output lowering rather than every discarded bisection trial.
   function leanBody(
@@ -90,31 +99,23 @@ export function pickUpPostureLeaned(
     pitch: number,
   ): IAutoMovieMotionHumanPosture {
     if (pitch <= 0) return posture;
-    const socket: IAutoMovieVector3 = seated.socket(context.body, posture);
-    const tilt: ILeanedLeanBodyTilt = humanTrunkPoseIncline(
-      posture.joints,
-      pitch,
-    );
+    const socket: IAutoMovieVector3 = socketOf(posture);
+    const tilt: ILeanedLeanBodyTilt = incline(posture.joints, pitch);
     const heading: Pick<IAutoMovieMotionHumanPosture, LeanedLeanBodyHeading> = {
       yaw: posture.yaw,
       pitch: posture.pitch + tilt.pitch,
       roll: posture.roll,
     };
-    return lowerHumanPosture(
-      context.body,
-      {
-        ...posture,
-        ...heading,
-        root: seated.root(context.body, socket, heading),
-        joints: tilt.joints,
-      },
-      undefined,
-    );
+    return settle({
+      ...posture,
+      ...heading,
+      root: rootOf(socket, heading),
+      joints: tilt.joints,
+    });
   }
   const lower: pickUpPosture.IStance["lower"] = (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
-    projection?: IROM,
   ): IAutoMovieMotionHumanPosture => {
     const angle: number = pitch * ratio;
     if (angle <= 0) return posture;
@@ -129,8 +130,11 @@ export function pickUpPostureLeaned(
     // the armrest, as it rested sitting; a hand that holds keeps its goal.
     // The rest is read from the leaned body's legs alone, as `seated.rested`
     // takes it: the arms' own goals would only be solved to be replaced.
-    const rested: IAutoMovieMotionHumanPosture = seated.rested(
+    const rested: IAutoMovieMotionHumanPosture = seatedHands.prepareRested(
       context.body,
+      base.seat?.armrests,
+      posture.yaw,
+    )(
       {
         ...leant,
         limbs: {
@@ -142,10 +146,7 @@ export function pickUpPostureLeaned(
             : { rightLeg: leant.limbs.rightLeg }),
         },
       },
-      base.seat?.armrests,
-      posture.yaw,
       1,
-      projection,
     );
     // The hand slides forward on the thigh as far as the shoulder has come
     // forward, up to the knee, half a thigh ahead of the rest (provisional),
@@ -173,21 +174,18 @@ export function pickUpPostureLeaned(
     // at the first nonzero lean lets the swivel choose a different elbow.
     const moved: IAutoMovieHumanLimbGoal = {
       ...goal,
-      point: AutoMovieEngineVector3.lerp(
+      point: AutoMovieEngineVector3.prepareLerp(
         wrist.worldPosition,
         AutoMovieEngineVector3.addScaled(goal.point, ahead, slide),
-        ratio,
-      ),
-      rotation: AutoMovieEngineQuaternion.slerp(
+      )(ratio),
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(
         wrist.worldRotation,
         goal.rotation ?? wrist.worldRotation,
-        ratio,
-      ),
-      bend: AutoMovieEngineVector3.lerp(
+      )(ratio),
+      bend: AutoMovieEngineVector3.prepareLerp(
         elbow.worldPosition,
         goal.bend,
-        ratio,
-      ),
+      )(ratio),
       reference: { upper: upperReference, lower: lowerReference },
     };
     return {
@@ -250,8 +248,7 @@ export function pickUpPostureLeaned(
         );
   const at: pickUpPosture.IStance["at"] = (
     ratio: number,
-    projection?: IROM,
-  ): IAutoMovieMotionHumanPosture => lower(entry, ratio, projection);
+  ): IAutoMovieMotionHumanPosture => lower(entry, ratio);
   return {
     posture: at(1),
     at,
@@ -271,12 +268,6 @@ type ILeanedLeanBodyTilt = {
   pitch: number;
   joints: IAutoMovieMotionHumanPosture["joints"];
 };
-
-/*
- * Genuine current-person ROM projection borrowed only by actual solved
- * observations.
- */
-type IROM = IAutoMovieMotionHumanPosture.Projection | undefined;
 
 /*
  * A free arm may have no reachable thigh contact.

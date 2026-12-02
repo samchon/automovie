@@ -49,15 +49,26 @@ const RIGHT: IArmBones = {
 };
 
 /*
+ * A pose's records at their bones' indices, each bone's first record, which a
+ * pose lists sparsely and in the order its fits left them.
+ */
+function placeJoints(
+  pose: IAutoMoviePose,
+): (IAutoMovieJointPose | undefined)[] {
+  const placed: (IAutoMovieJointPose | undefined)[] = [];
+  for (const joint of pose.joints) {
+    const at: number = AutoMovieEngineBoneIndex[joint.bone];
+    if (placed[at] === undefined) placed[at] = joint;
+  }
+  return placed;
+}
+
+/*
  * A joint's clinical triple as a pose records it.
  */
 function triple(
-  pose: IAutoMoviePose,
-  bone: AutoMovieHumanoidBone,
+  joint: IAutoMovieJointPose | undefined,
 ): [number, number, number] {
-  const joint: IAutoMovieJointPose | undefined = pose.joints.find(
-    (j: IAutoMovieJointPose): boolean => j.bone === bone,
-  );
   return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
 }
 
@@ -104,6 +115,7 @@ export namespace HumanHandAttitude {
     const left: boolean = side === "left";
     const { upper, lower, hand }: IArmBones = left ? LEFT : RIGHT;
     const requested: readonly AutoMovieHumanoidBone[] = [upper, lower, hand];
+    const upperAt: number = AutoMovieEngineBoneIndex[upper];
     const lowerAt: number = AutoMovieEngineBoneIndex[lower];
     const handAt: number = AutoMovieEngineBoneIndex[hand];
     const readWrist: ReturnType<typeof prepareWrist> = prepareWrist(body, hand);
@@ -128,6 +140,7 @@ export namespace HumanHandAttitude {
       rotation: IAutoMovieQuaternion,
     ): IAutoMovieMotionHumanPosture => {
     const pose: IAutoMoviePose = resolve(posture).pose;
+    const placed: (IAutoMovieJointPose | undefined)[] = placeJoints(pose);
     const { leftArm, ...besideLeft }: IAutoMovieMotionHumanPosture["limbs"] =
       posture.limbs;
     const { rightArm, ...besideRight }: IAutoMovieMotionHumanPosture["limbs"] =
@@ -147,7 +160,7 @@ export namespace HumanHandAttitude {
         ? posture.joints[upper]
         : undefined;
     const shoulder: readonly [number, number, number] =
-      authored ?? triple(pose, upper);
+      authored ?? triple(placed[upperAt]);
     function written(
       forearm: readonly [number, number, number],
       wrist: readonly [number, number, number],
@@ -163,7 +176,7 @@ export namespace HumanHandAttitude {
         limbs,
       };
     }
-    const forearm: [number, number, number] = triple(pose, lower);
+    const forearm: [number, number, number] = triple(placed[lowerAt]);
     const first: [number, number, number] = readWrist(
       armBones(pose)[lowerAt]!.worldRotation,
       rotation,

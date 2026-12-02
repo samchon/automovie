@@ -281,9 +281,13 @@ function sampleBoundary(
       const starts: number[] = objects.keys.map((): number => -Infinity);
       for (const clip of clips) {
         const wraps: boolean =
-          clip.loop && clip.duration > 0 && time % clip.duration === 0;
+          clip.loop === "repeat" &&
+          clip.duration > 0 &&
+          time % clip.duration === 0;
         const local: number =
-          clip.loop && clip.duration > 0 ? time % clip.duration : time;
+          clip.loop === "repeat" && clip.duration > 0
+            ? time % clip.duration
+            : time;
         for (const track of clip.tracks) {
           const first: number = track.times[0]!;
           if (first > time) continue;

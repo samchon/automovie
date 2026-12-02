@@ -56,12 +56,10 @@ export function cameraClearanceSampleTimes(
   if (props.duration < 0 || props.duration === Infinity)
     throw new Error("$input.duration must be non-negative and bounded");
 
-  const shared: Set<number> = new Set(
-    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
-      0,
-      props.duration,
-      props.sampleRate,
-    ),
+  const shared: number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+    0,
+    props.duration,
+    props.sampleRate,
   );
   for (const motion of Object.values(props.motions))
     addSequenceBoundaries(shared, props.duration, {
@@ -75,13 +73,16 @@ export function cameraClearanceSampleTimes(
   for (const clip of props.objectMotions)
     addSequenceBoundaries(shared, props.duration, clipSequence(clip));
   return (cameraMotion: IAutoMovieShot["cameraMotion"]): number[] => {
-    const result: Set<number> = new Set(shared);
+    const result: number[] = [...shared];
     if (cameraMotion !== null) {
       assertClipBoundable(cameraMotion, true, "its camera transform channels");
       addSequenceBoundaries(result, props.duration, clipSequence(cameraMotion));
     }
-    return [...result].sort(
-      (left: number, right: number): number => left - right,
-    );
+    return result
+      .sort((left: number, right: number): number => left - right)
+      .filter(
+        (time: number, index: number, sorted: number[]): boolean =>
+          index === 0 || time !== sorted[index - 1],
+      );
   };
 }

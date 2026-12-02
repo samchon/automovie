@@ -25,10 +25,12 @@ export interface IAutoMovieMotion {
   duration: number;
 
   /**
-   * Whether sampling wraps time modulo duration. The author must make the last
-   * pose continuous with the first; motion validation does not prove the seam.
+   * What sampling past `duration` does: `none` clamps to it, `repeat` wraps
+   * time modulo it, `mirror` reflects back and forth over it. For `repeat` the
+   * author must make the last pose continuous with the first; motion validation
+   * does not prove the seam.
    */
-  loop: boolean;
+  loop: "none" | "repeat" | "mirror";
 
   /**
    * Keyframes in strictly increasing `time` order. At least two are required: a

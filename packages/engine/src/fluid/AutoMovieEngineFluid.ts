@@ -1486,12 +1486,12 @@ function window(
  */
 function strayCell(props: IStrayCellProps): IAutoMovieVector3 | null {
   const domain: IAutoMovieFluidDomain = props.domain;
-  const included: Set<string> = AutoMovieEngineBuiltEnvironment.spaceSubtree(
+  const included: string[] = AutoMovieEngineBuiltEnvironment.spaceSubtree(
     props.environment.spaces,
     props.space,
   );
   const basin: IAutoMovieBuiltSpace[] = props.environment.spaces.filter(
-    (space: IAutoMovieBuiltSpace): boolean => included.has(space.id),
+    (space: IAutoMovieBuiltSpace): boolean => included.includes(space.id),
   );
   for (let row: number = 0; row < domain.grid.rows; ++row)
     for (let column: number = 0; column < domain.grid.columns; ++column) {

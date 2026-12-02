@@ -24,9 +24,11 @@ export function propSupportProbes(
   face: IAutoMoviePropSupportFace,
   bounds: IAutoMoviePropBox,
 ): IAutoMovieVector3[] {
+  const contains: (x: number, z: number) => boolean =
+    AutoMovieEngineSpace.prepareFootprintContains(face.polygon);
   return [
     ...footprintProbes(bounds).filter((probe: IAutoMovieVector3): boolean =>
-      AutoMovieEngineSpace.footprintContains(face.polygon, probe.x, probe.z),
+      contains(probe.x, probe.z),
     ),
     ...[
       ...face.polygon.outer.points,

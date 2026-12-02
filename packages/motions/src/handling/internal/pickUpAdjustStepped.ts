@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import type { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
@@ -104,10 +103,15 @@ export function pickUpAdjustStepped(
           [wristReach, [lifted, BEND_LOWER_REACH * arm]],
           [wristReach, [lifted, arm]],
         ];
-  const hips: ReturnType<typeof resolveHumanTrunk> = readHips(stance.posture);
+  const hips: ReturnType<typeof readHips> = readHips(stance.posture);
   const short: ReturnType<typeof prepareWalkReachShort> = prepareWalkReachShort(
     context.body,
   );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const timeOf: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerkTime
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
   let best: Step = null;
   for (const foot of feet) {
     const taken: Step = take(foot);
@@ -144,13 +148,11 @@ export function pickUpAdjustStepped(
         1,
         Math.max(
           0,
-          (AutoMovieEngineMotionSampling.minimumJerkTime(ratio) -
-            pickUpAdjust.STEPPING[0]) /
+          (timeOf(ratio) - pickUpAdjust.STEPPING[0]) /
             (pickUpAdjust.STEPPING[1] - pickUpAdjust.STEPPING[0]),
         ),
       );
-      const moved: number =
-        length * AutoMovieEngineMotionSampling.minimumJerkShare(u);
+      const moved: number = length * share(u);
       const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         posture.root,
         AutoMovieEngineVector3.scale(toward, (length * ratio) / 2),

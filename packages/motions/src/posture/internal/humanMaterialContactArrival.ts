@@ -49,7 +49,7 @@ export function prepareHumanMaterialContactArrival(
           | IAutoMovieMotionHumanContactWindow.IMaterial
           | undefined = read(t);
         if (material !== undefined && material.clearance >= -1e-4)
-          return { seconds: t, material };
+          return { time: t, material };
       }
       low = high;
       before = after;

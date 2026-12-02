@@ -59,10 +59,10 @@ export function retimeHumanTrack(
         ...(track.legsStill === undefined
           ? {}
           : {
-              legsStill: [
-                offset + scale * track.legsStill[0],
-                offset + scale * track.legsStill[1],
-              ] as const,
+              legsStill: {
+                start: offset + scale * track.legsStill.start,
+                end: offset + scale * track.legsStill.end,
+              },
             }),
         ...(track.follows === undefined
           ? {}
@@ -77,10 +77,10 @@ export function retimeHumanTrack(
         ...(track.still === undefined
           ? {}
           : {
-              still: [
-                offset + scale * track.still[0],
-                offset + scale * track.still[1],
-              ] as const,
+              still: {
+                start: offset + scale * track.still.start,
+                end: offset + scale * track.still.end,
+              },
             }),
         ...retimePlaced(track, retiming),
         ...retimeStop(track, retiming),

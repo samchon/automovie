@@ -166,47 +166,49 @@ export namespace StrikingRoll {
    * result, so a pose no freedom lets the arm hold is still refused.
    * Parameter context: The action's context.
    * Parameter tool: The tool.
-   * Parameter props: The pose's frame by its values, the tried values in order of
-   * preference, each freedom, the point of the tool the pose keeps and the
-   * body at the decisive instant.
-   * Returns: The chosen hand frame.
+   * Parameter back: The point of the tool the pose keeps, metres behind its
+   * working point.
+   * Returns: A reader of the chosen hand frame from the pose's frame by its
+   * values, the tried values in order of preference, each freedom and the body
+   * at the decisive instant.
    * When no values are tried.
    */
-  export function chosen(
+  export function prepareChosen(
     context: Pick<IAutoMovieMotionHumanActionContext, "body">,
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
-    props: IAutoMovieMotionHumanStrikingRoll.IChoice,
-  ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const {
-      frame,
-      tried,
-      freedoms,
-      back,
-      posture,
-    }: IAutoMovieMotionHumanStrikingRoll.IChoice = props;
+    back: number,
+  ): (
+    props: Omit<IAutoMovieMotionHumanStrikingRoll.IChoice, "back">,
+  ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const miss: ReturnType<typeof prepareMiss> = prepareMiss(
       context,
       tool,
       back,
     );
-    return frame(
-      humanFreedomChoiceChosen({
-        tried,
-        freedoms,
-        judge: (values: readonly number[]): number[] => {
-          const posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-            frame(values);
-          try {
-            const current: IAutoMovieMotionHumanPosture =
-              typeof posture === "function" ? posture(posed) : posture;
-            return [miss(posed, current)];
-          } catch (error) {
-            if (error instanceof AutoMovieMotionHumanRefusal) return [Infinity];
-            throw error;
-          }
-        },
-      }).values,
-    );
+    return (
+      props: Omit<IAutoMovieMotionHumanStrikingRoll.IChoice, "back">,
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+      const { frame, tried, freedoms, posture } = props;
+      return frame(
+        humanFreedomChoiceChosen({
+          tried,
+          freedoms,
+          judge: (values: readonly number[]): number[] => {
+            const posed: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+              frame(values);
+            try {
+              const current: IAutoMovieMotionHumanPosture =
+                typeof posture === "function" ? posture(posed) : posture;
+              return [miss(posed, current)];
+            } catch (error) {
+              if (error instanceof AutoMovieMotionHumanRefusal)
+                return [Infinity];
+              throw error;
+            }
+          },
+        }).values,
+      );
+    };
   }
   /*
    * Of a law's candidate tool poses, in its order of preference, the first the
@@ -273,11 +275,11 @@ export namespace StrikingRoll {
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     posture: IAutoMovieMotionHumanPosture,
   ) => void {
-    const grip: IAutoMovieVector3 = HumanHand.offset(
+    const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
       context.body,
       tool.side,
       "grip",
-    ).point;
+    )().point;
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;
     const shoulder: ReturnType<typeof prepareShoulder> = prepareShoulder(

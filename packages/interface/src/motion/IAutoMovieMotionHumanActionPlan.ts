@@ -67,22 +67,22 @@ export interface IAutoMovieMotionHumanActionPlan {
   physicalWindow?: IAutoMovieMotionHumanActionPlan.IPhysicalWindow | null;
 
   /**
-   * Seconds since the action's start, from and to, over which `posture` returns
-   * one and the same posture, for a plan that holds still there (a stand
-   * without sway once it has settled). A reader may treat the body as not
-   * moving there; absent, no such window is declared.
+   * Seconds since the action's start, `start` in and `end` out, over which
+   * `posture` returns one and the same posture, for a plan that holds still
+   * there (a stand without sway once it has settled). A reader may treat the
+   * body as not moving there; absent, no such window is declared.
    */
-  still?: readonly [number, number];
+  still?: { start: number; end: number };
 
   /**
-   * Seconds since the action's start, from and to, over which `posture` keeps
+   * Seconds since the action's start, `start` in and `end` out, over which `posture` keeps
    * its root, its heading, its trunk and both legs' goals and joints one and
    * the same while only the head, the arms or the hands move (a composed action
    * whose primitives write only those, over a base that holds still): every
    * record a leg fit reads is the same there, so a reader may keep the legs'
    * fit of one second for another. Absent, no such window is declared.
    */
-  legsStill?: readonly [number, number];
+  legsStill?: { start: number; end: number };
 
   /**
    * The channels the plan's own movements write, when it is composed of part

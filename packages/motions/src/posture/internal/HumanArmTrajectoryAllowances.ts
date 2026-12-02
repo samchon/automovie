@@ -112,11 +112,13 @@ export function HumanArmTrajectoryAllowances(
     probe: number,
     part: number,
   ): number {
+    const { segment, corner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
+      frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
     return AutoMovieMotionHumanAuditTangleModel.reference(
       model,
-      frame.segments[probe - HUMAN_ARM_SURFACE_PROBE]!,
+      segment,
       part,
-    )[frame.corners[probe - HUMAN_ARM_SURFACE_PROBE]!]!;
+    )[corner]!;
   }
 
   // A probe belongs to the same arm segment against every collider at this
@@ -126,7 +128,7 @@ export function HumanArmTrajectoryAllowances(
       point.frames.map(
         (frame: IAutoMovieMotionHumanArmGeometry.IFrame): Uint8Array => {
           const segments: Uint8Array = new Uint8Array(
-            HUMAN_ARM_SURFACE_PROBE + frame.segments.length,
+            HUMAN_ARM_SURFACE_PROBE + frame.surface.length,
           );
           for (let probe: number = 0; probe < segments.length; ++probe)
             segments[probe] = segmentIndex(

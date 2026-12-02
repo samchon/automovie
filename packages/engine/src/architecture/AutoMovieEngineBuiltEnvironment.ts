@@ -510,16 +510,6 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function elementSubtree(
     elements: readonly IAutoMovieBuiltElement[],
     roots: readonly string[],
-  ): Set<string> {
-    return new Set(elementSubtreeIds(elements, roots));
-  }
-
-  /*
-   * The ids `elementSubtree` answers, in discovery order.
-   */
-  function elementSubtreeIds(
-    elements: readonly IAutoMovieBuiltElement[],
-    roots: readonly string[],
   ): string[] {
     const queue: string[] = roots.filter(
       (id: string, index: number): boolean => roots.indexOf(id) === index,
@@ -696,7 +686,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
         (
           building: IAutoMovieBuildingUnit,
         ): IAutoMovieBuildingObservationCensus => {
-          const owned: string[] = spaceSubtreeIds(
+          const owned: string[] = spaceSubtree(
             environment.spaces,
             AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, building.space).id,
           );
@@ -821,7 +811,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     point: IAutoMovieVector3,
   ): boolean {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
+    const included: string[] = spaceSubtree(environment.spaces, spaceId);
     return environment.spaces.some(
       (space: IAutoMovieBuiltSpace): boolean =>
         included.includes(space.id) && spaceContainsPoint(space, point),
@@ -1053,31 +1043,29 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * model-bearing element with no available vertices instead receives the
    * shared world-origin point fallback.
    *
-   * Keys follow element declaration order. World boxes use current operating
-   * states, and the returned map is a snapshot that does not follow later
-   * edits.
+   * Places follow element declaration order, one per element, `undefined` for a
+   * transform-only element. World boxes use current operating states, and the
+   * returned list is a snapshot that does not follow later edits.
    */
   export function environmentPartBoxes(
     environment: IAutoMovieBuiltEnvironment,
-  ): Map<string, IAutoMovieSubjectBox[]> {
+  ): (IAutoMovieSubjectBox[] | undefined)[] {
     const matrices: number[][] = worldMatrices(environment, undefined, []);
-    const boxes: Map<string, IAutoMovieSubjectBox[]> = new Map();
-    environment.elements.forEach(
-      (element: IAutoMovieBuiltElement, place: number): void => {
-        if (element.model === null) return;
+    return environment.elements.map(
+      (
+        element: IAutoMovieBuiltElement,
+        place: number,
+      ): IAutoMovieSubjectBox[] | undefined => {
+        if (element.model === null) return undefined;
         const modelId: string = element.model;
-        boxes.set(
-          element.id,
-          placedPartBoxes(
-            environment.models.find(
-              (model: IAutoMovieModel): boolean => model.id === modelId,
-            ),
-            matrices[place]!,
+        return placedPartBoxes(
+          environment.models.find(
+            (model: IAutoMovieModel): boolean => model.id === modelId,
           ),
+          matrices[place]!,
         );
       },
     );
-    return boxes;
   }
 
   /**
@@ -1200,9 +1188,8 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPlacementOverlapSweep(
     props: IAutoMovieBuiltEnvironmentPlacementOverlapSweep.IProps,
   ): IAutoMovieBuiltPlacementOverlapReport {
-    const boxes: Map<string, IAutoMovieSubjectBox[]> = environmentPartBoxes(
-      props.environment,
-    );
+    const boxes: (IAutoMovieSubjectBox[] | undefined)[] =
+      environmentPartBoxes(props.environment);
     const locators: IAutoMovieBuiltPlacementBodyLocator[] = [
       ...props.environment.elements.map(
         (
@@ -1229,7 +1216,12 @@ export namespace AutoMovieEngineBuiltEnvironment {
           environment: props.environment,
           target: locator,
           parts: (elementId: string): IAutoMovieSubjectBox[] | undefined =>
-            boxes.get(elementId),
+            boxes[
+              props.environment.elements.findIndex(
+                (element: IAutoMovieBuiltElement): boolean =>
+                  element.id === elementId,
+              )
+            ],
         },
       );
       if (body === null) unresolved.push(locator);
@@ -1407,7 +1399,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): IAutoMovieSubjectBox | null {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
+    const included: string[] = spaceSubtree(environment.spaces, spaceId);
     const matrices: number[][] = worldMatrices(environment, undefined, []);
     const boxes: IAutoMovieSubjectBox[] = [];
     environment.elements.forEach(
@@ -1467,7 +1459,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): "exact" | "faceted" | "unstated" {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
+    const included: string[] = spaceSubtree(environment.spaces, spaceId);
     let stated: boolean = false;
     for (const space of environment.spaces) {
       if (!included.includes(space.id) || !spaceStatesVolume(space)) continue;
@@ -1512,7 +1504,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): string[] {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
+    const included: string[] = spaceSubtree(environment.spaces, spaceId);
     return [
       ...environment.elements
         .filter(
@@ -1559,7 +1551,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): IAutoMovieBuiltPopulation[] {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
+    const included: string[] = spaceSubtree(environment.spaces, spaceId);
     return (environment.populations ?? []).filter(
       (population: IAutoMovieBuiltPopulation): boolean =>
         included.includes(population.space),
@@ -1588,7 +1580,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): IAutoMovieBuiltEnvironment.ISpaceSurface[] {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
+    const included: string[] = spaceSubtree(environment.spaces, spaceId);
     return environment.surfaces
       .filter((entry: IAutoMovieBuiltSurface): boolean =>
         included.includes(entry.space),
@@ -2610,16 +2602,6 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function spaceSubtree(
     spaces: readonly IAutoMovieBuiltSpace[],
     root: string,
-  ): Set<string> {
-    return new Set(spaceSubtreeIds(spaces, root));
-  }
-
-  /*
-   * The ids `spaceSubtree` answers, in breadth-first discovery order.
-   */
-  function spaceSubtreeIds(
-    spaces: readonly IAutoMovieBuiltSpace[],
-    root: string,
   ): string[] {
     const queue: string[] = [root];
     for (let index: number = 0; index < queue.length; ++index)
@@ -2950,7 +2932,7 @@ interface ICandidateSolid {
 function resolveBodies(
   environment: IAutoMovieBuiltEnvironment,
 ): IResolveBodiesResult {
-  const parts: Map<string, IAutoMovieSubjectBox[]> =
+  const parts: (IAutoMovieSubjectBox[] | undefined)[] =
     AutoMovieEngineBuiltEnvironment.environmentPartBoxes(environment);
   const locators: IAutoMovieBuiltPlacementBodyLocator[] = [
     ...environment.elements.map(
@@ -2978,7 +2960,12 @@ function resolveBodies(
         environment,
         target: locator,
         parts: (elementId: string): IAutoMovieSubjectBox[] | undefined =>
-          parts.get(elementId),
+          parts[
+            environment.elements.findIndex(
+              (element: IAutoMovieBuiltElement): boolean =>
+                element.id === elementId,
+            )
+          ],
       },
     );
     if (body === null) unresolved.push(locator);

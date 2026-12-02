@@ -58,7 +58,7 @@ export function prepareHumanLimbSeeds(
     const { leftArm, rightArm }: ReturnType<TrajectoryLimbSwivelsReader> =
       arms(t);
     const { leftLeg, rightLeg }: IHumanLegSeeds =
-      still !== undefined && still[0] <= t && t < still[1] ? {} : legs(t);
+      still !== undefined && still.start <= t && t < still.end ? {} : legs(t);
     return {
       ...(leftArm === undefined ? {} : { leftArm: prescribed(leftArm) }),
       ...(rightArm === undefined ? {} : { rightArm: prescribed(rightArm) }),
@@ -67,7 +67,7 @@ export function prepareHumanLimbSeeds(
     };
   }
   const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined =
-    still === undefined ? undefined : keep(act, still, near(still[0]));
+    still === undefined ? undefined : keep(act, still, near(still.start));
   return { near, ...(kept === undefined ? {} : { legs: kept }) };
 }
 
@@ -120,7 +120,7 @@ function entered({
  */
 function keep(
   act: IHumanFitted,
-  [start, end]: readonly [number, number],
+  { start, end }: { start: number; end: number },
   near: IAutoMovieMotionHumanResolveHumanPosture.INear,
 ): IAutoMovieMotionHumanPreparedFits.ILegs | undefined {
   const posture: IAutoMovieMotionHumanPosture = act.posture(start);

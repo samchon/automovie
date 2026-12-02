@@ -13,6 +13,7 @@ import {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieTransform,
   IAutoMovieSubjectChange,
+  IAutoMovieBuiltElement,
   IAutoMovieBuiltSpace,
   IAutoMovieSubjectDiffFanout,
   IAutoMovieFormationSubjectReviewDescription,
@@ -126,34 +127,27 @@ export namespace AutoMovieEngineSubjects {
   export function describeBuilding(
     environment: IAutoMovieBuiltEnvironment,
     building: IAutoMovieBuildingUnit,
-    boxes: ReadonlyMap<string, readonly IAutoMovieSubjectBox[]>,
+    boxes: readonly (readonly IAutoMovieSubjectBox[] | undefined)[],
     revision: string,
     memberOffset: number,
   ): IAutoMovieSubjectDescription {
-    const children: Map<string, string[]> = new Map();
-    for (const element of environment.elements) {
-      if (element.parent === null) continue;
-      const siblings: string[] | undefined = children.get(element.parent);
-      if (siblings === undefined) children.set(element.parent, [element.id]);
-      else siblings.push(element.id);
-    }
     const content: IAutoMovieSubjectBox[] = [];
-    const owned: Set<string> = new Set([building.element]);
-    const queue: string[] = [building.element];
-    for (let index: number = 0; index < queue.length; ++index) {
-      for (const box of boxes.get(queue[index]!) ?? []) content.push(box);
-      for (const child of children.get(queue[index]!) ?? [])
-        if (!owned.has(child)) {
-          owned.add(child);
-          queue.push(child);
-        }
-    }
-    const rooms: Set<string> = AutoMovieEngineBuiltEnvironment.spaceSubtree(
+    for (const id of AutoMovieEngineBuiltEnvironment.elementSubtree(
+      environment.elements,
+      [building.element],
+    ))
+      for (const box of boxes[
+        environment.elements.findIndex(
+          (element: IAutoMovieBuiltElement): boolean => element.id === id,
+        )
+      ] ?? [])
+        content.push(box);
+    const rooms: string[] = AutoMovieEngineBuiltEnvironment.spaceSubtree(
       environment.spaces,
       building.space,
     );
     for (const population of environment.populations ?? [])
-      if (rooms.has(population.space))
+      if (rooms.includes(population.space))
         content.push(
           AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
             population.set,

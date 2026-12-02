@@ -206,19 +206,19 @@ export namespace HumanPrehension {
             {
               displacement: AutoMovieEngineVector3.subtract(to, from),
               start: 0,
-              duration,
+              end: duration,
             },
           ]
         : [
             {
               displacement: AutoMovieEngineVector3.subtract(via, from),
               start: 0,
-              duration: APPROACH.end * duration,
+              end: APPROACH.end * duration,
             },
             {
               displacement: AutoMovieEngineVector3.subtract(to, via),
               start: APPROACH.start * duration,
-              duration: (1 - APPROACH.start) * duration,
+              end: duration,
             },
           ];
     // The hand is oriented by the time the approach unit starts; a direct

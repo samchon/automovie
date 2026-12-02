@@ -27,13 +27,15 @@ export function typeTextTiming(
     context,
     { range: INTERVAL },
   );
+  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
+    HumanSkill.prepareJitter(context.skill);
   const strokes: IAutoMovieMotionHumanPhases.IPhase[] = Array.from(
     { length: count },
     (_, i: number): IAutoMovieMotionHumanPhases.IPhase => ({
       name: `press${i + 1}`,
       // The occurrence's existing key stream keeps an unpaused take stable.
       length:
-        HumanSkill.jitter(context.skill, context.random(`key${i}`), interval) +
+        jitter(context.random(`key${i}`), interval) +
         (pause?.key === i + 1 ? pause.duration : 0),
       fixed: true,
     }),

@@ -34,15 +34,18 @@ export function prepareStrikingFootPoint(
       rotation: attitude,
     }).y;
   }
+  // The pitch about the foot's own lateral axis, by degrees.
+  const pitch: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   return (
     placement: IAutoMovieMotionHumanFoot.IPlacement,
     bump: number,
   ): IAutoMovieMotionHumanFoot.IPlacement => {
     if (bump <= 0) return placement;
     // Toes down about the foot's own lateral axis, keeping its heading and roll.
-    const pointed: IAutoMovieQuaternion = StrikingFootPoint.pointed(
+    const pointed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       placement.rotation,
-      bump,
+      pitch(StrikingFootPoint.POINT * bump),
     );
     return StrikingFootPoint.lift(placement, pointed, toe);
   };
@@ -56,26 +59,6 @@ export namespace StrikingFootPoint {
    * A stepping foot's toes-down pitch at mid-step, degrees (provisional).
    */
   export const POINT: number = 25;
-  /*
-   * The foot's attitude pointed by a bump: pitched `POINT` degrees a whole bump
-   * about its own lateral axis.
-   * Parameter rotation: The placed foot's attitude.
-   * Parameter bump: The bump, a share.
-   * Returns: The pointed attitude.
-   */
-  export function pointed(
-    rotation: IAutoMovieQuaternion,
-    bump: number,
-  ): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(
-      rotation,
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 1, y: 0, z: 0 },
-        POINT * bump,
-      ),
-    );
-  }
-
   /*
    * A pointed placement: its ankle raised by as much as pointing lowers the
    * toe, so the toe never sinks below where it stood.

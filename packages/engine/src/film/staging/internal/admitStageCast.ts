@@ -17,12 +17,13 @@ export function admitStageCast(
   actors: readonly IAutoMovieStageActor[],
   claim: (id: string, path: string) => void,
   out: IAutoMovieViolationCollector,
-): Map<string, CastMember> {
-  const cast: Map<string, CastMember> = new Map();
-  const castIndex: Map<string, number> = new Map();
+): CastMember[] {
+  const cast: CastMember[] = [];
   declared.forEach((member: CastMember, index: number): void => {
-    const existing: number | undefined = castIndex.get(member.node);
-    if (existing !== undefined) {
+    const existing: number = declared.findIndex(
+      (earlier: CastMember): boolean => earlier.node === member.node,
+    );
+    if (existing !== index) {
       out.push(
         "type",
         `$script.cast[${index}].node`,
@@ -31,8 +32,7 @@ export function admitStageCast(
       );
       return;
     }
-    cast.set(member.node, member);
-    castIndex.set(member.node, index);
+    cast.push(member);
   });
 
   const placed: string[] = actors.map((actor: IAutoMovieStageActor): string => actor.node);
@@ -49,7 +49,7 @@ export function admitStageCast(
   actors.forEach((actor: IAutoMovieStageActor, index: number): void => {
     const path: string = `$input.actors[${index}]`;
     claim(actor.node, `${path}.node`);
-    if (!cast.has(actor.node))
+    if (!cast.some((member: CastMember): boolean => member.node === actor.node))
       out.push(
         "type",
         `${path}.node`,

@@ -8,7 +8,7 @@ export function clipLoopIsClosed(
   clip: IAutoMovieClip,
   rotationMatters: boolean,
 ): boolean {
-  if (!clip.loop) return true;
+  if (clip.loop !== "repeat") return true;
   return clip.tracks.every((track: IAutoMovieTrack): boolean => {
     if (
       track.channel.kind !== "node" ||

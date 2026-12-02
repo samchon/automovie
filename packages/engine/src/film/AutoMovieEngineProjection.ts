@@ -339,22 +339,14 @@ export namespace AutoMovieEngineProjection {
   ): IAutoMoviePoseKeypoint[] {
     const joints: readonly AutoMovieHumanoidBone[] =
       props.joints ?? AutoMovieEngineDefaultKeypointBones;
-    const rigByBone: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map(
+    const resolved: IAutoMovieResolvedBone[] =
       AutoMovieEngineKinematics.prepareResolvePose(
         props.skeleton,
         undefined,
         undefined,
         undefined,
         joints,
-      )(props.pose).map(
-        (
-          bone: IAutoMovieResolvedBone,
-        ): [AutoMovieHumanoidBone, IAutoMovieVector3] => [
-          bone.bone,
-          bone.worldPosition,
-        ],
-      ),
-    );
+      )(props.pose);
     const world: number[] = AutoMovieEngineMatrix4.compose(
       props.node.transform.translation,
       props.node.transform.rotation,
@@ -370,7 +362,9 @@ export namespace AutoMovieEngineProjection {
 
     const keypoints: IAutoMoviePoseKeypoint[] = [];
     for (const bone of joints) {
-      const rig: IAutoMovieVector3 | undefined = rigByBone.get(bone);
+      const rig: IAutoMovieVector3 | undefined = resolved.find(
+        (candidate: IAutoMovieResolvedBone): boolean => candidate.bone === bone,
+      )?.worldPosition;
       if (rig === undefined) continue;
       const projected: INdcPoint = projectToNdc(
         lens,

@@ -33,11 +33,11 @@ export namespace StrikingHeldGoal {
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     bend: IAutoMovieVector3,
   ) => IAutoMovieHumanLimbGoal {
-    const grip: IAutoMovieVector3 = HumanHand.offset(
+    const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
       context.body,
       tool.side,
       "grip",
-    ).point;
+    )().point;
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       grip,
       offset(tool, back),
@@ -66,8 +66,21 @@ export namespace StrikingHeldGoal {
       bend,
       // The original goal leaves elbow choice to the physical least-strain fit.
       elbow: "strain",
-      contact,
-      ...planted,
+      // Each goal owns its contact and its limits, as the goals it replaces did.
+      contact: { ...contact },
+      ...(planted.limits === undefined
+        ? planted
+        : {
+            limits: planted.limits.map(
+              (
+                limit: IAutoMovieHumanEffectorPointLimit,
+              ): IAutoMovieHumanEffectorPointLimit => ({
+                ...limit,
+                contact: { ...limit.contact },
+              }),
+            ),
+            planted: planted.planted,
+          }),
     });
   }
 

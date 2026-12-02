@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";
-import { HumanQuadraticModel } from "./HumanQuadraticModel";
+import { prepareHumanQuadraticModel } from "./HumanQuadraticModel";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "./HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 
 /*
@@ -16,5 +16,5 @@ import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "./HUMAN_QUADRATIC_PROGRAM_TOL
 export function humanQuadraticProgramPrepare(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
 ): IHumanQuadraticModelModel {
-  return HumanQuadraticModel(problem, HUMAN_QUADRATIC_PROGRAM_TOLERANCE);
+  return prepareHumanQuadraticModel(problem, HUMAN_QUADRATIC_PROGRAM_TOLERANCE);
 }

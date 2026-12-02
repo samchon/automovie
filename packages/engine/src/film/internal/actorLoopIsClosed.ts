@@ -6,7 +6,7 @@ import { sameComponents } from "./sameComponents";
  * Whether a looping actor returns its root translation and radius to the seam.
  */
 export function actorLoopIsClosed(motion: IAutoMovieMotion): boolean {
-  if (!motion.loop) return true;
+  if (motion.loop !== "repeat") return true;
   const first:
     | IAutoMovieMotion["keyframes"][number]["pose"]["root"]
     | undefined = motion.keyframes[0]?.pose.root;

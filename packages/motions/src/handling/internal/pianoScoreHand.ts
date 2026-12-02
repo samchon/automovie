@@ -3,7 +3,7 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 
-import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*
@@ -19,6 +19,8 @@ export function preparePianoScoreHand(
       timeline.length,
       (index: number): number => timeline[index]!.score.end,
     );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): pianoScoreHand.ISample => {
     if (t > final.score.end && returnAt > final.score.end) {
       const ratio: number = (t - final.score.end) / (returnAt - final.score.end);
@@ -26,9 +28,7 @@ export function preparePianoScoreHand(
         index: timeline.length - 1,
         note: final,
         previous: undefined,
-        transport:
-          1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, ratio)),
+        transport: 1 - share(Math.min(1, ratio)),
       };
     }
 
@@ -37,11 +37,10 @@ export function preparePianoScoreHand(
     const previous: resolvePianoScoreVoicing.Voicing | undefined =
       timeline[first - 1];
     const start: number = previous?.score.end ?? 0;
-    const transport: number = motionIntervalProgress(
+    const transport: number = prepareMotionIntervalProgress(
       start,
       note.score.start,
-      t,
-    );
+    )(t);
     return { index: first, note, previous, transport };
   };
 }

@@ -557,7 +557,12 @@ export namespace AutoMovieEngineDrawing {
     parts: readonly IAutoMovieModelPart[] = model.parts,
   ): IAutoMovieDrawingTriangle[] {
     return transformAutoMovieDrawingTriangles(
-      design.matrices.get(element.id)!,
+      design.matrices[
+        design.elements.findIndex(
+          (candidate: IAutoMovieBuiltElement): boolean =>
+            candidate.id === element.id,
+        )
+      ]!,
       parts.flatMap(
         (part: IAutoMovieModelPart): readonly IAutoMovieDrawingTriangle[] =>
           design.partTriangles(model, part),
@@ -762,7 +767,7 @@ export namespace AutoMovieEngineDrawing {
         width: extent.width,
         height: extent.height,
       };
-    const boundary: IAutoMovieBuiltBoundary = design.boundaries.get(
+    const boundary: IAutoMovieBuiltBoundary = boundaryOf(design, 
       opening.boundary,
     )!;
     return {
@@ -1394,11 +1399,11 @@ export namespace AutoMovieEngineDrawing {
     if (opening.profile !== undefined)
       return { basis: "profile", ...autoMovieOpeningExtent(opening.profile) };
     const element: IAutoMovieBuiltElement | undefined =
-      opening.fill === null ? undefined : design.elements.get(opening.fill);
+      opening.fill === null ? undefined : elementOf(design, opening.fill);
     const model: IAutoMovieModel | undefined =
       element === undefined || element.model === null
         ? undefined
-        : design.models.get(element.model);
+        : modelOf(design, element.model);
     if (element === undefined || model === undefined) return null;
     const corners: IAutoMovieVector3[] = autoMovieDrawingElementTriangles(
       design,
@@ -1855,7 +1860,7 @@ export namespace AutoMovieEngineDrawing {
     for (const element of environment.elements) {
       if (!drawn(element.kind, element.space)) continue;
       if (element.model === null) continue;
-      const model: IAutoMovieModel | undefined = design.models.get(element.model);
+      const model: IAutoMovieModel | undefined = modelOf(design, element.model);
       if (model === undefined) {
         ++unresolvedModels;
         continue;
@@ -1918,6 +1923,33 @@ export namespace AutoMovieEngineDrawing {
    * @param environment Validated design to index.
    * @returns The index, owned by the caller for one derivation.
    */
+  function elementOf(
+    design: IAutoMovieDrawingDesignIndex,
+    id: string,
+  ): IAutoMovieBuiltElement | undefined {
+    return design.elements.find(
+      (element: IAutoMovieBuiltElement): boolean => element.id === id,
+    );
+  }
+
+  function modelOf(
+    design: IAutoMovieDrawingDesignIndex,
+    id: string,
+  ): IAutoMovieModel | undefined {
+    return design.models.find(
+      (model: IAutoMovieModel): boolean => model.id === id,
+    );
+  }
+
+  function boundaryOf(
+    design: IAutoMovieDrawingDesignIndex,
+    id: string,
+  ): IAutoMovieBuiltBoundary | undefined {
+    return design.boundaries.find(
+      (boundary: IAutoMovieBuiltBoundary): boolean => boundary.id === id,
+    );
+  }
+
   export function indexAutoMovieDrawingDesign(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieDrawingDesignIndex {
@@ -1926,29 +1958,9 @@ export namespace AutoMovieEngineDrawing {
       readonly IAutoMovieDrawingTriangle[]
     > = new Map();
     return {
-      elements: new Map(
-        environment.elements.map(
-          (element: IAutoMovieBuiltElement): [string, IAutoMovieBuiltElement] => [
-            element.id,
-            element,
-          ],
-        ),
-      ),
-      models: new Map(
-        environment.models.map(
-          (model: IAutoMovieModel): [string, IAutoMovieModel] => [
-            model.id,
-            model,
-          ],
-        ),
-      ),
-      boundaries: new Map(
-        environment.boundaries.map(
-          (
-            boundary: IAutoMovieBuiltBoundary,
-          ): [string, IAutoMovieBuiltBoundary] => [boundary.id, boundary],
-        ),
-      ),
+      elements: environment.elements,
+      models: environment.models,
+      boundaries: environment.boundaries,
       matrices: AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment),
       partTriangles: (
         model: IAutoMovieModel,
@@ -2186,7 +2198,7 @@ export namespace AutoMovieEngineDrawing {
     feature: IAutoMovieDrawingFeature,
     design: IAutoMovieDrawingDesignIndex = indexAutoMovieDrawingDesign(environment),
   ): IAutoMovieDrawingFeatureResolution {
-    const element: IAutoMovieBuiltElement | undefined = design.elements.get(
+    const element: IAutoMovieBuiltElement | undefined = elementOf(design, 
       feature.element,
     );
     if (element === undefined)
@@ -2206,7 +2218,12 @@ export namespace AutoMovieEngineDrawing {
           `element "${element.id}" has 3 axes, but the target was authored against ${feature.count}`,
           3,
         );
-      const matrix: number[] = design.matrices.get(element.id)!;
+      const matrix: number[] = design.matrices[
+        design.elements.findIndex(
+          (candidate: IAutoMovieBuiltElement): boolean =>
+            candidate.id === element.id,
+        )
+      ]!;
       const origin: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
         matrix,
         AutoMovieEngineVector3.create(),
@@ -2240,7 +2257,7 @@ export namespace AutoMovieEngineDrawing {
       return stale(
         `element "${element.id}" has no model, so it carries no "${feature.kind}" feature`,
       );
-    const model: IAutoMovieModel | undefined = design.models.get(element.model);
+    const model: IAutoMovieModel | undefined = modelOf(design, element.model);
     if (model === undefined)
       return stale(
         `element "${element.id}" cites runtime model "${element.model}", whose geometry this design does not carry`,
@@ -2994,7 +3011,7 @@ function markOpenings(
   const openings: IAutoMovieDrawingOpeningMark[] = [];
   let arced: number = 0;
   for (const opening of environment.openings) {
-    const boundary: IAutoMovieBuiltBoundary = design.boundaries.get(
+    const boundary: IAutoMovieBuiltBoundary = boundaryOf(design, 
       opening.boundary,
     )!;
     if (
@@ -3305,7 +3322,7 @@ function openingOccurrences(
   return environment.openings.map(
     (opening: IAutoMovieBuiltEnvironment["openings"][number]): IOccurrence => {
       const element: IAutoMovieBuiltElement | undefined =
-        opening.fill === null ? undefined : design.elements.get(opening.fill);
+        opening.fill === null ? undefined : elementOf(design, opening.fill);
       const extent: IOpeningOccurrencesExtent | null = AutoMovieEngineDrawing.autoMovieOpeningNominalExtent(
         design,
         opening,
@@ -3319,7 +3336,7 @@ function openingOccurrences(
         basis: extent?.basis ?? "unmeasured",
         place: openingPlace(
           environment,
-          design.boundaries.get(opening.boundary)!,
+          boundaryOf(design, opening.boundary)!,
         ),
       };
     },
@@ -3856,9 +3873,9 @@ function spaceFinishes(
   const materials: Map<string, Set<string>> = new Map();
   for (const boundary of environment.boundaries)
     for (const id of boundary.elements) {
-      const element: IAutoMovieBuiltElement = design.elements.get(id)!;
+      const element: IAutoMovieBuiltElement = elementOf(design, id)!;
       const model: IAutoMovieModel | undefined =
-        element.model === null ? undefined : design.models.get(element.model);
+        element.model === null ? undefined : modelOf(design, element.model);
       if (model === undefined) continue;
       for (const part of model.parts) {
         if (part.material === null) continue;

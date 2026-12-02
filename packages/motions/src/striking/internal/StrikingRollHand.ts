@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanStrikingRoll,
   IAutoMovieVector3,
@@ -55,7 +54,7 @@ export function StrikingRollHand(
       back,
       run,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(run, turn),
+        AutoMovieEngineQuaternion.prepareAxisAngle(run)(turn),
         AutoMovieEngineVector3.cross(run, aside),
       ),
     );
@@ -71,6 +70,8 @@ export function StrikingRollHand(
     { kind: "wrapped", step: 22.5, period: 360 },
     { kind: "wrapped", step: 15, period: 360 },
   ];
+  const choose: ReturnType<typeof StrikingRoll.prepareChosen> =
+    StrikingRoll.prepareChosen(context, tool, back);
   return (
     at: IAutoMovieVector3,
     posture: IAutoMovieMotionHumanStrikingRoll.IChoice["posture"],
@@ -105,7 +106,7 @@ export function StrikingRollHand(
     candidates.sort(
       (a: IStrikingRollHandB, b: IStrikingRollHandB): number => a.rank - b.rank,
     );
-    return StrikingRoll.chosen(context, tool, {
+    return choose({
       frame,
       tried: candidates
         .slice(0, StrikingRoll.TRIED)
@@ -113,7 +114,6 @@ export function StrikingRollHand(
           (candidate: IStrikingRollHandCandidate): number[] => candidate.values,
         ),
       freedoms,
-      back,
       posture,
     });
   };
@@ -150,13 +150,16 @@ export namespace StrikingRollHand {
     along: IAutoMovieVector3,
     aside: IAutoMovieVector3,
   ): (tilt: number, around: number) => IAutoMovieVector3 {
+    const turnAbout: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > = AutoMovieEngineQuaternion.prepareAxisAngle(along);
+    const tiltAbout: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > = AutoMovieEngineQuaternion.prepareAxisAngle(aside);
     return (tilt: number, around: number): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(along, around),
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(aside, tilt),
-          along,
-        ),
+        turnAbout(around),
+        AutoMovieEngineQuaternion.rotateVector(tiltAbout(tilt), along),
       );
   }
 

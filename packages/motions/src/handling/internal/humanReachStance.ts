@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { attemptHumanTouchStance } from "../../compose/internal/attemptHumanTouchStance";
+import { prepareAttemptHumanTouchStance } from "../../compose/internal/attemptHumanTouchStance";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
@@ -163,8 +163,7 @@ export namespace humanReachStance {
         return pickUpPosture.lowered(context, side, grip, reach);
       }
       const tried: pickUpPosture.IStance | null = standing
-        ? (attemptHumanTouchStance(lowering, choice.lower) ??
-          null)
+        ? (prepareAttemptHumanTouchStance(lowering)(choice.lower) ?? null)
         : lowering(choice.lower);
       if (tried === null) break;
       stance = tried;

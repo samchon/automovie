@@ -36,7 +36,7 @@ import { inspectShotSize } from "./internal/inspectShotSize";
 import { memoizedShotSize } from "./internal/memoizedShotSize";
 import { missNote } from "./internal/missNote";
 import { normalizeGrammarShot } from "./internal/normalizeGrammarShot";
-import { worldRootAt } from "./internal/worldRootAt";
+import { prepareWorldRootAt } from "./internal/worldRootAt";
 
 /** Read film grammar and review a shot's visual read. */
 export namespace AutoMovieEngineGrammar {
@@ -239,32 +239,20 @@ export namespace AutoMovieEngineGrammar {
   export function reviewVisualRead(
     props: IAutoMovieReviewVisualRead.IProps,
   ): IAutoMovieReviewNote[] {
-    const motionById: Map<string, IAutoMovieMotion> = new Map(
-      props.motions.map(
-        (motion: IAutoMovieMotion): [string, IAutoMovieMotion] => [
-          motion.id,
-          motion,
-        ],
-      ),
-    );
-    const nodeById: Map<string, IAutoMovieSceneNode> = new Map(
-      props.scene.nodes.map(
-        (node: IAutoMovieSceneNode): [string, IAutoMovieSceneNode] => [
-          node.id,
-          node,
-        ],
-      ),
-    );
     function performerOf(
       performance: IAutoMovieShotPerformance,
     ): IPerformer | null {
-      const node: IAutoMovieSceneNode | undefined = nodeById.get(
-        performance.node,
+      const node: IAutoMovieSceneNode | undefined = props.scene.nodes.find(
+        (candidate: IAutoMovieSceneNode): boolean =>
+          candidate.id === performance.node,
       );
       const motion: IAutoMovieMotion | undefined =
         performance.motion === null
           ? undefined
-          : motionById.get(performance.motion);
+          : props.motions.find(
+              (candidate: IAutoMovieMotion): boolean =>
+                candidate.id === performance.motion,
+            );
       return node === undefined || motion === undefined
         ? null
         : {
@@ -311,13 +299,6 @@ export namespace AutoMovieEngineGrammar {
       );
 
     const contactRadius: number = props.contactRadius ?? DEFAULT_CONTACT_RADIUS;
-    const performanceByNode: Map<string, IAutoMovieShotPerformance> = new Map(
-      props.shot.performances.map(
-        (
-          performance: IAutoMovieShotPerformance,
-        ): [string, IAutoMovieShotPerformance] => [performance.node, performance],
-      ),
-    );
     for (const event of props.shot.events ?? []) {
       if (
         (event.kind !== "hit" && event.kind !== "contact") ||
@@ -326,13 +307,16 @@ export namespace AutoMovieEngineGrammar {
       )
         continue;
       const performance: IAutoMovieShotPerformance | undefined =
-        performanceByNode.get(event.target);
+        props.shot.performances.find(
+          (candidate: IAutoMovieShotPerformance): boolean =>
+            candidate.node === event.target,
+        );
       const performer: IPerformer | null =
         performance === undefined ? null : performerOf(performance);
       if (performer === null) continue;
       const distance: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          worldRootAt(performer, event.time),
+          prepareWorldRootAt(performer)(event.time),
           event.point,
         ),
       );

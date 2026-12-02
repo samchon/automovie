@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -221,16 +221,15 @@ export namespace HumanWeaponHeld {
     const limit: number =
       s.arm +
       AutoMovieEngineVector3.length(
-        HumanHand.offset(context.body, other, "grip").point,
+        HumanHand.prepareOffset(context.body, other, "grip")().point,
       );
+    const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+      prepareResolveHumanTrunk(context.body);
     return (
       pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanStrikingBlade.ISupport | null => {
-      const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
-        context.body,
-        posture,
-      )[upper]!.worldPosition;
+      const shoulder: IAutoMovieVector3 = trunk(posture)[upper]!.worldPosition;
       const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         pose.rotation,
         s.tool.axis,

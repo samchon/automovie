@@ -137,7 +137,7 @@ export namespace StrikingAim {
             predictions[i]!,
           ),
           start,
-          duration: timing.impact - start,
+          end: timing.impact,
         };
       });
     const goals: IAutoMovieVector3[] = [planned];

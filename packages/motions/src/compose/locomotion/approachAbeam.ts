@@ -17,6 +17,7 @@ export function prepareApproachAbeam(
   point: IAutoMovieVector3,
 ) => IAutoMovieVector3 | undefined {
   return (from, to, point) => {
+  const dx: number = to.x - from.x;
   const dz: number = to.z - from.z;
   const length: number = Math.hypot(dx, dz);
   if (length < 1e-9) return undefined;

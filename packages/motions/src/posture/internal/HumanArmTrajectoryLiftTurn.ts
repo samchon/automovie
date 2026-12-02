@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * Where on a straight transport a hand that starts low over a surface may begin
@@ -38,9 +37,11 @@ export function prepareHumanArmTrajectoryLiftTurn(
   to: IAutoMovieVector3,
 ) => number {
   // The hand's collider probes.
-  const probes: readonly number[] = at.owners.flatMap(
-    (owner: HumanArmSegment, i: number): number[] =>
-      owner === "hand" ? [HUMAN_ARM_SURFACE_PROBE + i] : [],
+  const probes: readonly number[] = at.surface.flatMap(
+    (
+      { owner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe,
+      i: number,
+    ): number[] => (owner === "hand" ? [HUMAN_ARM_SURFACE_PROBE + i] : []),
   );
   return (
     start: IAutoMovieMotionHumanArmGeometry.IPlaced,

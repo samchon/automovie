@@ -37,7 +37,8 @@ export namespace HumanArmShapes {
     probe: number,
   ): HumanArmPart {
     if (probe >= HUMAN_ARM_SURFACE_PROBE) {
-      const owner: HumanArmSegment = at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!;
+      const owner: HumanArmSegment =
+        at.surface[probe - HUMAN_ARM_SURFACE_PROBE]!.owner;
       return owner === "upper"
         ? "upperArm"
         : owner === "lower"
@@ -219,7 +220,7 @@ export namespace HumanArmShapes {
         ([p, r]: readonly [IAutoMovieVector3, number], probe: number): void => {
           const owner: HumanArmSegment =
             probe >= HUMAN_ARM_SURFACE_PROBE
-              ? at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!
+              ? at.surface[probe - HUMAN_ARM_SURFACE_PROBE]!.owner
               : probe < 2
                 ? "upper"
                 : probe < 6

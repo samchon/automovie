@@ -238,7 +238,7 @@ export namespace AutoMovieEnginePerformance {
               id: `${actor}:lookAt`,
               skeleton: ctx.skeleton,
               duration,
-              loop: false,
+              loop: "none",
               keyframes: [
                 {
                   time: 0,
@@ -278,7 +278,7 @@ export namespace AutoMovieEnginePerformance {
           id: `${actor}:emote`,
           skeleton: ctx.skeleton,
           duration,
-          loop: false,
+          loop: "none",
           keyframes: [frame(0), frame(duration)],
         };
       }

@@ -1092,13 +1092,13 @@ export namespace AutoMovieEngineArchitecture {
     collector: IAutoMovieViolationAppendSink,
   ): void {
     function bounded(spaceId: string): boolean {
-      const included: Set<string> = AutoMovieEngineBuiltEnvironment.spaceSubtree(
+      const included: string[] = AutoMovieEngineBuiltEnvironment.spaceSubtree(
         environment.spaces,
         spaceId,
       );
       return environment.spaces.some(
         (space: IAutoMovieBuiltSpace): boolean =>
-          included.has(space.id) && AutoMovieEngineBuiltEnvironment.spaceStatesVolume(space),
+          included.includes(space.id) && AutoMovieEngineBuiltEnvironment.spaceStatesVolume(space),
       );
     }
     environment.connectors.forEach(
@@ -1291,7 +1291,7 @@ export namespace AutoMovieEngineArchitecture {
     const carriages: Map<string, IAutoMovieConnectorCarriage> = new Map();
     for (const carriage of operation.carriages)
       if (!carriages.has(carriage.id)) carriages.set(carriage.id, carriage);
-    const owned: Set<string> = AutoMovieEngineBuiltEnvironment.elementSubtree(
+    const owned: string[] = AutoMovieEngineBuiltEnvironment.elementSubtree(
       props.elements,
       connector.elements,
     );
@@ -1305,7 +1305,7 @@ export namespace AutoMovieEngineArchitecture {
             `carriage element "${carriage.element}" does not resolve`,
             carriage.element,
           );
-        else if (connector.elements.length !== 0 && !owned.has(carriage.element))
+        else if (connector.elements.length !== 0 && !owned.includes(carriage.element))
           collector.push(
             "type",
             `${carriagePath}.element`,
@@ -1941,7 +1941,7 @@ export namespace AutoMovieEngineArchitecture {
     const panels: Map<string, IAutoMovieMovablePanel> = new Map();
     for (const panel of operation.panels)
       if (!panels.has(panel.id)) panels.set(panel.id, panel);
-    const owned: Set<string> = AutoMovieEngineBuiltEnvironment.elementSubtree(
+    const owned: string[] = AutoMovieEngineBuiltEnvironment.elementSubtree(
       props.elements,
       opening.fill === null ? [] : [opening.fill],
     );
@@ -1955,7 +1955,7 @@ export namespace AutoMovieEngineArchitecture {
             `panel element "${panel.element}" does not resolve`,
             panel.element,
           );
-        else if (opening.fill !== null && !owned.has(panel.element))
+        else if (opening.fill !== null && !owned.includes(panel.element))
           collector.push(
             "type",
             `${panelPath}.element`,
@@ -4925,7 +4925,7 @@ function appendCombinedStateDefects(
     const indexes: number[] = [];
     operations.forEach(
       (operation: (typeof operations)[number], index: number): void => {
-        if (operation.affected.has(element.id)) indexes.push(index);
+        if (operation.affected.includes(element.id)) indexes.push(index);
       },
     );
     if (indexes.length < 2) continue;
@@ -5032,7 +5032,7 @@ interface IAppendCombinedStateDefectsOperation {
   states: readonly IAppendCombinedStateDefectsOperationState[];
   current: string;
   path: string;
-  affected: Set<string>;
+  affected: string[];
 }
 
 /*

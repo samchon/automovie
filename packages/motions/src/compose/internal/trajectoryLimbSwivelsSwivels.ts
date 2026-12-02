@@ -15,15 +15,15 @@ import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPostu
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
-import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
+import { prepareTrajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import {
-  trajectoryLimbSwivelKnotsBetween,
+  prepareTrajectoryLimbSwivelKnotsBetween,
   trajectoryLimbSwivelKnotsRates,
 } from "./trajectoryLimbSwivelKnots";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
@@ -109,24 +109,31 @@ export function trajectoryLimbSwivelsSwivels(
     prepareResolveHumanPosture(body);
   const refit: ReturnType<typeof prepareRefitHumanPosture> =
     prepareRefitHumanPosture(body, { assembled: true });
-  const shown: readonly ReturnType<typeof prepareReadHumanLimbSeed>[] =
-    limbs.map(
-      (limb: AutoMovieHumanLimb): ReturnType<typeof prepareReadHumanLimbSeed> =>
-        prepareReadHumanLimbSeed(body, limb),
-    );
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
+  const leftSeed: ReturnType<typeof prepareTrajectoryHumanElbowPathSeed> =
+    prepareTrajectoryHumanElbowPathSeed(body, "leftArm");
+  const rightSeed: ReturnType<typeof prepareTrajectoryHumanElbowPathSeed> =
+    prepareTrajectoryHumanElbowPathSeed(body, "rightArm");
 
   const leftAngles: ReturnType<typeof prepareHumanArmAnglesAngles> =
     prepareHumanArmAnglesAngles("left");
   const rightAngles: ReturnType<typeof prepareHumanArmAnglesAngles> =
     prepareHumanArmAnglesAngles("right");
 
-  // Each traced limb's place among the posture's limbs, and whether a place
-  // is one of the other limbs a knot's resolve may fit.
-  const places: readonly number[] = limbs.map((limb: AutoMovieHumanLimb) =>
-    HUMAN_POSTURE_LIMBS.indexOf(limb),
+  // Each traced limb with its place among the posture's limbs and its shown
+  // seed, and whether a place is one of the other limbs a knot's resolve may
+  // fit.
+  const members: readonly IMember[] = limbs.map(
+    (limb: AutoMovieHumanLimb): IMember => ({
+      limb,
+      place: HUMAN_POSTURE_LIMBS.indexOf(limb),
+      shown: prepareReadHumanLimbSeed(body, limb),
+    }),
   );
   const others: readonly boolean[] = HUMAN_POSTURE_LIMBS.map(
-    (_: AutoMovieHumanLimb, place: number): boolean => !places.includes(place),
+    (_: AutoMovieHumanLimb, place: number): boolean =>
+      !members.some((member: IMember): boolean => member.place === place),
   );
   function fit(
     t: number,
@@ -150,14 +157,14 @@ export function trajectoryLimbSwivelsSwivels(
     // would refit the other limbs and place the seeded ones for knots no
     // reader takes. The other limbs' continuation seeds carry on from the
     // knot before.
-    const traced: AutoMovieHumanLimb[] = limbs.filter(
-      (_: AutoMovieHumanLimb, place: number): boolean => holds[place]!,
-    );
+    const traced: AutoMovieHumanLimb[] = members
+      .filter(({ place }: IMember): boolean => holds[place]!)
+      .map(({ limb }: IMember): AutoMovieHumanLimb => limb);
     if (
       planned === undefined &&
       traced.length !== 0 &&
-      places.every(
-        (place: number): boolean =>
+      members.every(
+        ({ place }: IMember): boolean =>
           goal[place] === undefined || goal[place]!.seed !== undefined,
       )
     ) {
@@ -169,7 +176,7 @@ export function trajectoryLimbSwivelsSwivels(
           others[place]! ? undefined : one?.seed,
       );
       return {
-        seconds: t,
+        time: t,
         seeds: recorded(seeds),
         placed: seeds,
         others: from?.others ?? [],
@@ -215,15 +222,14 @@ export function trajectoryLimbSwivelsSwivels(
     // feasible swivel nearest the reference). A limb whose goal the knot
     // before held but whose fit reported no seed there keeps its own fit.
     if (from !== undefined) {
-      for (let n: number = 0; n < places.length; ++n) {
-        const place: number = places[n]!;
+      for (const { place, shown } of members) {
         if (
           continued[place] !== undefined ||
-          !holds[n]! ||
-          from.holds?.[n] !== false
+          !holds[place]! ||
+          from.holds?.[place] !== false
         )
           continue;
-        const seed: IAutoMovieSwivelSeed | null = shown[n]!(
+        const seed: IAutoMovieSwivelSeed | null = shown(
           resolve({ ...posture, limbs: {} }).pose,
         );
         // The swivel and the branch only: the forearm's turn the goal's own
@@ -249,7 +255,7 @@ export function trajectoryLimbSwivelsSwivels(
       solved = resolve(posture);
     else {
       const assembly: IAutoMovieMotionHumanPosture.IAssembled =
-        assembleHumanPosture(body, posture);
+        assemble(posture);
       solved = refit(assembly.pose, assembly.limbs, recorded(continued));
     }
     const solves: Places<IAutoMovieSwivelSeed | null> = listed(solved.seeds);
@@ -261,17 +267,16 @@ export function trajectoryLimbSwivelsSwivels(
     // shows, read in closed form (`readHumanLimbSeed`). So the trajectory leaves
     // no second a read would fill from another solution, and the next knot
     // continues the arm, never cold.
-    for (let n: number = 0; n < places.length; ++n) {
-      const place: number = places[n]!;
+    for (const { place, shown } of members) {
       const seed: IAutoMovieSwivelSeed | null | undefined =
         solves[place] ??
-        (!holds[n]!
+        (!holds[place]!
           ? undefined
-          : (from?.placed[place] ?? shown[n]!(solved.pose)));
+          : (from?.placed[place] ?? shown(solved.pose)));
       if (seed !== undefined && seed !== null) seeds[place] = seed;
     }
     return {
-      seconds: t,
+      time: t,
       seeds: recorded(seeds),
       placed: seeds,
       others: solves.map(
@@ -285,9 +290,12 @@ export function trajectoryLimbSwivelsSwivels(
       holds,
     };
   }
-  // Which of the traced limbs have a goal, in the limbs' order.
+  // Which limbs, by place, are traced and have a goal.
   function held(goal: Places<IAutoMovieHumanLimbGoal>): readonly boolean[] {
-    return places.map((place: number): boolean => goal[place] !== undefined);
+    return others.map(
+      (other: boolean, place: number): boolean =>
+        !other && goal[place] !== undefined,
+    );
   }
 
   // Put the frame grid between the plan's instants so a rounded frame and
@@ -315,7 +323,7 @@ export function trajectoryLimbSwivelsSwivels(
     props.entry === undefined
       ? undefined
       : {
-          seconds: span.start,
+          time: span.start,
           seeds: props.entry,
           placed: listed(props.entry),
           others: [],
@@ -337,7 +345,7 @@ export function trajectoryLimbSwivelsSwivels(
     near: ReturnType<typeof prepareNear>,
   ): IFit {
     return before !== undefined && before.text === text
-      ? { ...before, seconds: times[k]!, text }
+      ? { ...before, time: times[k]!, text }
       : { ...fit(times[k]!, posture, from, near, undefined, 1), text };
   }
   // A knot stands fitted on every grid frame only where the swivels need
@@ -450,9 +458,11 @@ export function trajectoryLimbSwivelsSwivels(
     let refused: boolean = before.refused;
     while (m >= 2) {
       const j: number = last.index + m;
-      const expected: Partial<
-        Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>
-      > = predicted(prior, last, j);
+      const expected: Places<IAutoMovieSwivelSeed> = predicted(
+        prior,
+        last,
+        j,
+      );
       const { posture, text }: IRead = reads[j - k]!;
       const trial: IFit | undefined = tried(j, posture, last.knot, m);
       const miss: number =
@@ -591,12 +601,9 @@ export function trajectoryLimbSwivelsSwivels(
       arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
     ): IStrode => {
       const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
-      const seed: IAutoMovieSwivelSeed | null = trajectoryHumanElbowPathSeed(
-        body,
-        posture,
-        limb,
-        arm,
-      );
+      const seed: IAutoMovieSwivelSeed | null = (
+        limb === "leftArm" ? leftSeed : rightSeed
+      )(posture, arm);
       // A planned stretch is no continuation to stride from.
       return {
         knot: fit(
@@ -632,18 +639,27 @@ export function trajectoryLimbSwivelsSwivels(
       Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
     > => seeds;
   }
+  const between: readonly ReturnType<
+    typeof prepareTrajectoryLimbSwivelKnotsBetween
+  >[] = knots
+    .slice(0, -1)
+    .map(
+      (
+        knot: IFit,
+        k: number,
+      ): ReturnType<typeof prepareTrajectoryLimbSwivelKnotsBetween> =>
+        prepareTrajectoryLimbSwivelKnotsBetween(
+          knot,
+          knots[k + 1]!,
+          rates[k]!,
+          rates[k + 1]!,
+        ),
+    );
   return (
     t: number,
   ): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> => {
     const inside: number = Math.min(Math.max(t, span.start), span.end);
-    const k: number = segmentAt(inside);
-    return trajectoryLimbSwivelKnotsBetween(
-      inside,
-      knots[k]!,
-      knots[k + 1]!,
-      rates[k]!,
-      rates[k + 1]!,
-    );
+    return between[segmentAt(inside)]!(inside);
   };
 }
 
@@ -653,6 +669,16 @@ export function trajectoryLimbSwivelsSwivels(
 interface IFitted {
   index: number;
   knot: IFit;
+}
+
+/*
+ * A traced limb with its place among the posture's limbs and the reader of its
+ * seed as the display shows it.
+ */
+interface IMember {
+  limb: AutoMovieHumanLimb;
+  place: number;
+  shown: ReturnType<typeof prepareReadHumanLimbSeed>;
 }
 
 /*
@@ -676,8 +702,8 @@ interface IFit extends ITrajectoryLimbSwivelKnotsSwivelKnot {
   others: Places<IAutoMovieSwivelSeed>;
 
   /*
-   * In the traced limbs' order, which of them the plan writes a goal for at
-   * its second; unknown for the entered knot.
+   * By the limbs' places, which of the traced limbs the plan writes a goal for
+   * at its second; unknown for the entered knot.
    */
   holds?: readonly boolean[];
 }
@@ -850,7 +876,7 @@ function along(from: IFit, to: IFit, ratio: number, t: number): IFit {
   return {
     ...from,
     text: undefined,
-    seconds: t,
+    time: t,
     seeds: recorded(placed),
     placed,
   };

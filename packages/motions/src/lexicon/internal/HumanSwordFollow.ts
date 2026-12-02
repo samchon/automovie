@@ -81,7 +81,7 @@ export function HumanSwordFollow(
   const unit: IAutoMovieSuperposeMinimumJerk.IUnit = {
     displacement: AutoMovieEngineVector3.subtract(point, planned),
     start: 0,
-    duration: contact,
+    end: contact,
   };
   const course: ReturnType<
     typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition

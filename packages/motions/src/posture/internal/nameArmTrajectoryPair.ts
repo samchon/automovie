@@ -22,7 +22,7 @@ export function prepareNameArmTrajectoryPair(
   return (probe: number, shape: number): string => {
     const owner: string =
       probe >= HUMAN_ARM_SURFACE_PROBE
-        ? (frame.owners[probe - HUMAN_ARM_SURFACE_PROBE] ?? "arm")
+        ? (frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]?.owner ?? "arm")
         : probe < 2
           ? "upper"
           : probe < 6
@@ -32,7 +32,9 @@ export function prepareNameArmTrajectoryPair(
     // the hand's probes carry its fingers too. The one refusal's part is
     // resolved here, once.
     const part: number | undefined =
-      probe >= HUMAN_ARM_SURFACE_PROBE ? frame.segments[probe - HUMAN_ARM_SURFACE_PROBE] : undefined;
+      probe >= HUMAN_ARM_SURFACE_PROBE
+        ? frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]?.segment
+        : undefined;
     const bone: string | undefined =
       part === undefined
         ? undefined

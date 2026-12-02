@@ -483,11 +483,18 @@ function preparePairArm(
     apply: prepareApplyHumanLimbFit(body, limb),
     seed: prepareReadHumanLimbSeed(body, limb),
     posed: HumanArmClearance.preparePosed(side),
-    read: (pose: IAutoMoviePose): IAutoMovieMotionHumanArmClearance.IArm => ({
-      upper: triple(pose, mine.upper),
-      lower: triple(pose, mine.lower),
-      hand: triple(pose, mine.hand),
-    }),
+    read: (pose: IAutoMoviePose): IAutoMovieMotionHumanArmClearance.IArm => {
+      const placed: (IAutoMovieJointPose | undefined)[] = [];
+      for (const joint of pose.joints) {
+        const at: number = AutoMovieEngineBoneIndex[joint.bone];
+        if (placed[at] === undefined) placed[at] = joint;
+      }
+      return {
+        upper: triple(placed[AutoMovieEngineBoneIndex[mine.upper]]),
+        lower: triple(placed[elbow]),
+        hand: triple(placed[wrist]),
+      };
+    },
     meets: (bones: IAutoMovieResolvedBones): boolean =>
       overshoot(
         obstacles(bones).filter(
@@ -504,12 +511,8 @@ function preparePairArm(
  * A joint's clinical triple as a pose records it.
  */
 function triple(
-  pose: IAutoMoviePose,
-  bone: AutoMovieHumanoidBone,
+  j: IAutoMovieJointPose | undefined,
 ): readonly [number, number, number] {
-  const j: IAutoMovieJointPose | undefined = pose.joints.find(
-    (x: IAutoMovieJointPose): boolean => x.bone === bone,
-  );
   return [j?.flexion ?? 0, j?.abduction ?? 0, j?.twist ?? 0];
 }
 

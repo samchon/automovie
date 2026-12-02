@@ -40,6 +40,10 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     frequency,
   } = track;
   const radiansPerSecond: number = 2 * Math.PI * frequency;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
   /*
    * The hand transport and grip strength at the requested second.
    */
@@ -60,9 +64,7 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     wrist: out.wrist(t),
     rotation: out.turn(t),
     digits: shapeAt(t / reach),
-    ...(t >= reach
-      ? {}
-      : { weight: AutoMovieEngineMotionSampling.minimumJerkShare(t / reach) }),
+    ...(t >= reach ? {} : { weight: share(t / reach) }),
   });
   const pump: HandAt = (t: number): IHandMotion => {
     const sinceReach: number = t - reach;
@@ -78,9 +80,7 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   };
   const returning: HandAt = (t: number): IHandMotion => {
     const sinceShake: number = t - reach - shake;
-    const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      sinceShake / back,
-    );
+    const weight: number = share(sinceShake / back);
     return {
       wrist: home.wrist(sinceShake),
       rotation: home.turn(sinceShake),
@@ -103,7 +103,7 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
       const arm: IAutoMovieHumanLimbGoal = {
         point: wrist,
         rotation,
-        bend: AutoMovieMotionHumanBend.hang(body, posture, side),
+        bend: hang(posture),
         ...(weight === undefined
           ? { planted: true, reference: reference }
           : { reference: { ...reference, weight } }),

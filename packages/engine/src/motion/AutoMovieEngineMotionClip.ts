@@ -349,7 +349,7 @@ export namespace AutoMovieEngineMotionClip {
       id,
       name: props.name ?? null,
       duration,
-      loop: false,
+      loop: "none",
       tracks: [root, ...(articulation?.tracks ?? [])].flatMap((keys) =>
         entityTracks(keys, times),
       ),
@@ -645,7 +645,7 @@ export namespace AutoMovieEngineMotionClip {
   export function sequenceMotion(
     id: string,
     parts: IAutoMovieMotion[],
-    loop: boolean = false,
+    loop: IAutoMovieMotion["loop"] = "none",
   ): IAutoMovieMotion {
     if (parts.length === 0) throw new Error("sequence parts must not be empty");
 
@@ -724,7 +724,7 @@ export namespace AutoMovieEngineMotionClip {
       id,
       skeleton,
       duration,
-      loop: false,
+      loop: "none",
       keyframes: [key(0, rest), key(duration * 0.5, pose), key(duration, pose)],
     };
   }
@@ -745,7 +745,7 @@ export namespace AutoMovieEngineMotionClip {
       id,
       skeleton,
       duration,
-      loop: false,
+      loop: "none",
       keyframes: [
         prepareKey("easeIn")(0, rest),
         prepareKey("easeOut")(duration * 0.4, pose),
@@ -825,7 +825,7 @@ export namespace AutoMovieEngineMotionClip {
       id: props.id,
       skeleton: props.skeleton,
       duration: props.duration,
-      loop: false,
+      loop: "none",
       keyframes,
     };
   }
@@ -905,7 +905,7 @@ export namespace AutoMovieEngineMotionClip {
       id,
       skeleton: sorted[0]?.motion.skeleton ?? "",
       duration: keyframes.length ? keyframes[keyframes.length - 1]!.time : 0,
-      loop: false,
+      loop: "none",
       keyframes,
       gaitCycle,
     };
@@ -973,7 +973,7 @@ export namespace AutoMovieEngineMotionClip {
         id,
         skeleton,
         duration: period,
-        loop: true,
+        loop: "repeat",
         keyframes,
         // The bake IS one cycle; a phase-seeded bake starts mid-stride, so its
         // local t = 0 sits at `phase` within the cycle: phase(t) = (phase + t) %
@@ -1002,7 +1002,7 @@ export namespace AutoMovieEngineMotionClip {
         ({ ratio, rootY, legFlex }: IJumpStop): IAutoMovieKeyframe =>
           key(ratio * duration, jumpPose(skeleton, rootY, legFlex)),
       );
-      return { id, skeleton, duration, loop: false, keyframes };
+      return { id, skeleton, duration, loop: "none", keyframes };
     }
     const shape: readonly IGestureStop[] | null = gestureShape(kind);
     if (shape === null) return null;
@@ -1016,7 +1016,7 @@ export namespace AutoMovieEngineMotionClip {
           ),
         }),
     );
-    return { id, skeleton, duration, loop: false, keyframes };
+    return { id, skeleton, duration, loop: "none", keyframes };
   }
 
   /**
@@ -1038,7 +1038,7 @@ export namespace AutoMovieEngineMotionClip {
       id,
       skeleton,
       duration,
-      loop: false,
+      loop: "none",
       keyframes: [
         key(0, { ...pose, skeleton }),
         key(duration, { ...pose, skeleton }),
@@ -1091,7 +1091,7 @@ export namespace AutoMovieEngineMotionClip {
       id,
       skeleton: skeleton.id,
       duration,
-      loop: false,
+      loop: "none",
       keyframes: [
         key(0, rest),
         key(peak, flinch),

@@ -132,22 +132,21 @@ function planPickUp(
     entity: params.prop,
     site: params.handle,
   };
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: grip,
-    seconds: 0,
-  }).travel;
+  })(0).travel;
   const width: number = AutoMovieMotionHumanGrip.width(context, {
     target: grip,
     side,
   });
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
-  const taken: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+  const taken: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
-    { target: grip, seconds: 0 },
-  );
+    { target: grip },
+  )(0);
   const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(taken.position, {
     x: 0,
     y: lift,
@@ -158,10 +157,10 @@ function planPickUp(
     name: "carry",
     side,
   };
-  const carrying: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+  const carrying: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
-    { target: carry, seconds: 0 },
-  );
+    { target: carry },
+  )(0);
   const carried: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(carrying.position, raised),
   );

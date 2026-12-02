@@ -12,8 +12,8 @@ import type {
 
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IStandFootPlacement } from "./placeStandFoot";
-import { placeStandFoot } from "./placeStandFoot";
-import { standingLegs } from "./standingLegs";
+import { preparePlaceStandFoot } from "./placeStandFoot";
+import { prepareStandingLegs } from "./prepareStandingLegs";
 
 /*
  * Prepare a stance's feet on a body.
@@ -30,27 +30,25 @@ export function prepareWriteStandFeet(
   ratio: number,
   carry?: IAutoMovieMotionHumanSupportCarry.ICarry,
 ) => IAutoMovieMotionHumanPosture {
+  const placeLeft: ReturnType<typeof preparePlaceStandFoot> =
+    preparePlaceStandFoot(body, "left");
+  const placeRight: ReturnType<typeof preparePlaceStandFoot> =
+    preparePlaceStandFoot(body, "right");
+  const legsAt: ReturnType<typeof prepareStandingLegs> =
+    prepareStandingLegs(body);
   return (feet: IHumanStandFeet) => {
     const { left, right } = feet;
+    const nearAt: ReturnType<typeof placeLeft> = placeLeft(left);
+    const farAt: ReturnType<typeof placeRight> = placeRight(right);
     return (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
       carry?: IAutoMovieMotionHumanSupportCarry.ICarry,
     ): IAutoMovieMotionHumanPosture => {
-      const near: IStandFootPlacement = placeStandFoot(
-        body,
-        "left",
-        left,
-        ratio,
-      );
-      const far: IStandFootPlacement = placeStandFoot(
-        body,
-        "right",
-        right,
-        ratio,
-      );
+      const near: IStandFootPlacement = nearAt(ratio);
+      const far: IStandFootPlacement = farAt(ratio);
       const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
-        standingLegs(body, posture.root, posture.yaw, {
+        legsAt(posture.yaw)(posture.root, {
           left: carry?.point(near.ankle) ?? near.ankle,
           right: carry?.point(far.ankle) ?? far.ankle,
         });
@@ -99,19 +97,19 @@ function turned(
 export function prepareStandFeetOffset(
   body: IAutoMovieMotionHumanBody,
 ): (feet: IHumanStandFeet) => (ratio: number) => IAutoMovieVector3 {
+  const placeLeft: ReturnType<typeof preparePlaceStandFoot> =
+    preparePlaceStandFoot(body, "left");
+  const placeRight: ReturnType<typeof preparePlaceStandFoot> =
+    preparePlaceStandFoot(body, "right");
   return (feet: IHumanStandFeet) => {
     const { left, right, flat } = feet;
+    const nearAt: ReturnType<typeof placeLeft> = placeLeft(left);
+    const farAt: ReturnType<typeof placeRight> = placeRight(right);
     return (ratio: number): IAutoMovieVector3 =>
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(
-            placeStandFoot(body, "left", left, ratio).ankle,
-            flat.left,
-          ),
-          AutoMovieEngineVector3.subtract(
-            placeStandFoot(body, "right", right, ratio).ankle,
-            flat.right,
-          ),
+          AutoMovieEngineVector3.subtract(nearAt(ratio).ankle, flat.left),
+          AutoMovieEngineVector3.subtract(farAt(ratio).ankle, flat.right),
         ),
         0.5,
       );

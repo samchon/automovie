@@ -408,7 +408,7 @@ export namespace AutoMovieEngineCamera {
       id: clipId,
       name: null,
       duration: shotDuration,
-      loop: false,
+      loop: "none",
       tracks: [
         {
           channel: { kind: "node", node: camera.id, path: "translation" },

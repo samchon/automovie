@@ -57,6 +57,8 @@ export namespace pianoPedalStroke {
         presses.length,
         (index: number): number => presses[index]!.end,
       );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number => {
       const press: IAutoMovieMotionHumanPianoPedal.IPress | undefined =
         presses[after(t)];
@@ -68,7 +70,7 @@ export namespace pianoPedalStroke {
         t < press.time
           ? (t - press.start) / (press.time - press.start)
           : (press.end - t) / (press.end - press.release);
-      return Math.min(1, AutoMovieEngineMotionSampling.minimumJerkShare(ratio));
+      return Math.min(1, share(ratio));
     };
   }
 }

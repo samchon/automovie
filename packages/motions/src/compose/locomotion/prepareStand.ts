@@ -101,7 +101,7 @@ export function prepareStand(
       events: [{ name: "settled", ratio: settle / duration }],
       // Once settled, without sway or a moving support, every term is constant.
       ...(stand.sway === 0 && on === undefined && settle < duration
-        ? { still: [settle, duration] as const }
+        ? { still: { start: settle, end: duration } }
         : {}),
       contacts: [
         plant("leftFoot", stand.supports.left),

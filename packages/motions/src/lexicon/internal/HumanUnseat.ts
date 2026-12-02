@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { KnockdownFloor } from "../../reaction/internal/KnockdownFloor";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatData } from "./HumanUnseatData";
@@ -117,26 +117,26 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   }
   const slumping: boolean = params.fall === "slump";
   const leave: number = release + (slumping ? HumanUnseatPose.SLUMP : 0);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const slumpAt = (t: number): number =>
     slumping
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, Math.max(0, (t - release) / HumanUnseatPose.SLUMP)),
-        )
+      ? share(Math.min(1, Math.max(0, (t - release) / HumanUnseatPose.SLUMP)))
       : 0;
   const seatedAt = (t: number): IAutoMovieMotionHumanPosture =>
     HumanUnseatPose.slumped(carried(t), slumpAt(t));
 
   // A slumped rider who stays on is carried to the end, the hand in the mane.
   if (slumping && params.stays !== false) {
-    const duration: number = leave + lie;
+    const end: number = leave + lie;
     const mane: ((film: number) => IAutoMovieVector3) | undefined =
       params.mane === undefined
         ? undefined
         : HumanMountedFrame.prepareContact(support, params.mane);
     const reachMane = HumanUnseatPose.prepareReach(other(side));
     return {
-      end: duration,
-      events: [{ name: "slump", ratio: release / duration }],
+      end,
+      events: [{ name: "slump", ratio: release / end }],
       contacts: [
         window("seat", "seat", 0, 1, params.on),
         ...(params.mane === undefined
@@ -145,20 +145,22 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
               window(
                 `${other(side)}Hand`,
                 "grip",
-                leave / duration,
+                leave / end,
                 1,
                 params.on,
               ),
             ]),
       ],
       base: entered,
-      posture: (requested: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, Math.min(duration, requested));
-        const shown: IAutoMovieMotionHumanPosture = seatedAt(t);
-        const point: IAutoMovieVector3 | undefined = mane?.(context.offset + t);
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const clamped: number = Math.max(0, Math.min(end, t));
+        const shown: IAutoMovieMotionHumanPosture = seatedAt(clamped);
+        const point: IAutoMovieVector3 | undefined = mane?.(
+          context.offset + clamped,
+        );
         return point === undefined
           ? shown
-          : reachMane(shown, point, slumpAt(t));
+          : reachMane(shown, point, slumpAt(clamped));
       },
     };
   }
@@ -190,11 +192,9 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 
   // The lie it lands into and the height its root lies or stands at.
-  const lying: KnockdownFloor.IFold = KnockdownFloor.fold(
+  const lying: KnockdownFloor.IFold = KnockdownFloor.prepareFold(
     KnockdownFloor.fit(context.body, 1),
-    1,
-    1,
-  );
+  )(1, 1);
   const standing: boolean = params.fall === "clear";
   const floor: number = standing
     ? HumanUnseatPose.standingHeight(context.body)
@@ -243,7 +243,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     ? at.yaw
     : (Math.atan2(-travel.x, -travel.z) * 180) / Math.PI;
   const land: number = leave + flight.land;
-  const duration: number = land + Math.max(lie, flight.stop);
+  const end: number = land + Math.max(lie, flight.stop);
   // The flying body, without the reaching hand, at a local second.
   const flying = HumanUnseatPose.prepareFlying(
     context.body,
@@ -256,9 +256,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     const u: number = Math.max(0, t - leave);
     return flying(
       flightAt(u),
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        flight.land === 0 ? 1 : Math.min(1, u / flight.land),
-      ),
+      share(flight.land === 0 ? 1 : Math.min(1, u / flight.land)),
     );
   };
   const besideOf = HumanUnseatPose.prepareBeside(side, context.body);
@@ -285,7 +283,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     });
   const touch: number = reached;
   const hand: string = `${side}Hand`;
-  const before: number = leave / duration;
+  const before: number = leave / end;
 
   // The flying body with the falling hand sent to its place beside the
   // shoulder, at a local second after the release.
@@ -296,11 +294,13 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   // The palm bears on the floor at the hand's place, palm down. The goal's
   // point is the wrist's, so it stands the palm's offset off that place,
   // turned with the hand: the palm, not the wrist, is on the floor.
-  const palm: IAutoMovieVector3 = HumanHand.offset(
+  const palm: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     side,
     "palm",
-  ).point;
+  )().point;
+  const palmTurn: ReturnType<typeof HumanHand.prepareRotation> =
+    HumanHand.prepareRotation(side);
   const armOf = (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieHumanLimbGoal =>
@@ -314,7 +314,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   const palmDown = (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieQuaternion =>
-    HumanHand.rotation(side, {
+    palmTurn({
       fingers: AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
         { x: side === "left" ? 1 : -1, y: 0, z: 0 },
@@ -331,10 +331,12 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     ? 0
     : ((): number => {
         const lain: IAutoMovieMotionHumanPosture = reaching(land);
-        return humanArmReachAttitude({
+        return prepareHumanArmReachAttitude({
           body: context.body,
-          posture: lain,
           side,
+          name: "fall",
+        })({
+          posture: lain,
           bend: armOf(lain).bend,
           requested: palmDown(lain),
           axis: { x: 0, y: 1, z: 0 },
@@ -343,15 +345,18 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
               onFloor(lain),
               AutoMovieEngineQuaternion.rotateVector(rotation, palm),
             ),
-          name: "fall",
         }).turn;
       })();
+  // The turn about the vertical the palm's heading takes, fixed at the landing.
+  const headed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    { x: 0, y: 1, z: 0 },
+  )(heading);
   const goals: IAutoMovieMotionHumanActionPlan = {
-    end: duration,
+    end,
     events: [
       { name: "release", ratio: before },
-      ...(standing ? [] : [{ name: "touch", share: touch / duration }]),
-      { name: "land", ratio: land / duration },
+      ...(standing ? [] : [{ name: "touch", ratio: touch / end }]),
+      { name: "land", ratio: land / end },
     ],
     contacts: [
       window("seat", "seat", 0, before, params.on),
@@ -363,34 +368,28 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
         : []),
       ...(standing
         ? (["leftFoot", "rightFoot"] as const).map((part) =>
-            window(part, "plant", land / duration, 1),
+            window(part, "plant", land / end, 1),
           )
         : [
-            window(hand, "plant", touch / duration, 1),
-            window("back", "lie", land / duration, 1),
+            window(hand, "plant", touch / end, 1),
+            window("back", "lie", land / end, 1),
           ]),
     ],
     base: { kind: standing ? "standing" : "lying" },
-    posture: (requested: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, requested));
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(end, t));
       // The release instant is still the seat's: the body leaves it with the
       // seat's own pose (the flight starts from it), and the falling hand's
       // trajectory leaves from the arm shown there, which the trajectory reads off
       // this plan at its span's start.
-      if (t <= leave) return seatedAt(t);
+      if (clamped <= leave) return seatedAt(clamped);
       // After the release the falling hand's goal is its place on the floor beside the shoulder, which the trajectory reaches by the touch.
-      if (standing) return flown(t);
-      const reached: IAutoMovieMotionHumanPosture = reaching(t);
+      if (standing) return flown(clamped);
+      const reached: IAutoMovieMotionHumanPosture = reaching(clamped);
       // The palm on the floor at its reachable heading, from the touch on; until then the goal is only where the trajectory is bound.
       const rotation: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              heading,
-            ),
-            palmDown(reached),
-          ),
+          AutoMovieEngineQuaternion.multiply(headed, palmDown(reached)),
         );
       const down: IAutoMovieHumanLimbGoal = {
         ...armOf(reached),
@@ -400,7 +399,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
         ),
         contact: palm,
         rotation,
-        planted: t >= touch,
+        planted: clamped >= touch,
       };
       return {
         ...reached,
@@ -418,11 +417,10 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     plan: goals,
     side,
     // The trajectory leaves from the arm shown at the release: the carried seat's, not the entry's.
-    rest: humanArmAnglesAngles(
-      resolveHumanPosture(context.body, seatedAt(leave)).pose,
-      side,
+    rest: prepareHumanArmAnglesAngles(side)(
+      prepareResolveHumanPosture(context.body)(seatedAt(leave)).pose,
     ),
-    span: { start: leave, ready: touch, relax: duration, end: duration },
+    span: { start: leave, ready: touch, relax: end, end },
   });
   return {
     ...traced,

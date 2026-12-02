@@ -44,14 +44,14 @@ function plan(
   const events: IAutoMovieMotionEvent[] = [keyboard, foot].flatMap((part) =>
     part.events.map((event) => ({
       ...event,
-      share: event.ratio * (part.end / duration),
+      ratio: event.ratio * (part.end / duration),
     })),
   );
   const drives: IAutoMovieMotionPropDrive[] = [keyboard, foot].flatMap((part) =>
     (part.drives ?? []).map((drive) => ({
       ...drive,
-      from: drive.start * (part.end / duration),
-      to: drive.end * (part.end / duration),
+      start: drive.start * (part.end / duration),
+      end: drive.end * (part.end / duration),
     })),
   );
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
@@ -60,8 +60,8 @@ function plan(
       .filter((contact) => contact.part === "rightFoot")
       .map((contact) => ({
         ...contact,
-        from: contact.start * (foot.end / duration),
-        to: contact.end === 1 ? 1 : contact.end * (foot.end / duration),
+        start: contact.start * (foot.end / duration),
+        end: contact.end === 1 ? 1 : contact.end * (foot.end / duration),
       })),
   ];
   return {

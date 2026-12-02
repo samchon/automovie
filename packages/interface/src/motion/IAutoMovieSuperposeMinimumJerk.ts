@@ -10,8 +10,8 @@ export namespace IAutoMovieSuperposeMinimumJerk {
     /** Start, seconds. */
     start: number;
 
-    /** Duration, seconds; positive. */
-    duration: number;
+    /** End, seconds, after `start`. */
+    end: number;
   }
 
   /** The moved point at an instant. */

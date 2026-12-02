@@ -43,7 +43,7 @@ export interface IAutoMovieMotionHumanPreparedPosture
    * The action seconds over which nothing a leg's fit reads moves; none when
    * absent.
    */
-  legsStill?: readonly [number, number];
+  legsStill?: { start: number; end: number };
 
   /**
    * The channels that follow another performer live, each over its own action
@@ -62,7 +62,7 @@ export interface IAutoMovieMotionHumanPreparedPosture
    * The action seconds over which its posture is one and the same; none when
    * absent.
    */
-  still?: readonly [number, number];
+  still?: { start: number; end: number };
 
   /**
    * Write joints already in their displayed frame over the pose displayed, last

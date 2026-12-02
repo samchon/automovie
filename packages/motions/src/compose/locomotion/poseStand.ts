@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { standFeetOffset, writeStandFeet } from "./writeStandFeet";
+import { prepareStandFeetOffset, prepareWriteStandFeet } from "./writeStandFeet";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
@@ -26,20 +26,19 @@ export function preparePoseStand(
   const { feet, initial, joints }: IHumanStandSettle = stand;
   const rootAt: (u: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(stand.from, stand.middle);
+  const offsetAt: ReturnType<ReturnType<typeof prepareStandFeetOffset>> =
+    prepareStandFeetOffset(body)(feet);
+  const write: ReturnType<ReturnType<typeof prepareWriteStandFeet>> =
+    prepareWriteStandFeet(body)(feet);
   return (ratio, swayed, carry) => {
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          rootAt(ratio),
-          standFeetOffset(body, feet, ratio),
-        ),
+        AutoMovieEngineVector3.add(rootAt(ratio), offsetAt(ratio)),
         AutoMovieEngineVector3.scale(initial, ratio - 1),
       ),
       swayed,
     );
-    return writeStandFeet(
-      body,
-      feet,
+    return write(
       {
         root: carry?.point(root) ?? root,
         yaw: feet.yaw + (carry?.yaw ?? 0),

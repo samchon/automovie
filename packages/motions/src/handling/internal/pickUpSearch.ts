@@ -18,12 +18,12 @@ import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_C
 import { humanGripCandidatesTilts } from "../../compose/internal/humanGripCandidatesTilts";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { humanGraspAround, humanGraspHand } from "../../compose/internal/HumanGrasp";
-import type { humanGraspReachable } from "../../compose/internal/HumanGrasp";
+import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspDemand } from "./HumanGraspDemand";
-import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { PickUpSearchData } from "./PickUpSearchData";
 import { pickUpPosture } from "./pickUpPosture";
@@ -57,8 +57,12 @@ export function preparePickUpSearch(
   // (`IAutoMovieAffordance.symmetry`), and tilted only where a round handle
   // is taken in a power grip, whose handle lies diagonally across the palm
   // (`humanGripCandidatesTilts`).
+  const handAt: ReturnType<typeof prepareHumanGraspHand> =
+    prepareHumanGraspHand(body, side);
+  const around: ReturnType<typeof prepareHumanGraspReachAround> =
+    prepareHumanGraspReachAround(authored);
   function goal(turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist {
-    return humanGraspHand(body, side, humanGraspAround(authored, turn), tilt);
+    return handAt(around(turn), tilt);
   }
   const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
     context
@@ -83,7 +87,9 @@ export function preparePickUpSearch(
   // demanding action's, or the held tool's for a use), measured as the
   // worst judgement's share of its bound; the grasp's and the lift's are
   // unjudged.
-  const required: Parameters<typeof humanGraspReachable>[8] =
+  const required: Parameters<
+    ReturnType<ReturnType<typeof prepareHumanGraspSearch>>
+  >[4] =
     context.params.use === undefined && demands === undefined
       ? undefined
       : {
@@ -143,7 +149,7 @@ export function preparePickUpSearch(
     );
   const tips: readonly IAutoMovieVector3[] = PickUpSearchData.TIPS.map(
     (surface: IAutoMovieMotionHumanHand.DigitSurface): IAutoMovieVector3 =>
-      HumanHand.offset(body, side, surface).point,
+      HumanHand.prepareOffset(body, side, surface)().point,
   );
   const floor: number | undefined =
     floors.length === 0 ? undefined : Math.min(...floors);
@@ -154,14 +160,12 @@ export function preparePickUpSearch(
   // the object rejected). Read on the closure itself (`closeHumanGrip`),
   // every closing digit ending within the contact tolerance of the object.
   const wraps: boolean = tilted.length > 1;
+  const close: ReturnType<typeof prepareCloseHumanGrip> | undefined = wraps
+    ? prepareCloseHumanGrip(body, side, authored.grip)
+    : undefined;
   function closes(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
-    const gaps: ReturnType<typeof closeHumanGrip>["gaps"] = closeHumanGrip(
-      body,
-      side,
-      authored.grip,
-      wrist,
-      authored.colliders,
-    ).gaps;
+    const gaps: ReturnType<ReturnType<typeof prepareCloseHumanGrip>>["gaps"] =
+      close!(wrist, authored.colliders).gaps;
     return [
       gaps.Index,
       gaps.Middle,
@@ -173,16 +177,16 @@ export function preparePickUpSearch(
         gap === undefined || gap >= -HUMAN_GRIP_PAD,
     );
   }
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
+  const searchFrom: ReturnType<typeof prepareHumanGraspSearch> =
+    prepareHumanGraspSearch(body, side, true);
   return (stance: pickUpPosture.IStance): pickUpSearch.ISearched => {
     const held: IAutoMovieMotionHumanPosture = stance.posture;
 
     // The same grip must still hold at the top of the lift, so the lifted
     // pose is a key of the choice.
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      body,
-      held,
-      side,
-    );
+    const bend: IAutoMovieVector3 = hang(held);
     const after: IAutoMovieMotionHumanPosture = stance.at(0);
     const gripOf: ReturnType<typeof HumanGraspDemand.prepareGrip> | undefined =
       demands === undefined
@@ -234,13 +238,8 @@ export function preparePickUpSearch(
     // only while all its tilts were within reach fell back to every turn when
     // none kept all seven, and a glass across the body was refused a grip
     // 9 mm beyond the arm while others lay within it.
-    const reachable: ReturnType<typeof HumanGraspSearch> = HumanGraspSearch(
-      body,
-      held,
-      side,
-      bend,
-      true,
-    );
+    const reachable: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
+      searchFrom(held, bend);
     const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
       reachesFrom(held);
     const admits: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (

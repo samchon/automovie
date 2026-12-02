@@ -7,7 +7,6 @@ import type {
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { HumanArmSegment } from "./HumanArmSegment";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 
 /*
@@ -87,7 +86,7 @@ export namespace HumanArmTrajectoryHalfStep {
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     probe: number,
   ) => IAutoMovieVector3 {
-    const { owners, surface }: IAutoMovieMotionHumanArmGeometry.IFrame = frame;
+    const { surface }: IAutoMovieMotionHumanArmGeometry.IFrame = frame;
     return (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
       probe: number,
@@ -95,8 +94,8 @@ export namespace HumanArmTrajectoryHalfStep {
       const known: readonly [IAutoMovieVector3, number] | undefined =
         placed.probes[probe];
       if (known !== undefined) return known[0];
-      const i: number = probe - HUMAN_ARM_SURFACE_PROBE;
-      const owner: HumanArmSegment = owners[i]!;
+      const { point, owner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
+        surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
       return AutoMovieEngineVector3.add(
         owner === "upper"
           ? placed.shoulder
@@ -109,7 +108,7 @@ export namespace HumanArmTrajectoryHalfStep {
             : owner === "lower"
               ? placed.lower
               : placed.hand,
-          surface[i]!,
+          point,
         ),
       );
     };

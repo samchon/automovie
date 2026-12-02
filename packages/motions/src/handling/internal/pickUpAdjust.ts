@@ -198,6 +198,11 @@ export namespace pickUpAdjust {
     lifted: number,
   ) => IAutoMovieMotionHumanContactWindow[] {
     const step: pickUpPosture.IStance["step"] = stance?.step;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const timeOf: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerkTime
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
     return (
       reach: number,
       end: number,
@@ -213,14 +218,7 @@ export namespace pickUpAdjust {
       }
       function back(ratio: number): number {
         return (
-          (end +
-            up *
-              AutoMovieEngineMotionSampling.minimumJerkTime(
-                1 -
-                  AutoMovieEngineMotionSampling.minimumJerkShare(ratio) /
-                    lifted,
-              )) /
-          duration
+          (end + up * timeOf(1 - share(ratio) / lifted)) / duration
         );
       }
       return (["left", "right"] as const).flatMap(
@@ -250,8 +248,8 @@ export namespace pickUpAdjust {
                   {
                     part,
                     kind: "plant" as const,
-                    from: 0,
-                    to: down(step.off),
+                    start: 0,
+                    end: down(step.off),
                     support: ground,
                   },
                 ]
@@ -268,8 +266,8 @@ export namespace pickUpAdjust {
                   {
                     part,
                     kind: "plant" as const,
-                    from: back(step.off),
-                    to: 1,
+                    start: back(step.off),
+                    end: 1,
                     support: ground,
                   },
                 ]

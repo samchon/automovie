@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { precisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
+import { preparePrecisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
 
 /*
  * Plan a one-handed stroke whose path stays in one basin of the arm (a thrust
@@ -41,14 +41,13 @@ export function StrikingBladeTraced(
     !stroke.stay,
   );
   const { tool, clock }: IAutoMovieMotionHumanStrikingBlade.IStroke = stroke;
-  const duration: number = clock.end;
+  const end: number = clock.end;
   const ready: number = clock.time("strokeStart");
   const reach: number = StrikingBladeTraced.pace(travel, ready);
   const fastest: number = Math.max(
-    precisionStrokePeak(
+    preparePrecisionStrokePeak(end)(
       goals.posture,
       tool.side === "left" ? "leftArm" : "rightArm",
-      duration,
     ),
     reach,
   );
@@ -56,7 +55,7 @@ export function StrikingBladeTraced(
     context,
     side: tool.side,
     plan: goals,
-    span: { start: 0, ready, relax: duration, end: duration },
+    span: { start: 0, ready, relax: end, end },
     pace: (): number => fastest,
   });
 }

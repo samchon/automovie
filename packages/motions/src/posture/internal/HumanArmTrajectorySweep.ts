@@ -165,10 +165,15 @@ export namespace HumanArmTrajectorySweep {
     const shaped: readonly ReturnType<typeof prepareHumanArmLinkShapes>[] =
       path.map((g: number) => prepareHumanArmLinkShapes(c.frames[a]![g]!));
     // The audit parts, in the order the links are read.
-    const audited: readonly number[] = frame.segments.filter(
-      (part: number, i: number): boolean =>
-        i === 0 || frame.segments[i - 1] !== part,
-    );
+    const audited: readonly number[] = frame.surface
+      .map(
+        ({ segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe): number =>
+          segment,
+      )
+      .filter(
+        (part: number, i: number, parts: readonly number[]): boolean =>
+          i === 0 || parts[i - 1] !== part,
+      );
     const bounds: readonly ReturnType<typeof prepareHumanArmSweepBound>[] =
       audited.map((part: number) => prepareHumanArmSweepBound(c, a, k, part));
     // Where each part of the model lies among the audited ones, -1 for none.

@@ -117,7 +117,7 @@ export namespace AutoMovieIngestDocument {
               Math.max(max, track.times[track.times.length - 1]!),
             0,
           ),
-          loop: false,
+          loop: "none",
           tracks,
         };
       });

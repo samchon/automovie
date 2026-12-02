@@ -188,7 +188,7 @@ export namespace HumanFirearmReady {
       region.ahead[2],
       region.rise[2],
     ];
-    return StrikingRoll.chosen(context, tool, {
+    return StrikingRoll.prepareChosen(context, tool, tool.length)({
       frame,
       tried: [
         nominal,
@@ -225,7 +225,6 @@ export namespace HumanFirearmReady {
           greatest: region.rise[1] ?? (props.shoulder.y - chest.y) / arm,
         },
       ],
-      back: tool.length,
       posture,
     });
   }

@@ -16,7 +16,7 @@ import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
  * resting, a forearm lying on the other forearm or the chest, a striking
  * surface in contact.
  *
- * Shares are of the action's duration, `from <= to`, both in [0, 1]. The
+ * Shares are of the action's duration, `start <= end`, both in [0, 1]. The
  * performance re-solves a planted or gripping limb onto its goal after every
  * transition offset, so the contact never slides (planted effectors are never
  * inertialized in world space). Every window names the frame it bears on: the

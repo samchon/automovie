@@ -29,6 +29,7 @@ import { sampleStanceTimes } from "../../motion/internal/sampleStanceTimes";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
+import type { IStageGround } from "../staging/IStageGround";
 import { checkScopedGaitContacts } from "./checkScopedGaitContacts";
 import type { IStanceAdmission } from "./IStanceAdmission";
 import type { IScopedGaitGround } from "./IScopedGaitGround";
@@ -76,27 +77,30 @@ export function plantPerformShotStanceFeet(
   admission?: IStanceAdmission,
 ): IAutoMoviePerformedShotSuccess["plants"] {
   const plants: IAutoMoviePerformedShotSuccess["plants"] = [];
-  const previousByNode: Map<string, IAutoMovieBeatEndActorState> = new Map(
-    (props.previous?.actors ?? []).map(
-      (
-        actor: IAutoMovieBeatEndActorState,
-      ): [string, IAutoMovieBeatEndActorState] => [actor.node, actor],
-    ),
-  );
   const space: IAutoMovieStagedSetSuccess["scene"]["space"] | null =
     props.staged.scene.space ?? null;
   const worldGround: ((x: number, z: number) => number) | undefined =
     space === null ? undefined : AutoMovieEngineSpace.spaceGround(space);
   const scopes: ReturnType<typeof prepareStageSupport> =
-    admission === undefined ? new Map() : prepareStageSupport(props.staged);
+    admission === undefined ? [] : prepareStageSupport(props.staged);
   const actors: string[] = [
-    ...new Set([...Object.keys(props.motions), ...scopes.keys()]),
-  ].sort(AutoMovieEngineText.compareCodeUnits);
+    ...Object.keys(props.motions),
+    ...scopes.map((ground: IStageGround): string => ground.node),
+  ]
+    .filter(
+      (node: string, index: number, nodes: string[]): boolean =>
+        nodes.indexOf(node) === index,
+    )
+    .sort(AutoMovieEngineText.compareCodeUnits);
   for (const actor of actors) {
     const motion: IAutoMovieMotion | undefined = props.motions[actor];
     let prior: IAutoMovieBeatEndActorState["footPlants"] =
-      previousByNode.get(actor)?.footPlants ?? null;
-    const scope = scopes.get(actor);
+      (props.previous?.actors ?? []).find(
+        (entry: IAutoMovieBeatEndActorState): boolean => entry.node === actor,
+      )?.footPlants ?? null;
+    const scope: IStageGround | undefined = scopes.find(
+      (ground: IStageGround): boolean => ground.node === actor,
+    );
     const gait: IAutoMovieMotion["gaitCycle"] = motion?.gaitCycle;
     const gaitBearing: boolean = gait !== null && gait !== undefined;
     const eligible: boolean =
@@ -208,8 +212,9 @@ export function plantPerformShotStanceFeet(
       const terminalRoot: IAutoMovieVector3 =
         motion === undefined
           ? { x: 0, y: 0, z: 0 }
-          : (AutoMovieEngineMotionSampling.sampleMotion(motion, motion.duration)
-              .pose.root?.translation ?? { x: 0, y: 0, z: 0 });
+          : (AutoMovieEngineMotionSampling.prepareSampleMotion(motion)(
+              motion.duration,
+            ).pose.root?.translation ?? { x: 0, y: 0, z: 0 });
       for (const time of scope.boundaries) {
         if (time > admission.duration) break;
         if (motion !== undefined && time <= motion.duration) continue;
@@ -222,7 +227,10 @@ export function plantPerformShotStanceFeet(
       : null;
     if (motion === undefined) continue;
     if (rig === null) {
-      if (support !== undefined)
+      if (support !== undefined) {
+        const sampleAt: ReturnType<
+          typeof AutoMovieEngineMotionSampling.prepareSampleMotion
+        > = AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
         for (const time of sampleStanceTimes(
           motion.duration,
           undefined,
@@ -230,14 +238,14 @@ export function plantPerformShotStanceFeet(
         ))
           support.at(
             time,
-            AutoMovieEngineMotionSampling.sampleMotion(motion, time).pose.root
-              ?.translation ?? {
+            sampleAt(time).pose.root?.translation ?? {
               x: 0,
               y: 0,
               z: 0,
             },
             "root",
           );
+      }
       continue;
     }
     let modelGround: ((x: number, z: number) => number) | undefined;
@@ -255,9 +263,8 @@ export function plantPerformShotStanceFeet(
       | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
       | undefined = props.restFrames?.(actor);
     const planted: IAutoMoviePlantedFeet =
-      AutoMovieEngineMotionPlanting.plantStanceFeet({
+      AutoMovieEngineMotionPlanting.preparePlantStanceFeet({
         skeleton: rig,
-        motion,
         jointAxes,
         restFrames,
         poseResolution:
@@ -268,7 +275,9 @@ export function plantPerformShotStanceFeet(
           ),
         groundY: modelGround,
         support,
-        openingPlants: (prior ?? []).map(
+      })(
+        motion,
+        (prior ?? []).map(
           (
             plant: IAutoMovieBeatEndFootPlant,
           ): Pick<IAutoMovieFootPlant, "foot" | "position"> => ({
@@ -276,7 +285,7 @@ export function plantPerformShotStanceFeet(
             position: toModel(plant.position),
           }),
         ),
-      });
+      );
     if (
       admission !== undefined &&
       scope !== undefined &&

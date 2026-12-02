@@ -342,7 +342,11 @@ export namespace settlePhysicalBodies {
           | undefined = receipt.samples?.at(-1);
         if (last === undefined) continue;
         receipt.impulse = (receipt.impulse ?? 0) + last.impulse;
-        receipt.samples!.push({ ...structuredClone(last), start: t });
+        receipt.samples!.push({
+          ...structuredClone(last),
+          start: t,
+          end: t + (last.end - last.start),
+        });
       }
     };
   }

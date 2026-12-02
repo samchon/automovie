@@ -176,6 +176,8 @@ export namespace manipulate {
     // Times from skill: typing's interval with its variability.
     const span: number = interval(context);
     let clock: number = REACH * span;
+    const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
+      HumanSkill.prepareJitter(context.skill);
     const times: number[] = [];
     for (const [i, c] of given.entries()) {
       if (c.time !== undefined) {
@@ -183,11 +185,7 @@ export namespace manipulate {
         continue;
       }
       times.push(clock);
-      clock += HumanSkill.jitter(
-        context.skill,
-        context.random(`press${i}`),
-        span,
-      );
+      clock += jitter(context.random(`press${i}`), span);
     }
 
     // The fingering, hand by hand.
@@ -367,10 +365,9 @@ function typed(
     context,
     context.params.prop,
   );
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    board.yaw,
-  );
+  )(board.yaw);
   return [...text].map(
     (letter: string): IAutoMovieMotionHumanManipulate.IContactAt => {
       const key: ITypedKey = typeText.key(letter);

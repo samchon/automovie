@@ -12,7 +12,7 @@ import type {
  *
  * Only goals are computed here: the end joint's point and the middle joint's
  * position become an `HumanPosture` limb goal (`point` and a `bend` hint beside
- * the middle joint), and the engine's `fitChainToTarget` solves the joint
+ * the middle joint), and the engine's `prepareFitChainToTarget` solves the joint
  * angles within the range of motion, an effector goal and a bend goal as in
  * two-bone inverse kinematics with a swivel (Tolani, Goswami and Badler 2000,
  * Graphical Models 62(5):353). The placement is the triangle of the two segment

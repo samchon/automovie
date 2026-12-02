@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
@@ -181,7 +181,11 @@ export namespace StrikingTarget {
     turn: number,
     raise: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement {
-    const local: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    const local: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "ball",
+    )();
     return (
       foot: IAutoMovieMotionHumanFoot.IPlacement,
       turn: number,

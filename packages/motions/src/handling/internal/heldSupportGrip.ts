@@ -19,10 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The search a held support's grip runs: grip stations along the support's
@@ -109,7 +109,7 @@ export namespace heldSupportGrip {
     bones: IAutoMovieResolvedBones,
     hand: AutoMovieHumanoidBone,
   ): IMaterial[] {
-    return HumanColliderPlacement(body, bones)
+    return prepareHumanColliderPlacement(body)(bones)
       .filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           AutoMovieMotionHumanAuditTangleModel.group(segment.bone) === hand,
@@ -134,7 +134,7 @@ export namespace heldSupportGrip {
     side: AutoMovieHumanSide,
   ): (wrist: IAutoMovieMotionHumanHand.IWrist) => IMaterial[] {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const bones: IAutoMovieResolvedBones = poseBones(body, pose);
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(pose);
     const reference: IAutoMovieResolvedBone =
       bones[AutoMovieEngineBoneIndex[hand]]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -65,6 +66,13 @@ export function prepareReadHumanEntry(
   const supportsAt: ReturnType<typeof prepareReadHumanSupports> =
     prepareReadHumanSupports(previous);
   const holdsAt: ReturnType<typeof prepareHeld> = prepareHeld(person.holds);
+  const sampled: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity
+  > = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+    AutoMovieEngineKinematics.preparePoseJointCodec(rig),
+    step,
+    "before",
+  );
   const feetOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     HUMAN_BONES_FEET,
@@ -76,14 +84,10 @@ export function prepareReadHumanEntry(
     const feet: IAutoMovieResolvedBones = feetOf(pose);
     const bones: readonly IAutoMovieResolvedBones[] = [feet, feet, feet];
     return (t: number): IAutoMovieMotionHumanEntryState => {
-      const state: IAutoMoviePoseState =
-        AutoMovieEngineMotionSampling.samplePoseVelocity(
-          (): IAutoMoviePose => pose,
-          t,
-          step,
-          "before",
-          rig,
-        );
+      const state: IAutoMoviePoseState = sampled(
+        (): IAutoMoviePose => pose,
+        t,
+      );
       const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
         supportsAt(t);
       return {
@@ -184,6 +188,13 @@ function prepareShown(
   rig: IAutoMoviePoseRig,
 ): (t: number) => prepareContinueHumanFrame.IContinued {
   const far: number = 2 * step;
+  const sampled: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity
+  > = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+    AutoMovieEngineKinematics.preparePoseJointCodec(rig),
+    step,
+    "before",
+  );
   return (t: number): prepareContinueHumanFrame.IContinued => {
     const instant: IAutoMovieMotionHumanComposed.IShown = action(
       t,
@@ -197,13 +208,10 @@ function prepareShown(
       posed(action(t - far, undefined, undefined, t).posture),
     ];
     return {
-      state: AutoMovieEngineMotionSampling.samplePoseVelocity(
+      state: sampled(
         (at: number): IAutoMoviePose =>
           at === t ? samples[0] : at === t - step ? samples[1] : samples[2],
         t,
-        step,
-        "before",
-        rig,
       ),
       samples,
       posture: instant.posture,

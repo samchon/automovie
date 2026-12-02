@@ -16,11 +16,13 @@ import type {
 
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanPose } from "./mirrorHumanPose";
-import { HumanLimbView } from "./HumanLimbView";
+import {
+  prepareAdmitHumanLimbPose,
+  prepareHumanLimbView,
+} from "./HumanLimbView";
 import { humanLimbChain } from "./humanLimbChain";
 import { prepareHumanLimbRequest } from "./humanLimbRequest";
 import { preparePoseBones } from "./preparePoseBones";
-import { admitHumanLimbPose } from "./HumanLimbView";
 import type { IHumanLimbView } from "./IHumanLimbView";
 
 /*
@@ -43,11 +45,18 @@ export function prepareReadHumanLimbSeed(
   const request = prepareHumanLimbRequest(body, side);
   const upper = prepareJoint(chain.upper);
   const lower = prepareJoint(chain.lower);
+  const admit: ReturnType<typeof prepareAdmitHumanLimbPose> =
+    prepareAdmitHumanLimbPose(body);
+  const read: ReturnType<typeof prepareHumanLimbView> = prepareHumanLimbView(
+    body,
+    limb,
+  );
   return (pose: IAutoMoviePose): IAutoMovieSwivelSeed | null => {
-    // Read on the records the chain's frames depend on (`HumanLimbView`), a
-    // left limb's in their mirror image; the whole pose is admitted first.
-    admitHumanLimbPose(body, pose);
-    const view: IHumanLimbView = HumanLimbView(body, pose, limb, NOWHERE, []);
+    // Read on the records the chain's frames depend on
+    // (`prepareHumanLimbView`), a left limb's in their mirror image; the whole
+    // pose is admitted first.
+    admit(pose);
+    const view: IHumanLimbView = read(pose, NOWHERE, []);
     const image: IAutoMoviePose = left
       ? mirrorHumanPose(view.pose)
       : view.pose;

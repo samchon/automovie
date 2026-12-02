@@ -8,12 +8,14 @@ import type {
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
-import { HumanLimbView } from "./HumanLimbView";
+import {
+  prepareAdmitHumanLimbPose,
+  prepareHumanLimbView,
+} from "./HumanLimbView";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { prepareHumanLimbRequest } from "./humanLimbRequest";
 import type { IHumanLimbView } from "./IHumanLimbView";
-import { admitHumanLimbPose } from "./HumanLimbView";
 
 /*
  * A limb's request as the fit reads it (`IHumanLimbRead`).
@@ -26,19 +28,25 @@ export function prepareReadHumanLimbRequest(
   const chain: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
   const world = prepareHumanLimbGoalWorld(body, chain);
   const request = prepareHumanLimbRequest(body, chain);
+  const view: ReturnType<typeof prepareHumanLimbView> = prepareHumanLimbView(
+    body,
+    limb,
+  );
+  const admit: ReturnType<typeof prepareAdmitHumanLimbPose> =
+    prepareAdmitHumanLimbPose(body);
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
   ): IHumanLimbRead => {
-    const view: IHumanLimbView = HumanLimbView(body, pose, limb, goal, []);
+    const seen: IHumanLimbView = view(pose, goal, []);
     const image: IAutoMoviePose = left
-      ? mirrorHumanPose(view.pose)
-      : view.pose;
+      ? mirrorHumanPose(seen.pose)
+      : seen.pose;
     const carried: IAutoMovieHumanLimbGoal = world(
       image,
       left ? mirrorHumanLimbGoal(goal) : goal,
     );
-    admitHumanLimbPose(body, pose);
-    return { view, left, image, request: request(image, carried) };
+    admit(pose);
+    return { view: seen, left, image, request: request(image, carried) };
   };
 }

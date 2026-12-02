@@ -12,6 +12,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -67,9 +68,10 @@ export function placeHumanSimulationColliders(
     if (prop.shapes === undefined || prop.shapes.length === 0) continue;
     if (prop.soft !== undefined || carried(state, prop, subjects, clock))
       continue;
+    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
+      HumanPerformanceRead.prepareProp(state, prop.subject);
     const frames: IAutoMovieRigidTransform[] = times.map(
-      (t: number): IAutoMovieRigidTransform =>
-        HumanPerformanceRead.prop(state, prop.subject, t),
+      (t: number): IAutoMovieRigidTransform => displayed(t),
     );
     const placed: readonly IAutoMoviePhysicalShape[] = prop.shapes;
     const swept: readonly IAutoMoviePhysicalShapeBounds.IResult[] = bounds(
@@ -217,6 +219,8 @@ function prepareFrame(
       position: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
     });
+  const turn: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (t: number): IAutoMovieRigidTransform => {
     const placed: IAutoMovieMotionHumanObstacle.IMotionResult = motion(t);
 
@@ -225,11 +229,8 @@ function prepareFrame(
     // by h about +Y, on the floor.
     return {
       position: { x: placed.position.x, y: 0, z: placed.position.z },
-      // The yaw is in degrees, the unit fromAxisAngle takes.
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        placed.yaw,
-      ),
+      // The yaw is in degrees, the unit the axis-angle reader takes.
+      rotation: turn(placed.yaw),
     };
   };
 }
@@ -244,13 +245,16 @@ function bounds(
   return shapes.flatMap(
     (
       shape: IAutoMoviePhysicalShape,
-    ): IAutoMoviePhysicalShapeBounds.IResult[] =>
-      frames.map(
+    ): IAutoMoviePhysicalShapeBounds.IResult[] => {
+      const of: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+      > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape);
+      return frames.map(
         (
           pose: IAutoMovieRigidTransform,
-        ): IAutoMoviePhysicalShapeBounds.IResult =>
-          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
-      ),
+        ): IAutoMoviePhysicalShapeBounds.IResult => of(pose),
+      );
+    },
   );
 }
 

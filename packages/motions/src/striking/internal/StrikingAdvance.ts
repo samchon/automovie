@@ -19,9 +19,9 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { StrikingStance } from "./StrikingStance";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingTarget } from "./StrikingTarget";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
@@ -79,7 +79,7 @@ export namespace StrikingAdvance {
   ): IAutoMovieMotionHumanContactWindow[] {
     const leadFoot: BasePlantPart = lead === "left" ? "leftFoot" : "rightFoot";
     const rearFoot: BasePlantPart = lead === "left" ? "rightFoot" : "leftFoot";
-    function share(name: string): number {
+    function ratio(name: string): number {
       return clock.time(name) / clock.end;
     }
     function plant(
@@ -97,8 +97,8 @@ export namespace StrikingAdvance {
     }
     return [
       plant(rearFoot, 0, 1),
-      plant(leadFoot, 0, share("strokeStart")),
-      plant(leadFoot, share("stroke"), stay ? 1 : share("relax")),
+      plant(leadFoot, 0, ratio("strokeStart")),
+      plant(leadFoot, ratio("stroke"), stay ? 1 : ratio("relax")),
     ];
   }
   /*
@@ -111,9 +111,8 @@ export namespace StrikingAdvance {
     stroke: IAutoMovieMotionHumanStrikingAdvance.IBaseStroke,
   ): IAutoMovieMotionHumanActionPlan {
     const clock: IAutoMovieMotionClock = stroke.clock;
-    const duration: number = clock.end;
-    if (stroke.advance === "none")
-      return humanBaseUnder(context, duration);
+    const end: number = clock.end;
+    if (stroke.advance === "none") return humanBaseUnder(context, end);
     const length: number = stroke.travel ?? travel(context, stroke.advance);
     const lead: AutoMovieHumanSide = stroke.tool.side;
     const lift: number = 0.02 * context.body.measure.stature;
@@ -131,7 +130,7 @@ export namespace StrikingAdvance {
       stroke.line,
     );
     return {
-      end: duration,
+      end,
       events: [],
       contacts: plants(lead, clock, stroke.stay),
       posture: (
@@ -175,6 +174,14 @@ export namespace StrikingAdvance {
     > = StrikingTarget.feet(context.entry);
     const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
     const stay: IAutoMovieMotionHumanFoot.IPlacement = feet[lead];
+    // The entry posture carried by the frame the pelvis follows, and lowered
+    // to where the legs reach their feet.
+    const carry: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> =
+      prepareCarryHumanPosture({ position: entry.root, rotation: identity })(
+        entry,
+      );
+    const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+      prepareLowerHumanPosture(context.body)(HUMAN_POSTURE_KNEE);
     return (
       along: number,
       raised: number | null,
@@ -194,35 +201,28 @@ export namespace StrikingAdvance {
         lead === "left"
           ? { ...feet, left: advanced }
           : { ...feet, right: advanced };
-      const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
-        entry,
-        { position: entry.root, rotation: identity },
-        {
-          position: AutoMovieEngineVector3.add(
-            entry.root,
-            AutoMovieEngineVector3.scale(line, CARRY * along),
-          ),
-          rotation: identity,
-        },
-      );
+      const carried: IAutoMovieMotionHumanPosture = carry({
+        position: AutoMovieEngineVector3.add(
+          entry.root,
+          AutoMovieEngineVector3.scale(line, CARRY * along),
+        ),
+        rotation: identity,
+      });
       const planted: boolean = raised === null;
-      return lowerHumanPosture(
-        context.body,
-        {
-          ...carried,
-          limbs: {
-            ...carried.limbs,
-            ...StrikingStance.legs(
-              context.body,
-              placed,
-              lead === "left"
-                ? { left: planted, right: true }
-                : { left: true, right: planted },
-            ),
-          },
+      return lower({
+        ...carried,
+        limbs: {
+          ...carried.limbs,
+          // The leg goals follow the moment's placed feet.
+          ...StrikingLegGoals.prepare(
+            context.body,
+            placed,
+            lead === "left"
+              ? { left: planted, right: true }
+              : { left: true, right: planted },
+          )(),
         },
-        HUMAN_POSTURE_KNEE,
-      );
+      });
     };
   }
 

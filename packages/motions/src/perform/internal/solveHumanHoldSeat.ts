@@ -96,11 +96,10 @@ export function solveHumanHoldSeat(
         );
   const before: IAutoMovieRigidTransform =
     flight?.frame(w.start) ??
-    HumanPerformanceHold.prop(
+    HumanPerformanceHold.prepareProp(
       self,
       subject,
-      w.caught === undefined && !afterSharedCarry ? w.start - 1e-6 : w.start,
-    );
+    )(w.caught === undefined && !afterSharedCarry ? w.start - 1e-6 : w.start);
   const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
     w.start,
     undefined,

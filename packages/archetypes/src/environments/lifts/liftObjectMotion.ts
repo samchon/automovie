@@ -139,7 +139,7 @@ export function liftObjectMotion(
     id: `${environment.id}/motion`,
     name: "Lift",
     duration: times[times.length - 1]!,
-    loop: false,
+    loop: "none",
     tracks,
   };
 }

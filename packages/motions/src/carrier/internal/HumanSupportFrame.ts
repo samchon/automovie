@@ -111,7 +111,7 @@ export namespace HumanSupportFrame {
     /*
      * Film second of the action's time zero.
      */
-    start: number;
+    offset: number;
   }
 
   /*
@@ -189,7 +189,7 @@ export namespace HumanSupportFrame {
       HumanSupportFrame.entered(context);
     if (current.kind === "prop" && current.subject === prop) return;
     const moving: number = AutoMovieEngineVector3.length(
-      prepareAt(context, { kind: "prop", subject: prop })(context.start)
+      prepareAt(context, { kind: "prop", subject: prop })(context.offset)
         .velocity,
     );
     if (moving > speed)
