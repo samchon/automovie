@@ -61,8 +61,8 @@ export namespace AutoMovieEngineMotionStack {
     const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const { rise, fall, peak }: IAutoMovieMotionInfluence = influence;
-    const start: number = influence.from;
-    const end: number = influence.to;
+    const start: number = influence.start;
+    const end: number = influence.end;
     return (t: number): number => {
       if (!(start <= t && t < end)) return 0;
       const rising: number = rise > 0 ? jerk.share((t - start) / rise) : 1;
@@ -93,7 +93,7 @@ export namespace AutoMovieEngineMotionStack {
   ): (
     moment: Pick<
       IAutoMovieMotionModifier.IStack<Channel, Pose, Modifier>,
-      "posture" | "seconds" | "write"
+      "posture" | "time" | "write"
     >,
   ) => Pose {
     const modifiers: readonly Modifier[] = props.modifiers.slice(
@@ -106,13 +106,13 @@ export namespace AutoMovieEngineMotionStack {
     return (
       moment: Pick<
         IAutoMovieMotionModifier.IStack<Channel, Pose, Modifier>,
-        "posture" | "seconds" | "write"
+        "posture" | "time" | "write"
       >,
     ): Pose => {
       let posture: Pose = moment.posture;
       for (let i: number = 0; i < modifiers.length; ++i) {
         const modifier: Modifier = modifiers[i]!;
-        const weight: number = weights[i]!(moment.seconds);
+        const weight: number = weights[i]!(moment.time);
         if (weight === 0) continue;
         posture = props.blend(
           posture,

@@ -93,11 +93,11 @@ export function prepareHumanContext(
       ? {}
       : { discipline: playing.discipline }),
     entry,
-    start,
+    offset: start,
     ...(over && previous !== undefined
       ? { beneath: [beneath(previous, start)] }
       : {}),
-    instant: (at: AutoMovieMotionHumanScheduledInstant): number =>
+    time: (at: AutoMovieMotionHumanScheduledInstant): number =>
       HumanPerformanceLayers.instant(self, at, props.entries),
     aim: (
       target: IAutoMovieMotionTarget,
@@ -185,7 +185,7 @@ export function settleHumanContext(
   self: IAutoMovieMotionHumanPerformanceState,
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanActionContext {
-  const { subject, start, timing }: IAutoMovieMotionHumanActionContext =
+  const { subject, offset: start, timing }: IAutoMovieMotionHumanActionContext =
     context;
   function cast(partner: Partner): readonly string[] {
     return HumanPerformanceMeeting.cast([
@@ -213,8 +213,8 @@ export function settleHumanContext(
           ): boolean =>
             record.act === kind.name &&
             HumanPerformanceMeeting.plays(record.cast, played) &&
-            record.window?.from === window?.from &&
-            record.window?.to === window?.to &&
+            record.window?.start === window?.start &&
+            record.window?.end === window?.end &&
             record.meeting.instants.relax > start,
         )?.meeting ?? context.meeting(kind, role, partner, window)
       );
@@ -233,7 +233,7 @@ export function settleHumanContext(
                 ): boolean =>
                   record.act === act &&
                   HumanPerformanceMeeting.plays(record.cast, played) &&
-                  (record.agreed?.phases.at(-1)?.to ?? -Infinity) > start,
+                  (record.agreed?.phases.at(-1)?.end ?? -Infinity) > start,
               )?.agreed ?? timing(act, role, partner, needs)
             );
           },
@@ -318,10 +318,10 @@ function beneath(
     tracks: retimeHumanPart(
       { ...carrier.motion, forces: [] },
       {
-        offset: carrier.start - start,
+        offset: carrier.offset - start,
         scale: 1,
-        from: carrier.motion.duration,
-        to: carrier.motion.duration,
+        from: carrier.motion.end,
+        to: carrier.motion.end,
       },
     ).tracks,
   };

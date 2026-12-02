@@ -19,10 +19,10 @@ export function prepareHumanVerdictsSpan(
   start: number,
   end: number,
 ): IAutoMovieMotionHumanAuditMotion {
-  return start === 0 && end === motion.duration
+  return start === 0 && end === motion.end
     ? motion
     : {
-        duration: end - start,
+        end: end - start,
         bones: (
           subject: string,
           t: number,
@@ -49,7 +49,7 @@ export function prepareHumanVerdictsSpan(
               span: IAutoMovieMotionHumanAuditMotion.ISpan,
             ): IAutoMovieMotionHumanAuditMotion.ISpan => ({
               ...span,
-              start: span.start - start,
+              offset: span.offset - start,
               entryTime: span.entryTime - start,
               end: span.end - start,
             }),

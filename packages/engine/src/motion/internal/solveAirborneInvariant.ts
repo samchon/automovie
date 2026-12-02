@@ -39,7 +39,7 @@ export function solveAirborneInvariant(
   )
     return undefined;
 
-  const { t0, t1 }: IAutoMovieIntegrateAirborneRotation.IProps = props;
+  const { start: t0, end: t1 }: IAutoMovieIntegrateAirborneRotation.IProps = props;
   const h: number = props.h ?? AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
   if (t1 <= t0 || h <= 0) return undefined;
   const tolerance: IAutoMovieIntegrateAirborneRotation.IProps["tolerance"] =
@@ -126,8 +126,8 @@ function prepareFlight(
     }),
   );
   return {
-    t0,
-    t1,
+    start: t0,
+    end: t1,
     h,
     knots: 2,
     orientation: (t: number): IAutoMovieQuaternion => {

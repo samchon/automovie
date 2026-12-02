@@ -75,8 +75,8 @@ export function stairsCases(
           (c) =>
             c.part === `${side}Foot` &&
             c.kind === "plant" &&
-            t >= segment.start + c.from * segment.plan.duration - 1e-6 &&
-            t <= segment.start + c.to * segment.plan.duration + 1e-6,
+            t >= segment.offset + c.from * segment.plan.duration - 1e-6 &&
+            t <= segment.offset + c.to * segment.plan.duration + 1e-6,
         );
       }
       const edges: number[] = Array.from(
@@ -95,7 +95,7 @@ export function stairsCases(
         value: 0,
         where: "none",
       };
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24) {
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
         const bones = performance.bones("a", t);
         for (const side of ["left", "right"] as const) {
           const sockets = humanFootSockets(who.body, bones, side);

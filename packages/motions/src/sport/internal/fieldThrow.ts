@@ -203,7 +203,7 @@ export namespace fieldThrow {
 
     // The area: its contact, its centre and the throw's direction.
     const read: IAutoMovieMotionHumanPropReader = context.prop(p.area);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
     const id: string = p.event === "javelin" ? "arc" : "circle";
     const contact: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []
@@ -343,9 +343,9 @@ export namespace fieldThrow {
     const release: number = spec.seconds + DELIVER;
     const duration: number = release + RECOVER;
     const clock: IAutoMovieMotionClock = motionClock(duration, [
-      { name: "windup", seconds: 0 },
-      { name: "release", seconds: release },
-      { name: "recover", seconds: duration },
+      { name: "windup", time: 0 },
+      { name: "release", time: release },
+      { name: "recover", time: duration },
     ]);
     const keys: fieldThrowKeys.IKeys = fieldThrowKeys(body, p.event, side);
     function heading(t: number): number {
@@ -418,8 +418,8 @@ export namespace fieldThrow {
       {
         channels: ["root", "trunk", "head", "leftArm", "rightArm"],
         reads: ["root", "trunk"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -430,8 +430,8 @@ export namespace fieldThrow {
           placeHumanLeg({
             body,
             side: s,
-            from: 0,
-            to: duration,
+            start: 0,
+            end: duration,
             placement: (
               _: IAutoMovieMotionHumanPosture,
               t: number,
@@ -489,7 +489,7 @@ export namespace fieldThrow {
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(flat, 1 / d);
     const launch: IAutoMovieMotionPropLaunch = {
       prop: p.implement,
-      seconds: release,
+      time: release,
       point,
       velocity: {
         x: along.x * speed * Math.cos(a),
@@ -507,16 +507,16 @@ export namespace fieldThrow {
           (s: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
             part: `${s}Foot`,
             kind: "pivot",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "ground" },
           }),
         ),
         {
           part: `${side}Hand`,
           kind: "grip",
-          from: 0,
-          to: release / duration,
+          start: 0,
+          end: release / duration,
           support: { kind: "prop", subject: p.implement },
         },
       ]),

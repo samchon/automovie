@@ -210,21 +210,21 @@ function act(
         ? AutoMovieMotionHumanBase.entered(context, { phases })
         : AutoMovieMotionHumanBase.lieDown(context, {
             phases,
-            from: "sag",
+            start: "sag",
             route: route(direction, side),
           }),
     decisive: "knees",
-    physical: { from: 0, to: phases.at("down") },
+    physical: { start: 0, end: phases.time("down") },
     parts: [
       AutoMovieMotionHumanAuthoring.part({ variations: [size.use] }),
       ...(sag > 0
         ? [
             AutoMovieMotionHumanTrunk.crouch(context, {
               phases,
-              from: "start",
-              to: "knees",
-              rise: phases.at("sag"),
-              fall: phases.at("knees") - phases.at("sag"),
+              start: "start",
+              end: "knees",
+              rise: phases.time("sag"),
+              fall: phases.time("knees") - phases.time("sag"),
               depth: {
                 type: "knee",
                 degrees: SAG.knee * size.value,
@@ -271,11 +271,11 @@ function route(
 ): IAutoMovieMotionHumanBase.IFloorStage<CollapseInstant>[] {
   if (direction === "backward")
     return [
-      { posture: "sit", at: "knees" },
-      { posture: "supine", at: "down" },
+      { posture: "sit", time: "knees" },
+      { posture: "supine", time: "down" },
     ];
   return [
-    { posture: "kneel", at: "knees" },
+    { posture: "kneel", time: "knees" },
     {
       posture:
         direction === "forward"
@@ -283,7 +283,7 @@ function route(
           : side === "left"
             ? "lateralLeft"
             : "lateralRight",
-      at: "down",
+      time: "down",
     },
   ];
 }
@@ -309,7 +309,7 @@ function folded(
       rightLowerLeg: [fold.knee, 0, 0],
     };
     return {
-      at,
+      time: at,
       posture: {
         ...entry,
         pitch: fold.pitch,
@@ -322,7 +322,7 @@ function folded(
   return AutoMovieMotionHumanPose.keys(context, {
     phases,
     keys: [
-      { at: "sag", posture: { ...entry, limbs: {} } },
+      { time: "sag", posture: { ...entry, limbs: {} } },
       // The knees land and stop before the trunk settles over them.
       key("knees"),
       key("hands"),
@@ -356,10 +356,10 @@ function braced(
   }
   return AutoMovieMotionHumanPose.add(context, {
     phases,
-    from: "sag",
-    to: "down",
-    rise: phases.at("hands") - phases.at("sag"),
-    fall: phases.at("down") - phases.at("hands"),
+    start: "sag",
+    end: "down",
+    rise: phases.time("hands") - phases.time("sag"),
+    fall: phases.time("down") - phases.time("hands"),
     angles,
   });
 }

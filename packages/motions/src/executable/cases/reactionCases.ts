@@ -144,7 +144,7 @@ export function reactionCases(
           speed: 1,
         }),
       );
-      const end: number = performance.duration;
+      const end: number = performance.end;
       const margin: number = everydayVerdicts.stability(
         performance,
         "a",
@@ -179,7 +179,7 @@ export function reactionCases(
           target: { kind: "point", at, frame: "world" },
         }),
       );
-      const end: number = performance.duration;
+      const end: number = performance.end;
       let deepest: number = Infinity;
       for (let t: number = 0; t <= end + 1e-9; t += 1 / 120)
         deepest = Math.min(

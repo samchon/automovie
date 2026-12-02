@@ -86,7 +86,7 @@ export function danceCases(
           .worldPosition;
       }
       const grid: number[] = [];
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 96)
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
         grid.push(t);
       // The film seconds where a measure has a strict local extreme.
       function extremes(
@@ -184,7 +184,7 @@ export function danceCases(
       out.push({
         name,
         times: TouchVerdicts.times(
-          performance.duration,
+          performance.end,
           0.125,
           beats.map((t: number, i: number): [number, string] => [
             t,

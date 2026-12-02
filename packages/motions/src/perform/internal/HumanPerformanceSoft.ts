@@ -191,8 +191,8 @@ export namespace HumanPerformanceSoft {
             type: "region",
             region: h.side === "left" ? "palmLeft" : "palmRight",
           },
-          from: 0,
-          to: state.duration,
+          start: 0,
+          end: state.end,
           force: {
             type: "rule",
             read: HumanPerformanceSoft.prepareLoad(
@@ -219,8 +219,8 @@ export namespace HumanPerformanceSoft {
             type: "region",
             region: g.side === "left" ? "palmLeft" : "palmRight",
           },
-          from: g.from,
-          to: g.to,
+          start: g.start,
+          end: g.end,
           force: {
             type: "rule",
             read: HumanPerformanceSoft.prepareLoad(
@@ -292,11 +292,11 @@ export function solveHumanPerformanceSoft(
   const { subject, soft: domain, softSpan: span }: IAutoMovieMotionHumanProp =
     prop;
   if (domain === undefined) throw refuseRigid(state, subject);
-  const dt: number = domain.solver.fixedStepSeconds;
+  const dt: number = domain.solver.fixedStepDuration;
   const count: number = HumanPerformanceSoftBudget(
     subject,
     domain,
-    state.duration,
+    state.end,
   );
   const { seed, spans }: ReturnType<typeof HumanPerformanceSoftBoundary.seed> =
     HumanPerformanceSoftBoundary.seed(state, domain, span, count);
@@ -315,13 +315,13 @@ export function solveHumanPerformanceSoft(
         g: IAutoMovieMotionHumanPerformanceState.IGrip,
       ): IAutoMovieMotionHumanPerformanceState.IGrip => ({
         ...g,
-        from: Math.max(0, g.from),
-        to: Math.min(state.duration, g.to),
+        start: Math.max(0, g.start),
+        end: Math.min(state.end, g.end),
       }),
     )
     .filter(
       (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-        g.to >= g.from,
+        g.end >= g.start,
     );
 
   // The displayed bones of every person the domain or a grip names, read
@@ -343,7 +343,7 @@ export function solveHumanPerformanceSoft(
         bound: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
         window: IAutoMovieMotionHumanPerformanceState.IGrip,
       ): readonly HumanPerformanceSoftBoundary.IGripAnchor[] => {
-        const k: number = Math.min(count, Math.round(window.from / dt));
+        const k: number = Math.min(count, Math.round(window.start / dt));
         const positions: Float64Array = simulate(bound)(k, false).steps[k]!;
         const socket: IAutoMovieVector3 =
           HumanPerformanceSoftBoundary.prepareGripSocket(
@@ -358,8 +358,8 @@ export function solveHumanPerformanceSoft(
             particle: nearest(positions, socket, span === undefined ? 0 : 1),
             person: window.subject,
             side: window.side,
-            start: window.from,
-            end: window.to,
+            start: window.start,
+            end: window.end,
           },
         ];
       },

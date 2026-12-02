@@ -71,11 +71,11 @@ export namespace HumanPerformanceObject {
           if (drive.prop !== prop.subject) continue;
           const start: number = Math.max(
             segment.entryTime,
-            segment.start + drive.travel.times[0]!,
+            segment.offset + drive.travel.times[0]!,
           );
           const end: number = Math.min(
             segment.end,
-            segment.start + drive.travel.times.at(-1)!,
+            segment.offset + drive.travel.times.at(-1)!,
           );
           if (end < start) continue;
           const travel: (t: number) => number = prepareReadPreparedScalar(
@@ -88,9 +88,9 @@ export namespace HumanPerformanceObject {
                 prop.affordances ?? [],
                 drive.articulation,
               ) ?? drive.articulation,
-            from: start,
-            to: end,
-            travel: (t: number): number => travel(t - segment.start),
+            start: start,
+            end: end,
+            travel: (t: number): number => travel(t - segment.offset),
             source: { ...segment, subject: person.performer.subject },
           });
         }
@@ -103,8 +103,8 @@ export namespace HumanPerformanceObject {
             prop.affordances ?? [],
             track.articulation,
           ) ?? track.articulation,
-        from: start,
-        to: start + (track.duration ?? Infinity),
+        start: start,
+        end: start + (track.duration ?? Infinity),
         travel: (t: number): number => track.travel(t - start),
       });
     }
@@ -112,7 +112,7 @@ export namespace HumanPerformanceObject {
       (
         a: IAutoMovieMotionHumanPerformanceState.IWriter,
         b: IAutoMovieMotionHumanPerformanceState.IWriter,
-      ): number => a.from - b.from,
+      ): number => a.start - b.start,
     );
     return out;
   }
@@ -148,7 +148,7 @@ export namespace HumanPerformanceObject {
   ): Record<string, number> {
     const out: Record<string, number> = {};
     const ahead: number = ordered.findIndex(
-      (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean => w.from > t,
+      (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean => w.start > t,
     );
     const begun: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
       ahead === -1 ? ordered : ordered.slice(0, ahead);
@@ -165,7 +165,7 @@ export namespace HumanPerformanceObject {
         if (begun.findIndex(drives) !== i) return;
         const w: IAutoMovieMotionHumanPerformanceState.IWriter =
           [...begun].reverse().find(drives)!;
-        out[w.articulation] = w.travel(Math.min(t, w.to));
+        out[w.articulation] = w.travel(Math.min(t, w.end));
       },
     );
     return out;
@@ -275,7 +275,7 @@ export namespace HumanPerformanceObject {
           const b: IAutoMovieMotionHumanPerformanceState.IWriter = driven[j]!;
           // The writers run by their start, so no later one meets this one
           // either.
-          if (b.from >= a.to) break;
+          if (b.start >= a.end) break;
           if (a.leader !== b.leader) continue;
           throw new AutoMovieMotionHumanRefusal({
             kind: "cut",
@@ -285,17 +285,17 @@ export namespace HumanPerformanceObject {
             value: `${prop.subject}.${a.leader}`,
             feasible: {
               kind: "range",
-              minimum: Math.ceil(a.to * 1000) / 1000,
+              minimum: Math.ceil(a.end * 1000) / 1000,
               maximum: null,
               unit: "s",
             },
-            reason: `${a.source!.subject}'s ${a.source!.name} drives ${prop.subject}'s ${a.articulation} from ${a.from.toFixed(2)} s to ${a.to.toFixed(2)} s, and ${b.source!.subject}'s ${b.source!.name} drives it from ${b.from.toFixed(2)} s, while the first still does`,
+            reason: `${a.source!.subject}'s ${a.source!.name} drives ${prop.subject}'s ${a.articulation} from ${a.start.toFixed(2)} s to ${a.end.toFixed(2)} s, and ${b.source!.subject}'s ${b.source!.name} drives it from ${b.start.toFixed(2)} s, while the first still does`,
             fix: `start ${b.source!.name} after ${a.source!.name} lets go of ${a.articulation}`,
           });
         }
       if (prop.articulate === undefined) continue;
       for (const w of driven)
-        for (const t of [w.from, w.to])
+        for (const t of [w.start, w.end])
           try {
             // The writers collected above are the state's own.
             prop.articulate(travel(all, t));

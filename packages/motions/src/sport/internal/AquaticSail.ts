@@ -168,16 +168,16 @@ export namespace AquaticSail {
       // at each end, so its flat bearing keeps a third.
       const roll: number = Math.min(
         AquaticSailBounds.EASE / duration,
-        (window.to - window.from) / 3,
+        (window.end - window.start) / 3,
       );
-      const from: number = window.from > 0 ? window.from + roll : window.from;
-      const to: number = window.to < 1 ? window.to - roll : window.to;
+      const from: number = window.start > 0 ? window.start + roll : window.start;
+      const to: number = window.end < 1 ? window.end - roll : window.end;
       return [
-        ...(from > window.from
+        ...(from > window.start
           ? [{ ...window, kind: "pivot" as const, to: from }]
           : []),
-        { ...window, from, to },
-        ...(to < window.to
+        { ...window, start: from, end: to },
+        ...(to < window.end
           ? [{ ...window, kind: "pivot" as const, from: to }]
           : []),
       ];
@@ -205,7 +205,7 @@ export namespace AquaticSail {
             (control: AquaticSailBounds.IControl): boolean =>
               window.part === `${control.side}Hand`,
           )
-            ? { ...window, from: AquaticSailBounds.HELM_IN }
+            ? { ...window, start: AquaticSailBounds.HELM_IN }
             : window,
       ),
     ];
@@ -227,8 +227,8 @@ export namespace AquaticSail {
       drives.push({
         prop: hull.id,
         articulation: params.boom,
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         travel: (t: number): number => {
           const u: number = t / duration;
           const sheeted: number = entered + (trim - entered) * gathering(u);
@@ -247,8 +247,8 @@ export namespace AquaticSail {
       drives.push({
         prop: hull.id,
         articulation: params.rudder,
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         travel: (t: number): number => {
           const u: number = t / duration;
           // Pushing the tiller away from the helm's side turns the bow
@@ -376,8 +376,8 @@ export namespace AquaticSail {
         {
           prop: hull.id,
           articulation: swing.id,
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           travel: (t: number): number =>
             swingSign *
             AutoMovieEngineMath.wrapDegrees(heading(aim(t)) - heading(rest)),
@@ -385,8 +385,8 @@ export namespace AquaticSail {
         {
           prop: hull.id,
           articulation: lift.id,
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           travel: (t: number): number =>
             liftSign * (elevation(aim(t)) - elevation(rest)),
         },
@@ -436,9 +436,9 @@ export namespace AquaticSail {
         ...plan.events
           .filter(
             (event: IAutoMovieMotionEvent): boolean =>
-              event.share >= AquaticSailBounds.HELM_IN,
+              event.ratio >= AquaticSailBounds.HELM_IN,
           )
-          .map((event: IAutoMovieMotionEvent): number => event.share)
+          .map((event: IAutoMovieMotionEvent): number => event.ratio)
           .sort((a: number, b: number): number => a - b)
           .filter(
             (value: number, at: number, list: readonly number[]): boolean =>
@@ -503,7 +503,7 @@ export namespace AquaticSail {
         ...read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
       ): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = plan.posture(...read);
-        const t: number = Math.max(0, Math.min(plan.duration, read[0]));
+        const t: number = Math.max(0, Math.min(plan.end, read[0]));
         if (t >= ready) return AquaticHeld.seeded(posture, hold.seeds(t));
         const ratio: number = reaching(t);
         const joints: IAutoMovieMotionHumanPosture["joints"] = {

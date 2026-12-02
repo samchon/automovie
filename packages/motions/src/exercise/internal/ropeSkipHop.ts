@@ -24,20 +24,20 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function ropeSkipHop(
   params: Pick<
     IAutoMovieMotionHumanRopeSkip.IParams,
-    "flightSeconds" | "periodSeconds"
+    "flightDuration" | "period"
   >,
   start: number,
 ): ropeSkipHop.IHop {
   const flight: number = AutoMovieMotionHumanRefusal.Bound.within(
     "flightSeconds",
-    params.flightSeconds ?? 0.26,
+    params.flightDuration ?? 0.26,
     0.12,
     0.36,
     "s",
   );
   const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "periodSeconds",
-    params.periodSeconds ?? 1 / 1.7,
+    params.period ?? 1 / 1.7,
     flight,
     "s",
   );
@@ -89,10 +89,10 @@ export function ropeSkipHop(
     under,
     landed,
     events: [
-      { name: "ropeOverhead", share: 0 },
-      { name: "takeoff", share: takeoff / duration },
-      { name: "ropeUnder", share: under / duration },
-      { name: "landed", share: landed / duration },
+      { name: "ropeOverhead", ratio: 0 },
+      { name: "takeoff", ratio: takeoff / duration },
+      { name: "ropeUnder", ratio: under / duration },
+      { name: "landed", ratio: landed / duration },
     ],
     lift: (t: number): number => {
       const clamped: number = Math.min(duration, Math.max(0, t));

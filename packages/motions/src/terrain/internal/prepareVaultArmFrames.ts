@@ -30,11 +30,11 @@ export function prepareVaultArmFrames(
   body: IAutoMovieMotionHumanBody,
   supported: IAutoMovieMotionHumanActionPlan,
 ): (t: number) => (side: AutoMovieHumanSide) => prepareVaultArmFrames.IFrame {
-  const duration: number = supported.duration;
+  const duration: number = supported.end;
   const read: (t: number) => number[] = prepareHumanSampledTrajectory({
     start: 0,
     end: duration,
-    marks: supported.events.map((event): number => event.share * duration),
+    marks: supported.events.map((event): number => event.ratio * duration),
     sample: prepareSample(body, supported),
     step: HUMAN_ARM_TRAJECTORY_STEP,
     // The film's position resolution bounds the trajectory's fit to its frames.

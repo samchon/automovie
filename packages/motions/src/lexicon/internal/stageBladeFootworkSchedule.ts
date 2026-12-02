@@ -82,15 +82,15 @@ export function stageBladeFootworkSchedule(
   );
   const [firstWindow, followingWindow] = profile.windows;
   const instants: IAutoMovieMotionClockInstant[] = [
-    { name: "firstLift", seconds: duration * firstWindow[0] },
-    { name: "firstSettle", seconds: duration * firstWindow[1] },
-    { name: "followLift", seconds: duration * followingWindow[0] },
-    { name: "followSettle", seconds: duration * followingWindow[1] },
+    { name: "firstLift", time: duration * firstWindow[0] },
+    { name: "firstSettle", time: duration * firstWindow[1] },
+    { name: "followLift", time: duration * followingWindow[0] },
+    { name: "followSettle", time: duration * followingWindow[1] },
   ];
   if (params.propCue !== undefined)
     instants.push({
       name: "propCue",
-      seconds: duration * AutoMovieMotionHumanRefusal.Bound.within("propCue", params.propCue, 0, 1),
+      time: duration * AutoMovieMotionHumanRefusal.Bound.within("propCue", params.propCue, 0, 1),
     });
   return {
     profile,
@@ -291,15 +291,15 @@ function plants(
     {
       part,
       kind: "plant",
-      from: 0,
-      to: window[0],
+      start: 0,
+      end: window[0],
       support: { kind: "ground" },
     },
     {
       part,
       kind: "plant",
-      from: window[1],
-      to: 1,
+      start: window[1],
+      end: 1,
       support: { kind: "ground" },
     },
   ];

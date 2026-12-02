@@ -350,8 +350,8 @@ export namespace seatedHeelBounce {
           s: IAutoMovieMotionHumanEntryState.ISupport,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...s,
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
         }),
       );
     for (const foot of ["leftFoot", "rightFoot"] as const)
@@ -359,15 +359,15 @@ export namespace seatedHeelBounce {
         part: foot,
         kind: "plant",
         support: HumanSupportFrame.contact(context, foot),
-        from: foot === part ? 1 : 0,
-        to: 1,
+        start: foot === part ? 1 : 0,
+        end: 1,
       });
     contacts.push({
       part,
       kind: "pivot",
       support: HumanSupportFrame.contact(context, part),
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
     });
     const support: IAutoMovieMotionHumanContactWindow.ISupport = seat.support;
     const prop: string | undefined =
@@ -381,10 +381,10 @@ export namespace seatedHeelBounce {
         : undefined;
     const plan: IAutoMovieMotionHumanActionPlan = {
       base: entry.base,
-      duration,
+      end: duration,
       events: [
-        { name: "heelPeak", share: 0.5 / beats },
-        { name: "heelDown", share: 1 },
+        { name: "heelPeak", ratio: 0.5 / beats },
+        { name: "heelDown", ratio: 1 },
       ],
       contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {

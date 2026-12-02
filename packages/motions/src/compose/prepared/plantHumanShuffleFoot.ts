@@ -38,13 +38,13 @@ export function plantHumanShuffleFoot(
       ): IAutoMovieMotionHumanPreparedContact => ({
         part: side === "left" ? "leftFoot" : "rightFoot",
         kind: "plant",
-        from: (k === 0 ? 0 : starts[k - 1]!.end) / shuffle.duration,
-        to: start / shuffle.duration,
+        start: (k === 0 ? 0 : starts[k - 1]!.end) / shuffle.duration,
+        end: start / shuffle.duration,
         support: { kind: "ground" },
       }),
     )
     .filter(
       (contact: IAutoMovieMotionHumanPreparedContact, k: number): boolean =>
-        contact.to > contact.from && !(k === 0 && side === shuffle.airborne),
+        contact.end > contact.start && !(k === 0 && side === shuffle.airborne),
     );
 }

@@ -7,12 +7,12 @@ export namespace IAutoMovieMotionHumanRopeSkip {
      * 1.7. The ropeSkip planner requires distinct phase boundaries and interior
      * motion samples on both the action clock and the film clock.
      */
-    periodSeconds?: number;
+    period?: number;
 
     /**
      * Both feet airborne for this many seconds in [0.12, 0.36]. Defaults to
      * 0.26.
      */
-    flightSeconds?: number;
+    flightDuration?: number;
   }
 }

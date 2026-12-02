@@ -48,7 +48,7 @@ export function stuntFallStairs(
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.stairs);
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const steps: ITread[] = (reader.prop.affordances ?? [])
     .filter((item: IAutoMovieAffordance): boolean => /^step\d+$/.test(item.id))
     .map(
@@ -246,26 +246,26 @@ export function stuntFallStairs(
       part,
       kind,
       support: { kind: "prop", subject: p.stairs },
-      from: Math.max(0, times[i + 1]! - 0.05) / duration,
-      to: Math.min(times[i + 2] ?? end, times[i + 1]! + 0.12) / duration,
+      start: Math.max(0, times[i + 1]! - 0.05) / duration,
+      end: Math.min(times[i + 2] ?? end, times[i + 1]! + 0.12) / duration,
     }),
   );
   contacts.push({
     part,
     kind,
     support: { kind: "ground" },
-    from: end / duration,
-    to: 1,
+    start: end / duration,
+    end: 1,
   });
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "fall", share: 0 },
+      { name: "fall", ratio: 0 },
       ...below.map((tread: ITread, i: number) => ({
         name: `${tread.id}Contact`,
         share: times[i + 1]! / duration,
       })),
-      { name: "rest", share: end / duration },
+      { name: "rest", ratio: end / duration },
     ],
     contacts,
     base: { kind: p.slide === true ? "seated" : "lying" },

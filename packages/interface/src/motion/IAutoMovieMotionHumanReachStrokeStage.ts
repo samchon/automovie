@@ -15,9 +15,9 @@ export interface IAutoMovieMotionHumanReachStrokeStage<
   /** How many cycles. */
   count: number;
   /** The instant the first cycle starts. */
-  at: Instant;
+  start: Instant;
   /** The instant the last cycle ends. */
-  until: Instant;
+  end: Instant;
   /** A prefix naming each cycle's decisive point; no events when absent. */
   events?: string;
   /**

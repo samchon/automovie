@@ -34,8 +34,8 @@ export function prepareBearingTrunkBalance(
     ): ReturnType<IAutoMovieMotionHumanPrimitive["write"]> => posture;
   const bearing: IAutoMovieMotionHumanContactWindow[] = contacts.filter(
     (contact: IAutoMovieMotionHumanContactWindow): boolean =>
-      contact.to * duration >= window.from &&
-      contact.from * duration <= window.to &&
+      contact.end * duration >= window.start &&
+      contact.start * duration <= window.end &&
       contact.load !== 0 &&
       (HumanContactWindow.BEARING.includes(contact.kind) ||
         contact.load !== undefined),
@@ -55,7 +55,7 @@ export function prepareBearingTrunkBalance(
           (
             contact: IAutoMovieMotionHumanContactWindow,
           ): ReturnType<typeof HumanSupportPatch> =>
-            contact.from <= share && (share < contact.to || contact.to >= 1)
+            contact.start <= share && (share < contact.end || contact.end >= 1)
               ? HumanSupportPatch(body, frames, contact)
               : [],
         ),

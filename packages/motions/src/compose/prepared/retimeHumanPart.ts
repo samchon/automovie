@@ -52,7 +52,7 @@ export function retimeHumanPart(
     events: part.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
-        share: retimeShare(event.share),
+        ratio: retimeShare(event.ratio),
       }),
     ),
     contacts: part.contacts.map(
@@ -60,8 +60,8 @@ export function retimeHumanPart(
         contact: IAutoMovieMotionHumanPreparedContact,
       ): IAutoMovieMotionHumanPreparedContact => ({
         ...contact,
-        from: retimeShare(contact.from),
-        to: retimeShare(contact.to),
+        start: retimeShare(contact.start),
+        end: retimeShare(contact.end),
       }),
     ),
     claims: part.claims.map(
@@ -73,7 +73,7 @@ export function retimeHumanPart(
         hold: IAutoMovieMotionHumanPreparedHold,
       ): IAutoMovieMotionHumanPreparedHold => ({
         ...hold,
-        from: retimeShare(hold.from),
+        start: retimeShare(hold.start),
         ...(hold.caught === undefined
           ? {}
           : {
@@ -87,13 +87,13 @@ export function retimeHumanPart(
     wears: part.wears.map(
       (wear: IAutoMovieMotionPropWear): IAutoMovieMotionPropWear => ({
         ...wear,
-        from: retimeShare(wear.from),
+        start: retimeShare(wear.start),
       }),
     ),
     mounts: part.mounts.map(
       (mount: IAutoMovieMotionPropMount): IAutoMovieMotionPropMount => ({
         ...mount,
-        from: retimeShare(mount.from),
+        start: retimeShare(mount.start),
       }),
     ),
     drives: part.drives.map(
@@ -113,7 +113,7 @@ export function retimeHumanPart(
         cue: IAutoMovieMotionHumanAuthoring.ICue,
       ): IAutoMovieMotionHumanAuthoring.ICue => ({
         ...cue,
-        seconds: offset + scale * cue.seconds,
+        time: offset + scale * cue.time,
       }),
     ),
     limits: part.limits.map(

@@ -105,7 +105,7 @@ export function exerciseCases(
       // How many times a measure dips below its midpoint and comes back, on a 48 Hz grid.
       function excursions(measure: (t: number) => number): number {
         const values: number[] = [];
-        for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 48)
+        for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 48)
           values.push(measure(t));
         const hi: number = Math.max(...values);
         const lo: number = Math.min(...values);
@@ -172,7 +172,7 @@ export function exerciseCases(
             ),
           );
           const a0: IAutoMovieVector3 = at(0, "rightFoot");
-          const a1: IAutoMovieVector3 = at(performance.duration, "rightFoot");
+          const a1: IAutoMovieVector3 = at(performance.end, "rightFoot");
           verdicts.push(
             everydayVerdicts.within(
               "lead ankle back on its stance at the end",
@@ -234,7 +234,7 @@ export function exerciseCases(
       out.push({
         name,
         times: TouchVerdicts.times(
-          performance.duration,
+          performance.end,
           0.2,
           bottoms.map((t: number, i: number): [number, string] => [
             t,

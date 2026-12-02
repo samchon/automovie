@@ -226,11 +226,11 @@ function planSlipRing(
                 ).normal,
               },
             },
-            at: "approach",
-            until: "release",
+            start: "approach",
+            end: "release",
           },
         ],
-        from: "start",
+        start: "start",
         back: "end",
       }),
       AutoMovieMotionHumanCustody.place(context, {
@@ -242,9 +242,9 @@ function planSlipRing(
         setback,
         retreat: setback,
         ...(freedom === undefined ? {} : { freedom }),
-        from: "approach",
-        at: "strokeEnd",
-        to: "release",
+        start: "approach",
+        time: "strokeEnd",
+        end: "release",
       }),
     ],
     decisive: "strokeEnd",
@@ -265,7 +265,7 @@ function ringRoll(
   const held: IAutoMovieMotionHumanCustody.ICustody | null =
     AutoMovieMotionHumanCustody.held(context, {
       prop: context.params.prop,
-      seconds: 0,
+      time: 0,
     });
   if (held?.side !== side) return undefined;
   const wear: IAutoMovieAffordance = wardrobeHands.site(

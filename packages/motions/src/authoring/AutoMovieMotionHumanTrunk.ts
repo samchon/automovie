@@ -292,10 +292,10 @@ export namespace AutoMovieMotionHumanTrunk {
         goal: IAutoMovieMotionHumanEffectorGoal,
       ): IAutoMovieMotionHumanAuthoring.ILean => ({
         goal,
-        from: influence.from,
-        at: influence.from + influence.rise,
-        until: influence.to - influence.fall,
-        to: influence.to,
+        start: influence.start,
+        time: influence.start + influence.rise,
+        holdEnd: influence.end - influence.fall,
+        end: influence.end,
       }),
     );
     const limits: IAutoMovieMotionHumanLimits["joints"] =
@@ -406,14 +406,14 @@ export namespace AutoMovieMotionHumanTrunk {
       },
     );
     const influence: IAutoMovieMotionInfluence = {
-      from: Math.min(
+      start: Math.min(
         ...props.leans.map(
-          (lean: IAutoMovieMotionHumanAuthoring.ILean): number => lean.from,
+          (lean: IAutoMovieMotionHumanAuthoring.ILean): number => lean.start,
         ),
       ),
-      to: Math.max(
+      end: Math.max(
         ...props.leans.map(
-          (lean: IAutoMovieMotionHumanAuthoring.ILean): number => lean.to,
+          (lean: IAutoMovieMotionHumanAuthoring.ILean): number => lean.end,
         ),
       ),
       // Each goal's own weight ramps its hinge, so the whole stays at one
@@ -467,8 +467,8 @@ export namespace AutoMovieMotionHumanTrunk {
               side,
               goal: { ...lean.goal, delay: 0 },
               shape: "relaxed",
-              opening: lean.at,
-              contact: lean.at,
+              opening: lean.time,
+              contact: lean.time,
               back: 0,
               uses,
               variations: [],
@@ -498,14 +498,14 @@ export namespace AutoMovieMotionHumanTrunk {
       .flatMap((lean: IAutoMovieMotionHumanAuthoring.ILean): IInfluenceKeyTime[] =>
         influenceKeyTimes(
           {
-            from: lean.from,
-            to: lean.to,
-            rise: lean.at - lean.from,
-            fall: lean.to - readOf(lean),
+            start: lean.start,
+            end: lean.end,
+            rise: lean.time - lean.start,
+            fall: lean.end - readOf(lean),
             peak: 1,
           },
-          readOf(lean) > lean.at,
-        ).concat({ type: "stop", time: lean.until ?? lean.to }),
+          readOf(lean) > lean.time,
+        ).concat({ type: "stop", time: lean.holdEnd ?? lean.end }),
       )
       .sort(
         (a: IInfluenceKeyTime, b: IInfluenceKeyTime): number => a.time - b.time,
@@ -541,8 +541,8 @@ export namespace AutoMovieMotionHumanTrunk {
                 : humanTrunkPoseLean(context.body, beneath, hinge),
           };
         }),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
       defaults: uses,
     });
@@ -585,12 +585,12 @@ export namespace AutoMovieMotionHumanTrunk {
     const righting: boolean = props.righting ?? false;
     const stance: (t: number) => IAutoMovieMotionHumanPosture =
       prepareReadHumanStance(context);
-    const opening: IAutoMovieMotionHumanPosture = stance(influence.from);
+    const opening: IAutoMovieMotionHumanPosture = stance(influence.start);
     const direction: IDirection = prepareDirection(
       context,
       props.by.type === "yaw" ? undefined : props.by,
       opening,
-      influence.from,
+      influence.start,
     );
     // The turn's split between the lumbar and the thoracic spine.
     const lumbar: IAutoMovieMotionHumanDefault.INumbered =
@@ -610,7 +610,7 @@ export namespace AutoMovieMotionHumanTrunk {
       props.by.type === "yaw" ? props.by.degrees : undefined;
     const yaw: IDirection["azimuth"] =
       degrees === undefined ? direction.azimuth : (): number => degrees;
-    const asked: number = yaw(opening, influence.from) * influence.peak;
+    const asked: number = yaw(opening, influence.start) * influence.peak;
     const room: number = humanTrunkPoseTwistRoom(
       body,
       opening,
@@ -651,8 +651,8 @@ export namespace AutoMovieMotionHumanTrunk {
             };
           },
         ),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
       defaults: [lumbar.use, thoracic.use],
     });
@@ -783,7 +783,7 @@ export namespace AutoMovieMotionHumanTrunk {
         : Math.min(props.pitch, humanTrunkPoseKneeInclineReach());
     const stance: (t: number) => IAutoMovieMotionHumanPosture =
       prepareReadHumanStance(context);
-    const standing: IAutoMovieMotionHumanPosture = stance(influence.from);
+    const standing: IAutoMovieMotionHumanPosture = stance(influence.start);
     const lowered: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -824,7 +824,7 @@ export namespace AutoMovieMotionHumanTrunk {
         : [peaks.ankle, peaks.pelvis].map(
             (peak: number): IInfluenceKeyTime => ({
               type: "pass",
-              time: influence.from + influence.rise * peak,
+              time: influence.start + influence.rise * peak,
             }),
           );
     return prepareHumanPart({
@@ -846,8 +846,8 @@ export namespace AutoMovieMotionHumanTrunk {
             const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
             return { ...key, beneath, changed: lowered(beneath, key.time) };
           }),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
       defaults: [lifted, flexed, anklePeak, pelvisPeak].flatMap(
         (read: IAutoMovieMotionHumanDefault.INumbered | undefined) =>
@@ -942,13 +942,13 @@ export namespace AutoMovieMotionHumanTrunk {
         reason: `the spine and the neck carry a head point, not a ${effector.type}`,
         fix: "name a head point, or bring a hand with AutoMovieMotionHumanReach.arm",
       });
-    const start: number = props.phases.at(props.at);
-    const end: number = props.phases.at(props.until ?? props.at);
+    const start: number = props.phases.time(props.time);
+    const end: number = props.phases.time(props.holdEnd ?? props.time);
     const influence: IAutoMovieMotionInfluence = props.phases.influence({
-      from: props.from,
-      to: props.to,
-      rise: start - props.phases.at(props.from),
-      fall: props.phases.at(props.to) - end,
+      start: props.start,
+      end: props.end,
+      rise: start - props.phases.time(props.start),
+      fall: props.phases.time(props.end) - end,
     });
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const headContact: NonNullable<IAutoMovieMotionHumanEffectorHead["point"]> =
@@ -994,7 +994,7 @@ export namespace AutoMovieMotionHumanTrunk {
     }
     const frozen: IAutoMovieVector3 | undefined = live
       ? undefined
-      : pointAt(influence.from);
+      : pointAt(influence.start);
     const point: (t: number) => IAutoMovieVector3 =
       frozen === undefined ? pointAt : (): IAutoMovieVector3 => frozen;
     // The head's turn, shared by the neck and the head, held inside the solve.
@@ -1115,8 +1115,8 @@ export namespace AutoMovieMotionHumanTrunk {
             };
           },
         ),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
       defaults: [tolerance.use],
     });
@@ -1176,7 +1176,7 @@ export namespace AutoMovieMotionHumanTrunk {
     const back: number = props.back ?? 0;
     const stance: (t: number) => IAutoMovieMotionHumanPosture =
       prepareReadHumanStance(context);
-    const opening: IAutoMovieMotionHumanPosture = stance(influence.from);
+    const opening: IAutoMovieMotionHumanPosture = stance(influence.start);
     const room: number = humanTrunkPosePelvisRoom(body, opening);
     if (props.angle * influence.peak > room)
       throw new AutoMovieMotionHumanRefusal({
@@ -1215,8 +1215,8 @@ export namespace AutoMovieMotionHumanTrunk {
             };
           },
         ),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
       variations,
     });
@@ -1257,7 +1257,7 @@ export namespace AutoMovieMotionHumanTrunk {
       props,
       props.phases.influence(props),
     );
-    const time: number = props.phases.at(props.at);
+    const time: number = props.phases.time(props.time);
     const stance: (t: number) => IAutoMovieMotionHumanPosture =
       prepareReadHumanStance(context);
     const back: number = humanTrunkPoseBalanced(context.body, stance(time));
@@ -1283,8 +1283,8 @@ export namespace AutoMovieMotionHumanTrunk {
             };
           },
         ),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
       variations,
     });
@@ -1500,13 +1500,13 @@ function led(
     AutoMovieMotionHumanVariation.anticipation(context, {});
   const opens: number = Math.max(
     0,
-    Math.min(influence.from, props.phases.at(props.prepares) - lead.posture),
+    Math.min(influence.start, props.phases.at(props.prepares) - lead.posture),
   );
   return {
     influence: {
       ...influence,
-      from: opens,
-      rise: influence.from + influence.rise - opens,
+      start: opens,
+      rise: influence.start + influence.rise - opens,
     },
     // The posture lead's reading, which `anticipation` lists before the gaze's.
     variations: lead.uses.slice(0, 1),
@@ -1524,19 +1524,19 @@ function stated(
   const influence: IAutoMovieMotionInfluence = props.influence;
   const stance: (t: number) => IAutoMovieMotionHumanPosture =
     prepareReadHumanStance(context);
-  const opening: IAutoMovieMotionHumanPosture = stance(influence.from);
+  const opening: IAutoMovieMotionHumanPosture = stance(influence.start);
   const direction: IDirection = prepareDirection(
     context,
     props.toward.type === "target" ? props.toward : undefined,
     opening,
-    influence.from,
+    influence.start,
     props.toward.type === "heading" ? props.toward.azimuth : 0,
   );
   admit(
     context.body,
     opening,
     props,
-    direction.azimuth(opening, influence.from),
+    direction.azimuth(opening, influence.start),
   );
   // A tip about the ankles turns about the feet where the posture at the
   // window's opening plants them, so a lean after a step tips about the feet
@@ -1566,8 +1566,8 @@ function stated(
         };
       },
     ),
-    influence.from,
-    influence.to,
+    influence.start,
+    influence.end,
   );
 }
 
@@ -1859,7 +1859,7 @@ function prepareWayTo(
  * `to` when that is absent too.
  */
 function readOf(lean: IAutoMovieMotionHumanAuthoring.ILean): number {
-  return lean.read ?? lean.until ?? lean.to;
+  return lean.readEnd ?? lean.holdEnd ?? lean.end;
 }
 
 /*
@@ -1870,10 +1870,10 @@ function prepareHeld(
   lean: IAutoMovieMotionHumanAuthoring.ILean,
 ): (t: number) => number {
   const influence: IAutoMovieMotionInfluence = {
-    from: lean.from,
-    to: lean.to,
-    rise: lean.at - lean.from,
-    fall: lean.to - (lean.until ?? lean.to),
+    start: lean.start,
+    end: lean.end,
+    rise: lean.time - lean.start,
+    fall: lean.end - (lean.holdEnd ?? lean.end),
     peak: 1,
   };
   return (t: number): number => AutoMovieEngineMotionStack.weight(influence, t);
@@ -2053,7 +2053,7 @@ function prepareNeed(
 ): (t: number, posture: IAutoMovieMotionHumanPosture) => number {
   const weight: (t: number) => number = prepareHeld(hinge.lean);
   const last: number = readOf(hinge.lean);
-  const first: number = Math.min(last, hinge.lean.at);
+  const first: number = Math.min(last, hinge.lean.time);
   const opened: number = hinge.kept(before(first), first);
   const closed: number =
     last === first ? opened : hinge.kept(before(last), last);
@@ -2081,7 +2081,7 @@ function admitWithin(
   field: string,
 ): void {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const start: number = hinge.lean.at;
+  const start: number = hinge.lean.time;
   const end: number = readOf(hinge.lean);
   function need(t: number): number {
     return hinge.needed(before(t), t);

@@ -66,7 +66,7 @@ export function planTakeoff(
   function at(plan: IAutoMovieMotionHumanActionPlan, event: string): number {
     return (
       (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === event)
-        ?.share ?? 0) * plan.duration
+        ?.ratio ?? 0) * plan.end
     );
   }
 
@@ -81,7 +81,7 @@ export function planTakeoff(
     );
     const seconds: number = at(plan, "takeoff");
     const read: IOfRead = launch(plan, seconds);
-    taken = { plan, seconds, ...read };
+    taken = { plan, duration: seconds, ...read };
     if (pass === GymnasticsTakeoffData.PASSES) break;
 
     // Correct the landing place by what the horizontal launch still
@@ -125,19 +125,19 @@ export namespace GymnasticsTakeoff {
     takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff,
     duration: number,
   ): IAutoMovieMotionHumanContactWindow[] {
-    const span: number = takeoff.plan.duration;
+    const span: number = takeoff.plan.end;
     return takeoff.plan.contacts
       .filter(
         (c: IAutoMovieMotionHumanContactWindow): boolean =>
-          c.from * span < takeoff.seconds,
+          c.start * span < takeoff.duration,
       )
       .map(
         (
           c: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...c,
-          from: (c.from * span) / duration,
-          to: Math.min(c.to * span, takeoff.seconds) / duration,
+          start: (c.start * span) / duration,
+          end: Math.min(c.end * span, takeoff.duration) / duration,
         }),
       );
   }

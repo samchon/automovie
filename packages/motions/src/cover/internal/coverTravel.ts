@@ -195,14 +195,14 @@ function travel(
   route: IAutoMovieMotionHumanBase.IRoute,
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): IAutoMovieMotionHumanActionPlan {
-  const { seconds } = AutoMovieMotionHumanBase.route(context, route);
+  const { duration: seconds } = AutoMovieMotionHumanBase.route(context, route);
   const phases: IAutoMovieMotionHumanPhases<"move" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "move", length: seconds, fixed: true, event: false }],
     });
   const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.travel(
     context,
-    { ...route, phases, from: "start", to: "end" },
+    { ...route, phases, start: "start", end: "end" },
   );
   return defaults.length === 0
     ? plan

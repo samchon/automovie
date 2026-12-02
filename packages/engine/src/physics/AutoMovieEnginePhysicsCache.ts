@@ -140,7 +140,7 @@ export class AutoMovieEnginePhysicsCache {
           broken(id, bone),
         );
     }
-    return { seconds: t, bodies };
+    return { time: t, bodies };
   }
 
   /**

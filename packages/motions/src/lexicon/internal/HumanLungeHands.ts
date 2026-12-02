@@ -193,8 +193,8 @@ export namespace HumanLungeHands {
     return {
       part: `${side}Foot`,
       kind: "plant",
-      from,
-      to: Math.max(from, to),
+      start: from,
+      end: Math.max(from, to),
       support: { kind: "ground" },
     };
   }

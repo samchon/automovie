@@ -6,7 +6,7 @@ export interface IAutoMovieMotionHumanBallPlayLaunch {
   kind: "launch";
 
   /** Film second of the launch. */
-  seconds: number;
+  time: number;
 
   /** Scene subject id of the launching performer. */
   subject: string;

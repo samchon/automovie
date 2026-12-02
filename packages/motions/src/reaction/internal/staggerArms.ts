@@ -58,8 +58,8 @@ export function prepareStaggerArms(
   }
   return {
     channels: ["leftArm", "rightArm"],
-    from: 0,
-    to: duration,
+    start: 0,
+    end: duration,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

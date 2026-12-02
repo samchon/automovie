@@ -401,7 +401,7 @@ export namespace AutoMovieMotionHumanMeeting {
         kind,
         props.roles[own]!.name,
         partners,
-        props.at === undefined ? undefined : { from: props.at },
+        props.time === undefined ? undefined : { start: props.time },
       );
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) throw error;
@@ -422,18 +422,18 @@ export namespace AutoMovieMotionHumanMeeting {
     // A role reads the meeting its partner planned at the partner's own
     // start; a contact that falls before this action starts cannot be met by
     // it.
-    if (meeting.instants.stroke < context.start)
+    if (meeting.instants.stroke < context.offset)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
         axis: "roles",
         value: meeting.instants.stroke,
         feasible: {
           kind: "range",
-          minimum: context.start,
+          minimum: context.offset,
           maximum: null,
           unit: "s",
         },
-        reason: `the ${props.kind}'s contact falls at ${meeting.instants.stroke.toFixed(3)} s, as its partner planned it, ${(context.start - meeting.instants.stroke).toFixed(3)} s before ${context.subject}'s action starts at ${context.start.toFixed(3)} s`,
+        reason: `the ${props.kind}'s contact falls at ${meeting.instants.stroke.toFixed(3)} s, as its partner planned it, ${(context.offset - meeting.instants.stroke).toFixed(3)} s before ${context.subject}'s action starts at ${context.offset.toFixed(3)} s`,
         fix: "start this action earlier, or have the partner's action wait for it (sync it on this performer's preceding action)",
       });
     const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
@@ -456,7 +456,7 @@ export namespace AutoMovieMotionHumanMeeting {
               ),
       };
     }
-    return { meeting, frames, at: meeting.instants.stroke - context.start };
+    return { meeting, frames, time: meeting.instants.stroke - context.offset };
   }
 
   /**
@@ -591,7 +591,7 @@ export namespace AutoMovieMotionHumanMeeting {
       props.delay ??
       AutoMovieMotionHumanVariation.reaction(context, {
         stimulus: `${props.partner}.${props.event}`,
-      }).seconds;
+      }).delay;
     let partner: IAutoMovieMotionHumanPlacedAction | undefined;
     try {
       partner = context.action(props.partner);
@@ -611,7 +611,7 @@ export namespace AutoMovieMotionHumanMeeting {
           reason: `the entity ${props.partner}'s plan names no instant "${props.event}"`,
           fix: "wait on one of the entity plan's instants",
         });
-      return time + delay - context.start;
+      return time + delay - context.offset;
     }
     const event: IAutoMovieMotionEvent | undefined = partner.motion.events.find(
       (candidate: IAutoMovieMotionEvent): boolean =>
@@ -632,7 +632,7 @@ export namespace AutoMovieMotionHumanMeeting {
         fix: "wait on one of the partner action's events",
       });
     return (
-      partner.start + event.share * partner.motion.duration + delay - context.start
+      partner.offset + event.ratio * partner.motion.end + delay - context.offset
     );
   }
 
@@ -675,7 +675,7 @@ export namespace AutoMovieMotionHumanMeeting {
         {
           entity: props.entity,
           name: props.name,
-          seconds: props.phases.at(props.at),
+          time: props.phases.time(props.at),
         },
       ],
     });

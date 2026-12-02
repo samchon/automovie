@@ -41,12 +41,12 @@ export namespace AutoMovieMotionHumanAuditRange {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditRange.IResult {
     const out: IAutoMovieMotionHumanAuditRange.IResult = {
-      overshoot: { value: 0, seconds: 0, where: "none" },
+      overshoot: { value: 0, time: 0, where: "none" },
       share: 0,
     };
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      motion.duration,
+      motion.end,
       rate,
     );
     let past: number = 0;
@@ -68,7 +68,7 @@ export namespace AutoMovieMotionHumanAuditRange {
             if (overshoot > out.overshoot.value)
               out.overshoot = {
                 value: overshoot,
-                seconds: t,
+                time: t,
                 where: `${joint.bone} ${part}`,
               };
           },
@@ -110,12 +110,12 @@ export namespace AutoMovieMotionHumanAuditRange {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditRange.IResult {
     const out: IAutoMovieMotionHumanAuditRange.IResult = {
-      overshoot: { value: 0, seconds: 0, where: "none" },
+      overshoot: { value: 0, time: 0, where: "none" },
       share: 0,
     };
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      posed.duration,
+      posed.end,
       rate,
     );
     const plants: IAutoMovieMotionHumanAuditMotion.IWindow[] =
@@ -154,7 +154,7 @@ export namespace AutoMovieMotionHumanAuditRange {
         if (value > out.overshoot.value)
           out.overshoot = {
             value,
-            seconds: t,
+            time: t,
             where: `${joint.bone} flexion unloaded`,
           };
       }

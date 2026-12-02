@@ -176,7 +176,7 @@ export namespace HumanGait {
             : Math.max(
                 2,
                 Math.round(
-                  ((walkStationRests(context, station) - context.start) *
+                  ((walkStationRests(context, station) - context.offset) *
                     cadence) /
                     60,
                 ),

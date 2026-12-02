@@ -87,7 +87,7 @@ export function prepareVaryHumanVariationPlace(
   const miss: number =
     travel === undefined
       ? 0
-      : HumanSkill.scatter(skill, travel.distance, travel.seconds) / arm;
+      : HumanSkill.scatter(skill, travel.distance, travel.duration) / arm;
   const spreads: number[] = [
     1,
     HUMAN_VARIATION_ACROSS,

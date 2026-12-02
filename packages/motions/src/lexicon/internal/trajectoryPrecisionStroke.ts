@@ -49,11 +49,11 @@ export function prepareTrajectoryPrecisionStroke(
   // address found clear (`PrecisionStrokeForms.address`); the swing before
   // is the arm's reach, and after it the arm returns freely to its rest, each
   // finding its own clear attitude.
-  const ready: number = clock.at("stroke");
+  const ready: number = clock.time("stroke");
   const relax: number = ready;
   const limb: TrajectoryArmGoalLimb = side === "left" ? "leftArm" : "rightArm";
   const fastest: number = Math.max(
-    preparePrecisionStrokePeak(clock.duration)(plan.posture, limb),
+    preparePrecisionStrokePeak(clock.end)(plan.posture, limb),
     // The reach from the entry to the backswing, a minimum-jerk movement
     // over the stroke's preparation: its peak is 15/8 of its mean speed.
     ready > 0
@@ -75,7 +75,7 @@ export function prepareTrajectoryPrecisionStroke(
           hand,
         ),
       ) /
-        (clock.duration - relax)),
+        (clock.end - relax)),
   );
   return trajectoryArmGoal({
     context: { body, entry: { pose: entry } },
@@ -85,7 +85,7 @@ export function prepareTrajectoryPrecisionStroke(
       start: 0,
       ready,
       relax,
-      end: clock.duration,
+      end: clock.end,
     },
     pace: (): number => fastest,
     ...(second === undefined

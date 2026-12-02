@@ -34,7 +34,7 @@ export function actorState(props: IActorStateProps): IAutoMovieBeatEndActorState
     facing: AutoMovieEngineQuaternion.rotateVector(transform.rotation, FORWARD),
     pose: props.pose === null ? null : { ...props.pose, root: null },
     motion: props.motion === null ? null : props.motion.id,
-    localTime: props.localTime,
+    time: props.localTime,
     gaitPhase,
     ...(gaitPeriod === undefined ? {} : { gaitPeriod }),
     // A baked child reads its carrier's world motion over its own active

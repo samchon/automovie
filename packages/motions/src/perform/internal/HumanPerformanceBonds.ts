@@ -57,7 +57,7 @@ export namespace HumanPerformanceBonds {
         for (const wear of segment.motion.wears) {
           if (wear.link === undefined) continue;
           const from: number =
-            segment.start + wear.from * segment.motion.duration;
+            segment.offset + wear.start * segment.motion.end;
           if (from < segment.entryTime || from > segment.end) continue;
           const wearer: string = wear.wearer ?? person.performer.subject;
           const bound: IAutoMovieMotionHumanSegment.IPerson =
@@ -71,17 +71,17 @@ export namespace HumanPerformanceBonds {
               (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
                 g.subject === wearer &&
                 g.bone === wear.bone &&
-                Math.abs(g.from - from) <= 1e-9,
+                Math.abs(g.start - from) <= 1e-9,
             );
           // Placed as a scheduled layer, so a bound limb that an action
           // grips or plants with inside the binding is refused.
           bound.layers.push(
             HumanPerformanceLayers.window(self, bound, {
               layer: layer(self, wearer, wear, link, limbs, from),
-              from,
+              start: from,
               // A binding no grip takes off holds to the film's end, not
               // fading out before it as a window ending there would.
-              to: span?.to ?? Infinity,
+              end: span?.end ?? Infinity,
               fade: HumanSegmentClock.FADE,
             }),
           );
@@ -249,8 +249,8 @@ function layer(
             index: number,
           ): IAutoMovieMotionHumanPreparedLimb => ({
             type: "limb",
-            from: window.from,
-            to: window.to,
+            start: window.start,
+            end: window.end,
             limb: limbs[index]!.limb,
             input: name,
             position: prepareHumanCurve({
@@ -354,12 +354,12 @@ function prepareBound(
           s.entryTime <= t && t < s.end,
       ) ??
       [...segments].reverse().find(
-        (s: IAutoMovieMotionHumanSegment): boolean => s.start <= t,
+        (s: IAutoMovieMotionHumanSegment): boolean => s.offset <= t,
       ) ??
       segments[0]!;
     return AutoMovieMotionHumanFrame.at(context, {
       target,
-      seconds: t - context.start,
+      seconds: t - context.offset,
     });
   };
 }

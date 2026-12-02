@@ -130,7 +130,7 @@ export namespace AutoMovieMotionHumanSecondary {
         frequency: hertz,
         damping: ratio,
         window: humanInfluenceKeys(
-          props.phases.influence({ from: props.from, to: props.to }),
+          props.phases.influence({ start: props.start, end: props.end }),
         ),
       }),
       defaults: [

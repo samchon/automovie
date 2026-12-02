@@ -15,7 +15,7 @@ export interface IAutoMovieProjectileFirstContactContinuousPose {
    * Read the actual parent pose at this launch-relative second. Both the
    * ordinary scalar/nearest queries and the clearance witness use this pose.
    */
-  at(seconds: number): IAutoMovieRigidTransform;
+  at(t: number): IAutoMovieRigidTransform;
 
   /**
    * Give a continuous bound for a prefix starting at from and ending by to.
@@ -24,7 +24,7 @@ export interface IAutoMovieProjectileFirstContactContinuousPose {
    * RangeError and callback errors propagate.
    */
   bound(
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IAutoMovieProjectileFirstContact.IMotionBound | undefined;
 }

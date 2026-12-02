@@ -66,7 +66,7 @@ export namespace AutoMovieEngineFluid {
    * rounds to zero or `Infinity` at the limits of binary64.
    */
   export function fluidCourantNumber(domain: IAutoMovieFluidDomain): number {
-    const { fixedStepSeconds: dt, gravity, referenceDepth } = domain.solver;
+    const { fixedStepDuration: dt, gravity, referenceDepth } = domain.solver;
     const { cellX, cellZ } = domain.grid;
     const minimum: number = Math.min(dt, gravity, referenceDepth, cellX, cellZ);
     const maximum: number = Math.max(dt, gravity, referenceDepth, cellX, cellZ);
@@ -386,7 +386,7 @@ export namespace AutoMovieEngineFluid {
     const elapsed: number = time - Math.min(time, 0);
     return simulateFluidDomain(
       domain,
-      Math.floor(elapsed / domain.solver.fixedStepSeconds + 1e-9),
+      Math.floor(elapsed / domain.solver.fixedStepDuration + 1e-9),
     );
   }
 
@@ -535,7 +535,7 @@ export namespace AutoMovieEngineFluid {
     const dx: number = domain.grid.cellX;
     const dz: number = domain.grid.cellZ;
     const area: number = dx * dz;
-    const dt: number = domain.solver.fixedStepSeconds;
+    const dt: number = domain.solver.fixedStepDuration;
     const gravity: number = domain.solver.gravity;
     const dry: number = domain.solver.dryDepth;
     const damping: number = 1 + dt * domain.solver.drag;
@@ -759,7 +759,7 @@ export namespace AutoMovieEngineFluid {
       out,
       `${root}.solver.fixedStepSeconds`,
       "fixed step",
-      solver.fixedStepSeconds,
+      solver.fixedStepDuration,
     );
     positive(out, `${root}.solver.gravity`, "gravity", solver.gravity);
     AutoMovieEngineValidation.validateRange(
@@ -795,7 +795,7 @@ export namespace AutoMovieEngineFluid {
 
     // The preceding scalar checks own the findings for nonpositive operands.
     const courant: number | null = [
-      solver.fixedStepSeconds,
+      solver.fixedStepDuration,
       solver.gravity,
       solver.referenceDepth,
       domain.grid.cellX,
@@ -808,7 +808,7 @@ export namespace AutoMovieEngineFluid {
         "range",
         `${root}.solver.fixedStepSeconds`,
         `the explicit shallow-water step is stable only while dt·sqrt(g·referenceDepth)·sqrt(1/dx² + 1/dz²) <= 1, but the Courant number is ${courant}`,
-        solver.fixedStepSeconds,
+        solver.fixedStepDuration,
         courant - 1,
       );
 

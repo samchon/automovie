@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeEquineCutting {
         );
       if (k > 0) {
         const before: AutoMovieArchetypeTrajectory.ISample = cow[k - 1]!;
-        const span: number = mark.seconds - before.seconds;
+        const span: number = mark.time - before.time;
         const travel: number = mark.x - before.x;
         const speed: number = Math.hypot(travel, mark.z - before.z) / span;
         if (speed > fastest)
@@ -75,17 +75,17 @@ export namespace AutoMovieArchetypeEquineCutting {
           );
         const direction: number = Math.sign(travel);
         if (direction !== 0 && heading !== 0 && direction !== heading) {
-          if (before.seconds - reversed < cut.reaction)
+          if (before.time - reversed < cut.reaction)
             refuse(
               "reversal",
-              before.seconds,
+              before.time,
               `reversals at least the ${cut.reaction} s reaction apart`,
             );
-          reversed = before.seconds;
+          reversed = before.time;
         }
         if (direction !== 0) heading = direction;
       }
-      marks.push({ ...mark, seconds: mark.seconds + cut.reaction, z });
+      marks.push({ ...mark, time: mark.time + cut.reaction, z });
     });
     return marks;
 

@@ -214,7 +214,7 @@ function select(
     if (
       finding.category !== "error" ||
       point === undefined ||
-      (time !== undefined && time.filmSeconds !== diagnostics.time.filmSeconds)
+      (time !== undefined && time.filmTime !== diagnostics.time.filmTime)
     )
       continue;
     out.push({

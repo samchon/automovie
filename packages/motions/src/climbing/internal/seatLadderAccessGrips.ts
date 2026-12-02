@@ -124,14 +124,14 @@ export function seatLadderAccessGrips(
       (grip: ILadderAccessGrip): boolean => grip.side === side,
     );
     return own.map((grip: ILadderAccessGrip, index: number): ISeat => {
-      const start: number = grip.window.from * plan.duration;
-      const end: number = grip.window.to * plan.duration;
+      const start: number = grip.window.start * plan.end;
+      const end: number = grip.window.end * plan.end;
       const before: number =
-        index === 0 ? 0 : own[index - 1]!.window.to * plan.duration;
+        index === 0 ? 0 : own[index - 1]!.window.end * plan.end;
       const after: number =
         index === own.length - 1
-          ? plan.duration
-          : own[index + 1]!.window.from * plan.duration;
+          ? plan.end
+          : own[index + 1]!.window.start * plan.end;
       // A grip the body holds behind its shoulder, as it does from the landing,
       // keeps the support law's own held-hand fit, which meets the target.
       const middle: IAutoMovieMotionHumanPosture = plan.posture(

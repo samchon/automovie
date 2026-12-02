@@ -204,7 +204,7 @@ export namespace IAutoMovieMotionHumanMounted {
     cue: string;
 
     /** Seconds from the aid's onset to the transition it cues, more than none. */
-    latency: number;
+    delay: number;
   }
 
   /**
@@ -245,6 +245,6 @@ export namespace IAutoMovieMotionHumanMounted {
      * How far its transfer has gone, 0 to 1 eased by minimum jerk; 1 through
      * its hold.
      */
-    share: number;
+    ratio: number;
   }
 }

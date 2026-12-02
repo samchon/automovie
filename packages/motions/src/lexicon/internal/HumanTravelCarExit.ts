@@ -68,7 +68,7 @@ export namespace HumanTravelCarExit {
           clearance: gap,
           landingDistance,
           duckDegrees,
-          turnSeconds,
+          turnDuration: turnSeconds,
           stagger,
           liftShare,
         }: typeof params = params;
@@ -264,7 +264,7 @@ export namespace HumanTravelCarExit {
           right: lead === "right" ? [0, 1 - stagger] : [stagger, 1],
         };
         const prepare: number = turnSeconds * (context.tempo ?? 1);
-        const duration: number = prepare + up.duration;
+        const duration: number = prepare + up.end;
         const starts: Record<AutoMovieHumanSide, HumanMount.IFoot> = {
           left: HumanMount.held(entry, "left"),
           right: HumanMount.held(entry, "right"),
@@ -281,7 +281,7 @@ export namespace HumanTravelCarExit {
         const seatOff: number =
           up.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "seatOff",
-          )!.share * up.duration;
+          )!.ratio * up.end;
         function ducked(
           p: IAutoMovieMotionHumanPosture,
           amount: number,
@@ -331,9 +331,9 @@ export namespace HumanTravelCarExit {
         const posture = (t: number): IAutoMovieMotionHumanPosture => {
           if (t <= 0) return entry.posture;
           if (t >= prepare) {
-            const elapsed: number = Math.min(up.duration, t - prepare);
+            const elapsed: number = Math.min(up.end, t - prepare);
             const held: number =
-              1 - motionIntervalProgress(seatOff, up.duration, elapsed);
+              1 - motionIntervalProgress(seatOff, up.end, elapsed);
             return ducked(up.posture(elapsed), duckDegrees * held);
           }
           const u: number = t / prepare;
@@ -462,15 +462,15 @@ export namespace HumanTravelCarExit {
           });
 
         function share(p: number): number {
-          return (prepare + p * up.duration) / duration;
+          return (prepare + p * up.end) / duration;
         }
         const contacts: IAutoMovieMotionHumanContactWindow[] = up.contacts.map(
           (
             c: IAutoMovieMotionHumanContactWindow,
           ): IAutoMovieMotionHumanContactWindow => ({
             ...c,
-            from: c.part === "seat" ? 0 : share(c.from),
-            to: share(c.to),
+            start: c.part === "seat" ? 0 : share(c.start),
+            end: share(c.end),
           }),
         );
         for (const side of ["left", "right"] as const) {
@@ -480,21 +480,21 @@ export namespace HumanTravelCarExit {
             contacts.push({
               part,
               kind: "plant",
-              from: 0,
-              to: (from * prepare) / duration,
+              start: 0,
+              end: (from * prepare) / duration,
               support: HumanSupportFrame.contact(context, part),
             });
           const landing: IAutoMovieMotionHumanContactWindow | undefined =
             contacts.find(
               (c: IAutoMovieMotionHumanContactWindow): boolean =>
-                c.part === part && c.from === share(0),
+                c.part === part && c.start === share(0),
             );
-          if (landing !== undefined) landing.from = (to * prepare) / duration;
+          if (landing !== undefined) landing.start = (to * prepare) / duration;
         }
         const events: IAutoMovieMotionEvent[] = up.events.map(
           (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
             ...e,
-            share: share(e.share),
+            ratio: share(e.ratio),
           }),
         );
         function cross(side: AutoMovieHumanSide): number {
@@ -503,14 +503,14 @@ export namespace HumanTravelCarExit {
           );
         }
         events.unshift(
-          { name: "leadSill", share: cross(lead) },
+          { name: "leadSill", ratio: cross(lead) },
           {
             name: "trailSill",
-            share: cross(lead === "left" ? "right" : "left"),
+            ratio: cross(lead === "left" ? "right" : "left"),
           },
-          { name: "feetOutside", share: prepare / duration },
+          { name: "feetOutside", ratio: prepare / duration },
         );
-        return { duration, events, contacts, base: up.base, posture };
+        return { end: duration, events, contacts, base: up.base, posture };
       },
     };
 }

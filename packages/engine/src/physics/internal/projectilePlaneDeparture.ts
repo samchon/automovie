@@ -54,7 +54,7 @@ export function prepareProjectilePlaneDeparture(
     return (
       contact: IAutoMovieResolveContactEvents.IInitialContact,
     ): IAutoMovieResolveContactEvents.IDeparture | undefined =>
-      contact.to <= contact.from || contact.from < 0 || contact.gap === Infinity
+      contact.end <= contact.start || contact.start < 0 || contact.gap === Infinity
         ? undefined
         : dragged(contact);
   }
@@ -65,37 +65,37 @@ export function prepareProjectilePlaneDeparture(
   return (
     contact: IAutoMovieResolveContactEvents.IInitialContact,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
-    if (contact.to <= contact.from || contact.gap === Infinity)
+    if (contact.end <= contact.start || contact.gap === Infinity)
       return undefined;
     const speed: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineAir.projectileAt(projectile, contact.from).velocity,
+      AutoMovieEngineAir.projectileAt(projectile, contact.start).velocity,
       normal,
     );
     if (speed < 0 || (speed === 0 && acceleration <= 0)) return undefined;
     if (acceleration >= 0) return { kind: "no-entry" };
 
-    const apex: number = contact.from - speed / acceleration;
-    const end: number = Math.min(contact.to, apex);
-    if (end === Infinity || end <= contact.from) return undefined;
+    const apex: number = contact.start - speed / acceleration;
+    const end: number = Math.min(contact.end, apex);
+    if (end === Infinity || end <= contact.start) return undefined;
     const endGap: number = contact.at(end);
     if (endGap !== Infinity && endGap > 0)
-      return { kind: "clearance", seconds: end };
+      return { kind: "clearance", time: end };
     const endSpeed: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineAir.projectileAt(projectile, end).velocity,
       normal,
     );
 
     if (endSpeed >= 0)
-      return end === contact.to ? { kind: "no-entry" } : undefined;
+      return end === contact.end ? { kind: "no-entry" } : undefined;
 
-    let lo: number = contact.from;
+    let lo: number = contact.start;
     let hi: number = end;
     for (;;) {
       const t: number = lo + (hi - lo) / 2;
       if (t <= lo || t >= hi) return undefined;
       const gap: number = contact.at(t);
       if (gap !== Infinity && gap > 0)
-        return { kind: "clearance", seconds: t };
+        return { kind: "clearance", time: t };
       const velocity: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineAir.projectileAt(projectile, t).velocity,
         normal,

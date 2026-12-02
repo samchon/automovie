@@ -33,8 +33,8 @@ export function humanJointsPulse(
   ][];
   return humanJointsAdd({
     channels: humanJointsChannels(peak),
-    from: clock.at(rise[0]),
-    to: clock.at(fall[1]),
+    start: clock.time(rise[0]),
+    end: clock.time(fall[1]),
     delta: (t: number): IAutoMovieMotionHumanJoints.Angles => {
       const weight: number = clock.envelope(rise, fall, t);
       const out: IAutoMovieMotionHumanJoints.Angles = {};

@@ -67,8 +67,8 @@ export namespace StrikingStroke {
     if (d.via !== undefined) {
       units.push({
         displacement: AutoMovieEngineVector3.subtract(d.via.point, d.origin),
-        start: d.via.begin,
-        duration: d.via.end - d.via.begin,
+        start: d.via.start,
+        duration: d.via.end - d.via.start,
       });
       from = d.via.point;
       begin = d.via.end - d.via.overlap;

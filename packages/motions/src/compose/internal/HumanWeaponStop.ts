@@ -36,6 +36,6 @@ export function prepareHumanWeaponStop(
             ): IAutoMovieMotionHumanPosture =>
               posture,
         }
-      : { met, time: met.seconds, carry: ride(met).carry };
+      : { met, time: met.time, carry: ride(met).carry };
   };
 }

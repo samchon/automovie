@@ -114,7 +114,7 @@ export namespace groupDanceLine {
       hold?: (t: number) => IAutoMovieMotionHumanFoot.IPlacement,
     ): IAutoMovieMotionHumanDanceFootKey {
       return {
-        at: beats.at(count),
+        time: beats.at(count),
         leave: Infinity,
         place,
         bears: true,
@@ -182,7 +182,7 @@ export namespace groupDanceLine {
           ...key,
           leave:
             i + 1 < list.length
-              ? Math.max(key.at, Math.min(key.leave, list[i + 1]!.at - travel))
+              ? Math.max(key.time, Math.min(key.leave, list[i + 1]!.time - travel))
               : end,
         }),
       );
@@ -195,7 +195,7 @@ export namespace groupDanceLine {
       body,
     )({}, { shoulder: 10, raise: 15, elbow: 40 }).joints;
     return {
-      duration: end,
+      end: end,
       left: keys.left,
       right: keys.right,
       // The hips ride over the feet; the caller sets them (`DanceFootwork.over`).
@@ -246,7 +246,7 @@ export namespace groupDanceLine {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanDanceFootKey {
     return {
-      at: 0,
+      time: 0,
       leave: Infinity,
       place: {
         ankle: entry.feet[side].ankle,

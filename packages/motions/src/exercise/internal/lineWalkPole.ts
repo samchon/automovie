@@ -37,7 +37,7 @@ export function lineWalkPole(
   start: IAutoMovieMotionHumanFrame,
 ): lineWalkPole.IHeld {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  const placed: IAutoMovieRigidTransform = read.frame(context.start);
+  const placed: IAutoMovieRigidTransform = read.frame(context.offset);
   const grips: Record<AutoMovieHumanSide, ILocal> = {
     left: local(read, placed, subject, "leftGrip", start),
     right: local(read, placed, subject, "rightGrip", start),
@@ -47,8 +47,8 @@ export function lineWalkPole(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "prop", subject },
       }),
     ),

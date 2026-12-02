@@ -228,8 +228,8 @@ export namespace HumanCrowd {
       {
         agents,
         obstacles,
-        from: Math.min(request.start, request.until - 1e-3),
-        to: request.until,
+        start: Math.min(request.start, request.end - 1e-3),
+        end: request.end,
       },
     );
     const contact: IAutoMovieCrowdAgent.IContact | undefined = pass.contacts[0];
@@ -245,7 +245,7 @@ export namespace HumanCrowd {
         value: other,
         reason: `${leaders[contact.agent]!.subject} and ${
           other
-        } overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.seconds.toFixed(3)} s; the steering pass keeps people apart by anticipation and does not push them`,
+        } overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s; the steering pass keeps people apart by anticipation and does not push them`,
         fix: "thin the crowd, widen the way, or start the members apart",
       });
     }
@@ -253,15 +253,15 @@ export namespace HumanCrowd {
     // Sample all agents at one film second before seeking to the next.
     // Their trajectory readers share that interpolation of the crowd state.
     const step: number = STEP;
-    const count: number = Math.ceil((request.until - request.start) / step);
+    const count: number = Math.ceil((request.end - request.start) / step);
     const samples: IAutoMovieMotionHumanFormation.ISample[][] = leaders.map(
       (): IAutoMovieMotionHumanFormation.ISample[] => [],
     );
     for (let k: number = 0; k <= count; ++k) {
-      const seconds: number = Math.min(request.until, request.start + k * step);
+      const seconds: number = Math.min(request.end, request.start + k * step);
       for (const [a, trajectory] of pass.trajectories.entries()) {
         const p: IAutoMovieVector3 = trajectory.at(seconds).position;
-        samples[a]!.push({ seconds, x: p.x, y: 0, z: p.z });
+        samples[a]!.push({ time: seconds, x: p.x, y: 0, z: p.z });
       }
     }
     const frames: IAutoMovieMotionHumanFormationTrajectory[] = samples.map(

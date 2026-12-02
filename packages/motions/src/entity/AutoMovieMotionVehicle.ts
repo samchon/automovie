@@ -133,7 +133,7 @@ export namespace AutoMovieMotionVehicle {
           instant: IAutoMovieMotionTrajectory.IPlanInstant,
         ): IAutoMovieMotionEntityPlan.IInstant => ({
           name: instant.label,
-          seconds: instant.seconds,
+          time: instant.time,
         }),
       ),
       ...ride.instants,
@@ -141,14 +141,14 @@ export namespace AutoMovieMotionVehicle {
       (
         a: IAutoMovieMotionEntityPlan.IInstant,
         b: IAutoMovieMotionEntityPlan.IInstant,
-      ): number => a.seconds - b.seconds,
+      ): number => a.time - b.time,
     );
     return {
       success: true,
       plan: {
         entity: props.entity,
-        from: trajectory.knots[0]!,
-        to: ride.settles ? trajectory.knots.at(-1)! : Infinity,
+        start: trajectory.knots[0]!,
+        end: ride.settles ? trajectory.knots.at(-1)! : Infinity,
         pose: (seconds: number): IAutoMovieMotionPose<Link> =>
           ride.pose(trajectory.at(seconds), seconds),
         rate: ride.analytic
@@ -204,10 +204,10 @@ export namespace AutoMovieMotionVehicle {
     const linked: IAutoMovieMotionVehicleDriveFailure | null =
       vehicleAdmission.links(props.entity, roles(sheet));
     if (linked !== null) return linked;
-    if (!(props.to > props.from))
+    if (!(props.end > props.start))
       return refuse(
         "to",
-        props.to,
+        props.end,
         "the tow ends before it begins",
         "end the tow after it begins",
       );
@@ -315,7 +315,7 @@ export namespace AutoMovieMotionVehicle {
       );
 
     const start: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      props.leader.root(props.from).rotation,
+      props.leader.root(props.start).rotation,
       { x: 0, y: 0, z: 1 },
     );
     const yaw: number = Math.atan2(start.x, start.z);
@@ -364,8 +364,8 @@ export namespace AutoMovieMotionVehicle {
           ...rear.map((): number => 0),
           ...fore.map((): number => 0),
         ],
-        t0: props.from,
-        t1: props.to,
+        start: props.start,
+        end: props.end,
       });
 
     // Every knot reached the site and kept the front axle within its lock.
@@ -394,7 +394,7 @@ export namespace AutoMovieMotionVehicle {
       };
 
     function pose(time: number): IAutoMovieMotionPose<Link> {
-      const seconds: number = Math.min(props.to, Math.max(props.from, time));
+      const seconds: number = Math.min(props.end, Math.max(props.start, time));
       const x: readonly number[] = trajectory.at(seconds).x;
       const point: IAutoMovieVector3 = hitch(seconds);
       const floor: number = ground(seconds);
@@ -438,8 +438,8 @@ export namespace AutoMovieMotionVehicle {
     }
     const plan: IAutoMovieMotionEntityPlan<Link> = {
       entity: props.entity,
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
       pose,
       rate: (): null => null,
       cycles: [],

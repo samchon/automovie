@@ -173,7 +173,7 @@ export function planHumanSimulationBody(
     profile,
     mode: props.mode,
     targets,
-    handoffSeconds: planHumanSimulationBody.HANDOFF,
+    handoffDuration: planHumanSimulationBody.HANDOFF,
     handoffLimits: {
       maximumLinearError: planHumanSimulationBody.CONTACT_TOLERANCE,
       maximumJointViolation: (AutoMovieEngineRomTolerance * Math.PI) / 180,
@@ -181,7 +181,7 @@ export function planHumanSimulationBody(
     rootStiffness: 0,
     rootDamping: 0,
     maximumRootForce: 0,
-    complianceSeconds: 0,
+    complianceDuration: 0,
     complianceStrength: 1,
     compensateGravity: true,
   };

@@ -80,7 +80,7 @@ function act(
         { name: "open", length: PAUSE },
       ],
     });
-  const open: number = phases.at("open");
+  const open: number = phases.time("open");
   const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [];
   if (held !== undefined && launch?.prop !== held)
     parts.push(
@@ -88,7 +88,7 @@ function act(
         phases,
         prop: held,
         sides: [side],
-        at: "open",
+        time: "open",
         aim: {
           type: "velocity",
           velocity: AutoMovieMotionHumanFrame.sample(context, {
@@ -104,7 +104,7 @@ function act(
         phases,
         prop: launch.prop,
         side,
-        at: "open",
+        time: "open",
         from: launch.from,
         to: launch.to,
         speed: launch.speed,

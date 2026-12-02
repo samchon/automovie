@@ -192,19 +192,19 @@ export namespace throwObject {
     // The styled windup leads into the fixed acceleration and release phases.
     const clock: IAutoMovieMotionClock = motionMannerTime(
       motionClockSequence([
-        { name: "windup", seconds: throwObjectForm.WINDUP[style] },
-        { name: "cocked", seconds: accelerate },
-        { name: "release", seconds: 2 * accelerate },
-        { name: "followThrough", seconds: 0.15 },
-        { name: "recover", seconds: 0.5 },
+        { name: "windup", duration: throwObjectForm.WINDUP[style] },
+        { name: "cocked", duration: accelerate },
+        { name: "release", duration: 2 * accelerate },
+        { name: "followThrough", duration: 0.15 },
+        { name: "recover", duration: 0.5 },
       ]),
       modifiers,
       { holds: ["followThrough"], fixed: ["cocked", "release"] },
     );
-    const duration: number = clock.duration;
-    const cockedAt: number = clock.at("cocked");
-    const releasedAt: number = clock.at("release");
-    const followedAt: number = clock.at("followThrough");
+    const duration: number = clock.end;
+    const cockedAt: number = clock.time("cocked");
+    const releasedAt: number = clock.time("release");
+    const followedAt: number = clock.time("followThrough");
     const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
       context,
       duration,
@@ -344,8 +344,8 @@ export namespace throwObject {
     }
     const throwing: IAutoMovieMotionHumanPrimitive = {
       channels: [`${side}Arm`, `${side}Hand`],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
 
       // A thrown prop rides the hand until the release; an implement stays
       // in it throughout.
@@ -391,8 +391,8 @@ export namespace throwObject {
         stance === undefined
           ? ["trunk"]
           : ["root", "trunk", "leftLeg", "rightLeg"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -429,17 +429,17 @@ export namespace throwObject {
             events: [
               ...composed.events,
               { name: "windmillApex", share: cockedAt / (2 * duration) },
-            ].sort((a, b): number => a.share - b.share),
+            ].sort((a, b): number => a.ratio - b.ratio),
           }
         : {}),
       ...(implement === undefined
         ? {}
-        : { holds: [{ side, prop: implement.prop, from: 1 }] }),
-      physicalWindow: { from: cockedAt, to: carryEnd },
+        : { holds: [{ side, prop: implement.prop, start: 1 }] }),
+      physicalWindow: { start: cockedAt, end: carryEnd },
       launch: {
         point: lever.point,
         velocity: lever.velocity,
-        seconds: releasedAt,
+        time: releasedAt,
         target,
       },
       // The prop leaves the lever's end with the support's velocity added
@@ -451,10 +451,10 @@ export namespace throwObject {
           point: lever.point,
           velocity: AutoMovieEngineVector3.add(
             lever.velocity,
-            HumanSupportFrame.prepareAt(context)(context.start + releasedAt)
+            HumanSupportFrame.prepareAt(context)(context.offset + releasedAt)
               .velocity,
           ),
-          seconds: releasedAt,
+          time: releasedAt,
           target,
         }),
       ),

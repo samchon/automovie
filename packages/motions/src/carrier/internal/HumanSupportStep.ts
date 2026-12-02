@@ -71,7 +71,7 @@ export function HumanSupportStep(
   ): (t: number) => IAutoMovieRigidTransform {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
     return (t: number): IAutoMovieRigidTransform => {
-      const seconds: number = context.start + t;
+      const seconds: number = context.offset + t;
       return (
         (site === undefined ? undefined : reader.site?.(site, seconds)) ??
         reader.frame(seconds)
@@ -173,7 +173,7 @@ export function HumanSupportStep(
       : HumanSupportFrame.prepareAt(context, {
           kind: "prop",
           subject: from,
-        })(context.start).velocity;
+        })(context.offset).velocity;
   const lowered: IAutoMovieMotionHumanEntryState = {
     ...entry,
     velocity: {
@@ -223,7 +223,7 @@ export function HumanSupportStep(
         )
         .map(
           (window: IAutoMovieMotionHumanContactWindow): number =>
-            window.from * plan.duration,
+            window.start * plan.end,
         ),
     );
   }
@@ -296,7 +296,7 @@ export function HumanSupportStep(
     land = touchdowns(walked);
     plants = assign(walked, land, leave);
   }
-  const duration: number = walked.duration;
+  const duration: number = walked.end;
   const fromStart: ReturnType<HumanSupportStepPlants.PrepareMoved> =
     prepareMoved(from, 0);
   const fromStartTurn: (end: number) => number = prepareTurnOf(from, 0);
@@ -312,10 +312,10 @@ export function HumanSupportStep(
   ): IBore {
     const down: number = plant.down;
     const site: string | undefined = plant.site;
-    const start: number = plant.window.from * duration;
-    const end: number = plant.window.to * duration;
+    const start: number = plant.window.start * duration;
+    const end: number = plant.window.end * duration;
     const gap: number =
-      previous === undefined ? 0 : plant.window.from - previous.window.to;
+      previous === undefined ? 0 : plant.window.start - previous.window.end;
     if (!plant.arrived)
       return {
         plant,
@@ -386,11 +386,11 @@ export function HumanSupportStep(
     const ratio: number = t / duration;
     for (let k: number = 0; k < list.length; ++k) {
       const bore: IBore = list[k]!;
-      if (ratio < bore.plant.window.from) {
+      if (ratio < bore.plant.window.start) {
         if (k === 0) return bore.borne(t, point);
         const before: IBore = list[k - 1]!;
         const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          (ratio - before.plant.window.to) / bore.gap,
+          (ratio - before.plant.window.end) / bore.gap,
         );
         return AutoMovieEngineVector3.lerp(
           before.borne(t, point),
@@ -398,7 +398,7 @@ export function HumanSupportStep(
           weight,
         );
       }
-      if (ratio < bore.plant.window.to) return bore.borne(t, point);
+      if (ratio < bore.plant.window.end) return bore.borne(t, point);
     }
     return list[list.length - 1]!.borne(t, point);
   }
@@ -436,17 +436,17 @@ export function HumanSupportStep(
     const ratio: number = t / duration;
     for (let k: number = 0; k < list.length; ++k) {
       const bore: IBore = list[k]!;
-      if (ratio < bore.plant.window.from) {
+      if (ratio < bore.plant.window.start) {
         if (k === 0) return bore.turned(t);
         const before: IBore = list[k - 1]!;
         const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          (ratio - before.plant.window.to) / bore.gap,
+          (ratio - before.plant.window.end) / bore.gap,
         );
         return (
           before.turned(t) + (bore.turned(t) - before.turned(t)) * weight
         );
       }
-      if (ratio < bore.plant.window.to) return bore.turned(t);
+      if (ratio < bore.plant.window.end) return bore.turned(t);
     }
     return list[list.length - 1]!.turned(t);
   }

@@ -51,7 +51,7 @@ export function planSnowGlide(
   if (params.type === "alpine") {
     const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer =
       params.edgeTransfer;
-    const recovery: number = base.duration - transfer.at;
+    const recovery: number = base.end - transfer.time;
     const preparePivots = (
       edge: IAutoMovieMotionHumanSurface.IBladeEdge,
     ): IPivots => ({
@@ -64,18 +64,18 @@ export function planSnowGlide(
       ...base,
       events: [
         ...base.events,
-        { name: "edgeChange", share: transfer.at / base.duration },
+        { name: "edgeChange", share: transfer.time / base.end },
       ].sort(byShare),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = base.posture(t);
-        const first: boolean = t < transfer.at;
+        const first: boolean = t < transfer.time;
         const edge: IAutoMovieMotionHumanSurface.IBladeEdge = first
           ? transfer.first
           : transfer.next;
         const pivot: IPivots = first ? firstPivots : nextPivots;
         const ratio: number = first
-          ? t / transfer.at
-          : (t - transfer.at) / recovery;
+          ? t / transfer.time
+          : (t - transfer.time) / recovery;
         const weight: number =
           AutoMovieEngineMotionSampling.minimumJerkShare(2 * ratio) *
           (1 - AutoMovieEngineMotionSampling.minimumJerkShare(2 * ratio - 1));
@@ -107,7 +107,7 @@ export function planSnowGlide(
     "nordic.window.start",
     start,
     0,
-    base.duration,
+    base.end,
     "s",
     "both",
   );
@@ -115,7 +115,7 @@ export function planSnowGlide(
     "nordic.window.end",
     end,
     start,
-    base.duration,
+    base.end,
     "s",
     "both",
   );
@@ -142,7 +142,7 @@ export function planSnowGlide(
     });
   // The opposite ski kicks.
   const kicksRight: boolean = stroke.hand === "left";
-  const duration: number = base.duration;
+  const duration: number = base.end;
   const holding: number = end - start;
   const recovery: number = duration - end;
 
@@ -221,8 +221,8 @@ export function planSnowGlide(
           phases,
           target: { type: "site", entity: stroke.on, site: stroke.grip },
           side: stroke.hand,
-          from: "start",
-          at: "poleCatch",
+          start: "start",
+          time: "poleCatch",
           ...(end < duration
             ? { release: "poleRelease", back: "end" }
             : {}),
@@ -256,5 +256,5 @@ function byShare(
   left: IAutoMovieMotionEvent,
   right: IAutoMovieMotionEvent,
 ): number {
-  return left.share - right.share;
+  return left.ratio - right.ratio;
 }

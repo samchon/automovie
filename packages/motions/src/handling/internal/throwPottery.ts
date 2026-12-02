@@ -117,9 +117,9 @@ function plan(
   site("head");
   const raise: IAutoMovieAffordance = site("raise");
   const travel: number = raise.travel ?? 0;
-  const start: number = wheel.state?.(context.start)?.["raise"] ?? 0;
+  const start: number = wheel.state?.(context.offset)?.["raise"] ?? 0;
   const rise: number = throwPotteryRise(p.rise, travel, start);
-  const frame: IAutoMovieRigidTransform = wheel.frame(context.start);
+  const frame: IAutoMovieRigidTransform = wheel.frame(context.offset);
   // A wall face at a lift of the wall: its affordance is read once.
   function prepareFace(id: string): (lift: number) => IAutoMovieVector3 {
     const translation: IAutoMovieVector3 = site(id).frame.translation;
@@ -200,8 +200,8 @@ function plan(
     attack: tempo * p.duration,
     retract: transport,
   });
-  const ready: number = clock.at("strokeStart");
-  const done: number = clock.at("strokeEnd");
+  const ready: number = clock.time("strokeStart");
+  const done: number = clock.time("strokeEnd");
   const stroke: number = done - ready;
   function lift(t: number): number {
     const u: number = Math.min(1, Math.max(0, (t - ready) / stroke));
@@ -218,9 +218,9 @@ function plan(
     return humanArmCarryCarried({
       body: context.body,
       side,
-      from: 0,
-      to: clock.duration,
-      span: { start: 0, ready, relax: done, end: clock.duration },
+      start: 0,
+      end: clock.end,
+      span: { start: 0, ready, relax: done, end: clock.end },
       // The whole clock is the law's own, lengthened by a slower tempo.
       together: humanArmPlannedTogether(context.handover, true, context.tempo),
       rest: humanArmAnglesAngles(context.entry.pose, side),
@@ -242,7 +242,7 @@ function plan(
   }
   const under: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    clock.duration,
+    clock.end,
   );
   const base: IAutoMovieMotionHumanActionPlan = {
     ...humanTrunkPoseMoving(under, forward),
@@ -256,20 +256,20 @@ function plan(
     contact: "strokeStart",
   });
   const spin: number = ((p.rpm ?? ThrowPotteryData.RPM) * 360) / 60;
-  const head: number = wheel.state?.(context.start)?.["head"] ?? 0;
+  const head: number = wheel.state?.(context.offset)?.["head"] ?? 0;
   const drives: IAutoMovieMotionPropDrive[] = [
     {
       prop: p.wheel,
       articulation: "head",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       travel: (t: number): number => head + spin * t,
     },
     {
       prop: p.wheel,
       articulation: "raise",
-      from: ready / clock.duration,
-      to: done / clock.duration,
+      start: ready / clock.end,
+      end: done / clock.end,
       travel: (t: number): number => start + lift(t),
     },
   ];
@@ -284,8 +284,8 @@ function plan(
           part: pair.side === "left" ? "leftHand" : "rightHand",
           kind: "bear",
           region: pair.side === "left" ? "palmLeft" : "palmRight",
-          from: ready / clock.duration,
-          to: done / clock.duration,
+          start: ready / clock.end,
+          end: done / clock.end,
           support: { kind: "prop", subject: p.wheel },
         }),
       ),

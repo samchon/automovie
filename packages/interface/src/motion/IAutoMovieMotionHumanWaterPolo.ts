@@ -12,7 +12,7 @@ export namespace IAutoMovieMotionHumanWaterPolo {
    */
   export interface IFilm {
     /** Seconds from 0 to the last action's end. */
-    readonly duration: number;
+    readonly end: number;
 
     /**
      * A prop's flights in film order.
@@ -28,10 +28,10 @@ export namespace IAutoMovieMotionHumanWaterPolo {
      * A prop's world frame at a film second.
      *
      * @param subject The prop.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns Its frame.
      */
-    prop(subject: string, seconds: number): IAutoMovieRigidTransform;
+    prop(subject: string, t: number): IAutoMovieRigidTransform;
   }
 
   /** One ball and one fixed goal read from the same play. */
@@ -65,7 +65,7 @@ export namespace IAutoMovieMotionHumanWaterPolo {
     scorer: IAutoMovieMotionHumanPropFlight.IFlight["source"]["subject"];
 
     /** Film second when the complete sphere clears the mouth plane. */
-    seconds: number;
+    time: number;
 
     /** Physical ball centre at the scoring instant, in world metres. */
     center: IAutoMovieVector3;

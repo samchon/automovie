@@ -40,7 +40,7 @@ export function measureHumanAuditDifference(
   const other: string = options.other ?? subject;
   let distance: IAutoMovieMotionHumanAuditMeasure = {
     value: 0,
-    seconds: 0,
+    time: 0,
     where: "none",
   };
   // The place in the second motion's bones each bone is compared with.
@@ -52,7 +52,7 @@ export function measureHumanAuditDifference(
   );
   for (const t of AutoMovieMotionHumanAuditMotion.grid(
     0,
-    Math.min(a.duration, b.duration),
+    Math.min(a.end, b.end),
     options.rate ?? 24,
   )) {
     const first: IAutoMovieResolvedBones = a.bones(subject, t);
@@ -69,8 +69,8 @@ export function measureHumanAuditDifference(
       const x: number =
         options.mirror === undefined ? q.x : 2 * options.mirror - q.x;
       const value: number = Math.hypot(p.x - x, p.y - q.y, p.z - q.z);
-      if (value > distance.value) distance = { value, seconds: t, where: bone };
+      if (value > distance.value) distance = { value, time: t, where: bone };
     }
   }
-  return { distance, duration: Math.abs(a.duration - b.duration) };
+  return { distance, duration: Math.abs(a.end - b.end) };
 }

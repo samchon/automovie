@@ -47,8 +47,8 @@ export function throwObjectBalance(
     prepareHumanArmMoveMove({
       body,
       side,
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       origin: prepareHumanArmTargetOrigin(body, side, "palm")(
         preparePoseBones(body, [handBone])(context.entry.pose),
         {

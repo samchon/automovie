@@ -3,7 +3,7 @@ import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel"
 /**
  * A pure time-local callback naming the channels a write depends on.
  *
- * @param seconds Action-local seconds of the write.
+ * @param t Action-local seconds of the write.
  * @returns The channels whose prior values that write reads.
  *
  * @todo Delete once every command returns
@@ -11,5 +11,5 @@ import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel"
  *   motion plays.
  */
 export type IAutoMovieMotionHumanPrimitiveReadChannels = (
-  seconds: number,
+  t: number,
 ) => readonly AutoMovieMotionHumanChannel[];

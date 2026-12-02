@@ -23,7 +23,7 @@ export namespace WorkoutKind {
     event: string,
     hold: number = 0,
   ): IAutoMovieMotionHumanWorkoutKind.IStep {
-    return { key, seconds: duration, hold, leave, event };
+    return { key, duration: duration, hold, leave, event };
   }
 
   /*
@@ -42,7 +42,7 @@ export namespace WorkoutKind {
   ): IAutoMovieMotionHumanWorkoutKind.IStep {
     return {
       key,
-      seconds: duration,
+      duration: duration,
       hold,
       held: true,
       leave: "reach",

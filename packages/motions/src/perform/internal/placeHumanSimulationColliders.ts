@@ -200,7 +200,7 @@ function carried(
   const end: number = start + clock.count / clock.rate;
   return prepareReadHumanGrips(state, prop.subject)().some(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-      subjects.includes(grip.subject) && grip.from <= end && start <= grip.to,
+      subjects.includes(grip.subject) && grip.start <= end && start <= grip.end,
   );
 }
 
@@ -346,7 +346,7 @@ function solid(
     rootStiffness: 0,
     rootDamping: 0,
     maximumRootForce: 0,
-    complianceSeconds: 0,
+    complianceDuration: 0,
     complianceStrength: 1,
   };
 }

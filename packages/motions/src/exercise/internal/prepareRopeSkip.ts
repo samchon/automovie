@@ -123,8 +123,8 @@ export function prepareRopeSkip(
     1 / soles.length,
   );
   const orbit: number = body.measure.stature / 2;
-  const under: number = segment.start + pass * segment.plan.duration;
-  const finish: number = segment.start + segment.plan.duration;
+  const under: number = segment.offset + pass * segment.plan.duration;
+  const finish: number = segment.offset + segment.plan.duration;
   const handoff: number = segments.reduce(
     (next: number, part: IAutoMovieMotionHumanSegment): number =>
       part.entry > segment.entry && part.entryTime >= segment.entryTime
@@ -161,11 +161,11 @@ export function prepareRopeSkip(
   const safeHalfWindow: number = Math.sqrt(windowSquared);
   const maximumHalfTurn: number =
     (Math.PI * safeHalfWindow) / Math.asin(depth / orbit);
-  const frontHalf: number = Math.min(under - segment.start, maximumHalfTurn);
+  const frontHalf: number = Math.min(under - segment.offset, maximumHalfTurn);
   const rearHalf: number = Math.min(finish - under, maximumHalfTurn);
   const halfHandle: number = handleLength / 2;
   const gripOffset: number = handleDiameter / 2 - REFERENCE_GRIP_RADIUS;
-  const frontWaits: boolean = frontHalf < under - segment.start;
+  const frontWaits: boolean = frontHalf < under - segment.offset;
   const rearWaits: boolean = rearHalf < finish - under;
 
   function sample(

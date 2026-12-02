@@ -89,7 +89,7 @@ export namespace IAutoMovieMotionHumanBallSport {
      * a bounce pass 0.28 s, a set shot 0.88 s, a handball throw 0.33 s. A
      * `dribbleRelease` and a contest have none.
      */
-    flightSeconds?: number;
+    flightDuration?: number;
 
     /**
      * The volleyball stroke's authored palm or forearm surface position, world

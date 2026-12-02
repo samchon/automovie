@@ -74,7 +74,7 @@ export function createLift(
   function transfer(
     crossing: AutoMovieArchetypeEnvironment.ILiftCrossing,
   ): AutoMovieArchetypeEnvironment.ILiftTransfer {
-    const { id, stop, direction, start, seconds, lead, landing } = crossing;
+    const { id, stop, direction, start, duration: seconds, lead, landing } = crossing;
     if (!Object.hasOwn(props.stops, stop))
       throw new Error(`Lift ${id} has no stop named ${stop}.`);
     if (id.trim() !== id || id.length === 0)
@@ -105,7 +105,7 @@ export function createLift(
       from: direction === "board" ? pad : cab,
       to: direction === "board" ? cab : pad,
       lead,
-      seconds,
+      duration: seconds,
       ...(landing === undefined ? {} : { landing }),
     };
   }

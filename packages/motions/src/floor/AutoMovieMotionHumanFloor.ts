@@ -78,7 +78,7 @@ export namespace AutoMovieMotionHumanFloor {
       phases,
       base: AutoMovieMotionHumanBase.roll(context, {
         phases,
-        from: "start",
+        start: "start",
         tucked: "tucked",
         rolled: "rolled",
         risen: "risen",
@@ -167,7 +167,7 @@ export namespace AutoMovieMotionHumanFloor {
       base: AutoMovieMotionHumanBase.crabWalk(context, {
         ...context.params,
         phases,
-        from: "start",
+        start: "start",
         settled: "settled",
         arrived: "arrived",
       }),
@@ -237,8 +237,8 @@ export namespace AutoMovieMotionHumanFloor {
       phases,
       base: AutoMovieMotionHumanBase.lieOn(context, {
         phases,
-        from,
-        at: viaSide ? ["lateral", end] : [end],
+        start: from,
+        times: viaSide ? ["lateral", end] : [end],
         prop: p.prop,
         edge: p.edge,
         ...(p.surface === undefined ? {} : { surface: p.surface }),

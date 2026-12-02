@@ -93,7 +93,7 @@ function planted(
   context: touchStance.IContext,
   clock: IAutoMovieMotionClock,
 ): IAutoMovieMotionHumanActionPlan {
-  return humanBaseUnder(context, clock.duration);
+  return humanBaseUnder(context, clock.end);
 }
 
 /*
@@ -175,11 +175,11 @@ function stepped(
     (clock: IAutoMovieMotionClock, t: number): number => {
       // A foot rolls onto the forefoot after it lands, and returns flat
       // before the reverse swing leaves the ground.
-      const ready: number = clock.at("ready");
-      const relax: number = clock.at("relax");
+      const ready: number = clock.time("ready");
+      const relax: number = clock.time("relax");
       const up: number =
-        clock.at("start") + (ready - clock.at("start")) * landed;
-      const flat: number = relax + (clock.at("end") - relax) * (1 - landed);
+        clock.time("start") + (ready - clock.time("start")) * landed;
+      const flat: number = relax + (clock.time("end") - relax) * (1 - landed);
       return (
         AutoMovieEngineMotionSampling.minimumJerkShare(
           (t - up) / (ready - up),
@@ -196,20 +196,20 @@ function stepped(
       _context: touchStance.IContext,
       clock: IAutoMovieMotionClock,
     ): IAutoMovieMotionHumanActionPlan => {
-      const ready: number = clock.at("ready");
-      const relax: number = clock.at("relax");
+      const ready: number = clock.time("ready");
+      const relax: number = clock.time("relax");
       const weight: (t: number) => number = clock.envelope(
         ["start", "ready"],
         ["relax", "end"],
       );
       return {
-        duration: clock.duration,
+        end: clock.end,
         events: [],
         contacts: pickUpAdjust.plants(
           stride,
           ready,
           relax,
-          clock.duration - relax,
+          clock.end - relax,
           1,
         ),
         posture: (t, _channels): IAutoMovieMotionHumanPosture =>

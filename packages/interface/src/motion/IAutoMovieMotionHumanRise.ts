@@ -108,9 +108,9 @@ export namespace IAutoMovieMotionHumanRise {
     /** Foot placement and support stance maintained during the rise. */
     stance: IAutoMovieMotionHumanRise.Stance;
     /** Beginning of the leg primitive in action-relative seconds. */
-    from: number;
+    start: number;
     /** End of the leg primitive in action-relative seconds. */
-    to: number;
+    end: number;
     /**
      * Retained synchronous callback returning HEEL-raise pitch in degrees for
      * foot placement and toe flexion. Receives the action-relative second
@@ -119,6 +119,6 @@ export namespace IAutoMovieMotionHumanRise {
      * primitives retain props, stance and callback; captured inputs must stay
      * stable and exceptions propagate.
      */
-    degrees: (seconds: number) => number;
+    degrees: (t: number) => number;
   }
 }

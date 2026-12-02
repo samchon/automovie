@@ -349,7 +349,7 @@ export namespace IAutoMovieMotionHumanVariation {
     target: number;
 
     /** The movement's planned duration, seconds; positive. */
-    seconds: number;
+    duration: number;
 
     /** The discipline; the context's when absent. */
     discipline?: IDiscipline;
@@ -367,11 +367,11 @@ export namespace IAutoMovieMotionHumanVariation {
      * The movement's progress toward its goal at a share of its duration: the
      * sum of its submovements, each minimum-jerk over its own window.
      *
-     * @param share The share of the movement's duration, in [0, 1].
+     * @param u The share of the movement's duration, in [0, 1].
      * @returns The share of the distance covered: 0 at the start, 1 at the
      *   end, beyond 1 inside an overshoot.
      */
-    progress(share: number): number;
+    ratio(u: number): number;
 
     /** The ranges read, as report entries. */
     uses: readonly IUse[];
@@ -380,10 +380,10 @@ export namespace IAutoMovieMotionHumanVariation {
   /** One submovement of an aimed movement. */
   export interface IStroke {
     /** Its opening, as a share of the movement's duration. */
-    from: number;
+    start: number;
 
     /** Its close, as a share of the movement's duration. */
-    to: number;
+    end: number;
 
     /**
      * The distance it covers, as a share of the movement's distance; negative for a
@@ -398,7 +398,7 @@ export namespace IAutoMovieMotionHumanVariation {
     segments: number;
 
     /** The movement's duration, seconds; positive. */
-    seconds: number;
+    duration: number;
 
     /** The discipline; the context's when absent. */
     discipline?: IDiscipline;
@@ -423,7 +423,7 @@ export namespace IAutoMovieMotionHumanVariation {
      * Each segment's onset after the movement's, seconds, proximal first: 0 for all when
      * moved as one block, rising toward the distal end in a kinetic chain.
      */
-    onsets: readonly number[];
+    delays: readonly number[];
 
     /**
      * How rigidly the segments are coupled, in [0, 1]: near 1 when they move as one,
@@ -455,7 +455,7 @@ export namespace IAutoMovieMotionHumanVariation {
   /** An aimed movement's time and endpoint scatter at a skill. */
   export interface IAccurate {
     /** The movement's time, seconds. */
-    seconds: number;
+    duration: number;
 
     /** The endpoint's standard deviation along the movement, metres. */
     scatter: number;
@@ -522,7 +522,7 @@ export namespace IAutoMovieMotionHumanVariation {
      * the same seed. A response faster than about 0.1 s is an anticipation of the
      * stimulus, not a reaction to it.
      */
-    seconds: number;
+    delay: number;
 
     /** The ranges read, as report entries. */
     uses: readonly IUse[];

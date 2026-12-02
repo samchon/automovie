@@ -51,7 +51,7 @@ export namespace StanceVerdicts {
       seconds - AutoMovieMotionHumanAuditBalance.STEP,
     );
     const after: number = Math.min(
-      performance.duration,
+      performance.end,
       seconds + AutoMovieMotionHumanAuditBalance.STEP,
     );
     const a: IAutoMovieVector3 = centre(before);

@@ -148,8 +148,8 @@ export namespace prepareMountHang {
     return {
       prop,
       articulation,
-      from: from / duration,
-      to: Math.max(from, to) / duration,
+      start: from / duration,
+      end: Math.max(from, to) / duration,
       travel: (t: number): number =>
         travel[0] +
         (travel[1] - travel[0]) *

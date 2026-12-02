@@ -116,22 +116,22 @@ export namespace HumanTravelLeaf {
                 },
                 event: false,
               },
-              { name: "held", length: { type: "at", seconds: p.duration } },
+              { name: "held", length: { type: "at", time: p.duration } },
             ],
           });
-        if (!(phases.at("held") < p.duration))
+        if (!(phases.time("held") < p.duration))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "duration",
             value: p.duration,
             feasible: {
               kind: "range",
-              minimum: phases.at("held"),
+              minimum: phases.time("held"),
               maximum: null,
               unit: "s",
               open: "minimum",
             },
-            reason: `the hand reaches the handle ${phases.at("held").toFixed(3)} s in, so a door held for ${p.duration} s is never held`,
+            reason: `the hand reaches the handle ${phases.time("held").toFixed(3)} s in, so a door held for ${p.duration} s is never held`,
             fix: "hold the door longer",
           });
         // Standing while the arm holds the handle from there; walking round
@@ -141,8 +141,8 @@ export namespace HumanTravelLeaf {
           AutoMovieMotionHumanBase.stand(context, { phases });
         const walked: IAutoMovieMotionHumanActionPlan | null =
           humanTravelLeafWalk.plan(context, {
-            duration: phases.duration,
-            take: phases.at("held"),
+            duration: phases.end,
+            take: phases.time("held"),
             handle,
             side,
             standing,
@@ -158,8 +158,8 @@ export namespace HumanTravelLeaf {
                 phases,
                 target: handle,
                 side,
-                from: "start",
-                at: "held",
+                start: "start",
+                time: "held",
                 take: false,
                 // A handle below or beyond the standing reach, such as a
                 // car door's, is taken leaning toward it, the shoulder carried

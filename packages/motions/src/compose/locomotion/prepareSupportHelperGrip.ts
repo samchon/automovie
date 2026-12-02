@@ -74,8 +74,8 @@ export function prepareSupportHelperGrip(
             limbs: { ...posture.limbs, rightArm: goal },
           }),
         };
-  const start: number = grip.from * duration;
-  const end: number = grip.to * duration;
+  const start: number = grip.start * duration;
+  const end: number = grip.end * duration;
   // The grip's last second is read where it is the sequence's own.
   const closes: boolean = end >= duration;
   return (
@@ -92,7 +92,7 @@ export function prepareSupportHelperGrip(
     )
       return posture;
     const bone: IAutoMovieResolvedBone = partner.bones(
-      context.start + t,
+      context.offset + t,
       requested,
     )[index]!;
     const point: IAutoMovieVector3 = pointOn(bone);

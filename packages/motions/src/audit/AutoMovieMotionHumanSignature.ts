@@ -337,7 +337,7 @@ export namespace AutoMovieMotionHumanSignature {
         origin !== undefined && k >= 1 && origin + k / 120 === t;
       const start: number = Math.max(0, on ? origin! + (k - 1) / 120 : t - h);
       const end: number = Math.min(
-        motion.duration,
+        motion.end,
         on ? origin! + (k + 1) / 120 : t + h,
       );
       const a: IAutoMovieVector3 = sockets(start)[low]!;
@@ -403,13 +403,13 @@ export namespace AutoMovieMotionHumanSignature {
           borne &&
           (last === undefined || t - last >= STRIDE)
         ) {
-          strikes.push({ seconds: t, side });
+          strikes.push({ time: t, side });
           last = t;
         }
         before = borne;
       }
     }
-    strikes.sort((a, b): number => a.seconds - b.seconds);
+    strikes.sort((a, b): number => a.time - b.time);
     return {
       duty: bearing / (2 * ts.length),
 
@@ -419,7 +419,7 @@ export namespace AutoMovieMotionHumanSignature {
         strikes.length < 2
           ? 0
           : (60 * (strikes.length - 1)) /
-            (strikes[strikes.length - 1]!.seconds - strikes[0]!.seconds),
+            (strikes[strikes.length - 1]!.time - strikes[0]!.time),
       strikes,
     };
   }
@@ -449,7 +449,7 @@ export namespace AutoMovieMotionHumanSignature {
       const first: number = Math.max(1 / rate, start);
       const count: number = times(
         first,
-        Math.min(end, motion.duration - 1 / rate),
+        Math.min(end, motion.end - 1 / rate),
         rate,
       ).length;
       if (count === 0) return 0;
@@ -459,7 +459,7 @@ export namespace AutoMovieMotionHumanSignature {
       const instants: number[] = [];
       for (let k: number = -1; k <= count; k++)
         instants.push(
-          Math.min(motion.duration, Math.max(0, first + k / rate)),
+          Math.min(motion.end, Math.max(0, first + k / rate)),
         );
       const points: IAutoMovieVector3[] = instants.map(
         (t: number): IAutoMovieVector3 => joint(t),

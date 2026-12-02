@@ -93,7 +93,7 @@ function plan(
   );
   const frame: IAutoMovieRigidTransform = context
     .prop(p.baton)
-    .frame(context.entry.seconds);
+    .frame(context.entry.time);
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       frame.rotation,
@@ -143,7 +143,7 @@ function plan(
   const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    clock.duration,
+    clock.end,
   );
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
@@ -185,14 +185,14 @@ function plan(
       start: 0,
       ready: first * ConductData.PREP,
       relax: last,
-      end: clock.duration,
+      end: clock.end,
     },
   );
   return {
     ...traced,
     hands: [side],
     contacts: [...traced.contacts, humanHeldGrip(held)],
-    holds: [...(traced.holds ?? []), { ...kept, from: 1 }],
+    holds: [...(traced.holds ?? []), { ...kept, start: 1 }],
   };
 }
 

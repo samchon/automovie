@@ -70,7 +70,7 @@ function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowlingSlide.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, params } = context;
-  const { distance, duration, from, to } = params;
+  const { distance, duration, start: from, end: to } = params;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const leg: number = body.measure.thigh + body.measure.shank;
   const schedule: bowlingSlideSchedule.ISchedule = bowlingSlideSchedule(
@@ -172,7 +172,7 @@ function plan(
   const trailedGoal: ReturnType<typeof prepareHumanLegGoal> =
     prepareHumanLegGoal(body, trail);
   return {
-    duration,
+    end: duration,
     events: schedule.events,
     contacts: schedule.contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {

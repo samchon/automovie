@@ -10,5 +10,5 @@ export interface IAutoMovieResolveContactEventsClearance {
   kind: "clearance";
 
   /** Certified second in the same clock as the search. */
-  seconds: number;
+  time: number;
 }

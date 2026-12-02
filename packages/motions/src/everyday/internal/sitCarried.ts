@@ -46,7 +46,7 @@ export function sitCarried(
   const carry: sitCarried.Pose = sitCarried.prepare(
     context,
     seat,
-    plan.duration,
+    plan.end,
     finite ? plan.contacts : undefined,
   );
   return {
@@ -98,7 +98,7 @@ export namespace sitCarried {
   ): Pose {
     if (seat.carrier === undefined) return (posture) => posture;
     const read: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
-    const origin: IAutoMovieRigidTransform = read.frame(context.start);
+    const origin: IAutoMovieRigidTransform = read.frame(context.offset);
     const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       origin.rotation,
     );
@@ -118,7 +118,7 @@ export namespace sitCarried {
     const began: IAutoMovieVector3 | undefined =
       seatId === undefined
         ? undefined
-        : named(seatId, context.start, origin.rotation)?.position;
+        : named(seatId, context.offset, origin.rotation)?.position;
     const feet: readonly IFootSupport[] =
       contacts === undefined
         ? []
@@ -142,9 +142,9 @@ export namespace sitCarried {
             const frame: IAutoMovieRigidTransform | undefined =
               id === undefined
                 ? undefined
-                : named(id, context.start, origin.rotation);
+                : named(id, context.offset, origin.rotation);
             const floor: IAutoMovieMotionHumanContactWindow | undefined =
-              ground.find((item) => item.from === 0);
+              ground.find((item) => item.start === 0);
             return {
               side,
               grounded: prepareGroundWindows(ground, duration),
@@ -160,15 +160,15 @@ export namespace sitCarried {
                         frame.rotation,
                       ),
                       fromFloor: floor !== undefined,
-                      release: (floor?.to ?? 0) * duration,
-                      bearing: window.from * duration,
+                      release: (floor?.end ?? 0) * duration,
+                      bearing: window.start * duration,
                     },
                   }),
             };
           });
     return (source, t) => {
       const clamped: number = Math.min(duration, Math.max(0, t));
-      const film: number = context.start + clamped;
+      const film: number = context.offset + clamped;
       const now: IAutoMovieRigidTransform = read.frame(film);
       const posture: IAutoMovieMotionHumanPosture = carryHumanPosture(
         source,
@@ -301,8 +301,8 @@ function prepareGroundWindows(
   const ordered: IGroundWindow[] = windows
     .map(
       (window: IAutoMovieMotionHumanContactWindow): IGroundWindow => ({
-        start: window.from * duration,
-        end: window.to * duration >= duration ? Infinity : window.to * duration,
+        start: window.start * duration,
+        end: window.end * duration >= duration ? Infinity : window.end * duration,
       }),
     )
     .filter((window: IGroundWindow): boolean => window.start < window.end)
@@ -338,7 +338,7 @@ interface IGroundWindow {
  */
 type SitCarriedContext = Pick<
   IAutoMovieMotionHumanActionContext,
-  "prop" | "start"
+  "prop" | "offset"
 >;
 
 /*

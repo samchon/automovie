@@ -86,7 +86,7 @@ function planHumanLeadHorse(
     context,
     duration,
   );
-  const first: IAutoMovieRigidTransform = support.frame(context.start);
+  const first: IAutoMovieRigidTransform = support.frame(context.offset);
   const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
@@ -114,20 +114,20 @@ function planHumanLeadHorse(
   // The law's goal: the hand on the lead where the horse has it at every
   // second, the fingers closing and opening over the transitions.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     channels,
     enteredChannels: channels,
     hands: [side],
     events: [
-      { name: "leadOn", share: onShare },
-      { name: "leadOff", share: offShare },
+      { name: "leadOn", ratio: onShare },
+      { name: "leadOff", ratio: offShare },
     ],
     contacts: [
       {
         part: `${side}Hand`,
         kind: "grip",
-        from: onShare,
-        to: offShare,
+        start: onShare,
+        end: offShare,
         support: { kind: "prop", subject: on },
       },
     ],
@@ -139,7 +139,7 @@ function planHumanLeadHorse(
         projection,
       );
       const weight: number = timing.closure(clamped);
-      const time: number = context.start + clamped;
+      const time: number = context.offset + clamped;
       const grip: HumanRideHands.IMaterialGrip = gripsAt(
         time,
         support.frame(time),

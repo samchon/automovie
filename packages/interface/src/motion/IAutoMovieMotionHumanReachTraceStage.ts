@@ -30,7 +30,7 @@ export interface IAutoMovieMotionHumanReachTraceStage<
   /** The contact held while tracing; none for free space. */
   contact?: IAutoMovieMotionContactFreedom;
   /** The instant the trace starts. */
-  at: Instant;
+  start: Instant;
   /** The instant it ends. */
-  until: Instant;
+  end: Instant;
 }

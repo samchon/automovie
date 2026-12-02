@@ -124,16 +124,16 @@ export function planBendStrategy(
   const down: number = speed * humanTimingAimed(D, 0);
   const duration: number = 2 * down + hold;
   const clock: IAutoMovieMotionClock = motionClock(duration, [
-    { name: "contact", seconds: down },
-    { name: "deepest", seconds: down },
-    { name: "upright", seconds: duration },
+    { name: "contact", time: down },
+    { name: "deepest", time: down },
+    { name: "upright", time: duration },
   ]);
   const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     context.params,
     bend,
-    context.start,
-    { duration, events: clock.events() },
-    context.instant,
+    context.offset,
+    { end: duration, events: clock.events() },
+    context.time,
   );
   if (window !== null && window.by !== "hips")
     throw new AutoMovieMotionHumanRefusal({
@@ -198,7 +198,7 @@ export function planBendStrategy(
       ? standing
       : {
           ...standing,
-          duration: moving,
+          end: moving,
           posture: (t, channels, projection): IAutoMovieMotionHumanPosture =>
             standing.posture(
               Math.min(down, t) + Math.max(0, t - rise),
@@ -236,8 +236,8 @@ export function planBendStrategy(
   const sink: IAutoMovieMotionHumanPrimitive = {
     channels: ["root", "trunk", "head", "leftLeg", "rightLeg"],
     reads: ["root", "trunk", "head", "leftLeg", "rightLeg"],
-    from: 0,
-    to: moving,
+    start: 0,
+    end: moving,
     write: (
       standing: IAutoMovieMotionHumanPosture,
       t: number,
@@ -315,8 +315,8 @@ export function planBendStrategy(
   const reach: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
-    from: 0,
-    to: moving,
+    start: 0,
+    end: moving,
     span: armSpan,
     ...(region === undefined ? {} : { on: region.bone }),
     ...(apart ? { beside: arms } : { together: arms }),
@@ -369,16 +369,16 @@ export function planBendStrategy(
       ? humanHandShape({
           side: hand,
           shape: "flat",
-          from: 0,
-          to: moving,
+          start: 0,
+          end: moving,
           weight: ratio,
         })
       : prepareBendFloorHand(body, upright, hand, moving, ratio);
   }
   const travel: IAutoMovieMotionClock = motionClock(moving, [
-    { name: "contact", seconds: down },
-    { name: "deepest", seconds: down },
-    { name: "upright", seconds: moving },
+    { name: "contact", time: down },
+    { name: "deepest", time: down },
+    { name: "upright", time: moving },
   ]);
   const armTrajectory: IAutoMovieMotionHumanActionPlan =
     composeMotionHumanAction({
@@ -420,7 +420,7 @@ export function planBendStrategy(
   return {
     ...trajectory,
     ...HumanPhysics.declared(context.params, window),
-    duration,
+    end: duration,
     events: clock.events(),
     posture,
   };

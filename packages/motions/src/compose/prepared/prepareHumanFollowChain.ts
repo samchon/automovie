@@ -63,8 +63,8 @@ export function prepareHumanFollowChain(
           scale: { x: 1, y: 1, z: 1 },
         };
       },
-      from: props.window.from,
-      to: props.window.to,
+      start: props.window.from,
+      end: props.window.to,
       step: HUMAN_KEY_FINEST,
     });
   if (result.success === false)

@@ -179,7 +179,7 @@ export namespace AquaticPolo {
     ): (t: number) => IAutoMovieMotionHumanPosture {
       return (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, Math.min(limit, t));
-        const u: number = Math.PI * 2 * (t / 0.92 + (params.phase ?? 0));
+        const u: number = Math.PI * 2 * (t / 0.92 + (params.ratio ?? 0));
         const upper: IAutoMovieMotionHumanPosture =
           t < draw
             ? a(t / draw)
@@ -286,7 +286,7 @@ export namespace AquaticPolo {
         launches: [
           {
             prop,
-            seconds: release,
+            time: release,
             point,
             velocity,
             ...(socket?.aperture === undefined
@@ -298,7 +298,7 @@ export namespace AquaticPolo {
                   },
                 }),
             ...(ballProp.prop.body?.drag === undefined
-              ? { aim: { point: target, seconds: flightSeconds } }
+              ? { aim: { point: target, duration: flightSeconds } }
               : {}),
           },
         ],
@@ -314,16 +314,16 @@ export namespace AquaticPolo {
       ? throwObjectLaunch.held(params.prop, side, release / duration)
       : [];
     return {
-      duration,
+      end: duration,
       ...(!attack
         ? { yields: ["leftArm", "leftHand", "rightArm", "rightHand"] }
         : {}),
       events: [
-        { name: "support", share: 0 },
-        { name: attack ? "draw" : "raise", share: draw / duration },
-        { name: attack ? "release" : "block", share: release / duration },
-        { name: "recover", share: relax / duration },
-        { name: "relax", share: 1 },
+        { name: "support", ratio: 0 },
+        { name: attack ? "draw" : "raise", ratio: draw / duration },
+        { name: attack ? "release" : "block", ratio: release / duration },
+        { name: "recover", ratio: relax / duration },
+        { name: "relax", ratio: 1 },
       ],
       contacts,
       launches,

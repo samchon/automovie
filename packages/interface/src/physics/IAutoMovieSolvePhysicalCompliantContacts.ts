@@ -55,7 +55,7 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
     other: number;
 
     /** Local completed native-step second assigned by the simulation caller. */
-    seconds: number;
+    time: number;
 
     /** World application point in metres, in world metres. */
     point: IAutoMovieVector3;

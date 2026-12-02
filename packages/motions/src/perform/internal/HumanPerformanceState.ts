@@ -368,7 +368,7 @@ export class HumanPerformanceState {
     }
     // Every action ends where it is placed, so the props' drives are known.
     HumanPerformanceObject.admit(this);
-    this.duration = this.schedule.duration;
+    this.duration = this.schedule.end;
     admitHumanSharedCarry(this);
     for (const { prop } of this.props)
       if (prop.soft !== undefined)

@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
                   a: placed[forward.excess >= backward.excess ? i : j]!.bone,
                   b: placed[forward.excess >= backward.excess ? j : i]!.bone,
                   depth,
-                  seconds: 0,
+                  time: 0,
                 },
               }
             : {}),
@@ -413,7 +413,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
         depth,
         ...(depth > NANOMETRE
           ? {
-              pair: { a: mine.bone, b: to.placed[j]!.bone, depth, seconds: 0 },
+              pair: { a: mine.bone, b: to.placed[j]!.bone, depth, time: 0 },
             }
           : {}),
       };

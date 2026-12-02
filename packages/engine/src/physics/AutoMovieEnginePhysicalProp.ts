@@ -340,8 +340,8 @@ export namespace AutoMovieEnginePhysicalProp {
           velocity.y,
           velocity.z,
         ],
-        t0: props.start,
-        t1: stops
+        start: props.start,
+        end: stops
           ? Math.max(props.end, props.start + speed / (grip - pull))
           : props.end,
         events: stops
@@ -353,23 +353,23 @@ export namespace AutoMovieEnginePhysicalProp {
             ]
           : [],
       });
-    const rest: number = stops ? trajectory.t1 : Infinity;
+    const rest: number = stops ? trajectory.end : Infinity;
     const still: (position: IAutoMovieVector3) => IAutoMovieMotionFrameSample =
       prepareStill(props);
-    const final: IAutoMovieVector3 = place(trajectory.at(trajectory.t1).x);
+    const final: IAutoMovieVector3 = place(trajectory.at(trajectory.end).x);
     const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = stops
-      ? [{ seconds: rest, label: "rest" }]
+      ? [{ time: rest, label: "rest" }]
       : [];
     return {
       success: true,
       value: {
         from: props.start,
-        to: trajectory.t1,
+        to: trajectory.end,
         instants,
         rest,
         at: (t: number): IAutoMovieMotionFrameSample => {
           if (t <= props.start) return still(position);
-          if (t >= trajectory.t1) return still(final);
+          if (t >= trajectory.end) return still(final);
           const x: number[] = trajectory.at(t).x;
           const dx: readonly number[] = rate(t, x).dx;
           return {
@@ -447,7 +447,7 @@ function held(
   return {
     from: props.start,
     to: rest,
-    instants: [{ seconds: rest, label: "rest" }],
+    instants: [{ time: rest, label: "rest" }],
     rest,
     at: (): IAutoMovieMotionFrameSample => still(position),
   };

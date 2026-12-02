@@ -113,7 +113,7 @@ export namespace stickBall {
     const rear: AutoMovieHumanSide = head === "left" ? "right" : "left";
     const stick: IAutoMovieMotionHumanPropReader = context.prop(params.stick);
     const ball: IAutoMovieMotionHumanPropReader = context.prop(params.ball);
-    const initial: IAutoMovieRigidTransform = stick.frame(context.start);
+    const initial: IAutoMovieRigidTransform = stick.frame(context.offset);
     const shaft: IAutoMovieAffordance = stickBallPoint(stick, "grip");
     const arm: number = body.measure.upperArm + body.measure.forearm;
     const gap: number =
@@ -162,11 +162,11 @@ export namespace stickBall {
       );
     }
     const clock: IAutoMovieMotionClock = stickBallClock(taken, duration);
-    const time: number = clock.at("stroke");
-    const filmTime: number = context.start + time;
+    const time: number = clock.time("stroke");
+    const filmTime: number = context.offset + time;
     const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
       context,
-      clock.duration,
+      clock.end,
     );
     const cue: IAutoMovieMotionHumanPosture = base.posture(time);
 
@@ -188,7 +188,7 @@ export namespace stickBall {
     if (pocketPass) {
       const mount: ReturnType<
         NonNullable<IAutoMovieMotionHumanPropReader["mountAt"]>
-      > = ball.mountAt?.(context.start);
+      > = ball.mountAt?.(context.offset);
       if (mount?.prop !== params.stick || mount.point !== "pocket")
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -201,7 +201,7 @@ export namespace stickBall {
       const separation: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           stickBallModel.world(initial, working.frame.translation),
-          ball.frame(context.start).position,
+          ball.frame(context.offset).position,
         ),
       );
       if (separation > ballShape.radius / 2)
@@ -293,7 +293,7 @@ export namespace stickBall {
       AutoMovieEngineVector3.scale(line, arm * (scoop ? 0.16 : 0.32)),
       { x: 0, y: arm * (scoop ? 0.48 : pocketPass ? -0.16 : 0), z: 0 },
     );
-    const followSpan: number = clock.at("strokeEnd") - time;
+    const followSpan: number = clock.time("strokeEnd") - time;
     const through: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       travel,
       1 / followSpan,
@@ -444,7 +444,7 @@ export namespace stickBall {
           body,
           side: hand,
           from: 0,
-          to: clock.duration,
+          to: clock.end,
           rest: humanArmAnglesAngles(context.entry.pose, hand),
           weight,
           surface: "grip",
@@ -468,14 +468,14 @@ export namespace stickBall {
       grips.push({
         part: `${hand}Hand`,
         kind: "grip",
-        from: takes ? taken / clock.duration : 0,
-        to: 1,
+        start: takes ? taken / clock.end : 0,
+        end: 1,
         support: { kind: "prop", subject: params.stick },
       });
       holds.push({
         side: hand,
         prop: params.stick,
-        from: takes ? taken / clock.duration : 0,
+        start: takes ? taken / clock.end : 0,
         fingers: takes
           ? HumanHandShape(hand, "fist")
           : humanGripFingers(context.entry.pose, hand),
@@ -513,7 +513,7 @@ export namespace stickBall {
             prop: params.ball,
             onto: params.stick,
             point: "pocket",
-            from: time / clock.duration,
+            start: time / clock.end,
           },
         ],
       };
@@ -526,7 +526,7 @@ export namespace stickBall {
     );
     const launch: IAutoMovieMotionPropLaunch = {
       prop: params.ball,
-      seconds: time,
+      time: time,
       point: pocketPass ? strokePoint : ballFrame.position,
       velocity: AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(

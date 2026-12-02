@@ -11,10 +11,10 @@ export namespace IAutoMovieSolveAirborneTakeoff {
     history: IAutoMovieIntegrateAirborneRotation.IHistory;
 
     /** Take-off, seconds. */
-    t0: number;
+    start: number;
 
     /** Touchdown, seconds. */
-    t1: number;
+    end: number;
 
     /** The root's world orientation at take-off. */
     q0: IAutoMovieQuaternion;

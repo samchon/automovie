@@ -10,8 +10,8 @@ export function prepareHumanTrackBase(
   keys: IHumanTrackKeys,
 ): IAutoMovieMotionHumanPreparedTrackBase {
   return {
-    from: keys.from,
-    to: keys.to,
+    start: keys.from,
+    end: keys.to,
     ...(keys.weight === undefined
       ? {}
       : { weight: prepareHumanCurve({ type: "scalar", keys: keys.weight }) }),

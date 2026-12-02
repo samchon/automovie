@@ -225,12 +225,12 @@ function plan(
   const landingDrop: number = reach(approach, crossed);
 
   const clock: IAutoMovieMotionClock = motionClock(duration, [
-    { name: "stepOff", seconds: 0.18 * duration },
-    { name: "crossed", seconds: 0.35 * duration },
-    { name: "dip", seconds: 0.5 * duration },
-    { name: "uncrossOff", seconds: 0.65 * duration },
-    { name: "uncrossed", seconds: 0.82 * duration },
-    { name: "returned", seconds: duration },
+    { name: "stepOff", time: 0.18 * duration },
+    { name: "crossed", time: 0.35 * duration },
+    { name: "dip", time: 0.5 * duration },
+    { name: "uncrossOff", time: 0.65 * duration },
+    { name: "uncrossed", time: 0.82 * duration },
+    { name: "returned", time: duration },
   ]);
   const phases = [
     "start",
@@ -244,10 +244,10 @@ function plan(
   if (
     !phases.slice(1).every((to, index): boolean => {
       const from = phases[index]!;
-      const a: number = context.start + clock.at(from);
-      const b: number = context.start + clock.at(to);
+      const a: number = context.offset + clock.time(from);
+      const b: number = context.offset + clock.time(to);
       const middle: number = a + (b - a) / 2;
-      const progress: number = clock.progress(from, to, middle - context.start);
+      const progress: number = clock.ratio(from, to, middle - context.offset);
       return a < middle && middle < b && 0 < progress && progress < 1;
     })
   )
@@ -266,10 +266,10 @@ function plan(
     ["stepOff", "crossed"],
     ["uncrossOff", "uncrossed"],
   );
-  const stepOff: number = clock.at("stepOff");
-  const crossedAt: number = clock.at("crossed");
-  const uncrossOff: number = clock.at("uncrossOff");
-  const uncrossedAt: number = clock.at("uncrossed");
+  const stepOff: number = clock.time("stepOff");
+  const crossedAt: number = clock.time("crossed");
+  const uncrossOff: number = clock.time("uncrossOff");
+  const uncrossedAt: number = clock.time("uncrossed");
   function traveling(t: number): boolean {
     return (
       (stepOff < t && t < crossedAt) || (uncrossOff < t && t < uncrossedAt)
@@ -299,8 +299,8 @@ function plan(
     return {
       part: `${side}Foot`,
       kind: "plant",
-      from: clock.at(start) / duration,
-      to: clock.at(end) / duration,
+      start: clock.time(start) / duration,
+      end: clock.time(end) / duration,
       support: { kind: "ground" },
     };
   }
@@ -323,8 +323,8 @@ function plan(
     ]),
     primitives: [
       travelHumanRoot({
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         offset: (t: number): IAutoMovieMotionHumanRoot.IOffset => {
           const weight: number = weighting(t);
           const dip: number = dipping(t);
@@ -349,8 +349,8 @@ function plan(
       placeHumanLeg({
         body,
         side: rear,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
@@ -363,7 +363,7 @@ function plan(
   // The return retraces the first half. Check each stage boundary and the
   // middle of each stage, using the bones after the rig limits apply.
   const witnesses: number[] = ["start", "stepOff", "crossed", "dip"].map(
-    (instant: string): number => clock.at(instant),
+    (instant: string): number => clock.time(instant),
   );
   for (let i: number = witnesses.length - 1; i > 0; --i)
     witnesses.push((witnesses[i - 1]! + witnesses[i]!) / 2);

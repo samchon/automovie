@@ -19,12 +19,12 @@ export namespace IAutoMovieMotionHumanLeg {
    * A foot's placement as a frame of the action.
    *
    * @param posture The posture so far at this second.
-   * @param seconds Seconds since the action's start.
+   * @param t Seconds since the action's start.
    * @returns The placement, world frame.
    */
   export type Frame = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement;
 
   /** One leg's movement. */
@@ -36,10 +36,10 @@ export namespace IAutoMovieMotionHumanLeg {
     side: AutoMovieHumanSide;
 
     /** Seconds since the action's start from which the leg is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the leg is written. */
-    to: number;
+    end: number;
 
     /** Where the foot is. */
     placement: IAutoMovieMotionHumanLeg.Frame;
@@ -47,9 +47,9 @@ export namespace IAutoMovieMotionHumanLeg {
     /**
      * Whether the foot bears on the floor.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns `true` while it is planted.
      */
-    planted(seconds: number): boolean;
+    planted(t: number): boolean;
   }
 }

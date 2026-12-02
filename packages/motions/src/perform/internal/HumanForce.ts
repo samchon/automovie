@@ -84,7 +84,7 @@ export namespace HumanForce {
         kind: "impulse",
         subject: hit.target!,
         at,
-        seconds: hit.time,
+        time: hit.time,
         impulse,
       };
     }
@@ -132,8 +132,8 @@ export namespace HumanForce {
     return (start: number, end: number): IAutoMovieMotionHumanForce[] =>
       own.filter((f: IAutoMovieMotionHumanForce): boolean =>
         f.kind === "impulse"
-          ? f.seconds >= start && f.seconds <= end
-          : f.to >= start && f.from <= end,
+          ? f.time >= start && f.time <= end
+          : f.end >= start && f.start <= end,
       );
   }
 
@@ -145,7 +145,7 @@ export namespace HumanForce {
   export function prepareAt(
     force: IAutoMovieMotionHumanSustainedForce,
   ): (t: number) => IAutoMovieVector3 {
-    const { from: start, to: end }: IAutoMovieMotionHumanSustainedForce = force;
+    const { start: start, end: end }: IAutoMovieMotionHumanSustainedForce = force;
     const value: IAutoMovieMotionHumanSustainedForceValue = force.force;
     const read: (t: number) => IAutoMovieVector3 =
       value.type === "rule"

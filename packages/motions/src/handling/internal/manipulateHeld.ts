@@ -96,11 +96,11 @@ export function manipulateHeld(
       reason: "a held-prop thumb overlay needs named contact sites",
       fix: "supply the prop's affordance ids as contacts",
     });
-  const timed: boolean = contacts[0]!.at !== undefined;
+  const timed: boolean = contacts[0]!.time !== undefined;
   if (
     contacts.some(
       (contact: IAutoMovieMotionHumanManipulate.IContact): boolean =>
-        (contact.at !== undefined) !== timed,
+        (contact.time !== undefined) !== timed,
     )
   )
     throw new AutoMovieMotionHumanRefusal({
@@ -165,7 +165,7 @@ export function manipulateHeld(
   let next: number = HumanSegment.FADE + TAP_INTERVAL;
 
   for (const [index, contact] of contacts.entries()) {
-    const time: number = contact.at ?? next;
+    const time: number = contact.time ?? next;
     const previous: number | undefined = pressTimes.at(-1);
     if (
       time < HumanSegment.FADE ||
@@ -271,7 +271,7 @@ export function manipulateHeld(
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const surrounding: ReturnType<typeof prepareBracket> = prepareBracket(knots);
   return {
-    duration,
+    end: duration,
     events: pressTimes.map(
       (time: number, index: number): IManipulateHeldResult => ({
         name: `press${index + 1}`,

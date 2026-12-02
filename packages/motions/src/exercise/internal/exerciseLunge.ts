@@ -132,8 +132,8 @@ export namespace exerciseLunge {
       {
         channels: ["root"],
         reads: ["root"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -158,8 +158,8 @@ export namespace exerciseLunge {
       placeHumanLeg({
         body,
         side: lead,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
@@ -178,8 +178,8 @@ export namespace exerciseLunge {
       // The trailing foot turns about its toes' joint, the toes flat.
       {
         channels: [LEGS[trail].leg],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -211,8 +211,8 @@ export namespace exerciseLunge {
         {
           part: LEGS[trail].foot,
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
       ],

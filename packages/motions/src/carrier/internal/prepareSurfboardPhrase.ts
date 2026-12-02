@@ -213,7 +213,7 @@ export function prepareSurfboardPhrase(
       rightPalm,
     });
   return {
-    duration: end,
+    end: end,
     events: [
       { name: "mount", share: phases.mount },
       { name: "paddleEnd", share: phases.paddleEnd },
@@ -224,7 +224,7 @@ export function prepareSurfboardPhrase(
       { name: "settle", share: phases.settle },
     ].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.share - b.share,
+        a.ratio - b.ratio,
     ),
     contacts,
     physicalWindow: null,

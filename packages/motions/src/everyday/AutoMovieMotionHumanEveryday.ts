@@ -169,8 +169,8 @@ export namespace AutoMovieMotionHumanEveryday {
       parts: [
         AutoMovieMotionHumanLook.tilt(context, {
           phases,
-          from: "start",
-          to: "end",
+          start: "start",
+          end: "end",
           rise: third,
           fall: third,
           // `degrees` tilts toward the right shoulder; `roll` toward the left.
@@ -242,7 +242,7 @@ export namespace AutoMovieMotionHumanEveryday {
       context.params.duration === undefined
         ? AutoMovieMotionHumanVariation.quantity(context, { range: LOOK_HOLD })
         : undefined;
-    const delay: number = reacted?.seconds ?? 0;
+    const delay: number = reacted?.delay ?? 0;
     const settle: number = Math.max(shift.eyes, shift.head, shift.trunk);
     const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
       "duration",
@@ -294,8 +294,8 @@ export namespace AutoMovieMotionHumanEveryday {
           target,
           recruit,
           track: "live",
-          from: "turn",
-          to: "end",
+          start: "turn",
+          end: "end",
           fall: 0,
           // A cued shift leads with the eyes; a willed one starts every part
           // together.
@@ -344,7 +344,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function shiftStandingWeight(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
   ): IAutoMovieMotionHumanPrepared {
-    const { by, duration, hold = 0, returnSeconds } = context.params;
+    const { by, duration, hold = 0, returnDuration: returnSeconds } = context.params;
     AutoMovieMotionHumanRefusal.Bound.above("by", Math.abs(by), 0, "m");
     if (duration !== undefined)
       AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
@@ -421,13 +421,13 @@ export namespace AutoMovieMotionHumanEveryday {
       parts: [
         AutoMovieMotionHumanTrunk.lean(context, {
           phases,
-          from: "start",
-          to: "end",
-          rise: phases.at("shifted"),
+          start: "start",
+          end: "end",
+          rise: phases.time("shifted"),
           fall:
             returnSeconds === undefined
               ? 0
-              : phases.duration - phases.at("release"),
+              : phases.end - phases.time("release"),
           // The performer's left is a quarter turn from the facing.
           toward: { type: "heading", azimuth: by > 0 ? 90 : -90 },
           shift: Math.abs(by),
@@ -481,7 +481,7 @@ export namespace AutoMovieMotionHumanEveryday {
       context.params.depth ?? "partial";
     const down: IAutoMovieMotionHumanPhases.Length = {
       type: "scaled",
-      seconds: CROUCH_DESCENT[depth],
+      time: CROUCH_DESCENT[depth],
       by: "hipHeight",
       reference: 0.53 * 1.753,
     };
@@ -566,10 +566,10 @@ export namespace AutoMovieMotionHumanEveryday {
       parts: [
         AutoMovieMotionHumanTrunk.crouch(context, {
           phases,
-          from: "descend",
-          to: "end",
-          rise: phases.at("lowest") - phases.at("descend"),
-          fall: phases.at("end") - phases.at("ascend"),
+          start: "descend",
+          end: "end",
+          rise: phases.time("lowest") - phases.time("descend"),
+          fall: phases.time("end") - phases.time("ascend"),
           depth: {
             type: "knee",
             degrees: CROUCH_KNEE[depth],
@@ -581,15 +581,15 @@ export namespace AutoMovieMotionHumanEveryday {
           phases,
           effector: { type: "hand", side: "left", surface: "palm" },
           target: { type: "place", name: "aboveKnee", side: "left" },
-          from: "lowest",
-          to: "ascend",
+          start: "lowest",
+          end: "ascend",
         }),
         AutoMovieMotionHumanBearing.bear(context, {
           phases,
           effector: { type: "hand", side: "right", surface: "palm" },
           target: { type: "place", name: "aboveKnee", side: "right" },
-          from: "lowest",
-          to: "ascend",
+          start: "lowest",
+          end: "ascend",
         }),
       ],
     });

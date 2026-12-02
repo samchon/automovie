@@ -78,24 +78,24 @@ export function courtStroke(
   const halfFlight: number = (profile.air * scale) / 2;
   const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClock(end, [
-      { name: "stepStart", seconds: ready * 0.18 },
-      { name: "plant", seconds: ready * 0.86 },
-      { name: "ready", seconds: ready },
-      { name: "strokeStart", seconds: ready },
-      { name: "stroke", seconds: impact },
+      { name: "stepStart", time: ready * 0.18 },
+      { name: "plant", time: ready * 0.86 },
+      { name: "ready", time: ready },
+      { name: "strokeStart", time: ready },
+      { name: "stroke", time: impact },
       ...(halfFlight > 0
         ? [
             { name: "takeoff", seconds: impact - halfFlight },
             { name: "landing", seconds: impact + halfFlight },
           ]
         : []),
-      { name: "strokeEnd", seconds: impact + recovery * 0.56 },
-      { name: "relax", seconds: impact + recovery * 0.67 },
+      { name: "strokeEnd", time: impact + recovery * 0.56 },
+      { name: "relax", time: impact + recovery * 0.67 },
     ]),
     manner,
     { holds: [], fixed: halfFlight > 0 ? ["takeoff", "stroke"] : [] },
   );
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
   const frame: ReturnType<typeof humanFramePrepare> = humanFramePrepare({
     origin: entry.root,
     yaw: entry.yaw,
@@ -130,8 +130,8 @@ export function courtStroke(
     left: footprint("left"),
     right: footprint("right"),
   };
-  const takeoff: number = halfFlight > 0 ? clock.at("takeoff") : 0;
-  const landing: number = halfFlight > 0 ? clock.at("landing") : 0;
+  const takeoff: number = halfFlight > 0 ? clock.time("takeoff") : 0;
+  const landing: number = halfFlight > 0 ? clock.time("landing") : 0;
   function airborne(t: number): boolean {
     return t > takeoff && t < landing;
   }
@@ -173,8 +173,8 @@ export function courtStroke(
       : undefined;
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
-    ready: clock.at("ready"),
-    relax: clock.at("relax"),
+    ready: clock.time("ready"),
+    relax: clock.time("relax"),
     end: duration,
   };
   function nominalPosture(
@@ -267,7 +267,7 @@ export function courtStroke(
       flight: { enabled: halfFlight > 0, takeoff, landing, airborne, lift },
     });
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
-    { channels: ["root", "trunk"], from: 0, to: duration, write: postureAt },
+    { channels: ["root", "trunk"], start: 0, end: duration, write: postureAt },
     ...feet,
   ];
 
@@ -285,7 +285,7 @@ export function courtStroke(
     ),
   );
   const drive: IAutoMovieVector3 = local(profile.drive, arm * manner.extent);
-  const strike: number = clock.at("stroke");
+  const strike: number = clock.time("stroke");
   function straight(t: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.scale(
       drive,
@@ -298,7 +298,7 @@ export function courtStroke(
       ? undefined
       : AutoMovieEngineVector3.subtract(
           local(profile.finish, arm),
-          AutoMovieEngineVector3.add(dominant, straight(clock.at("strokeEnd"))),
+          AutoMovieEngineVector3.add(dominant, straight(clock.time("strokeEnd"))),
         );
   const recover: (t: number) => number =
     finish === undefined
@@ -423,15 +423,15 @@ export function courtStroke(
       const contactStart: number = strike - half;
       const contactEnd: number = strike + half;
       const gripClock: IAutoMovieMotionClock = motionClock(duration, [
-        { name: "contactStart", seconds: contactStart },
-        { name: "contactEnd", seconds: contactEnd },
+        { name: "contactStart", time: contactStart },
+        { name: "contactEnd", time: contactEnd },
       ]);
       primitives.push(
         humanArmCarryCarried({
           body,
           side: hand,
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           rest,
           weight: prepareMotionClockEnvelope(
             gripClock,

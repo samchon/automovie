@@ -83,7 +83,7 @@ export function walkStrideFlight(
       contact.support.kind === "ground" &&
       (contact.part === "leftFoot" || contact.part === "rightFoot") &&
       contact.from > from.share &&
-      (next === undefined || contact.from < next.from)
+      (next === undefined || contact.from < next.start)
     )
       next = contact;
   if (next === undefined) return undefined;
@@ -91,13 +91,13 @@ export function walkStrideFlight(
     next.part === "leftFoot" ? "left" : "right";
   const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
   const posture: IAutoMovieMotionHumanPosture = from.plan.posture(
-    next.from * from.plan.duration,
+    next.start * from.plan.duration,
     ["root", "trunk", leg],
   );
   const planted: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
   return {
     side,
-    remaining: (next.from - from.share) * from.plan.duration,
+    remaining: (next.start - from.share) * from.plan.duration,
     ...(planted?.rotation === undefined
       ? {}
       : {

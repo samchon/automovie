@@ -141,7 +141,7 @@ function planTipHat(
         phases,
         target: brim,
         side,
-        at: "strokeStart",
+        time: "strokeStart",
         stages: [
           {
             type: "goal",
@@ -149,7 +149,7 @@ function planTipHat(
               effector: { type: "held", prop: params.prop },
               target: lifted,
             },
-            at: "stroke",
+            start: "stroke",
           },
         ],
         // The reseat is the grip's place, laid on the head at the release.

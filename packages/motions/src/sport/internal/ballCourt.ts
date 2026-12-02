@@ -212,14 +212,14 @@ export function ballCourt(
   ): IAutoMovieMotionHumanReach.IStage<ballCourtClock.Instant>[] =>
     ball === undefined || !holding(side)
       ? [
-          { type: "goal", goal: palm(side, 0, 0), at: "ready" },
-          { type: "goal", goal: palm(side, 1, 0), at: "stroke" },
-          { type: "goal", goal: palm(side, 1, 1), at: "strokeEnd", until: "relax" },
+          { type: "goal", goal: palm(side, 0, 0), start: "ready" },
+          { type: "goal", goal: palm(side, 1, 0), start: "stroke" },
+          { type: "goal", goal: palm(side, 1, 1), start: "strokeEnd", end: "relax" },
         ]
       : [
-          { type: "goal", goal: held(0, 0), at: "ready" },
-          { type: "goal", goal: held(1, 0), at: "stroke" },
-          { type: "goal", goal: palm(side, 1, 1), at: "strokeEnd", until: "relax" },
+          { type: "goal", goal: held(0, 0), start: "ready" },
+          { type: "goal", goal: held(1, 0), start: "stroke" },
+          { type: "goal", goal: palm(side, 1, 1), start: "strokeEnd", end: "relax" },
         ];
 
   // The hands that hold the ball as the phrase enters carry it; a hand that
@@ -246,12 +246,12 @@ export function ballCourt(
     // with the return, or drive the shot and the throw up into the release.
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
-      from: "start",
-      to: extend ? "stroke" : "end",
-      rise: phases.at("ready"),
+      start: "start",
+      end: extend ? "stroke" : "end",
+      rise: phases.time("ready"),
       fall: extend
-        ? phases.at("stroke") - phases.at("strokeStart")
-        : phases.duration - phases.at("relax"),
+        ? phases.time("stroke") - phases.time("strokeStart")
+        : phases.end - phases.time("relax"),
       depth: row.depth * body.measure.stature,
       pitch: row.lean,
     }),
@@ -261,8 +261,8 @@ export function ballCourt(
     parts.push(
       AutoMovieMotionHumanLook.at(context, {
         phases,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
         target: { type: "world", transform: { position: target, rotation: IDENTITY } },
         recruit: "head",
         track: "frozen",
@@ -274,7 +274,7 @@ export function ballCourt(
         phases,
         prop,
         sides: carriers,
-        at: "stroke",
+        time: "stroke",
         aim: aim(context, ball, kind, row, target),
       }),
     );
@@ -304,7 +304,7 @@ function aim(
 ): IAutoMovieMotionHumanCustody.IAim<ballCourtClock.Instant> {
   if (kind === "dribbleRelease" || target === undefined) {
     const g: number = AutoMovieEngineGravity.STANDARD;
-    const point: IAutoMovieVector3 = ball.reader.frame(context.start).position;
+    const point: IAutoMovieVector3 = ball.reader.frame(context.offset).position;
     const drop: number = point.y + ball.sphere.centre.y - ball.sphere.radius;
     const restitution: number | undefined = ball.reader.prop.body?.restitution;
     const arm: number =
@@ -327,7 +327,7 @@ function aim(
         rotation: IDENTITY,
       },
     },
-    seconds: context.params.flightSeconds ?? row.flight,
+    duration: context.params.flightDuration ?? row.flight,
     tolerance: 0,
   };
 }

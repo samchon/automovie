@@ -17,12 +17,12 @@ export namespace IAutoMovieMotionHumanGaze {
    * What is looked at, as a frame of the action.
    *
    * @param posture The posture so far at this second.
-   * @param seconds Seconds since the action's start.
+   * @param t Seconds since the action's start.
    * @returns The world point, metres.
    */
   export type Frame = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieVector3;
 
   /** A gaze over a window. */
@@ -34,10 +34,10 @@ export namespace IAutoMovieMotionHumanGaze {
     recruit: IAutoMovieMotionHumanGaze.HeadRecruit;
 
     /** Seconds since the action's start from which the head is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the head is written. */
-    to: number;
+    end: number;
 
     /** What is looked at. */
     target: IAutoMovieMotionHumanGaze.Frame;
@@ -46,10 +46,10 @@ export namespace IAutoMovieMotionHumanGaze {
      * How far the eyes and the head have moved from where the posture has them
      * toward the target.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns A value in [0, 1].
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
   }
 
   /**
@@ -61,10 +61,10 @@ export namespace IAutoMovieMotionHumanGaze {
     target: IAutoMovieMotionTarget;
 
     /** Film second when the shift starts. */
-    from: number;
+    start: number;
 
     /** Film second when the gaze returns; omitted, it continues tracking. */
-    to?: number;
+    end?: number;
 
     /** Which segments may join; auto when omitted. */
     with?: IAutoMovieMotionHumanGaze.Recruit;

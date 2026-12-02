@@ -26,7 +26,7 @@ export function admitPhysicalPlaybackMetadata(
     .map(([body]: (typeof header.segments)[number]): string => body)
     .filter((body, index, list) => list.indexOf(body) === index);
   function time(t: number): boolean {
-    return t >= 0 && t <= header.duration;
+    return t >= 0 && t <= header.end;
   }
   function identity(side: IAutoMovieContactReceipt["a"]): boolean {
     return (
@@ -36,7 +36,7 @@ export function admitPhysicalPlaybackMetadata(
   }
   if (
     header.ownership.length >
-    (3 * header.duration * header.rate + 1) * header.segments.length
+    (3 * header.end * header.rate + 1) * header.segments.length
   )
     throw new Error("Malformed physical playback ownership budget");
   const owners: (IAutoMoviePhysicalOwnershipEvent | undefined)[] =
@@ -47,12 +47,12 @@ export function admitPhysicalPlaybackMetadata(
       owners[segment];
     if (
       segment < 0 ||
-      !time(entry.seconds) ||
+      !time(entry.time) ||
       (entry.stabilization !== undefined &&
         (entry.kind !== "return" || entry.stabilization < 0)) ||
-      (!previous && (entry.seconds !== 0 || entry.kind === "return")) ||
+      (!previous && (entry.time !== 0 || entry.kind === "return")) ||
       (previous &&
-        (entry.seconds < previous.seconds ||
+        (entry.time < previous.time ||
           entry.kind === previous.kind ||
           (entry.kind === "return" && previous.kind !== "dynamic") ||
           (entry.kind === "authored" && previous.kind !== "return")))
@@ -69,7 +69,7 @@ export function admitPhysicalPlaybackMetadata(
     throw new Error("Missing physical playback initial ownership");
   if (
     header.supportWrenches.length >
-    header.duration * header.rate * bodies.length
+    header.end * header.rate * bodies.length
   )
     throw new Error("Malformed physical playback support-wrench budget");
   const wrenchTimes: number[] = bodies.map((): number => -1);
@@ -77,10 +77,10 @@ export function admitPhysicalPlaybackMetadata(
     const body: number = bodies.indexOf(entry.body);
     if (
       body < 0 ||
-      !time(entry.seconds) ||
-      entry.seconds <= wrenchTimes[body]! ||
+      !time(entry.time) ||
+      entry.time <= wrenchTimes[body]! ||
       Math.abs(
-        entry.seconds * header.rate - Math.round(entry.seconds * header.rate),
+        entry.time * header.rate - Math.round(entry.time * header.rate),
       ) > 1e-7 ||
       entry.pointCount < 0 ||
       entry.pointCount > 1024
@@ -103,10 +103,10 @@ export function admitPhysicalPlaybackMetadata(
             )
         )
           throw new Error("Inconsistent physical playback allocation residual");
-    wrenchTimes[body] = entry.seconds;
+    wrenchTimes[body] = entry.time;
   }
   for (const impulse of header.impulses)
-    if (!bodies.includes(impulse.body) || !time(impulse.seconds))
+    if (!bodies.includes(impulse.body) || !time(impulse.time))
       throw new Error("Malformed physical playback impulse");
   for (const [index, receipt] of header.contacts.entries()) {
     if (
@@ -115,8 +115,8 @@ export function admitPhysicalPlaybackMetadata(
         .some((earlier): boolean => earlier.id === receipt.id) ||
       !identity(receipt.a) ||
       !identity(receipt.b) ||
-      !time(receipt.seconds) ||
-      !time(receipt.endSeconds)
+      !time(receipt.start) ||
+      !time(receipt.end)
     )
       throw new Error("Malformed physical playback contact episode");
     switch (contactReceiptFault(receipt)) {
@@ -184,30 +184,30 @@ export function admitPhysicalPlaybackMetadata(
     for (const landing of state.landings ?? []) {
       if (
         !bone(landing.bone) ||
-        !time(landing.seconds) ||
-        landing.seconds < previous
+        !time(landing.time) ||
+        landing.time < previous
       )
         throw new Error("Malformed physical playback measured landing");
-      previous = landing.seconds;
+      previous = landing.time;
     }
     for (const step of state.steps)
       if (
         step.resolved !== undefined &&
-        (!time(step.resolved.seconds) ||
-          step.resolved.seconds < step.start ||
+        (!time(step.resolved.time) ||
+          step.resolved.time < step.start ||
           (step.resolved.status !== "cancelled" &&
-            step.resolved.seconds < step.end))
+            step.resolved.time < step.end))
       )
         throw new Error("Malformed physical playback recovery resolution");
     if (
       state.handoffs?.some(
         (handoff: NonNullable<typeof state.handoffs>[number]): boolean =>
-          !bone(handoff.bone) || !time(handoff.seconds),
+          !bone(handoff.bone) || !time(handoff.time),
       )
     )
       throw new Error("Malformed physical playback recovery handoff");
     for (let index: number = 1; index < (state.handoffs?.length ?? 0); index++)
-      if (state.handoffs![index]!.seconds < state.handoffs![index - 1]!.seconds)
+      if (state.handoffs![index]!.time < state.handoffs![index - 1]!.time)
         throw new Error("Nonchronological physical playback recovery handoffs");
   }
 }

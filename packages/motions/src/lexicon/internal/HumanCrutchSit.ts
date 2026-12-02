@@ -63,10 +63,10 @@ function planHumanCrutchSit(
       ? crutchSitUp(context, kit)
       : crutchSitDown(context, kit);
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration: order.duration,
+    end: order.duration,
     events: [...order.events].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.share - b.share,
+        a.ratio - b.ratio,
     ),
     contacts: order.contacts,
     holds: order.holds,

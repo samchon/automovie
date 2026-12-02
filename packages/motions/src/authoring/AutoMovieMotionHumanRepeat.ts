@@ -125,13 +125,13 @@ export namespace AutoMovieMotionHumanRepeat {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const begins: number = props.phases.at(props.from);
-    const ends: number = props.phases.at(props.to);
+    const begins: number = props.phases.time(props.start);
+    const ends: number = props.phases.time(props.end);
     if (!(ends > begins))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         reason: "a repeated stroke's last cycle ends after its first begins",
         fix: "name an end instant after the start instant",
       });
@@ -375,7 +375,7 @@ function arm<Instant extends string>(
     events: stroked.events.map(
       (event: { name: string; seconds: number }): IAutoMovieMotionEvent => ({
         name: event.name,
-        share: event.seconds / props.phases.duration,
+        ratio: event.seconds / props.phases.end,
       }),
     ),
     defaults: uses,
@@ -487,7 +487,7 @@ function joint<Instant extends string>(
         : humanStrokeDecisive(stroke, clock).map(
             (time: number, n: number): IAutoMovieMotionEvent => ({
               name: `${props.events}${n + 1}`,
-              share: time / props.phases.duration,
+              ratio: time / props.phases.end,
             }),
           ),
     variations: clock.variations,

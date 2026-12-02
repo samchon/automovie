@@ -52,7 +52,7 @@ export function prepareStageSupport(
       const boundaries: Set<number> = new Set(windowStarts);
       scopes.forEach((scope: IAutoMoviePreparedSurface[], i: number): void => {
         for (const entry of scope) {
-          const time: number = entry.surface.availableFrom ?? 0;
+          const time: number = entry.surface.availableStart ?? 0;
           if (
             time > windowStarts[i]! &&
             time < (windowStarts[i + 1] ?? Infinity)
@@ -78,7 +78,7 @@ export function prepareStageSupport(
             let distance: number = Infinity;
             for (const entry of scope) {
               if (
-                time < (entry.surface.availableFrom ?? 0) ||
+                time < (entry.surface.availableStart ?? 0) ||
                 !AutoMovieEngineSpace.preparedSurfaceContains(entry, point.x, point.z)
               )
                 continue;

@@ -37,7 +37,7 @@ interface ILocomotionSegment {
   /*
    * Film seconds the segment starts.
    */
-  start: IAutoMovieMotionHumanSegment["start"];
+  start: IAutoMovieMotionHumanSegment["offset"];
 
   /*
    * Its plan's events and duration.

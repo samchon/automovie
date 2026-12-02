@@ -173,10 +173,10 @@ export namespace defend {
       });
     const region: AutoMovieHumanoidRegion = at.region;
     const launch: number =
-      attack.start +
+      attack.offset +
       (attack.plan.events.find((e) => e.name === "launch")?.share ?? 0) *
         attack.plan.duration;
-    const hit: number = attack.start + decisive;
+    const hit: number = attack.offset + decisive;
     const movement: number = StrikingSkill.defence(context.skill);
     const decided: IAutoMovieMotionHumanDefenceOutcome.IDecision =
       AutoMovieMotionHumanWeapon.defend(context, {
@@ -184,17 +184,17 @@ export namespace defend {
         movement,
         ...(p.outcome === undefined ? {} : { forced: p.outcome }),
       });
-    const begin: number = Math.max(0, decided.start - context.start);
-    const contact: number = hit - context.start;
+    const begin: number = Math.max(0, decided.start - context.offset);
+    const contact: number = hit - context.offset;
     const hold: number = Math.max(begin + movement, contact + 0.05);
     const recovery: number =
       StrikingSkill.HAND_RECOVERY * StrikingSkill.recovery(context.skill);
     const duration: number = hold + recovery;
     const events: IAutoMovieMotionEvent[] = [
-      { name: "read", share: begin / duration },
-      { name: "set", share: Math.min(1, (begin + movement) / duration) },
-      { name: "contact", share: Math.min(1, Math.max(0, contact / duration)) },
-      { name: "recovered", share: 1 },
+      { name: "read", ratio: begin / duration },
+      { name: "set", ratio: Math.min(1, (begin + movement) / duration) },
+      { name: "contact", ratio: Math.min(1, Math.max(0, contact / duration)) },
+      { name: "recovered", ratio: 1 },
     ];
     const timing: defendGeometry.ITiming = {
       region,
@@ -204,7 +204,7 @@ export namespace defend {
       hold,
       recovery,
       duration,
-      read: Math.max(context.start, decided.start),
+      read: Math.max(context.offset, decided.start),
     };
     const lead: AutoMovieHumanSide = StrikingTarget.lead(context.entry);
     const checking: AutoMovieHumanSide | undefined =
@@ -236,7 +236,7 @@ export namespace defend {
       support,
     );
     const out: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events,
       contacts,
       posture: (

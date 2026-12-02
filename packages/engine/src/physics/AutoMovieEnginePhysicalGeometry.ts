@@ -58,8 +58,8 @@ export namespace AutoMovieEnginePhysicalGeometry {
         return {
           id: `geometry:${a.body}/${a.bone}/${a.shape.id}:${b.body}/${b.bone}/${b.shape.id}:${seconds}`,
           source: "geometric",
-          seconds,
-          endSeconds: seconds,
+          start: seconds,
+          end: seconds,
           a: {
             body: a.body,
             bone: a.bone,

@@ -19,7 +19,7 @@ import { motionClock } from "./motionClock";
 export function motionClockPhrase(
   durations: IAutoMovieMotionPhraseDurations,
 ): IAutoMovieMotionClock {
-  const wait: number = durations.wait ?? 0;
+  const wait: number = durations.delay ?? 0;
   const follow: number = durations.follow ?? 0;
   const hold: number = durations.hold ?? 0;
   for (const length of [
@@ -37,10 +37,10 @@ export function motionClockPhrase(
   const strokeEnd: number = stroke + follow;
   const relax: number = strokeEnd + hold;
   return motionClock(relax + durations.retract, [
-    { name: "ready", seconds: ready },
-    { name: "strokeStart", seconds: strokeStart },
-    { name: "stroke", seconds: stroke },
-    { name: "strokeEnd", seconds: strokeEnd },
-    { name: "relax", seconds: relax },
+    { name: "ready", time: ready },
+    { name: "strokeStart", time: strokeStart },
+    { name: "stroke", time: stroke },
+    { name: "strokeEnd", time: strokeEnd },
+    { name: "relax", time: relax },
   ]);
 }

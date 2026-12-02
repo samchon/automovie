@@ -43,7 +43,7 @@ export function wardrobeZip(
       "zip",
       "the closure must drive visible parts over a positive travel",
     );
-  const base: number = reader.state?.(context.start).zip ?? 0;
+  const base: number = reader.state?.(context.offset).zip ?? 0;
   const travel: number = (reverse ? 0 : slider.travel) - base;
   const target: IAutoMovieMotionFrameTargetSite = {
     type: "site",
@@ -82,9 +82,9 @@ export function wardrobeZip(
         target,
         effector: { type: "hand", side, surface: "grip" },
         mechanism: { type: "slide", travel },
-        at: "zipHeld",
-        until: "strokeEnd",
-        to: "end",
+        time: "zipHeld",
+        holdEnd: "strokeEnd",
+        end: "end",
       }),
     ],
     decisive: "strokeEnd",

@@ -36,7 +36,7 @@ export namespace IAutoMovieMotionHumanStrikingAim {
     impact: number;
 
     /** The visuomotor correction latency, seconds. */
-    latency: number;
+    delay: number;
 
     /** The observation period, seconds: one film frame. */
     step: number;
@@ -55,17 +55,17 @@ export namespace IAutoMovieMotionHumanStrikingAim {
      * each reads observations only at or before its own start minus the
      * latency, so evaluating it never looks ahead of `seconds`.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The units, start and duration in film seconds.
      */
-    units(seconds: number): readonly IAutoMovieSuperposeMinimumJerk.IUnit[];
+    units(t: number): readonly IAutoMovieSuperposeMinimumJerk.IUnit[];
 
     /**
      * The goal including every correction that has started by a second.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns World metres.
      */
-    goal(seconds: number): IAutoMovieVector3;
+    goal(t: number): IAutoMovieVector3;
   }
 }

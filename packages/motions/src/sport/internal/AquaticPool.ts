@@ -64,12 +64,12 @@ export namespace AquaticPool {
       params: { kind: stroke, water, count: 1 },
     });
     const tBreakout: number = flight.entry + 0.55;
-    const tApproach: number = tBreakout + inbound.duration;
+    const tApproach: number = tBreakout + inbound.end;
     const tTouch: number = tApproach + 0.28;
     const tPlant: number = tTouch + (breast ? 0.43 : 0.35);
     const tPush: number = tPlant + 0.2;
     const tResume: number = tPush + 0.56;
-    const duration: number = tResume + outbound.duration;
+    const duration: number = tResume + outbound.end;
     const along: ReturnType<typeof AquaticPosture.prepareAlong> =
       AquaticPosture.prepareAlong(entry.posture);
     const wall: IAutoMovieVector3 = along(distance, water - 0.32);
@@ -187,7 +187,7 @@ export namespace AquaticPool {
     );
     const inboundEnd: IAutoMovieVector3 = along(
       distance - 1.1,
-      inbound.posture(inbound.duration).root.y,
+      inbound.posture(inbound.end).root.y,
     );
     const outboundOpening: IAutoMovieMotionHumanPosture = outbound.posture(0);
     const outboundStart: IAutoMovieVector3 = along(
@@ -203,7 +203,7 @@ export namespace AquaticPool {
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         inboundStart,
         inboundEnd,
-        t / inbound.duration,
+        t / inbound.end,
       );
       return AquaticPosture.translate(shaped, { ...root, y: shaped.root.y });
     }
@@ -223,7 +223,7 @@ export namespace AquaticPool {
       hands === undefined ? approaching : key(approaching);
     const reach: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       body,
-      swimIn(inbound.duration),
+      swimIn(inbound.end),
       touched,
     );
     const turn: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
@@ -288,8 +288,8 @@ export namespace AquaticPool {
               {
                 part: `${side}Foot` as const,
                 kind: "bear",
-                from: tPlant / duration,
-                to: tPush / duration,
+                start: tPlant / duration,
+                end: tPush / duration,
                 support: wallSupport,
                 ...(edge?.point === "wall"
                   ? {
@@ -306,16 +306,16 @@ export namespace AquaticPool {
           );
 
     return {
-      duration,
+      end: duration,
       events: [
-        { name: "takeOff", share: flight.release / duration },
-        { name: "waterEntry", share: flight.entry / duration },
-        { name: "breakout", share: tBreakout / duration },
-        { name: breast ? "twoHandTouch" : "tumble", share: tTouch / duration },
-        { name: "wallPlant", share: tPlant / duration },
-        { name: "pushOff", share: tPush / duration },
-        { name: "resumeStroke", share: tResume / duration },
-        { name: "relax", share: 1 },
+        { name: "takeOff", ratio: flight.release / duration },
+        { name: "waterEntry", ratio: flight.entry / duration },
+        { name: "breakout", ratio: tBreakout / duration },
+        { name: breast ? "twoHandTouch" : "tumble", ratio: tTouch / duration },
+        { name: "wallPlant", ratio: tPlant / duration },
+        { name: "pushOff", ratio: tPush / duration },
+        { name: "resumeStroke", ratio: tResume / duration },
+        { name: "relax", ratio: 1 },
       ],
       contacts: [
         ...flight.contacts.map(
@@ -323,7 +323,7 @@ export namespace AquaticPool {
             contact: IAutoMovieMotionHumanContactWindow,
           ): IAutoMovieMotionHumanContactWindow => ({
             ...contact,
-            to: flight.release / duration,
+            end: flight.release / duration,
           }),
         ),
         ...wallContacts,
@@ -400,7 +400,7 @@ export namespace AquaticPool {
     const edgeToFace: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90);
     function face(t: number): HumanSupportStepPlants.ISurface {
-      const film: number = context.start + t;
+      const film: number = context.offset + t;
       const frame: IAutoMovieRigidTransform =
         reader.site?.(named.id, film) ??
         (() => {

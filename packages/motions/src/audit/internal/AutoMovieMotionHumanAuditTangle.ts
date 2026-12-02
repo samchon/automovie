@@ -114,7 +114,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
     const pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      motion.duration,
+      motion.end,
       rate,
     );
 
@@ -173,9 +173,9 @@ export namespace AutoMovieMotionHumanAuditTangle {
         const place: number = kept[index]!;
         if (place < 0) {
           kept[index] = pairs.length;
-          pairs.push({ ...pair, seconds: t });
+          pairs.push({ ...pair, time: t });
         } else if (pair.depth > pairs[place]!.depth)
-          pairs[place] = { ...pair, seconds: t };
+          pairs[place] = { ...pair, time: t };
       }
     }
     pairs.sort(
@@ -187,10 +187,10 @@ export namespace AutoMovieMotionHumanAuditTangle {
     return {
       worst:
         pairs.length === 0
-          ? { value: 0, seconds: 0, where: "none" }
+          ? { value: 0, time: 0, where: "none" }
           : {
               value: pairs[0]!.depth,
-              seconds: pairs[0]!.seconds,
+              time: pairs[0]!.time,
               where: `${pairs[0]!.a} in ${pairs[0]!.b}`,
             },
       pairs,

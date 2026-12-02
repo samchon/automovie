@@ -47,7 +47,7 @@ export function prepareHumanLimbSeeds(
     limbs: ARMS,
     span: { start: 0, end: act.duration },
     instants: act.events.map(
-      (event: IAutoMovieMotionEvent): number => event.share * act.duration,
+      (event: IAutoMovieMotionEvent): number => event.ratio * act.duration,
     ),
   });
   const { legsStill: still, duration }: IHumanFitted = act;

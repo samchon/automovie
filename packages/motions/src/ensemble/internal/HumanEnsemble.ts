@@ -184,7 +184,7 @@ export namespace HumanEnsemble {
     return {
       formation: kept,
       slot: member.index,
-      ...(until === undefined ? {} : { until }),
+      ...(until === undefined ? {} : { end: until }),
       dress: {
         bound:
           DRESS *

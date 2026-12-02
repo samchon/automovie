@@ -46,10 +46,10 @@ export namespace IAutoMovieMotionHumanDuck {
     edge: IAutoMovieMotionFrameTarget;
 
     /** The instant the root starts under the edge. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it is clear on the far side. */
-    to: Instant;
+    end: Instant;
 
     /** The clearance kept below the edge, metres; the defaults key `duck.margin` when absent. */
     margin?: number;

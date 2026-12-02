@@ -134,11 +134,11 @@ function prepareAgain(
       ({
         weapon,
         against,
-        seconds,
+        time: seconds,
       }: IAutoMovieMotionHumanPerformanceState.IStrike): IAutoMovieMotionWeaponContact => ({
         weapon: weapon.id,
         against,
-        seconds,
+        time: seconds,
       }),
     );
   return contacts.length === 0
@@ -160,8 +160,8 @@ function anchored(
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanSegment["anchors"] {
   const { body } = person.performer;
-  const { start }: IAutoMovieMotionHumanSegment = segment;
-  const { duration, events } = segment.motion;
+  const { offset: start }: IAutoMovieMotionHumanSegment = segment;
+  const { end: duration, events } = segment.motion;
   const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
   const last: number = Math.ceil(duration / spacing - 1e-9);
   const times: readonly number[] = Array.from(
@@ -227,7 +227,7 @@ function anchored(
       times,
       instants: events.map(
         (event: IAutoMovieMotionEvent): number =>
-          start + event.share * duration,
+          start + event.ratio * duration,
       ),
       posture: goals,
       first: (): IAutoMovieMotionHumanComposed.IShown =>

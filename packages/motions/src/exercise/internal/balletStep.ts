@@ -204,11 +204,11 @@ export namespace balletStep {
         { length: beats.count },
         (_: unknown, i: number): number => i + 1,
       )
-        .filter((k: number): boolean => beats.at(k) <= trajectory.duration)
+        .filter((k: number): boolean => beats.at(k) <= trajectory.end)
         .map(
           (k: number): IAutoMovieMotionClockInstant => ({
             name: `beat${k}`,
-            seconds: beats.at(k),
+            time: beats.at(k),
           }),
         ),
     ];
@@ -221,7 +221,7 @@ export namespace balletStep {
           (i: IAutoMovieMotionClockInstant): boolean => i.name === "relax",
         )
           ? marked
-          : [...marked, { name: "relax", seconds: beats.at(beats.count) }],
+          : [...marked, { name: "relax", time: beats.at(beats.count) }],
       },
       { kind: "ground" },
     );

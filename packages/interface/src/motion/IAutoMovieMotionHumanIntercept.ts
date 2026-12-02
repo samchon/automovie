@@ -18,9 +18,9 @@ export namespace IAutoMovieMotionHumanIntercept {
     /** The hands that may meet it; both when absent. */
     sides?: readonly AutoMovieHumanSide[];
     /** The earliest second the meeting may fall at, since the action's start. */
-    from: number;
+    start: number;
     /** The latest second the meeting may fall at, since the action's start. */
-    to: number;
+    end: number;
 
     /**
      * The throwing action's anchor, whose launch record of the prop the catch
@@ -33,7 +33,7 @@ export namespace IAutoMovieMotionHumanIntercept {
      * A meeting second pinned by the law, since the action's start, instead of
      * the earliest; refused with `reach` when the object is beyond reach then.
      */
-    at?: number;
+    time?: number;
 
     /**
      * The prepared base that carries the receiver, such as a walk's or a run's
@@ -50,7 +50,7 @@ export namespace IAutoMovieMotionHumanIntercept {
   /** A solved meeting. */
   export interface IIntercept {
     /** The meeting second, since the action's start. */
-    seconds: number;
+    time: number;
     /** The meeting point, world metres. */
     point: IAutoMovieVector3;
     /** The hand that meets it. */
@@ -99,7 +99,7 @@ export namespace IAutoMovieMotionHumanIntercept {
     /** The meeting the give follows. */
     intercept: IIntercept;
     /** The instant the give ends; the action's end when absent. */
-    until?: Instant;
+    end?: Instant;
   }
 
   /**
@@ -123,13 +123,13 @@ export namespace IAutoMovieMotionHumanIntercept {
     meeting: IIntercept;
 
     /** The hands start toward the meeting. */
-    from: Instant;
+    start: Instant;
 
     /** The catch; the phases place it on the meeting's second. */
-    at: Instant;
+    time: Instant;
 
     /** The give ends; the action's end when absent. */
-    until?: Instant;
+    end?: Instant;
 
     /** Stages after the catch, the prop held; none when absent. */
     stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];

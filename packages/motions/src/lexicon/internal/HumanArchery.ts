@@ -273,9 +273,9 @@ function prepareToAnchor(
   );
   if (reader.prop.articulate === undefined) return context;
   const state: Readonly<Record<string, number>> =
-    reader.state?.(context.start) ?? {};
+    reader.state?.(context.offset) ?? {};
   const rest: number = state[point] ?? 0;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start);
+  const frame: IAutoMovieRigidTransform = reader.frame(context.offset);
   // The string's world point at a travel from its rest.
   const at: (travel: number) => IAutoMovieVector3 | undefined =
     prepareStringAt(reader.prop.articulate, state, point, rest, frame);
@@ -286,7 +286,7 @@ function prepareToAnchor(
   if (run <= Number.EPSILON) return context;
   const chin: IAutoMovieVector3 = context.aim(
     { kind: "self", region: "chin" },
-    context.start,
+    context.offset,
   ).point;
   // The drawing hand comes to rest against the chin: the string stops the
   // hand's thumb reach from its grip (in the operation's relaxed slider
@@ -405,7 +405,7 @@ function prepareOnBowArm(
     side,
     bow,
   );
-  const entered: IAutoMovieRigidTransform = reader.frame(context.entry.seconds);
+  const entered: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const grip: IAutoMovieVector3 = HumanHand.offset(
     context.body,
     side,
@@ -417,7 +417,7 @@ function prepareOnBowArm(
   function frame(t: number): IAutoMovieRigidTransform {
     if (carrier === undefined) return entered;
     const goal: IAutoMovieHumanLimbGoal | undefined = carrier.posture(
-      t - context.start,
+      t - context.offset,
     ).limbs[limb];
     // A goal in a bone's frame or without a turn names no world grip; the
     // bow is then kept where the entry held it.

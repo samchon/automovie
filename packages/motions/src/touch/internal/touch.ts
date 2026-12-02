@@ -341,15 +341,15 @@ function act(
       side,
       stages:
         own === null
-          ? [{ type: "goal", goal, at: "strokeStart", until: "relax" }]
+          ? [{ type: "goal", goal, start: "strokeStart", end: "relax" }]
           : [
               {
                 type: "stroke",
                 stroke: own,
                 effector: goal.effector,
                 count,
-                at: "strokeStart",
-                until: "strokeEnd",
+                start: "strokeStart",
+                end: "strokeEnd",
               },
               // The hold after the strokes: the goal reached again by `relax`,
               // a stage opening only after the stroke stage is left.
@@ -381,8 +381,8 @@ function act(
       AutoMovieMotionHumanBalance.keep(context, {
         phases,
         ...(p.balance.by === undefined ? {} : { by: p.balance.by }),
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
     );
   return {
@@ -429,8 +429,8 @@ function gripped(
         phases,
         target,
         side,
-        from: "start",
-        at: "strokeStart",
+        start: "start",
+        time: "strokeStart",
         release: "relax",
         back: "end",
       }),

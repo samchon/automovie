@@ -254,7 +254,7 @@ export namespace HumanSwordParry {
         // A taken blade is carried aside by one minimum-jerk unit from the
         // end of the attack's follow-through to this parry's relax, and the
         // parry keeps it there until it turns back.
-        const relax: number = clock.at("relax");
+        const relax: number = clock.time("relax");
         const sweep: number = Math.min(met.sweep, relax);
         return StrikingBlade.plan(context, {
           tool: s.tool,
@@ -358,7 +358,7 @@ export namespace HumanSwordParry {
       });
     const decisive: number =
       humanContactSeconds(attack.plan) ?? attack.plan.duration;
-    const seconds: number = attack.start + decisive;
+    const seconds: number = attack.offset + decisive;
 
     // The stopped attack stays where it was met until it turns back.
     const relax: number | undefined = attack.plan.events.find(
@@ -445,7 +445,7 @@ export namespace HumanSwordParry {
       ),
       point,
       edge: AutoMovieEngineVector3.scale(normal, -mine),
-      lead: seconds - context.start,
+      lead: seconds - context.offset,
       stays,
       aside: taken
         ? HumanSwordParryAside(
@@ -462,9 +462,9 @@ export namespace HumanSwordParry {
           )
         : { x: 0, y: 0, z: 0 },
       sweep:
-        attack.start +
+        attack.offset +
         (through === undefined ? decisive : through * attack.plan.duration) -
-        context.start,
+        context.offset,
     };
   }
 

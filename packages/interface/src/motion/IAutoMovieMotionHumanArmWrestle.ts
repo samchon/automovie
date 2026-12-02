@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanArmWrestle {
     wins: boolean;
 
     /** Seconds of struggle from `go` to the start of the pin; 3 when absent. */
-    seconds?: number;
+    duration?: number;
 
     /**
      * How far from upright the forearms end at the pin, degrees; both roles

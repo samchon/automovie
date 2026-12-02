@@ -21,8 +21,8 @@ export function humanJointsAdd(
   return {
     channels,
     reads: channels,
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

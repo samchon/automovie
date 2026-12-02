@@ -42,11 +42,11 @@ export function racketStance(
 ): IRacketStanceResult {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const follow: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-  const ready: number = clock.at("ready");
-  const relax: number = clock.at("relax");
+  const ready: number = clock.time("ready");
+  const relax: number = clock.time("relax");
   const flight: racketStanceTransfer.Window = {
-    start: clock.at("strokeStart"),
-    end: clock.at("stroke"),
+    start: clock.time("strokeStart"),
+    end: clock.time("stroke"),
   };
   const width: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(
@@ -85,7 +85,7 @@ export function racketStance(
   );
   const recovery: racketStanceTransfer.ITransfer = prepareRacketStanceTransfer(
     relax,
-    clock.duration,
+    clock.end,
     offset(lead, widening + spread),
     offset(follow, 0),
   );
@@ -102,8 +102,8 @@ export function racketStance(
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
     {
       channels: ["root", "trunk"],
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -175,8 +175,8 @@ export function racketStance(
       placeHumanLeg({
         body,
         side: foot,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
@@ -204,14 +204,14 @@ export function racketStance(
     let bearing: number = 0;
     for (const { start, end } of [
       ...departures,
-      { start: clock.duration, end: clock.duration },
+      { start: clock.end, end: clock.end },
     ]) {
       if (bearing < start)
         contacts.push({
           part: `${foot}Foot`,
           kind: "plant",
-          from: bearing / clock.duration,
-          to: start / clock.duration,
+          start: bearing / clock.end,
+          end: start / clock.end,
           support: { kind: "ground" },
         });
       bearing = end;

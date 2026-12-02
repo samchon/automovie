@@ -237,15 +237,15 @@ export function edgeRescueFaller(
       part: "leftHand",
       kind: "grip",
       support: lip,
-      from: ratio(SETTLE),
-      to: ratio(scene.release),
+      start: ratio(SETTLE),
+      end: ratio(scene.release),
     },
     {
       part: "rightHand",
       kind: "grip",
       support: lip,
-      from: ratio(SETTLE),
-      to: ratio(scene.release),
+      start: ratio(SETTLE),
+      end: ratio(scene.release),
     },
   ];
   if (scene.holds)
@@ -254,22 +254,22 @@ export function edgeRescueFaller(
         part: "rightHand",
         kind: "grip",
         support: { kind: "person", subject: p.partner, bone: "rightHand" },
-        from: ratio(scene.caught),
-        to: ratio(scene.kneel),
+        start: ratio(scene.caught),
+        end: ratio(scene.kneel),
       },
       {
         part: "leftLowerLeg",
         kind: "bear",
         support: lip,
-        from: ratio(scene.end - 0.2),
-        to: 1,
+        start: ratio(scene.end - 0.2),
+        end: 1,
       },
       {
         part: "rightLowerLeg",
         kind: "bear",
         support: lip,
-        from: ratio(scene.end - 0.2),
-        to: 1,
+        start: ratio(scene.end - 0.2),
+        end: 1,
       },
     );
   else
@@ -277,13 +277,13 @@ export function edgeRescueFaller(
       part: "back",
       kind: "lie",
       support: { kind: "ground" },
-      from: ratio(scene.release + missFall + COLLAPSE * 0.8),
-      to: 1,
+      start: ratio(scene.release + missFall + COLLAPSE * 0.8),
+      end: 1,
     });
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "release", share: ratio(scene.release) },
+      { name: "release", ratio: ratio(scene.release) },
       ...(scene.holds
         ? [
             { name: "catch", share: ratio(scene.caught) },

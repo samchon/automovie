@@ -40,7 +40,7 @@ export function HumanGraspUsePreparation(
 ): HumanGraspUsePreparation.IPrepared {
   const context: (typeof props)["context"] = props.context;
   const held: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-  const world: IAutoMovieRigidTransform = closure ?? held.frame(context.start);
+  const world: IAutoMovieRigidTransform = closure ?? held.frame(context.offset);
   function contact(id: string): IAutoMovieAffordance | undefined {
     return (held.prop.affordances ?? []).find(
       (affordance: IAutoMovieAffordance): boolean => affordance.id === id,

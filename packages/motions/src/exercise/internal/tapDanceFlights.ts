@@ -23,7 +23,7 @@ export function tapDanceFlights(
       .filter((k: tapDanceFlights.IKey): boolean => k.bears)
       .map(
         (k: tapDanceFlights.IKey): tapDanceFlights.IFlight => ({
-          from: k.at,
+          from: k.time,
           to: Math.min(end, k.leave),
         }),
       );
@@ -54,7 +54,7 @@ export namespace tapDanceFlights {
    */
   export type IKey = Pick<
     IAutoMovieMotionHumanDanceFootKey,
-    "at" | "leave" | "bears"
+    "time" | "leave" | "bears"
   >;
 
   /*

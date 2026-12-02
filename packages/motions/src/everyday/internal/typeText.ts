@@ -135,7 +135,7 @@ export namespace typeText {
         reason: `${subject}'s key field is ${(keys.width ?? 0).toFixed(3)} m wide, narrower than the ${WIDTH.toFixed(3)} m its letter rows span`,
         fix: "type on a keyboard whose key field spans the letter rows",
       });
-    const frame: IAutoMovieRigidTransform = read.frame(context.start);
+    const frame: IAutoMovieRigidTransform = read.frame(context.offset);
     const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
       {
@@ -309,7 +309,7 @@ export namespace typeText {
       frame,
       keys,
       home,
-    )(context.start);
+    )(context.offset);
 
     const { duration, events, interval, times, use } = typeTextTiming(
       context,
@@ -381,16 +381,16 @@ export namespace typeText {
         contacts.push({
           part: `${side}Foot`,
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: HumanSupportFrame.contact(context, `${side}Foot`),
         });
     if (context.entry.base.kind === "seated")
       contacts.push({
         part: "seat",
         kind: "seat",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: HumanSupportFrame.contact(context, "seat"),
       });
     // Each fingertip's goal at a second is fitted along the typing's trajectory,
@@ -448,7 +448,7 @@ export namespace typeText {
           )
         : undefined;
     return {
-      duration,
+      end: duration,
       events,
       variations: [use],
       contacts,

@@ -235,11 +235,11 @@ function boundaries(
   count: number,
 ): number[] {
   return [
-    ...plan.events.map((event: IAutoMovieMotionEvent): number => event.share),
+    ...plan.events.map((event: IAutoMovieMotionEvent): number => event.ratio),
     ...plan.contacts.flatMap(
       (window: IAutoMovieMotionHumanContactWindow): number[] => [
-        window.from,
-        window.to,
+        window.start,
+        window.end,
       ],
     ),
   ]

@@ -137,7 +137,7 @@ export namespace everydayVerdicts {
     subject: string,
   ): number {
     let worst: number = 0;
-    for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
+    for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
       for (const joint of performance.pose(subject, t)
         .joints as IAutoMovieJointPose[])
         worst = Math.max(
@@ -307,11 +307,11 @@ function plants(
         side: contact.part === "leftFoot" ? "left" : "right",
         from: Math.max(
           segment.entryTime,
-          segment.start + contact.from * segment.plan.duration,
+          segment.offset + contact.from * segment.plan.duration,
         ),
         to: Math.min(
           segment.end,
-          segment.start + contact.to * segment.plan.duration,
+          segment.offset + contact.to * segment.plan.duration,
         ),
         ground: contact.support?.kind === "ground",
       });

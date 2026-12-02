@@ -282,7 +282,7 @@ export namespace AutoMovieArchetypeTrajectory {
           ),
           unit: "m/s",
         },
-        reason: `a ${bend.radius} m bend at ${bend.speed} m/s at ${bend.seconds} s leans the ${archetype} past ${limit} degrees`,
+        reason: `a ${bend.radius} m bend at ${bend.speed} m/s at ${bend.time} s leans the ${archetype} past ${limit} degrees`,
         fix: "lower the speed there or widen the bend",
       });
     }
@@ -315,7 +315,7 @@ export namespace AutoMovieArchetypeTrajectory {
           axis: bend.radiusField,
           value: bend.radius,
           feasible: { kind: "range", minimum: least, maximum: null, unit: "m" },
-          reason: `a ${bend.radius} m ${bend.radiusField.startsWith("samples") ? `bend at ${bend.seconds} s` : "turn"} ${reason}`,
+          reason: `a ${bend.radius} m ${bend.radiusField.startsWith("samples") ? `bend at ${bend.time} s` : "turn"} ${reason}`,
           fix: "widen the turn to at least the least radius",
         });
   }
@@ -373,7 +373,7 @@ export namespace AutoMovieArchetypeTrajectory {
         axis: step.field,
         value: { before: step.before, after: step.after },
         feasible: null,
-        reason: `the curvature jumps from ${step.before} to ${step.after} 1/m at ${step.seconds} s, which ${reason}`,
+        reason: `the curvature jumps from ${step.before} to ${step.after} 1/m at ${step.time} s, which ${reason}`,
         fix: "give the trajectory a transition, or join the legs with a clothoid",
       });
     for (const easement of planned.easements) {

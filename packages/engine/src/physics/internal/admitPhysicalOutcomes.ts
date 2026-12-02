@@ -17,7 +17,7 @@ export function admitPhysicalOutcomes(
   for (const action of input.actions)
     if (
       !name(action.id) ||
-      !time(action.seconds, action.tolerance) ||
+      !time(action.time, action.tolerance) ||
       !name(action.actor) ||
       !name(action.target) ||
       !action.actorShapes.length ||
@@ -30,7 +30,7 @@ export function admitPhysicalOutcomes(
     if (
       !name(fall.id) ||
       !name(fall.body) ||
-      !time(fall.seconds, fall.tolerance)
+      !time(fall.time, fall.tolerance)
     )
       throw new Error("Invalid physical fall promise");
   for (const [body, time] of Object.entries(input.observedFalls))

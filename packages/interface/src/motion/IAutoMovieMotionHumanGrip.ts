@@ -108,9 +108,9 @@ export namespace IAutoMovieMotionHumanGrip {
     /**
      * The instant the arm leaves the entry posture; the action's start when absent.
      */
-    from?: Instant;
+    start?: Instant;
     /** The instant the digits close on the site. */
-    at: Instant;
+    time: Instant;
     /**
      * The arm's stages in clock order: one timed before `at` moves the arm on its way
      * to the grip; after it, a goal stage whose effector is the gripped prop
@@ -237,7 +237,7 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The share along a grip band; the middle when absent. */
     along?: number;
     /** The second, since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /** The bar line a closed hand lays across its palm. */
@@ -339,13 +339,13 @@ export namespace IAutoMovieMotionHumanGrip {
     /**
      * The instant the arm leaves the entry posture; the action's start when absent.
      */
-    from?: Instant;
+    start?: Instant;
     /** The instant the hand is on the target. */
-    at: Instant;
+    time: Instant;
     /** The instant the mechanism has moved; the action's end when absent. */
-    until?: Instant;
+    holdEnd?: Instant;
     /** The instant the arm is back at its entry angles; it stays when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /** A mechanism whose drive time is asked. */
@@ -385,13 +385,13 @@ export namespace IAutoMovieMotionHumanGrip {
      * The instant the fingers start to close, so the hand arrives gathered and its
      * fingers never trail into the body the cloth lies on; `at` when absent.
      */
-    from?: Instant;
+    start?: Instant;
 
     /** The instant the fingers are closed in the cloth. */
-    at: Instant;
+    time: Instant;
 
     /** The instant they let go. */
-    until: Instant;
+    end: Instant;
   }
 
   /** A digit. */

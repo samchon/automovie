@@ -432,7 +432,7 @@ function observeCover(
     { seconds: 0.5, label: "Initial guard" },
     { seconds: read, label: "Cover starts" },
     { seconds: set, label: "Cover set" },
-    { seconds: performance.duration, label: "End" },
+    { seconds: performance.end, label: "End" },
   );
   return { firstContact: stop, plannedContact, read, set, planned, observed };
 }

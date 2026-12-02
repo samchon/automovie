@@ -156,8 +156,8 @@ export function createTrackedRide(
       node: scopedCar.id,
       sampleRate: null,
       plan: {
-        from: seconds[0]!,
-        to: seconds[seconds.length - 1]!,
+        start: seconds[0]!,
+        end: seconds[seconds.length - 1]!,
         instants,
         pose: (time: number): IAutoMovieMotionPose => {
           const { translation, rotation }: IAutoMovieTransform = at(

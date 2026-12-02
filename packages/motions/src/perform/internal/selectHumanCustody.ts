@@ -46,7 +46,7 @@ function selected(
   for (const [i, g] of grips.entries()) {
     // At closure the world frame comes from the previous carrier. A supplied
     // pose used for aiming can take the authored socket chain at that instant.
-    const start: number = g.from;
+    const start: number = g.start;
     if (
       start > t ||
       (start === t &&
@@ -55,7 +55,7 @@ function selected(
     )
       continue;
     if (start < t) since = Math.max(since, start);
-    if (t <= g.to) {
+    if (t <= g.end) {
       // A performer's other hand on a prop that performer already holds
       // steadies it and does not take it over: a camera's far end held
       // with the right hand on the grip.
@@ -76,7 +76,7 @@ function selected(
         steady = g;
         places.steady = i;
       }
-    } else if (released === undefined || g.to >= released.to) {
+    } else if (released === undefined || g.end >= released.end) {
       released = g;
       places.released = i;
     }

@@ -57,10 +57,10 @@ export namespace IAutoMovieMotionHumanTrace {
     contact?: IAutoMovieMotionContactFreedom;
 
     /** The instant the effector starts along the path. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it reaches the path's end. */
-    to: Instant;
+    end: Instant;
 
     /**
      * The share of the window, 0 to 1 and increasing, at which each of a
@@ -69,7 +69,7 @@ export namespace IAutoMovieMotionHumanTrace {
      *
      * @todo Not implemented: a trace given `shares` throws.
      */
-    shares?: readonly number[];
+    ratios?: readonly number[];
 
     /**
      * The elbow's bend along the path; the bend it has at `from` when absent.

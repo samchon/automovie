@@ -123,7 +123,7 @@ export namespace treeLimbs {
         subject,
         `${subject} is no fixed tree with a bole and branches`,
       );
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     function place(item: IAutoMovieAffordance): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         world.position,

@@ -116,7 +116,7 @@ export namespace IAutoMovieMotionHumanSupport {
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
 
     /** Seconds the move into this stance takes; the planner's own when absent. */
-    seconds?: number;
+    duration?: number;
 
     /**
      * The heading the stance faces, degrees about the vertical from the heading

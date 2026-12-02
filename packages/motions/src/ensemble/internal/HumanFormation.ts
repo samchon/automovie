@@ -399,7 +399,7 @@ export namespace HumanFormation {
         for (let k: number = 0; k <= last; ++k) {
           const t: number = k === last ? end : start + k * step;
           const at: IAutoMovieVector3 = place(frame(t, read), spot);
-          samples.push({ seconds: t, x: at.x, y: at.y, z: at.z });
+          samples.push({ time: t, x: at.x, y: at.y, z: at.z });
         }
         return samples;
       };
@@ -444,7 +444,7 @@ export namespace HumanFormation {
       f.kind === "path"
         ? laid!.end
         : f.kind === "trajectory"
-          ? (f.samples[f.samples.length - 1]?.seconds ?? null)
+          ? (f.samples[f.samples.length - 1]?.time ?? null)
           : null;
     return { formation, end, frame, slot, path, assign };
   }

@@ -125,7 +125,7 @@ export namespace edgeRescueScene {
       );
     if (edge === undefined)
       throw refusal("edge", p.edge, `${p.ledge} has no ledge ${p.edge}`);
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       world.rotation,
       edge.frame.rotation,

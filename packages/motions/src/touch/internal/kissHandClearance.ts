@@ -49,7 +49,7 @@ export function kissHandClearance(
     prepareHumanCollidersPlaced(
       other.body,
       demand,
-    )(other.bones(context.start, demand));
+    )(other.bones(context.offset, demand));
   const handProbes: (readonly IAutoMovieVector3[] | undefined)[] = [];
   for (const part of hand)
     handProbes[AutoMovieEngineBoneIndex[part.bone]] = part.probes;

@@ -142,17 +142,17 @@ export namespace solvedHumanAuditSpans {
     if (taken.length === 0) return null;
     const first: number = Math.min(
       ...taken.map(
-        (event: IAutoMoviePhysicalOwnershipEvent): number => event.seconds,
+        (event: IAutoMoviePhysicalOwnershipEvent): number => event.time,
       ),
     );
     const last: number = Math.max(
       ...taken.map(
-        (event: IAutoMoviePhysicalOwnershipEvent): number => event.seconds,
+        (event: IAutoMoviePhysicalOwnershipEvent): number => event.time,
       ),
     );
     const back: IAutoMoviePhysicalOwnershipEvent[] = events.filter(
       (event: IAutoMoviePhysicalOwnershipEvent): boolean =>
-        event.kind === "authored" && event.seconds > last,
+        event.kind === "authored" && event.time > last,
     );
     const root: string = solved.profile.segments.find(
       (segment: IAutoMoviePhysicalSegment): boolean =>
@@ -172,15 +172,15 @@ export namespace solvedHumanAuditSpans {
       }),
     );
     return {
-      start: record.window.from + first,
+      start: record.window.start + first,
       end:
-        record.window.from +
+        record.window.start +
         (back.length === 0
           ? input.duration
           : Math.min(
               ...back.map(
                 (event: IAutoMoviePhysicalOwnershipEvent): number =>
-                  event.seconds,
+                  event.time,
               ),
             )),
       segments,
@@ -255,8 +255,8 @@ function contacts(
       out.push({
         part,
         support,
-        start: record.window.from + receipt.seconds,
-        end: record.window.from + receipt.endSeconds,
+        start: record.window.start + receipt.start,
+        end: record.window.start + receipt.end,
       });
     }
   return out;

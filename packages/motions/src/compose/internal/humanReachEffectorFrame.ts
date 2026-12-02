@@ -48,7 +48,7 @@ export function prepareHumanReachEffectorFrame(
   const delay: number =
     partner === undefined || !live
       ? 0
-      : (goal.delay ?? reaction?.seconds ?? 0);
+      : (goal.delay ?? reaction?.delay ?? 0);
   const contact: boolean =
     (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
     "contact";

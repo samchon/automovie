@@ -20,7 +20,7 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
   phases: readonly T[],
 ): (t: number) => IPrepareKneelClockResult<T> {
   const starts: number[] = phases.map(
-    (phase: T): number => clock.at(phase.name) - 1e-9,
+    (phase: T): number => clock.time(phase.name) - 1e-9,
   );
   // Each phase with its own interval, so one index reads both.
   const entries: { phase: T; interval: ReturnType<typeof prepareMotionClock> }[] =

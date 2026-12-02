@@ -134,8 +134,8 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
     on,
     frame,
   );
-  const origin: IAutoMovieRigidTransform = carrier(context.start);
-  const placed: IAutoMovieRigidTransform = support.frame(context.start);
+  const origin: IAutoMovieRigidTransform = carrier(context.offset);
+  const placed: IAutoMovieRigidTransform = support.frame(context.offset);
   const entry: IAutoMovieMotionHumanPosture = HumanMountedPaths.unarmed(
     HumanMountedFrame.move(
       context.entry.posture,
@@ -148,7 +148,7 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
     context.entry.posture,
     support,
     figures[0]!,
-    context.start,
+    context.offset,
   );
 
   // The clock, and how far the carrier strays from its stride-averaged path out of the saddle.
@@ -158,7 +158,7 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const slack: number = HumanMountedPaths.slack(
     carrier,
-    context.start,
+    context.offset,
     clock,
     figures,
     stride,
@@ -176,14 +176,14 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const aids: HumanMountedAids.IGiven[] = HumanMountedAids.given(
     context.cue,
-    context.start,
+    context.offset,
     clock.duration,
     context.params.aids ?? [],
     context.params.aided,
   );
   const strokes: HumanMountedWhip.IStroke[] = HumanMountedWhip.strokes(
     context.cue,
-    context.start,
+    context.offset,
     figures,
     clock,
   );
@@ -279,7 +279,7 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
     }),
   );
   return {
-    duration: clock.duration,
+    end: clock.duration,
     // Each figure's arrival, then each whip stroke's contact.
     events: [
       ...figures.map(
@@ -305,8 +305,8 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
     ): IAutoMovieMotionHumanPosture => {
       // The performance's own clock, and the film clock it is placed on.
       const t: number = Math.max(0, Math.min(clock.duration, requested));
-      const film: number = context.start + t;
-      const { index, share: ratio }: IAutoMovieMotionHumanMounted.IPhase =
+      const film: number = context.offset + t;
+      const { index, ratio: ratio }: IAutoMovieMotionHumanMounted.IPhase =
         clock.at(t);
       const from: IAutoMovieMotionHumanPosture =
         index === 0 ? entry : keys[index - 1]!;
@@ -319,7 +319,7 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
       const moved: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
         leaning(
           heels(bodyAids(t, local)),
-          { index, share: ratio },
+          { index, ratio: ratio },
           now.rotation,
           figureGrips[index]!(now, film),
           surge(film),
@@ -371,7 +371,7 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
         const shortened: HumanRideHands.IMaterialGrip =
           HumanMountedStride.along(
             rein(t, reading),
-            reins({ index, share: ratio }) * forearm,
+            reins({ index, ratio: ratio }) * forearm,
           );
         const grip: HumanRideHands.IMaterialGrip =
           pushed === 0 ? shortened : pushing!(shortened, t, pushed);

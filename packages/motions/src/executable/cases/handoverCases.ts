@@ -146,7 +146,7 @@ export function handoverCases(): IMotionCaptureCase[] {
     const taking = performance.segments("b").find((s) => s.name === "receive")!;
     function event(s: typeof giving, n: string): number {
       return (
-        s.start +
+        s.offset +
         s.plan.events.find((e) => e.name === n)!.share * s.plan.duration
       );
     }
@@ -188,7 +188,7 @@ export function handoverCases(): IMotionCaptureCase[] {
     );
     let jump: number = 0;
     let previous: IAutoMovieVector3 = performance.prop("bottle", 0).position;
-    for (let t: number = 1 / 240; t <= performance.duration; t += 1 / 240) {
+    for (let t: number = 1 / 240; t <= performance.end; t += 1 / 240) {
       const now: IAutoMovieVector3 = performance.prop("bottle", t).position;
       jump = Math.max(jump, AutoMovieEngineVector3.distance(now, previous));
       previous = now;
@@ -206,7 +206,7 @@ export function handoverCases(): IMotionCaptureCase[] {
       );
     }
     let held: number = 0;
-    for (let t: number = release; t <= performance.duration; t += 1 / 24)
+    for (let t: number = release; t <= performance.end; t += 1 / 24)
       held = Math.max(
         held,
         AutoMovieEngineVector3.distance(offset(t), offset(release)),
@@ -232,7 +232,7 @@ export function handoverCases(): IMotionCaptureCase[] {
         )[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
         for (
           let t: number = giving.entryTime;
-          t <= performance.duration;
+          t <= performance.end;
           t += 1 / 24
         )
           slip = Math.max(
@@ -244,7 +244,7 @@ export function handoverCases(): IMotionCaptureCase[] {
             ),
           );
       }
-      for (let t: number = 0; t <= performance.duration; t += 1 / 24)
+      for (let t: number = 0; t <= performance.end; t += 1 / 24)
         for (const j of performance.pose(subject, t).joints) {
           const c = AutoMovieEngineDefaultHumanoidRom[j.bone];
           if (c !== undefined)
@@ -255,7 +255,7 @@ export function handoverCases(): IMotionCaptureCase[] {
         }
     }
     const path: IAutoMovieVector3[] = [];
-    for (let t: number = 0; t <= performance.duration; t += 1 / 48)
+    for (let t: number = 0; t <= performance.end; t += 1 / 48)
       path.push(centre(t));
     out.push({
       name: `handling-handover-${first}-${second}`,
@@ -265,7 +265,7 @@ export function handoverCases(): IMotionCaptureCase[] {
         { seconds: closed, label: "gripClosed" },
         { seconds: (closed + release) / 2, label: "both hold" },
         { seconds: release, label: "release" },
-        { seconds: performance.duration, label: "taken" },
+        { seconds: performance.end, label: "taken" },
       ],
       performers: [
         {

@@ -373,7 +373,7 @@ export namespace HumanSupportStepPlants {
         return (point: IAutoMovieVector3): IAutoMovieVector3 =>
           moved(end, point);
       };
-      const duration: number = walked.duration;
+      const duration: number = walked.end;
       const leftPlants: IPlant[] = [];
       const rightPlants: IPlant[] = [];
       // A ground plant bears at the height it stands at: a landing need not be
@@ -402,9 +402,9 @@ export namespace HumanSupportStepPlants {
               return window;
             const left: boolean = window.part === "leftFoot";
             const side: AutoMovieHumanSide = left ? "left" : "right";
-            const down: number = window.from * duration;
+            const down: number = window.start * duration;
             const middle: IAutoMovieMotionHumanPosture = walked.posture(
-              ((window.from + window.to) / 2) * duration,
+              ((window.start + window.end) / 2) * duration,
             );
             const goal: IAutoMovieHumanLimbGoal | undefined = left
               ? middle.limbs.leftLeg
@@ -428,7 +428,7 @@ export namespace HumanSupportStepPlants {
                 sole[2]!,
                 0.5,
               );
-              if (window.from > 0) {
+              if (window.start > 0) {
                 if (onto === undefined)
                   plant.arrived =
                     from !== undefined &&
@@ -479,7 +479,7 @@ export namespace HumanSupportStepPlants {
                     surface.width < Infinity && surface.depth < Infinity,
                 ) ?? candidates[0];
               if (own?.id !== undefined) plant.site = own.id;
-              if (window.from > 0) {
+              if (window.start > 0) {
                 const footprint: IAutoMovieVector3[] = sole.map(placed);
                 let shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
                 if (own !== undefined) {

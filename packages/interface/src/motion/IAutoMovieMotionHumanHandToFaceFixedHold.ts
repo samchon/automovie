@@ -4,7 +4,7 @@ export interface IAutoMovieMotionHumanHandToFaceFixedHold {
   type: "seconds";
 
   /** The seconds at the face after the repetitions, at least 0. */
-  seconds: number;
+  duration: number;
 
   /** Absent from a fixed hold. */
   between?: never;

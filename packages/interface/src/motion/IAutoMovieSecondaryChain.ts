@@ -60,20 +60,20 @@ export namespace IAutoMovieSecondaryChain {
      * The world frame the chain hangs from at a film second, such as the bone
      * it is attached to.
      */
-    anchor: (seconds: number) => IAutoMovieTransform;
+    anchor: (t: number) => IAutoMovieTransform;
 
     /**
      * The world frame whose own motion the chain ignores at a film second, its
      * centre space; unit scale. The world when absent, so every acceleration of
      * the anchor drives the chain.
      */
-    centre?: (seconds: number) => IAutoMovieTransform;
+    centre?: (t: number) => IAutoMovieTransform;
 
     /**
      * The world colliders at a film second, resolved in order; none when
      * absent.
      */
-    colliders?: (seconds: number) => readonly ICollider[];
+    colliders?: (t: number) => readonly ICollider[];
 
     /**
      * The air's velocity at a world point and film second, metres per second;
@@ -81,19 +81,19 @@ export namespace IAutoMovieSecondaryChain {
      *
      * @todo Not implemented: the chain does not read it yet.
      */
-    wind?: (point: IAutoMovieVector3, seconds: number) => IAutoMovieVector3;
+    wind?: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
 
     /**
      * The first film second the chain responds from, at rest and settled under
      * its gravity alone.
      */
-    from: number;
+    start: number;
 
     /**
      * The last film second whose drive is read; after it the chain settles as
      * if its anchor had stopped.
      */
-    to: number;
+    end: number;
 
     /**
      * The spacing of the knots the anchor's acceleration is read at, seconds;
@@ -130,7 +130,7 @@ export namespace IAutoMovieSecondaryChain {
      * The chain at a film second; the same for repeated and shuffled reads and
      * for any read rate.
      */
-    sample: (seconds: number) => IPose;
+    sample: (t: number) => IPose;
   }
 
   /** A prepared chain. */

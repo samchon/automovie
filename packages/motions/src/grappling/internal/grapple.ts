@@ -184,7 +184,7 @@ export namespace grapple {
       { name: "release", share: timing.release },
     ].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.share - b.share,
+        a.ratio - b.ratio,
     );
     const landing: IAutoMovieMotionEvent | undefined = floor.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "matTransfer",
@@ -201,11 +201,11 @@ export namespace grapple {
 
     const regions: ReturnType<typeof grappleStances.regions> =
       grappleStances.regions(p.kind, p.side ?? "right");
-    const clock: IAutoMovieMotionClock = motionClock(floor.duration, [
-      { name: "reach", seconds: floor.duration * timing.reach },
-      { name: "take", seconds: floor.duration * timing.take },
-      { name: "release", seconds: floor.duration * timing.release },
-      { name: "rest", seconds: floor.duration * timing.rest },
+    const clock: IAutoMovieMotionClock = motionClock(floor.end, [
+      { name: "reach", time: floor.end * timing.reach },
+      { name: "take", time: floor.end * timing.take },
+      { name: "release", time: floor.end * timing.release },
+      { name: "rest", time: floor.end * timing.rest },
     ]);
     const contacts: IAutoMovieMotionHumanContactWindow[] = [...floor.contacts];
     for (const side of ["left", "right"] as const) {
@@ -214,8 +214,8 @@ export namespace grapple {
       contacts.push({
         part: `${side}Hand`,
         kind: "grip",
-        from: timing.take,
-        to: timing.release,
+        start: timing.take,
+        end: timing.release,
         support: { kind: "person", subject: p.partner, region },
       });
     }

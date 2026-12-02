@@ -147,7 +147,7 @@ function planWrite(
     });
 
   // The surface frame turns the planar vertices into world targets once.
-  const frame: IAutoMovieRigidTransform = support.frame(context.start);
+  const frame: IAutoMovieRigidTransform = support.frame(context.offset);
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
     AutoMovieEngineQuaternion.rotateVector(
@@ -202,7 +202,7 @@ function planWrite(
 
   // A rigid hold composes the wrist rotation before the stored prop turn.
   // The working point is the carried tip, measured from the wrist joint.
-  const toolFrame: IAutoMovieRigidTransform = tool.frame(context.entry.seconds);
+  const toolFrame: IAutoMovieRigidTransform = tool.frame(context.entry.time);
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       toolFrame.rotation,
@@ -247,8 +247,8 @@ function planWrite(
         ),
       ),
   });
-  const ready: number = clock.at("strokeStart");
-  const done: number = clock.at("strokeEnd");
+  const ready: number = clock.time("strokeStart");
+  const done: number = clock.time("strokeEnd");
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
     context.entry.posture,
@@ -339,9 +339,9 @@ function planWrite(
   const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body: context.body,
     side,
-    from: 0,
-    to: clock.duration,
-    span: { start: 0, ready, relax: done, end: clock.duration },
+    start: 0,
+    end: clock.end,
+    span: { start: 0, ready, relax: done, end: clock.end },
     together: group,
     rest: humanArmAnglesAngles(context.entry.pose, side),
     // The mark is as wide as the tip that makes it: the stroke's point may
@@ -369,7 +369,7 @@ function planWrite(
     context,
     p.tool,
     p.drive ?? [],
-    clock.duration,
+    clock.end,
     ready,
     done,
   );
@@ -379,7 +379,7 @@ function planWrite(
     heldDigits(context, held, p.drive ?? [], toolDrives);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    clock.duration,
+    clock.end,
   );
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
@@ -401,7 +401,7 @@ function planWrite(
     primitives: steadied === undefined ? [arm] : [arm, steadied.primitive],
     contact: "strokeStart",
   });
-  const end: number = done / clock.duration;
+  const end: number = done / clock.end;
   return {
     ...plan,
     contacts: [
@@ -411,7 +411,7 @@ function planWrite(
     ],
     holds: [
       ...(plan.holds ?? []),
-      { ...kept, from: 1 },
+      { ...kept, start: 1 },
       ...(steadied === undefined ? [] : [{ ...steadied.hold, from: 1 }]),
     ],
     drives: toolDrives,
@@ -419,10 +419,10 @@ function planWrite(
       (subject: string): IAutoMovieMotionPropLaunch => {
         const frame: IAutoMovieRigidTransform = context
           .prop(subject)
-          .frame(context.start + done);
+          .frame(context.offset + done);
         return {
           prop: subject,
-          seconds: done,
+          time: done,
           point: frame.position,
           velocity: { x: 0, y: 0, z: 0 },
           rotation: frame.rotation,

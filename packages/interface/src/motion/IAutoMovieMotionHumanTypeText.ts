@@ -54,7 +54,7 @@ export namespace IAutoMovieMotionHumanTypeText {
     key: number;
 
     /** Seconds added to the natural gap, at least zero. */
-    seconds: number;
+    duration: number;
   }
 
   /**

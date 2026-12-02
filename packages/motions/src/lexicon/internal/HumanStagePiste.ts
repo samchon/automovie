@@ -426,7 +426,7 @@ export namespace HumanStagePiste {
       if (entry === undefined) return undefined;
       const time: number | undefined =
         entry.contact ??
-        entry.events?.find((row): boolean => row.name === "stroke")?.seconds;
+        entry.events?.find((row): boolean => row.name === "stroke")?.time;
       return time !== undefined && entry.start <= time && time < entry.end
         ? time
         : undefined;

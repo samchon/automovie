@@ -139,7 +139,7 @@ export namespace IAutoMovieMotionHumanScene {
      * Seconds the yielding actor waits after the passing actor leaves the
      * passage; 0.3 when absent.
      */
-    wait?: number;
+    delay?: number;
 
     /** Whether the yielding actor nods the passer through. */
     acknowledge?: boolean;

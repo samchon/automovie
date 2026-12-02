@@ -101,7 +101,7 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
     phases: [
       { from: 0, to: ready, sample },
       { from: ready, to: recover, sample },
-      { from: recover, to: plan.duration, sample },
+      { from: recover, to: plan.end, sample },
     ],
   });
 }
@@ -208,20 +208,20 @@ function trajectory(
     tool?.side !== side ||
     !HumanSegment.drives(plan, side) ||
     segment.context.carrier !== undefined ||
-    segment.entryTime !== segment.start ||
-    segment.end !== segment.start + plan.duration ||
+    segment.entryTime !== segment.offset ||
+    segment.end !== segment.offset + plan.end ||
     person.layers.length !== 0 ||
     person.overlays.length !== 0 ||
     person.stops.size !== 0 ||
     (segment.transition !== undefined &&
       segment.transition.kind !== "redirect" &&
-      segment.transition.cut + segment.transition.blend >
-        segment.start + ready) ||
+      segment.transition.cut + segment.transition.duration >
+        segment.offset + ready) ||
     person.holds.some(
       (hold) =>
         hold.source !== segment &&
-        hold.from <= segment.end &&
-        segment.entryTime <= hold.until + HumanSegment.FADE &&
+        hold.start <= segment.end &&
+        segment.entryTime <= hold.end + HumanSegment.FADE &&
         (hold.side !== side || hold.prop !== tool.prop),
     )
   )
@@ -238,8 +238,8 @@ function trajectory(
     start: 0,
     ready,
     relax: recover,
-    end: plan.duration,
-    knots: clock.instants.map((event) => event.seconds),
+    end: plan.end,
+    knots: clock.instants.map((event) => event.time),
   });
   function at(time: number): IWaypoint {
     const goal = goalOf(plan.posture(time, channels, prepared.clamp).limbs);
@@ -254,7 +254,7 @@ function trajectory(
     const pose = HumanSegmentPose(
       person,
       segment,
-      segment.start + time,
+      segment.offset + time,
       prepared,
     );
     // The knots at both joins of the work carry its site: the trajectory
@@ -282,7 +282,7 @@ function trajectory(
     return { time, pose, goal, site };
   }
   const rest = humanArmAnglesAngles(at(0).pose, side);
-  const back = humanArmAnglesAngles(at(plan.duration).pose, side);
+  const back = humanArmAnglesAngles(at(plan.end).pose, side);
   function lay(
     knots: readonly IWaypoint[],
   ): HumanArmTrajectoryLaid.IAdmitted {
@@ -294,8 +294,8 @@ function trajectory(
         motionHumanArmBase(pose, [goal], [site !== undefined]),
       ),
       share: (t) =>
-        clock.progress("reaching", "ready", t) -
-        clock.progress("recover", "end", t),
+        clock.ratio("reaching", "ready", t) -
+        clock.ratio("recover", "end", t),
     };
     const laid = HumanArmTrajectoryLaid.admitted(problem, [
       knots.map(({ pose, site }) =>

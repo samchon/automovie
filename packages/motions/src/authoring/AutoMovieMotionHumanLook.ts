@@ -229,20 +229,20 @@ export namespace AutoMovieMotionHumanLook {
       { target: props.target, recruit },
       read,
     );
-    const first: IShift = shift(given.from);
+    const first: IShift = shift(given.start);
     // A quiet eye moves the window to hold the gaze before and through the
     // aimed movement; the shift is measured again where the window opens.
     const quiet: IQuieted = quieted(context, props, given, first.measured.eyes);
     const window: IAutoMovieMotionInfluence = quiet.window;
     const opening: IShift =
-      window.from === given.from ? first : shift(window.from);
+      window.start === given.start ? first : shift(window.start);
     const turns: IAutoMovieMotionHumanLook.IMeasured = opening.measured;
     // The head and the trunk wait after the eyes for a target the performer
     // could not foresee, never past the window's close.
-    const lag: number = Math.min(read.lag, window.to - window.from);
+    const lag: number = Math.min(read.lag, window.end - window.start);
     function ramps(own: number, eyes: boolean): IAutoMovieMotionInfluence {
-      const start: number = window.from + (eyes ? 0 : lag);
-      const span: number = window.to - start;
+      const start: number = window.start + (eyes ? 0 : lag);
+      const span: number = window.end - start;
       const rise: number =
         props.rise === undefined
           ? own
@@ -258,8 +258,8 @@ export namespace AutoMovieMotionHumanLook {
       // A ramp pair longer than the window is shortened in proportion.
       const scale: number = rise + fall > span ? span / (rise + fall) : 1;
       return {
-        from: start,
-        to: window.to,
+        start: start,
+        end: window.end,
         rise: rise * scale,
         fall: fall * scale,
         peak: window.peak,
@@ -306,11 +306,11 @@ export namespace AutoMovieMotionHumanLook {
     }
     // A part's keys: where it reaches the target and where it starts back for
     // a live target, the opening for a frozen one.
-    const frozen: IFitted | undefined = live ? undefined : fit(window.from);
+    const frozen: IFitted | undefined = live ? undefined : fit(window.start);
     function keyed(ramp: IAutoMovieMotionInfluence): IFitted[] {
       if (frozen !== undefined) return [frozen];
-      const reached: number = ramp.from + ramp.rise;
-      const back: number = ramp.to - ramp.fall;
+      const reached: number = ramp.start + ramp.rise;
+      const back: number = ramp.end - ramp.fall;
       return back > reached ? [fit(reached), fit(back)] : [fit(reached)];
     }
     const eyesKeys: IFitted[] = keyed(eyes);
@@ -379,20 +379,20 @@ export namespace AutoMovieMotionHumanLook {
         (bone: AutoMovieHumanoidBone, i: number, all: readonly AutoMovieHumanoidBone[]): boolean =>
           all.indexOf(bone) === i,
       );
-    const duration: number = props.phases.duration;
+    const duration: number = props.phases.end;
     const events: IAutoMovieMotionEvent[] = [
       {
         name: "gazeOn",
-        share: Math.min(1, (window.from + eyes.rise) / duration),
+        ratio: Math.min(1, (window.start + eyes.rise) / duration),
       },
       {
         name: "settled",
-        share: Math.min(
+        ratio: Math.min(
           1,
           Math.max(
-            eyes.from + eyes.rise,
-            head.from + head.rise,
-            trunk.from + trunk.rise,
+            eyes.start + eyes.rise,
+            head.start + head.rise,
+            trunk.start + trunk.rise,
           ) / duration,
         ),
       },
@@ -558,10 +558,10 @@ export namespace AutoMovieMotionHumanLook {
     // window's opening, on the posture the act was entered in.
     const offset: IAutoMovieRigidTransform | undefined =
       props.effector.type === "held"
-        ? prepareHeldSite(context, chain, props.effector, entry)(influence.from)
+        ? prepareHeldSite(context, chain, props.effector, entry)(influence.start)
         : undefined;
-    const full: number = influence.from + influence.rise;
-    const back: number = influence.to - influence.fall;
+    const full: number = influence.start + influence.rise;
+    const back: number = influence.end - influence.fall;
     const times: number[] = back > full ? [full, back] : [full];
     const placed: IHumanChainPlaced = humanChainPlace(body, chain, entry);
     const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
@@ -594,7 +594,7 @@ export namespace AutoMovieMotionHumanLook {
             parent: placed.parent,
             axis: props.axis,
             ...(offset === undefined ? {} : { offset }),
-            target: target(live ? time : influence.from).position,
+            target: target(live ? time : influence.start).position,
             up,
           });
         if (result.residual > tolerance.value)
@@ -721,7 +721,7 @@ export namespace AutoMovieMotionHumanLook {
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {
     const layers: readonly IAutoMovieMotionHumanGaze.ILayer[] = props.layers;
     function start(index: number): number {
-      return layers[index]!.from;
+      return layers[index]!.start;
     }
     // The last layer at or before the window's start may still hold there,
     // including when another shares its start.
@@ -730,26 +730,26 @@ export namespace AutoMovieMotionHumanLook {
       AutoMovieEngineKeyframeSearch.firstAfter(
         layers.length,
         start,
-        props.from,
+        props.start,
       ) - 1,
     );
     const after: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
       layers.length,
       start,
-      props.to,
+      props.end,
     );
     let looked: number = 0;
     for (let i: number = first; i < after; ++i) {
       const layer: IAutoMovieMotionHumanGaze.ILayer = layers[i]!;
       if (layer.target.kind !== "person") continue;
       const end: number = Math.min(
-        props.to,
-        layer.to ?? props.to,
-        layers[i + 1]?.from ?? props.to,
+        props.end,
+        layer.end ?? props.end,
+        layers[i + 1]?.start ?? props.end,
       );
-      looked += Math.max(0, end - Math.max(props.from, layer.from));
+      looked += Math.max(0, end - Math.max(props.start, layer.start));
     }
-    return looked / (props.to - props.from);
+    return looked / (props.end - props.start);
   }
 }
 
@@ -818,7 +818,7 @@ function prepareHeldSite(
     prop: effector.prop,
   })((): IAutoMovieMotionHumanPosture => posture);
   return (t: number): IAutoMovieRigidTransform => {
-    const film: number = context.start + t;
+    const film: number = context.offset + t;
     const held: IAutoMovieRigidTransform = prop.at(t);
     if (effector.site === undefined) return relative(hand, held);
     const site: IAutoMovieRigidTransform | undefined = reader.site?.(
@@ -923,14 +923,14 @@ function quieted<Instant extends string>(
   if (props.quiet === undefined) return { window, variations: [] };
   const lead: IAutoMovieMotionHumanVariation.IAnticipated =
     AutoMovieMotionHumanVariation.anticipation(context, {});
-  const on: number = props.phases.at(props.quiet.opens) - lead.gaze;
-  const start: number = Math.max(0, Math.min(window.from, on - eyes));
+  const on: number = props.phases.time(props.quiet.opens) - lead.gaze;
+  const start: number = Math.max(0, Math.min(window.start, on - eyes));
   const end: number = Math.min(
-    props.phases.duration,
-    Math.max(window.to, props.phases.at(props.quiet.decisive) + window.fall),
+    props.phases.end,
+    Math.max(window.end, props.phases.time(props.quiet.decisive) + window.fall),
   );
   return {
-    window: { ...window, from: start, to: end },
+    window: { ...window, start: start, end: end },
     // The quiet eye's reading, which `anticipation` lists after the posture's.
     variations: lead.uses.slice(1, 2),
   };

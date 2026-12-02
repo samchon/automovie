@@ -99,7 +99,7 @@ export namespace groupDanceConga {
     > = {
       left: [
         {
-          at: 0,
+          time: 0,
           leave: Infinity,
           place: ground.left,
           bears: true,
@@ -108,7 +108,7 @@ export namespace groupDanceConga {
       ],
       right: [
         {
-          at: 0,
+          time: 0,
           leave: Infinity,
           place: ground.right,
           bears: true,
@@ -128,7 +128,7 @@ export namespace groupDanceConga {
           rotation: ground[side].rotation,
         };
         asked[side].push({
-          at: beats.at(4 * b + i + 1),
+          time: beats.at(4 * b + i + 1),
           leave: Infinity,
           place: ground[side],
           bears: true,
@@ -150,7 +150,7 @@ export namespace groupDanceConga {
         ),
       };
       asked[other].push({
-        at: beats.at(4 * b + 4),
+        time: beats.at(4 * b + 4),
         leave: beats.at(4 * b + 4),
         place: out,
         bears: false,
@@ -160,7 +160,7 @@ export namespace groupDanceConga {
     }
     // The last kicked foot comes down beside the other.
     asked[lead].push({
-      at: end - 0.2 * beats.period,
+      time: end - 0.2 * beats.period,
       leave: end,
       place: ground[lead],
       bears: true,
@@ -177,7 +177,7 @@ export namespace groupDanceConga {
           ...key,
           leave:
             i + 1 < list.length
-              ? Math.max(key.at, Math.min(key.leave, list[i + 1]!.at - travel))
+              ? Math.max(key.time, Math.min(key.leave, list[i + 1]!.time - travel))
               : end,
         }),
       );
@@ -195,7 +195,7 @@ export namespace groupDanceConga {
     const partner: ReturnType<typeof context.performer> | undefined =
       ahead === undefined ? undefined : context.performer(ahead);
     function shoulders(t: number): IAutoMovieResolvedBones {
-      return partner!.bones(context.start + t, HUMAN_BONES_SHOULDERS);
+      return partner!.bones(context.offset + t, HUMAN_BONES_SHOULDERS);
     }
     function shoulder(
       bones: IAutoMovieResolvedBones,
@@ -259,7 +259,7 @@ export namespace groupDanceConga {
       body,
     )({}, { shoulder: 30, raise: 20, elbow: 70 }).joints;
     return {
-      duration: end,
+      end: end,
       left: keys.left,
       right: keys.right,
       hips: (): IAutoMovieVector3 => entry.root,
@@ -284,8 +284,8 @@ export namespace groupDanceConga {
                 side,
                 subject: ahead,
                 bone: side === "left" ? "leftUpperArm" : "rightUpperArm",
-                from: 0,
-                to: 1,
+                start: 0,
+                end: 1,
               }),
             ),
           }),

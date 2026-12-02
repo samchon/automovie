@@ -84,8 +84,8 @@ function plan(
     ): IAutoMovieMotionHumanPianoPedal.IPress => ({ ...press }),
   );
   pianoPedalStroke.admit(presses, duration);
-  const first: number = presses[0]!.from;
-  const last: number = presses[presses.length - 1]!.to;
+  const first: number = presses[0]!.start;
+  const last: number = presses[presses.length - 1]!.end;
   const pedal: ReturnType<typeof readPianoPedal> = readPianoPedal(context);
   const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
   const foot: IAutoMovieResolvedBone =
@@ -204,8 +204,8 @@ function plan(
           s: IAutoMovieMotionHumanEntryState.ISupport,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...s,
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
         }),
       ),
   );
@@ -323,36 +323,36 @@ function plan(
   const stroke: ReturnType<typeof pianoPedalStroke.prepareTravel> =
     pianoPedalStroke.prepareTravel(presses);
   return {
-    duration,
+    end: duration,
     base: entry.base,
     channels: ["rightLeg"],
     contacts: [
       ...base.contacts,
-      { ...support, from: 0, to: 0 },
+      { ...support, start: 0, end: 0 },
       {
         ...support,
         kind: "pivot",
         region: "heelRight",
-        from: first / duration,
-        to: last / duration,
+        start: first / duration,
+        end: last / duration,
       },
-      { ...support, from: 1, to: 1 },
+      { ...support, start: 1, end: 1 },
     ],
     events: presses.flatMap(
       (
         press: IAutoMovieMotionHumanPianoPedal.IPress,
         i: number,
       ): IAutoMovieMotionEvent[] => [
-        { name: `pedalDown${i + 1}`, share: press.at / duration },
-        { name: `pedalUp${i + 1}`, share: press.to / duration },
+        { name: `pedalDown${i + 1}`, ratio: press.time / duration },
+        { name: `pedalUp${i + 1}`, ratio: press.end / duration },
       ],
     ),
     drives: [
       {
         prop: params.prop,
         articulation: "damperPedalHinge",
-        from: first / duration,
-        to: last / duration,
+        start: first / duration,
+        end: last / duration,
         travel: (t: number): number => stroke(t) * pedal.travel,
       },
     ],

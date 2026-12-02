@@ -135,8 +135,8 @@ function breaths(
   exertion: (t: number) => IExertionRead,
   rate: number,
 ): readonly IBreathKey[] {
-  const first: number = Math.floor(cycles.at(window.from));
-  const last: number = Math.floor(cycles.at(window.to));
+  const first: number = Math.floor(cycles.at(window.start));
+  const last: number = Math.floor(cycles.at(window.end));
   const keys: IBreathKey[] = [];
   for (let cycle: number = first; cycle <= last; ++cycle) {
     const top: number = cycles.time(cycle + INSPIRATION);
@@ -212,11 +212,11 @@ function admitExertion(
     AutoMovieMotionHumanRefusal.Bound.within("exertion.level", bout.level, 0, 1);
     const recovery: number = bout.recovery ?? RECOVERY;
     AutoMovieMotionHumanRefusal.Bound.above("exertion.recovery", recovery, 0, "s");
-    if (bout.from !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.least("exertion.at", bout.at, bout.from, "s");
+    if (bout.start !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.least("exertion.at", bout.end, bout.start, "s");
     const weight: number = Math.cbrt(bout.level);
-    const start: number = bout.from ?? -Infinity;
-    const end: number = bout.at;
+    const start: number = bout.start ?? -Infinity;
+    const end: number = bout.end;
     return {
       start,
       end,

@@ -198,9 +198,9 @@ function planDress(
               retreat: 0,
             }
           : { setback: descent, retreat: setback }),
-        from: "start",
-        at: "stroke",
-        to: "end",
+        start: "start",
+        time: "stroke",
+        end: "end",
       }),
       // A helmet held by one side wall goes on in both hands: the other hand
       // takes the opposite wall as it arrives before the head and both let go
@@ -222,18 +222,18 @@ function planDress(
                   target: steadied,
                   align: "contact",
                 },
-                at: "strokeStart",
-                until: "relax",
+                start: "strokeStart",
+                end: "relax",
               },
             ],
-            from: "start",
+            start: "start",
             back: "end",
           })
         : AutoMovieMotionHumanGrip.on(context, {
             phases,
             target: { type: "site", entity: params.prop, site: opposite },
             side: other,
-            at: "strokeStart",
+            time: "strokeStart",
             release: "stroke",
             back: "end",
             take: false,

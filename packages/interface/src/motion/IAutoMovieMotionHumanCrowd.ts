@@ -52,7 +52,7 @@ export namespace IAutoMovieMotionHumanCrowd {
     start: number;
 
     /** The film second the pass ends. */
-    until: number;
+    end: number;
 
     /** Each member's delay after the cue; none when absent. */
     latency?: IAutoMovieMotionHumanResponse.Latency;

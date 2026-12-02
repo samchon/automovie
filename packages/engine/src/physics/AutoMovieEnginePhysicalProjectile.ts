@@ -100,7 +100,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
       case "flight": {
         const at: (t: number) => IAutoMovieProjectileState =
           AutoMovieEngineAir.prepareProjectile(segment.projectile);
-        const start: number = segment.from;
+        const start: number = segment.start;
         return (t: number): IAutoMovieProjectileState => at(t - start);
       }
       case "roll": {
@@ -113,7 +113,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
           segment.rotation === undefined ? {} : { rotation: segment.rotation };
         return (t: number): IAutoMovieProjectileState => {
           // The seconds it has rolled.
-          const rolled: number = Math.min(t, segment.until) - segment.from;
+          const rolled: number = Math.min(t, segment.end) - segment.start;
           const moving: number = Math.max(
             0,
             speed - segment.deceleration * rolled,
@@ -299,9 +299,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
      * radius is negative, a tail
      * lacks an attitude, or a departure certificate is invalid.
      */
-    if (span.to <= span.from)
+    if (span.end <= span.start)
       throw new RangeError(
-        `projectile contact span ${span.from} to ${span.to} is not forward`,
+        `projectile contact span ${span.start} to ${span.end} is not forward`,
       );
     if (options.thickness <= 0)
       throw new RangeError(
@@ -410,7 +410,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
             speed:
               (): IAutoMovieResolveContactEvents.Speed =>
               (start: number, end: number): number =>
-                fastest({ from: start, to: end }),
+                fastest({ start: start, end: end }),
           },
         ],
         bodies: colliders.map(
@@ -456,21 +456,21 @@ export namespace AutoMovieEnginePhysicalProjectile {
           },
         ),
         step,
-      })(span.from, span.to);
+      })(span.start, span.end);
     const first: IAutoMovieResolveContactEvents.IEvent | undefined = events[0];
     if (first === undefined) return null;
     const collider: IAutoMovieProjectileFirstContact.ICollider = colliders.find(
       (c: IAutoMovieProjectileFirstContact.ICollider): boolean =>
         c.id === first.against,
     )!;
-    const met: IAutoMovieProjectileState = at(first.seconds);
+    const met: IAutoMovieProjectileState = at(first.time);
     const near: IAutoMovieProjectileFirstContact.INearest = collider.nearest(
       met.position,
       tail === undefined ? met.position : tail(met),
-      first.seconds,
+      first.time,
     );
     return {
-      time: first.seconds,
+      time: first.time,
       point: near.point,
       normal: near.normal,
       collider: collider.id,
@@ -515,7 +515,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
     return (span: IAutoMovieProjectileFirstContact.ISpan): number => {
       const fastest: number = speed(span);
       return Math.min(
-        span.to - span.from,
+        span.end - span.start,
         fastest > 0 ? options.thickness / fastest : Infinity,
       );
     };
@@ -574,8 +574,8 @@ export namespace AutoMovieEnginePhysicalProjectile {
       AutoMovieEngineAir.prepareProjectile(projectile);
     return (span: IAutoMovieProjectileFirstContact.ISpan): number =>
       Math.max(
-        AutoMovieEngineVector3.length(at(span.from).velocity),
-        AutoMovieEngineVector3.length(at(span.to).velocity),
+        AutoMovieEngineVector3.length(at(span.start).velocity),
+        AutoMovieEngineVector3.length(at(span.end).velocity),
       ) + turning;
   }
 
@@ -749,7 +749,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
                 return (
                   contact: IAutoMovieResolveContactEvents.IInitialContact,
                 ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
-                  const state: IAutoMovieProjectileState = at(contact.from);
+                  const state: IAutoMovieProjectileState = at(contact.start);
                   const end: IAutoMovieVector3 =
                     options.tail === undefined || state.rotation === undefined
                       ? state.position
@@ -928,7 +928,7 @@ function preparePlaneFirstContact(
     let time: number = Infinity;
     let which: number = -1;
     for (let k: number = 0; k < crossings.length; ++k) {
-      const crossed: number = crossings[k]!(span.from, span.to);
+      const crossed: number = crossings[k]!(span.start, span.end);
       if (crossed < time) {
         time = crossed;
         which = k;

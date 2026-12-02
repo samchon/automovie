@@ -55,13 +55,13 @@ const HUMAN_TRAJECTORY_CORRECTIONS: number = 2;
  */
 export function prepareHumanTrajectory(
   props: IAutoMovieMotionHumanTrajectory.IProps,
-  last: number = props.to,
+  last: number = props.end,
 ): (t: number) => number {
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, props.yaw),
     { x: 0, y: 0, z: 1 },
   );
-  const start: number = props.from;
+  const start: number = props.start;
   const { knots, count, dt }: IHumanTrajectoryKnots = ((): IHumanTrajectoryKnots => {
     const mass: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
       prepareHumanBalanceCentre(props.body);
@@ -78,12 +78,12 @@ export function prepareHumanTrajectory(
       );
     const count: number = Math.max(
       1,
-      Math.ceil((props.to - props.from) / HUMAN_TRAJECTORY_STEP),
+      Math.ceil((props.end - props.start) / HUMAN_TRAJECTORY_STEP),
     );
-    const dt: number = (props.to - props.from) / count;
+    const dt: number = (props.end - props.start) / count;
     const decay: number = Math.exp(-omega * dt);
-    const knots: number[] = [props.start];
-    let c: number = centre(props.from, props.start);
+    const knots: number[] = [props.startPosition];
+    let c: number = centre(props.start, props.startPosition);
     // Preserve the full grid spacing and every predecessor in the
     // recurrence. The cubic on interval i reads through knot i+2.
     const end: number =
@@ -91,7 +91,7 @@ export function prepareHumanTrajectory(
         ? count
         : Math.min(count, Math.max(0, Math.floor((last - start) / dt)) + 2);
     for (let i: number = 1; i <= end; i++) {
-      const t: number = props.from + i * dt;
+      const t: number = props.start + i * dt;
       const target: number = props.target(t - dt / 2);
       const next: number = target + (c - target) * decay;
       let along: number = knots[i - 1]! + (next - c);
@@ -103,7 +103,7 @@ export function prepareHumanTrajectory(
     return { knots, count, dt };
   })();
   const place: (t: number) => number = interpolate(knots, count, dt, start);
-  return last >= props.to
+  return last >= props.end
     ? place
     : (t: number): number => place(Math.min(t, last));
 }

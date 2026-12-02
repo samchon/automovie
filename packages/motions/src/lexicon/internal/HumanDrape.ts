@@ -84,8 +84,8 @@ function act(
       phases,
       posture: lying,
       frame: seat,
-      from: "start",
-      to: "laid",
+      start: "start",
+      end: "laid",
     }),
     parts: [
       {
@@ -93,7 +93,7 @@ function act(
           effector: { type: "pelvis" },
           target: seat,
           phases,
-          from: "laid",
+          start: "laid",
         }),
         ends: { kind: "lying" },
       },

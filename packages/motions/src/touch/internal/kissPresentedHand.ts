@@ -81,10 +81,10 @@ export function kissPresentedHand(
   // met is found by walking the rise's values back as the fall's go down.
   const rising: number[] = [];
   const falling: number[] = [];
-  const dropping: number = clock.at("relax");
+  const dropping: number = clock.time("relax");
   for (
     let k: number = Math.ceil(heldHand.start * 24);
-    k <= Math.floor((heldHand.start + clock.duration) * 24);
+    k <= Math.floor((heldHand.start + clock.end) * 24);
     ++k
   ) {
     const t: number = k / 24 - heldHand.start;

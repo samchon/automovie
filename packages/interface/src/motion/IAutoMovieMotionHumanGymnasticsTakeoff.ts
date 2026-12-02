@@ -22,7 +22,7 @@ export namespace IAutoMovieMotionHumanGymnasticsTakeoff {
     plan: IAutoMovieMotionHumanActionPlan;
 
     /** The take-off, seconds of the plan. */
-    seconds: number;
+    duration: number;
 
     /** The centre of mass at the take-off, world metres. */
     centre: IAutoMovieVector3;

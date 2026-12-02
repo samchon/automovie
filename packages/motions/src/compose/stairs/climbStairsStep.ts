@@ -165,7 +165,7 @@ export function planHumanClimb<Instant extends string>(
     .events()
     .map((event: IAutoMovieMotionEvent): string => event.name);
   return {
-    duration: plan.duration,
+    duration: plan.end,
     contacts: plan.contacts,
     events: plan.events.filter(
       (event: IAutoMovieMotionEvent): boolean => !own.includes(event.name),
@@ -231,11 +231,11 @@ function climb<Instant extends string>(
   // The clock: the steps share the time to the arrival in their relative
   // durations, the swing at the end of each, and the feet hold on the last
   // tread to the end.
-  const duration: number = p.phases.duration;
+  const duration: number = p.phases.end;
   const { moves, instants }: IClimbStairsSchedule = scheduleClimbStairs(
     steps,
     values,
-    p.phases.at(p.to),
+    p.phases.time(p.end),
     duration,
   );
   const clock: IAutoMovieMotionClock = motionClock(duration, instants);
@@ -387,8 +387,8 @@ function climb<Instant extends string>(
   const legs: IAutoMovieMotionHumanPrimitive = {
     channels: ["root", "trunk", "leftLeg", "rightLeg"],
     reads: ["root", "trunk", "leftLeg", "rightLeg"],
-    from: 0,
-    to: duration,
+    start: 0,
+    end: duration,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -498,8 +498,8 @@ function scheduleClimbStairs(
       end: Math.min(duration, landed),
     });
     instants.push(
-      { name: `toeOff${j + 1}`, seconds: off },
-      { name: `treadContact${j + 1}`, seconds: landed },
+      { name: `toeOff${j + 1}`, time: off },
+      { name: `treadContact${j + 1}`, time: landed },
     );
   }
   return { moves, instants };

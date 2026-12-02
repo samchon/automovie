@@ -85,30 +85,30 @@ export namespace AquaticDive {
       AquaticPosture.blend(context.body, flight.immersed, open);
     const duration: number = flight.entry + immersion;
     return {
-      duration,
+      end: duration,
       events: [
-        { name: "takeOff", share: flight.release / duration },
+        { name: "takeOff", ratio: flight.release / duration },
         {
           name: "tuck",
-          share:
+          ratio:
             (flight.release + 0.43 * (flight.entry - flight.release)) /
             duration,
         },
         {
           name: "open",
-          share:
+          ratio:
             (flight.release + 0.68 * (flight.entry - flight.release)) /
             duration,
         },
-        { name: "waterEntry", share: flight.entry / duration },
-        { name: "relax", share: 1 },
+        { name: "waterEntry", ratio: flight.entry / duration },
+        { name: "relax", ratio: 1 },
       ],
       contacts: flight.contacts.map(
         (
           contact: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...contact,
-          to: flight.release / duration,
+          end: flight.release / duration,
         }),
       ),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -291,8 +291,8 @@ export namespace AquaticDive {
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Foot`,
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground", height: floor },
       }),
     );

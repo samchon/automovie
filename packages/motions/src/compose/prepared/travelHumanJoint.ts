@@ -26,7 +26,7 @@ export function prepareTravelHumanJoint(
         (track.type === "aim" && track.bones.includes(bone)) ||
         (track.type === "level" && track.bone === bone)
       )
-        return [{ start: track.from, end: track.to, turn: undefined }];
+        return [{ start: track.start, end: track.end, turn: undefined }];
       if (track.type !== "joint" || track.bone !== bone) return [];
       const angles: (start: number, end: number) => number =
         prepareTravelHumanCurve(track.angles);
@@ -40,8 +40,8 @@ export function prepareTravelHumanJoint(
           : prepareTravelHumanCurve(track.mask);
       return [
         {
-          start: track.from,
-          end: track.to,
+          start: track.start,
+          end: track.end,
           turn: (start: number, end: number): number =>
             (Math.sqrt(3) * Math.PI * angles(start, end)) / 180 +
             Math.PI * (weight(start, end) + mask(start, end)),

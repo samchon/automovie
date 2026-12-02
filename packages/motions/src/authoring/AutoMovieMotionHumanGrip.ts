@@ -336,10 +336,10 @@ export namespace AutoMovieMotionHumanGrip {
         "AutoMovieMotionHumanGrip.on along nearest",
         [context, props],
       );
-    const duration: number = props.phases.duration;
-    const closed: number = props.phases.at(props.at);
+    const duration: number = props.phases.end;
+    const closed: number = props.phases.time(props.time);
     const release: number | undefined =
-      props.release === undefined ? undefined : props.phases.at(props.release);
+      props.release === undefined ? undefined : props.phases.time(props.release);
     const reader: IAutoMovieMotionHumanPropReader | undefined =
       props.target.entity === undefined
         ? undefined
@@ -436,7 +436,7 @@ export namespace AutoMovieMotionHumanGrip {
         ? body(props)
         : prepareAffordance(context, props, prop)(closed);
     const start: number =
-      props.from === undefined ? 0 : props.phases.at(props.from);
+      props.start === undefined ? 0 : props.phases.time(props.start);
     // A placement lays the prop on its destination as the last stage, at the
     // release, the way a held prop is set down.
     // Stages before the closure move the arm on its way to the grip (a held
@@ -447,12 +447,12 @@ export namespace AutoMovieMotionHumanGrip {
     const before: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
       given.filter(
         (stage: IAutoMovieMotionHumanReach.IStage<Instant>): boolean =>
-          props.phases.at(stage.at) < closed,
+          props.phases.time(stage.start) < closed,
       );
     let after: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
       given.filter(
         (stage: IAutoMovieMotionHumanReach.IStage<Instant>): boolean =>
-          props.phases.at(stage.at) >= closed,
+          props.phases.time(stage.start) >= closed,
       );
     // A held stage that keeps the prop where the hand closed on it (a load
     // phase) is the grasp held: the arm stays on the grasp's own goal until
@@ -464,7 +464,7 @@ export namespace AutoMovieMotionHumanGrip {
       after.length !== 0 &&
       prepareStill(context, after[0]!, prop)(closed)
     ) {
-      hold = after[0]!.at;
+      hold = after[0]!.start;
       after = after.slice(1);
     }
     const laid: ILaid | undefined =
@@ -474,7 +474,7 @@ export namespace AutoMovieMotionHumanGrip {
     const later: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
       laid === undefined
         ? after
-        : [...after, { type: "goal", goal: laid.goal, at: props.release! }];
+        : [...after, { type: "goal", goal: laid.goal, start: props.release! }];
     const attached: boolean =
       prop !== undefined &&
       (take || props.place !== undefined || after.some(moves));
@@ -485,8 +485,8 @@ export namespace AutoMovieMotionHumanGrip {
       {
         type: "goal",
         goal: grasp.goal,
-        at: props.at,
-        ...(until === undefined ? {} : { until }),
+        start: props.time,
+        ...(until === undefined ? {} : { end: until }),
       },
       ...later.map(
         (
@@ -513,7 +513,7 @@ export namespace AutoMovieMotionHumanGrip {
         phases: props.phases,
         side: props.side,
         stages,
-        ...(props.from === undefined ? {} : { from: props.from }),
+        ...(props.start === undefined ? {} : { start: props.start }),
         ...(props.back === undefined ? {} : { back: props.back }),
         ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
@@ -527,11 +527,11 @@ export namespace AutoMovieMotionHumanGrip {
           side: props.side,
           target: props.target,
           ...(props.grip === undefined ? {} : { grip: props.grip }),
-          at: props.at,
-          ...(props.release === undefined ? {} : { until: props.release }),
+          start: props.time,
+          ...(props.release === undefined ? {} : { end: props.release }),
         },
         props.digits?.open === "closure"
-          ? { from: start, peak: peak.value, joints: grasp.open }
+          ? { start: start, peakRatio: peak.value, joints: grasp.open }
           : undefined,
       );
     const site: string = props.target.site;
@@ -543,8 +543,8 @@ export namespace AutoMovieMotionHumanGrip {
         site,
         role: "grip",
         side: props.side,
-        from: props.at,
-        to: props.release ?? "after",
+        start: props.time,
+        end: props.release ?? "after",
       }).claims;
     const placed: Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> =
       props.place === undefined
@@ -573,7 +573,7 @@ export namespace AutoMovieMotionHumanGrip {
                 reach,
               ),
         events: [
-          { name: "grip", share: closed / duration },
+          { name: "grip", ratio: closed / duration },
           ...(release === undefined
             ? []
             : [{ name: "release", share: release / duration }]),
@@ -596,8 +596,8 @@ export namespace AutoMovieMotionHumanGrip {
           {
             part: `${props.side}Hand`,
             kind: "grip",
-            from: closed / duration,
-            to: release === undefined ? 1 : release / duration,
+            start: closed / duration,
+            end: release === undefined ? 1 : release / duration,
             support:
               prop !== undefined
                 ? {
@@ -618,7 +618,7 @@ export namespace AutoMovieMotionHumanGrip {
               {
                 side: props.side,
                 prop: prop!,
-                from: closed / duration,
+                start: closed / duration,
                 ...(grasp.fingers === undefined
                   ? {}
                   : { fingers: grasp.fingers }),
@@ -713,8 +713,8 @@ export namespace AutoMovieMotionHumanGrip {
         entity,
         site,
         role: "grip",
-        from: props.at,
-        to: props.release,
+        start: props.time,
+        end: props.release,
       }).claims,
     };
   }
@@ -787,7 +787,7 @@ export namespace AutoMovieMotionHumanGrip {
           ...(props.grip === undefined ? {} : { kind: props.grip }),
           bend: { x: 0, y: 0, z: 0 },
         },
-        context.start + t,
+        context.offset + t,
       );
       const goal: IAutoMovieHumanLimbGoal = {
         ...read.goal,
@@ -977,7 +977,7 @@ export namespace AutoMovieMotionHumanGrip {
           ...(props.grip === undefined ? {} : { kind: props.grip }),
           bend: { x: 0, y: 0, z: 0 },
         },
-        context.start,
+        context.offset,
       ).aperture;
     const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =
       WIDTHS.find((row): boolean => row.kind === declared.kind)?.width;
@@ -1071,15 +1071,15 @@ export namespace AutoMovieMotionHumanGrip {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const duration: number = props.phases.duration;
+    const duration: number = props.phases.end;
     const side: AutoMovieHumanSide = props.effector.side;
     const start: number =
-      props.from === undefined ? 0 : props.phases.at(props.from);
-    const held: number = props.phases.at(props.at);
+      props.start === undefined ? 0 : props.phases.time(props.start);
+    const held: number = props.phases.time(props.time);
     const end: number =
-      props.until === undefined ? duration : props.phases.at(props.until);
+      props.holdEnd === undefined ? duration : props.phases.time(props.holdEnd);
     const back: number | undefined =
-      props.to === undefined ? undefined : props.phases.at(props.to);
+      props.end === undefined ? undefined : props.phases.time(props.end);
     ordered("at", start, held, false);
     ordered("until", held, end, true);
     if (back !== undefined) ordered("to", end, back, true);
@@ -1107,12 +1107,12 @@ export namespace AutoMovieMotionHumanGrip {
             {
               type: "goal",
               goal: { ...goal, track: "live" },
-              at: props.at,
-              ...(props.until === undefined ? {} : { until: props.until }),
+              start: props.time,
+              ...(props.holdEnd === undefined ? {} : { end: props.holdEnd }),
             },
           ]
         : [
-            { type: "goal", goal, at: props.at },
+            { type: "goal", goal, start: props.time },
             {
               type: "goal",
               goal: {
@@ -1129,10 +1129,10 @@ export namespace AutoMovieMotionHumanGrip {
                   },
                 },
               },
-              at: props.until ?? ("end" as Instant),
+              start: props.holdEnd ?? ("end" as Instant),
             },
           ];
-    const released: boolean = back !== undefined && props.until !== undefined;
+    const released: boolean = back !== undefined && props.holdEnd !== undefined;
     const gripping: readonly IAutoMovieMotionHumanPreparedPart[] =
       props.target.type === "site" &&
       (props.effector.surface ?? "palm") === "grip"
@@ -1141,8 +1141,8 @@ export namespace AutoMovieMotionHumanGrip {
               phases: props.phases,
               side,
               target: props.target,
-              at: props.at,
-              ...(released ? { until: props.until } : {}),
+              start: props.time,
+              ...(released ? { end: props.holdEnd } : {}),
             }),
             AutoMovieMotionHumanSlot.claim(context, {
               phases: props.phases,
@@ -1150,8 +1150,8 @@ export namespace AutoMovieMotionHumanGrip {
               site: props.target.site,
               role: "grip",
               side,
-              from: props.at,
-              to: released ? props.until! : "after",
+              start: props.time,
+              end: released ? props.holdEnd! : "after",
             }),
           ]
         : [];
@@ -1160,14 +1160,14 @@ export namespace AutoMovieMotionHumanGrip {
         phases: props.phases,
         side,
         stages,
-        ...(props.from === undefined ? {} : { from: props.from }),
-        ...(props.to === undefined ? {} : { back: props.to }),
+        ...(props.start === undefined ? {} : { start: props.start }),
+        ...(props.end === undefined ? {} : { back: props.end }),
       }),
       ...gripping,
       prepareHumanPart({
         events: [
-          { name: "drive", share: held / duration },
-          { name: "driven", share: end / duration },
+          { name: "drive", ratio: held / duration },
+          { name: "driven", ratio: end / duration },
         ],
         drives:
           driven === undefined
@@ -1296,27 +1296,27 @@ export namespace AutoMovieMotionHumanGrip {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.ISoft<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const duration: number = props.phases.duration;
-    const start: number = props.phases.at(props.at);
-    const end: number = props.phases.at(props.until);
-    if (props.from !== undefined)
-      ordered("at", props.phases.at(props.from), start, false);
+    const duration: number = props.phases.end;
+    const start: number = props.phases.time(props.time);
+    const end: number = props.phases.time(props.end);
+    if (props.start !== undefined)
+      ordered("at", props.phases.time(props.start), start, false);
     ordered("until", start, end, true);
     return joinHumanParts([
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
         side: props.side,
         shape: "fist",
-        from: props.from ?? props.at,
-        to: props.until,
+        start: props.start ?? props.time,
+        end: props.end,
       }),
       prepareHumanPart({
         contacts: [
           {
             part: `${props.side}Hand`,
             kind: "grip",
-            from: start / duration,
-            to: end / duration,
+            start: start / duration,
+            end: end / duration,
             support: { kind: "prop", subject: props.prop },
           },
         ],
@@ -1711,7 +1711,7 @@ function preparePlacements<Instant extends string>(
     carried: (t: number) => IAutoMovieRigidTransform | undefined;
   }[] = (props.stages ?? []).map(
     (stage: IAutoMovieMotionHumanReach.IStage<Instant>) => ({
-      time: props.phases.at(stage.at),
+      time: props.phases.time(stage.start),
       carried: prepareCarriedBy(context, stage, prop),
     }),
   );
@@ -2108,7 +2108,7 @@ function clearPreshape(
   const reader: IAutoMovieMotionHumanPropReader | undefined =
     prop === undefined ? undefined : context.prop(prop);
   const closing: IAutoMovieRigidTransform | undefined = reader?.frame(
-    context.start + end,
+    context.offset + end,
   );
   const held: ((t: number) => IAutoMovieRigidTransform) | undefined =
     input === undefined
@@ -2131,7 +2131,7 @@ function clearPreshape(
       readPreparedVector(limb.position, t),
     );
     const frame: IAutoMovieRigidTransform | undefined = reader?.frame(
-      context.start + t,
+      context.offset + t,
     );
     const moved: readonly IAutoMovieCurlChainUntilContact.ICollider[] =
       frame === undefined || closing === undefined

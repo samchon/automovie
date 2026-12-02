@@ -345,7 +345,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
   export function prepareSolve(
     props: IAutoMovieSolveAirborneTakeoff.IProps,
   ): IAutoMovieSolveAirborneTakeoff.ISolution {
-    const flight: number = props.t1 - props.t0;
+    const flight: number = props.end - props.start;
     if (flight <= 0)
       throw new Error(`The take-off needs a positive flight, got ${flight}`);
     const tolerance: number =
@@ -593,7 +593,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
     return (
       flight: IAutoMovieIntegrateAirborneRotation.IFlight,
     ): IAutoMovieSolveAirborneTakeoff.IAngles => {
-      const { t0, t1 }: IAutoMovieIntegrateAirborneRotation.IFlight = flight;
+      const { start: t0, end: t1 }: IAutoMovieIntegrateAirborneRotation.IFlight = flight;
       let somersault: number = 0;
       let twist: number = 0;
       let tilt: number = 0;

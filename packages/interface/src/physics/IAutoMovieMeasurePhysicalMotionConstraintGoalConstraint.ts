@@ -15,5 +15,5 @@ export interface IAutoMovieMeasurePhysicalMotionConstraintGoalConstraint
    * must be finite and stable for that time. The audit neither retains nor
    * mutates the returned point.
    */
-  target: (seconds: number) => IAutoMovieVector3;
+  target: (t: number) => IAutoMovieVector3;
 }

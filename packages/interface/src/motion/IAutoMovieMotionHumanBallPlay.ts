@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanBallPlay {
   /** The first crossing of a gate. */
   export interface ICrossing {
     /** Film second of the crossing. */
-    seconds: number;
+    time: number;
 
     /** The tested point on the gate plane, world metres. */
     point: IAutoMovieVector3;

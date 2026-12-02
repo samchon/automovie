@@ -79,7 +79,7 @@ export function prepareWalkStation(
 
   // The plan's way: the length its root has travelled at each sampled second.
   const way: readonly IStretch[] = prepareWay(
-    plan.duration,
+    plan.end,
     plan.horizontalRoot ??
       ((t: number): WalkStationHorizontalPoint =>
         plan.posture(t, ["root"]).root),
@@ -126,19 +126,19 @@ export function prepareWalkStation(
     way[
       Math.min(
         WALK_STATION_SAMPLES - 1,
-        Math.floor((planned / plan.duration) * WALK_STATION_SAMPLES),
+        Math.floor((planned / plan.end) * WALK_STATION_SAMPLES),
       )
     ]!.rate;
   let pace: number =
     own > 1e-6 ? Math.min(WALK_STATION_FASTEST, speed / own) : 1;
-  while (planned < plan.duration - 1e-9 && clock.length < WALK_STATION_TICKS) {
+  while (planned < plan.end - 1e-9 && clock.length < WALK_STATION_TICKS) {
     planned += tick + ((pace - 1) * (1 - decay)) / WALK_STATION_GAIN;
     pace = 1 + (pace - 1) * decay;
-    clock.push(Math.min(plan.duration, planned));
+    clock.push(Math.min(plan.end, planned));
   }
 
   // A clock that ran out of entries before the plan's end would jump to it.
-  if (planned < plan.duration - 1e-9)
+  if (planned < plan.end - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "station.until",
@@ -147,7 +147,7 @@ export function prepareWalkStation(
       reason: `the station keeps the walker for longer than ${(WALK_STATION_TICKS * tick).toFixed(0)} s, the longest a walk is timed for`,
       fix: "end the station sooner, or split the walk",
     });
-  clock[clock.length - 1] = plan.duration;
+  clock[clock.length - 1] = plan.end;
   return prepareWalkPaced(plan, tick, clock);
 }
 
@@ -332,7 +332,7 @@ export function walkStationResolve<
   const station: IAutoMovieMotionHumanFormation.IStation | undefined =
     context.params.station;
   if (station === undefined) return context;
-  const { start }: IAutoMovieMotionHumanActionContext<P> = context;
+  const { offset: start }: IAutoMovieMotionHumanActionContext<P> = context;
   const end: number = walkStationRests(context, station);
   // The slot's way at the formation's sampling, each point the member's dressed place there.
   const point: (t: number) => IAutoMovieVector3 = prepareWalkStationPoint(
@@ -347,7 +347,7 @@ export function walkStationResolve<
   for (let k: number = 0; k <= count; ++k) {
     const t: number =
       k === count ? Math.max(start, end) : start + k * HumanFormation.SAMPLE;
-    samples.push({ seconds: t, ...point(t) });
+    samples.push({ time: t, ...point(t) });
   }
   const last: IAutoMovieMotionHumanFormation.ISample =
     samples[samples.length - 1]!;
@@ -384,9 +384,9 @@ export function walkStationRests(
   station: IAutoMovieMotionHumanFormation.IStation,
 ): number {
   const end: number | null =
-    station.until ?? HumanFormation.prepare(station.formation).end;
+    station.end ?? HumanFormation.prepare(station.formation).end;
   if (end === null && station.formation.frame.kind === "fixed")
-    return context.start;
+    return context.offset;
   if (end === null)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -396,18 +396,18 @@ export function walkStationRests(
         "the station follows a guide, whose rest only the guide's own actions decide",
       fix: "give the station the film second it ends (until)",
     });
-  if (end < context.start)
+  if (end < context.offset)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "station.until",
       value: end,
       feasible: {
         kind: "range",
-        minimum: context.start,
+        minimum: context.offset,
         maximum: null,
         unit: "s",
       },
-      reason: `the station ends at ${end.toFixed(3)} s, before the walk starts at ${context.start.toFixed(3)} s`,
+      reason: `the station ends at ${end.toFixed(3)} s, before the walk starts at ${context.offset.toFixed(3)} s`,
       fix: "start the walk before its station ends, or end the station later",
     });
   return end;
@@ -445,7 +445,7 @@ export function walkStationCadenced(
   const station: IAutoMovieMotionHumanFormation.IStation | undefined =
     context.params.station;
   if (station === undefined || gait.called !== true) return {};
-  const { start }: Pick<IAutoMovieMotionHumanActionContext, "start"> = context;
+  const { offset: start }: Pick<IAutoMovieMotionHumanActionContext, "offset"> = context;
   const span: number = walkStationRests(context, station) - start;
   if (span <= 0) return {};
 
@@ -537,7 +537,7 @@ export function prepareWalkStationPoint(
     station.formation,
     station.slot,
   );
-  const { start }: Pick<IAutoMovieMotionHumanActionContext, "start"> = context;
+  const { offset: start }: Pick<IAutoMovieMotionHumanActionContext, "offset"> = context;
   const span: number = Math.max(
     walkStationRests(context, station) - start,
     1e-6,

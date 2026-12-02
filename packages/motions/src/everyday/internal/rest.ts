@@ -235,7 +235,7 @@ function act(
     const arm: IAutoMovieMotionHumanReach.IArm<RestInstant> = {
       phases,
       side,
-      stages: [{ type: "goal", goal, at: "placed", until: "end" }],
+      stages: [{ type: "goal", goal, start: "placed", end: "end" }],
     };
     if (place !== "crossed") {
       arm.shape = shapeOf(place);
@@ -295,8 +295,8 @@ function act(
                   type: "site",
                   site: side === "left" ? "upperArmRight" : "upperArmLeft",
                 },
-                open: { from: "start" },
-                at: "wrapped",
+                open: { start: "start" },
+                start: "wrapped",
               });
             return index === 0 ? part : { ...part, events: [] };
           },

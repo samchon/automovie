@@ -240,7 +240,7 @@ export namespace AutoMovieEngineCompositionPose {
    *   residual report.
    */
   export function prepareRelationalGoal(
-    input: Omit<IAutoMovieResolveRelationalGoal.IInput, "seconds">,
+    input: Omit<IAutoMovieResolveRelationalGoal.IInput, "time">,
   ): (t: number) => IAutoMovieResolveRelationalGoal.IResult {
     const performer: IAutoMovieResolveRelationalGoal.IBody | undefined =
       input.bodies[input.performer];

@@ -41,6 +41,6 @@ export namespace IAutoMovieMotionHumanStrikingQuality {
     /** The distance the weapon travels, metres. */
     distance: number;
     /** The delivery time, seconds. */
-    seconds: number;
+    duration: number;
   }
 }

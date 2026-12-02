@@ -85,7 +85,7 @@ export namespace AutoMovieEngineCompositionContact {
             contact: {
               a: { subject: input.a.subject, region: input.a.region },
               b: { subject: input.b.subject, region: input.b.region },
-              seconds: t,
+              time: t,
               impulse: 0,
             },
           }
@@ -187,7 +187,7 @@ export namespace AutoMovieEngineCompositionContact {
    *   a carried weapon that is not its own.
    */
   export function prepareResolveEvents(
-    input: Omit<IAutoMovieResolveContactEvents.IInput, "from" | "to">,
+    input: Omit<IAutoMovieResolveContactEvents.IInput, "start" | "end">,
   ): (
     start: number,
     end: number,
@@ -196,7 +196,7 @@ export namespace AutoMovieEngineCompositionContact {
     for (const [index, w] of input.weapons.entries()) {
       if (input.weapons.slice(0, index).some((other) => other.id === w.id))
         throw new Error(`Repeated contact weapon ${w.id}`);
-      if (w.from !== undefined && w.to !== undefined && w.to < w.from)
+      if (w.start !== undefined && w.end !== undefined && w.end < w.start)
         throw new Error(
           `Contact weapon ${w.id} has a live span that ends before it begins`,
         );
@@ -217,7 +217,7 @@ export namespace AutoMovieEngineCompositionContact {
           a: IAutoMovieResolveContactEvents.IWeapon,
           b: IAutoMovieResolveContactEvents.IWeapon,
         ): number =>
-          (a.from ?? -Infinity) - (b.from ?? -Infinity) ||
+          (a.start ?? -Infinity) - (b.start ?? -Infinity) ||
           AutoMovieEngineText.compareCodeUnits(a.id, b.id),
       )
       .map(
@@ -232,7 +232,7 @@ export namespace AutoMovieEngineCompositionContact {
             place,
             group:
               weapon.group === undefined ? -1 : groups.indexOf(weapon.group),
-            start: weapon.from ?? -Infinity,
+            start: weapon.start ?? -Infinity,
             sample:
               weapon.sample === undefined
                 ? undefined
@@ -261,13 +261,13 @@ export namespace AutoMovieEngineCompositionContact {
       against: string,
       time: number,
     ): void {
-      events.push({ weapon: weapon.id, against, seconds: time });
+      events.push({ weapon: weapon.id, against, time: time });
       met[place] = true;
       if (group >= 0) halted[group] = true;
     }
     for (;;) {
       let best: IFound | undefined;
-      const after: number = events.at(-1)?.seconds ?? start;
+      const after: number = events.at(-1)?.time ?? start;
 
       // The moving weapons' scans of this search, read together a grid step at
       // a time: every scan reads the same seconds, a contact found at a step
@@ -396,7 +396,7 @@ export namespace AutoMovieEngineCompositionContact {
    *   contact, in the receipts' order.
    */
   export function prepareMarkContacts(
-    props: Omit<IAutoMovieMarkContacts.IProps, "seconds">,
+    props: Omit<IAutoMovieMarkContacts.IProps, "time">,
   ): (t: number) => IAutoMovieMark[] {
     if (props.metresPerNewton <= 0)
       throw new Error(
@@ -439,7 +439,7 @@ export namespace AutoMovieEngineCompositionContact {
     for (const { receipt, steps, sides } of episodes) {
       let step: (typeof steps)[number] | undefined;
       for (let i: number = steps.length - 1; i >= 0; i--)
-        if (steps[i]!.seconds <= t + 1e-9) {
+        if (steps[i]!.start <= t + 1e-9) {
           step = steps[i];
           break;
         }
@@ -449,7 +449,7 @@ export namespace AutoMovieEngineCompositionContact {
         throw new Error(
           `markAutoMovieContacts: contact ${receipt.id} has a step without a positive duration`,
         );
-      if (t - step.seconds >= step.duration) continue;
+      if (t - step.start >= step.duration) continue;
       const scaled: number =
         (step.impulse / step.duration) * props.metresPerNewton;
 
@@ -476,7 +476,7 @@ export namespace AutoMovieEngineCompositionContact {
           },
           // A stated zero is an anomaly only for a side that was dynamic and so was owed the impulse.
           flagged:
-            step.appliedImpulse?.[side] === 0 && dynamic(step.seconds),
+            step.appliedImpulse?.[side] === 0 && dynamic(step.start),
           anchor: null,
         });
       }
@@ -522,7 +522,7 @@ export namespace AutoMovieEngineCompositionContact {
    *   governed body.
    */
   export function prepareMarkSupportWrenches(
-    props: Omit<IAutoMovieMarkSupportWrenches.IProps, "seconds">,
+    props: Omit<IAutoMovieMarkSupportWrenches.IProps, "time">,
   ): (t: number) => IAutoMovieMark[] {
     if (props.interval <= 0)
       throw new Error(
@@ -556,8 +556,8 @@ export namespace AutoMovieEngineCompositionContact {
     for (const body of bodies) {
       let wrench: IAutoMoviePhysicalSupportWrench | undefined;
       for (const candidate of body.wrenches)
-        if (candidate.seconds <= t + 1e-9) wrench = candidate;
-      if (wrench === undefined || t - wrench.seconds >= props.interval) continue;
+        if (candidate.time <= t + 1e-9) wrench = candidate;
+      if (wrench === undefined || t - wrench.time >= props.interval) continue;
       const allocated: IAutoMovieVector3 = wrench.allocated.force;
       const tip: IAutoMovieVector3 = {
         x: wrench.origin.x + allocated.x * props.metresPerNewton,
@@ -693,7 +693,7 @@ export namespace AutoMovieEngineCompositionContact {
     );
     return (t: number): boolean => {
       let kind: IAutoMoviePhysicalOwnershipEvent["kind"] | undefined;
-      for (const event of history) if (event.seconds <= t + 1e-9) kind = event.kind;
+      for (const event of history) if (event.time <= t + 1e-9) kind = event.kind;
       return kind === "dynamic";
     };
   }

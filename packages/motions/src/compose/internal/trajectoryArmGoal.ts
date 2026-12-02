@@ -287,7 +287,7 @@ function lay(
   // The plan's events, seconds: each one inside an arm's hold carries the
   // goal's pose there and is a waypoint of its trajectory (`ISpan.knots`).
   const events: readonly number[] = plan.events.map(
-    (event: IAutoMovieMotionEvent): number => event.share * plan.duration,
+    (event: IAutoMovieMotionEvent): number => event.ratio * plan.end,
   );
   const primitives: IAutoMovieMotionHumanPrimitive[] = arms.map(
     (
@@ -323,8 +323,8 @@ function lay(
         ...(arm.tracked === undefined ? {} : { tracked: arm.tracked }),
         body: props.context.body,
         side: arm.side,
-        from: span.start,
-        to: span.end,
+        start: span.start,
+        end: span.end,
         span,
         // A trajectory leaves from the arm the display shows as it takes over:
         // the entry's at the action's start, and the plan's own as the display
@@ -368,11 +368,11 @@ function lay(
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base,
     clock: motionClock(
-      plan.duration,
+      plan.end,
       plan.events.map(
         (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
           name: e.name,
-          seconds: e.share * plan.duration,
+          time: e.ratio * plan.end,
         }),
       ),
     ),

@@ -71,14 +71,14 @@ export function grappleArms(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const reach: number = clock.at("reach");
-  const take: number = clock.at("take");
-  const release: number = clock.at("release");
-  const rest: number = clock.at("rest");
+  const reach: number = clock.time("reach");
+  const take: number = clock.time("take");
+  const release: number = clock.time("release");
+  const rest: number = clock.time("rest");
   // The hold's clock in the touch's names, for the partner's colliders.
-  const held: IAutoMovieMotionClock = motionClock(floor.duration, [
-    { name: "ready", seconds: take },
-    { name: "relax", seconds: release },
+  const held: IAutoMovieMotionClock = motionClock(floor.end, [
+    { name: "ready", time: take },
+    { name: "relax", time: release },
   ]);
   const placed: IPlaced[] = [];
   if (regions.left !== undefined)
@@ -106,7 +106,7 @@ export function grappleArms(
   const seen: ReturnType<typeof prepareSeen> = prepareSeen(
     partner,
     needed,
-    context.start,
+    context.offset,
     take,
     release,
   );
@@ -312,7 +312,7 @@ export function grappleArms(
     } catch (error: unknown) {
       const end: number | undefined = grappleArms.stretched(
         error,
-        floor.duration,
+        floor.end,
         release,
         rest,
       );

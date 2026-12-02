@@ -62,10 +62,10 @@ export namespace IAutoMovieMotionHumanPropFlight {
     /**
      * The flight before its first collision, prepared once at its launch.
      *
-     * @param seconds Seconds since the launch.
+     * @param t Seconds since the launch.
      * @returns The centre's state.
      */
-    at: (seconds: number) => IAutoMovieProjectileState;
+    at: (t: number) => IAutoMovieProjectileState;
 
     /**
      * The prop's displayed frame over the whole flight, its legs and contacts

@@ -85,7 +85,7 @@ export namespace leggedStrides {
     const { reading, trajectory, profile } = props;
     const order: readonly Gait[] = reading.table.order;
     const cueStarts: number[] = props.cues.map(
-      (cue: IAutoMovieMotionLegged.ICue<Gait>): number => cue.from,
+      (cue: IAutoMovieMotionLegged.ICue<Gait>): number => cue.start,
     );
     // The cues that have started by a time, a cue that ends where another
     // starts passed over by the strict bound, as Godot's Animation::_find does
@@ -147,7 +147,7 @@ export namespace leggedStrides {
       )
       .map(
         (instant: IAutoMovieMotionTrajectory.IPlanInstant): number =>
-          instant.seconds,
+          instant.time,
       );
     const departuresBy: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -168,7 +168,7 @@ export namespace leggedStrides {
       const window: IAutoMovieMotionLegged.ICue<Gait> | undefined =
         props.cues[nextCue - 1];
       const cue: number =
-        window !== undefined && t < window.to ? nextCue - 1 : -1;
+        window !== undefined && t < window.end ? nextCue - 1 : -1;
       // A backed stretch takes the table's backward gait; the law admits a
       // reversed leg only for a table that names one.
       const backward: Gait | undefined = state.reverse
@@ -319,11 +319,11 @@ export namespace leggedStrides {
         command !== undefined &&
         command.gait !== gait &&
         end !== Infinity &&
-        trajectory.at(command.from).speed > 0
+        trajectory.at(command.start).speed > 0
       ) {
-        const at: number = cycle.turns(command.from) - base;
+        const at: number = cycle.turns(command.start) - base;
         if (at >= 0.5 && at < 1.5) {
-          end = command.from;
+          end = command.start;
           span = at;
           cued = true;
         }
@@ -360,7 +360,7 @@ export namespace leggedStrides {
     return {
       success: false,
       axis: "trajectory",
-      value: trajectory.duration,
+      value: trajectory.end,
       feasible: null,
       reason: `the trajectory takes more than ${LIMIT} strides`,
       fix: "plan a shorter trajectory or a faster one",

@@ -12,12 +12,12 @@ import type { IMotionIntervalPrepared } from "./IMotionIntervalPrepared";
  * Returns: The readers.
  */
 export function prepareMotionClock(
-  clock: Pick<IAutoMovieMotionClock, "linear" | "progress">,
+  clock: Pick<IAutoMovieMotionClock, "linear" | "ratio">,
   start: string,
   end: string,
 ): IMotionIntervalPrepared {
   return {
     linear: clock.linear(start, end),
-    progress: clock.progress(start, end),
+    progress: clock.ratio(start, end),
   };
 }

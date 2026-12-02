@@ -235,7 +235,7 @@ export namespace IAutoMovieMotionHumanLook {
     cue?: "seen" | "signal";
 
     /** Seconds since the action's start at which the shift is read. */
-    seconds: number;
+    time: number;
 
     /**
      * The posture the shift starts from; the posture the action is entered in when
@@ -302,9 +302,9 @@ export namespace IAutoMovieMotionHumanLook {
     layers: readonly IAutoMovieMotionHumanGaze.ILayer[];
 
     /** The window's start, film seconds. */
-    from: number;
+    start: number;
 
     /** The window's end, film seconds, after `from`. */
-    to: number;
+    end: number;
   }
 }

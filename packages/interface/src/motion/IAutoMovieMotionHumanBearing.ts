@@ -34,10 +34,10 @@ export namespace IAutoMovieMotionHumanBearing {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant it bears from. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it lets go at; it bears past the action when absent. */
-    to?: Instant;
+    end?: Instant;
 
     /** The supports it replaces, released only once it bears; none when absent. */
     replaces?: readonly IAutoMovieMotionHumanEffector[];
@@ -82,10 +82,10 @@ export namespace IAutoMovieMotionHumanBearing {
     depth: number;
 
     /** The instant the chest starts to yield. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it stops yielding, fully recoiled. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -120,10 +120,10 @@ export namespace IAutoMovieMotionHumanBearing {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the coupling holds from: the body rests on its bearers. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it is released at. */
-    to: Instant;
+    end: Instant;
 
     /**
      * The instant a bearer's hands leave for their holds, reaching them at `from`,

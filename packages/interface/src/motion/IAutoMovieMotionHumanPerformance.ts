@@ -175,11 +175,11 @@ export namespace IAutoMovieMotionHumanPerformance {
    * (`simulations`).
    */
   export interface IView {
-    /** The resolved schedule. Use {@link instant} to resolve a played action cue. */
+    /** The resolved schedule. Use {@link time} to resolve a played action cue. */
     readonly schedule: IAutoMovieSchedule;
 
     /** Seconds from 0 to the last action's end. */
-    readonly duration: number;
+    readonly end: number;
 
     /** The people, as the performance was given them. */
     readonly performers: readonly IAutoMovieMotionHumanPerformer[];
@@ -188,31 +188,31 @@ export namespace IAutoMovieMotionHumanPerformance {
      * A person's displayed canonical pose at a film second.
      *
      * @param subject The person.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The pose.
      */
-    pose(subject: string, seconds: number): IAutoMoviePose;
+    pose(subject: string, t: number): IAutoMoviePose;
 
     /**
      * A person's active posture at a film second, before layers: the posture the
      * active action writes, or the standing posture before the first.
      *
      * @param subject The person.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The posture.
      */
-    posture(subject: string, seconds: number): IAutoMovieMotionHumanPosture;
+    posture(subject: string, t: number): IAutoMovieMotionHumanPosture;
 
     /**
      * A person's world bones at a film second.
      *
      * @param subject The person.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns Resolved bones by rig bone.
      */
     bones(
       subject: string,
-      seconds: number,
+      t: number,
     ): IAutoMovieResolvedBones;
 
     /**
@@ -232,10 +232,10 @@ export namespace IAutoMovieMotionHumanPerformance {
      * where it struck (`HumanPropFlight`) until a later grip takes it.
      *
      * @param subject The prop.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns Its frame.
      */
-    prop(subject: string, seconds: number): IAutoMovieRigidTransform;
+    prop(subject: string, t: number): IAutoMovieRigidTransform;
 
     /**
      * A prop's named point as a world frame at a film second
@@ -243,7 +243,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      *
      * @param subject The prop.
      * @param point The point's name.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The point's world frame, metres.
      * @throws {AutoMovieMotionHumanRefusal} When the prop or its point is
      *   unknown.
@@ -251,7 +251,7 @@ export namespace IAutoMovieMotionHumanPerformance {
     site?(
       subject: string,
       point: string,
-      seconds: number,
+      t: number,
     ): IAutoMovieRigidTransform;
 
     /**
@@ -262,10 +262,10 @@ export namespace IAutoMovieMotionHumanPerformance {
      * absent from the record starts at its leader's zero.
      *
      * @param subject The prop.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns Travel by articulation id, in each articulation's own unit.
      */
-    state(subject: string, seconds: number): Record<string, number>;
+    state(subject: string, t: number): Record<string, number>;
 
     /**
      * A prop's flights in film order (`HumanPropFlight`): each launch an action
@@ -308,12 +308,12 @@ export namespace IAutoMovieMotionHumanPerformance {
      * and every frame rate reads the same state (`HumanPerformanceSoft`).
      *
      * @param subject The soft prop.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns World metres, row-major `[x, y, z, ...]`.
      * @throws {AutoMovieMotionHumanRefusal} When the prop is not soft or the
      *   performance outlasts its domain's step budget.
      */
-    soft(subject: string, seconds: number): number[];
+    soft(subject: string, t: number): number[];
 
     /**
      * The force a soft prop pulls a gripping hand with at a film second
@@ -323,7 +323,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      * @param subject The soft prop.
      * @param person The gripping person.
      * @param side The hand.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns Newtons on the hand, world frame; zero when the hand does not hold
      *   the prop or its domain declares no compliance.
      */
@@ -331,7 +331,7 @@ export namespace IAutoMovieMotionHumanPerformance {
       subject: string,
       person: string,
       side: AutoMovieHumanSide,
-      seconds: number,
+      t: number,
     ): IAutoMovieVector3;
 
     /**
@@ -345,12 +345,12 @@ export namespace IAutoMovieMotionHumanPerformance {
      * counts matching played events in declaration order. An offset applies to
      * the selected second.
      *
-     * @param at The instant.
+     * @param event The instant.
      * @returns The film second.
      * @throws {AutoMovieMotionHumanRefusal} For an unknown anchor or cue track,
      *   or an absent event occurrence.
      */
-    instant(at: AutoMovieMotionHumanScheduledInstant): number;
+    time(event: AutoMovieMotionHumanScheduledInstant): number;
 
     /**
      * A person's placed actions, in order.
@@ -373,7 +373,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      * A target's world point and outward normal at a film second.
      *
      * @param target The target.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @param frame The aiming person's own frame and body, including their
      *   optional subject id so a carried or mounted prop is read on the supplied
      *   bones, as a self target is.
@@ -381,7 +381,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      */
     aim(
       target: IAutoMovieMotionTarget,
-      seconds: number,
+      t: number,
       frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
     ): IAutoMovieMotionHumanPerformanceAim.IResult;
 

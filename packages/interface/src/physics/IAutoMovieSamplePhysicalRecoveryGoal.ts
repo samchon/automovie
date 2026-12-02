@@ -35,7 +35,7 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
     height: number;
 
     /** Requested local seconds. */
-    seconds: number;
+    time: number;
   }
 
   /**

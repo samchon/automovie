@@ -311,7 +311,7 @@ function planHumanCaneSweep(
         n: number,
       ): IAutoMovieMotionEvent => ({
         name: `touch${n + 1}`,
-        share: touch.at / duration,
+        ratio: touch.at / duration,
       }),
     ),
     contacts: [...under.contacts, humanHeldGrip(held)],

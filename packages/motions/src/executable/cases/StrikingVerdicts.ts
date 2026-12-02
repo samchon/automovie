@@ -74,7 +74,7 @@ export namespace StrikingVerdicts {
   /*
    * The part of a segment its event seconds and peak are read from.
    */
-  export type ITimed = Pick<IAutoMovieMotionHumanSegment, "start" | "end"> & {
+  export type ITimed = Pick<IAutoMovieMotionHumanSegment, "offset" | "end"> & {
     /*
      * The plan's events, duration and planned contact.
      */
@@ -164,7 +164,7 @@ export namespace StrikingVerdicts {
     )?.share;
     return share === undefined
       ? undefined
-      : segment.start + share * segment.plan.duration;
+      : segment.offset + share * segment.plan.duration;
   }
 
   /*
@@ -178,7 +178,7 @@ export namespace StrikingVerdicts {
     return Math.min(
       segment.end,
       contact !== undefined
-        ? segment.start + contact
+        ? segment.offset + contact
         : (at(segment, "shown") ?? at(segment, "chamber") ?? segment.end),
     );
   }
@@ -208,7 +208,7 @@ export namespace StrikingVerdicts {
     const name: string = `${strike.id} ${g.id} contact`;
     const params: StrikingVerdicts.IDeclared = g.params;
     const landing: number | undefined = humanContactSeconds(g.plan);
-    if (landing !== undefined && g.end < g.start + landing - 1e-9)
+    if (landing !== undefined && g.end < g.offset + landing - 1e-9)
       return {
         name,
         passed: strike.stop === undefined,
@@ -382,9 +382,9 @@ export namespace StrikingVerdicts {
         continue;
       const from: number = Math.max(
         g.entryTime,
-        g.start + c.from * g.plan.duration,
+        g.offset + c.start * g.plan.duration,
       );
-      const to: number = Math.min(g.end, g.start + c.to * g.plan.duration);
+      const to: number = Math.min(g.end, g.offset + c.end * g.plan.duration);
       if (to <= from) continue;
       const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["ballLeft"] =
         strike.body.surfaces.sockets[
@@ -472,7 +472,7 @@ export namespace StrikingVerdicts {
     let samples: number = 0;
     for (let t: number = from; t <= to + 1e-9; t += 1 / 48) {
       const asked: IAutoMovieHumanLimbGoal | undefined = g.plan.posture(
-        t - g.start,
+        t - g.offset,
       ).limbs[`${side}Leg`];
       if (asked === undefined) continue;
       samples++;

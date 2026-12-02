@@ -96,8 +96,8 @@ export function prepareHumanArmMoveMove(
   }
   return {
     channels: left ? ["leftArm", "leftHand"] : ["rightArm", "rightHand"],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write,
   };
 }

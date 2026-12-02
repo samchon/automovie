@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanHeldUse {
      */
     context: Pick<
       IAutoMovieMotionHumanActionContext,
-      "body" | "entry" | "prop" | "start" | "subject"
+      "body" | "entry" | "prop" | "offset" | "subject"
     >;
     /** Action-relative clock shared with the primary hand's use. */
     clock: IAutoMovieMotionClock;
@@ -88,12 +88,12 @@ export namespace IAutoMovieMotionHumanHeldUse {
      */
     goal: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ) => IAutoMovieHumanLimbGoal;
     /**
      * Retained synchronous blend-weight callback in action-relative seconds;
      * returns the assisting hand's dimensionless contribution.
      */
-    weight: (seconds: number) => number;
+    weight: (t: number) => number;
   }
 }

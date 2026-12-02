@@ -58,7 +58,7 @@ export namespace StrikingAim {
   ): number[] {
     if (timing.impact <= timing.launch)
       throw new Error("A strike's contact comes after its launch");
-    const last: number = timing.impact - timing.latency - timing.shortest;
+    const last: number = timing.impact - timing.delay - timing.shortest;
     const out: number[] = [timing.launch];
     for (let k: number = 1; ; k++) {
       const t: number = timing.launch + k * timing.step;
@@ -130,7 +130,7 @@ export namespace StrikingAim {
     const units: IAutoMovieSuperposeMinimumJerk.IUnit[] = times
       .slice(1)
       .map((time: number, i: number): IAutoMovieSuperposeMinimumJerk.IUnit => {
-        const start: number = time + timing.latency;
+        const start: number = time + timing.delay;
         return {
           displacement: AutoMovieEngineVector3.subtract(
             predictions[i + 1]!,

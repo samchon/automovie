@@ -29,14 +29,14 @@ export function useToolClock(
       ? (2 * Math.PI * work.radius) / TOOL_STROKE_SPEED
       : TOOL_PERIODS[kind];
   const phases: IAutoMovieMotionClockPhase[] = [
-    { name: "reaching", seconds: travel },
+    { name: "reaching", duration: travel },
   ];
   for (let k: number = 1; k <= cycles; k++)
     phases.push(
-      { name: k === 1 ? "ready" : `cycle${k}`, seconds: period / 2 },
-      { name: `contact${k}`, seconds: period / 2 },
+      { name: k === 1 ? "ready" : `cycle${k}`, duration: period / 2 },
+      { name: `contact${k}`, duration: period / 2 },
     );
-  phases.push({ name: "recover", seconds: travel });
+  phases.push({ name: "recover", duration: travel });
   return motionMannerTime(motionClockSequence(phases), modifiers, {
     holds: [],
   });

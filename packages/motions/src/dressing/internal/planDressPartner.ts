@@ -80,9 +80,9 @@ export function planDressPartner(
           ? { freedom: "preferred" as const, setback: 0 }
           : { via: params.point }),
         ...(bond === undefined ? {} : { bond }),
-        from: "start",
-        at: "stroke",
-        to: "end",
+        start: "start",
+        time: "stroke",
+        end: "end",
       }),
     ],
     decisive: "stroke",

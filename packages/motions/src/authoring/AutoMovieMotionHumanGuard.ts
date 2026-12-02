@@ -111,17 +111,17 @@ export namespace AutoMovieMotionHumanGuard {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.ITake<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const formed: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const formed: number = props.phases.time(props.end);
     const end: number =
-      props.until === undefined
-        ? props.phases.duration
-        : props.phases.at(props.until);
+      props.holdEnd === undefined
+        ? props.phases.end
+        : props.phases.time(props.holdEnd);
     if (formed <= start || end < formed)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: formed <= start ? "to" : "until",
-        value: formed <= start ? props.to : props.until,
+        value: formed <= start ? props.end : props.holdEnd,
         feasible: {
           kind: "range",
           minimum: formed <= start ? start : formed,
@@ -262,7 +262,7 @@ export namespace AutoMovieMotionHumanGuard {
         AutoMovieEngineVector3.distance(leaves.ankle, lands.ankle) >
           HUMAN_STANCE_STAY,
     );
-    const duration: number = props.phases.duration;
+    const duration: number = props.phases.end;
     return prepareHumanPart({
       tracks: [
         root,
@@ -296,8 +296,8 @@ export namespace AutoMovieMotionHumanGuard {
           {
             part: `${side}Foot`,
             kind: "plant",
-            from: step.end / duration,
-            to: 1,
+            start: step.end / duration,
+            end: 1,
             support: { kind: "ground" },
           },
         ],
@@ -344,13 +344,13 @@ export namespace AutoMovieMotionHumanGuard {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IHold<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start,
@@ -535,12 +535,12 @@ export namespace AutoMovieMotionHumanGuard {
         from.motion.events.find(
           (event: IAutoMovieMotionEvent): boolean =>
             event.name === props.contact,
-        )?.share ?? from.share;
+        )?.ratio ?? from.share;
       return Math.max(
         props.least,
         AutoMovieMotionHumanVariation.quantity(context, {
           range: props.same ? props.intervals.same : props.intervals.alternating,
-        }).value - Math.max(0, (from.share - contact) * from.motion.duration),
+        }).value - Math.max(0, (from.share - contact) * from.motion.end),
       );
     }
     function way(side: AutoMovieHumanSide): number {

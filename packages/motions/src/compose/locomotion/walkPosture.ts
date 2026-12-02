@@ -85,7 +85,7 @@ export function prepareWalkPosture(
       legs: readonly AutoMovieHumanSide[] = WALK_REACH_SIDES,
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(steps.duration, Math.max(0, time));
+      const t: number = Math.min(steps.end, Math.max(0, time));
       const phase: number = steps.phase(t);
       const amount: number = steps.amount(t);
       const swing: number = Math.sin(2 * Math.PI * phase) * amount;

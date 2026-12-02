@@ -78,8 +78,8 @@ export function braceOnThigh(
   return humanArmCarryCarried({
     body,
     side,
-    from: 0,
-    to: duration,
+    start: 0,
+    end: duration,
     rest,
     weight,
     ...(span === undefined ? {} : { span, on: `${side}UpperLeg` }),

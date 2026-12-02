@@ -23,7 +23,7 @@ export interface IAutoMovieMotionHumanPlacedAction {
   motion: IAutoMovieMotionHumanPrepared;
 
   /** Film second of its time zero. */
-  start: number;
+  offset: number;
 
   /** Film second it becomes active. */
   entryTime: number;

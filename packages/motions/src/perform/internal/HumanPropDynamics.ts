@@ -187,8 +187,8 @@ export namespace HumanPropDynamics {
     };
     const mass: number = body.mass;
     const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory = slide({
-      from: drive.from,
-      to: drive.to,
+      start: drive.start,
+      end: drive.end,
       ...(drive.breaks === undefined ? {} : { breaks: drive.breaks }),
       mass,
       friction: body.friction,
@@ -242,7 +242,7 @@ export namespace HumanPropDynamics {
     const braked: number = props.kinetic * mass * g;
     const pieces: IPiece[] = [];
     let x0: readonly number[] = [0, 0];
-    for (const [start, end] of spans(props.from, props.to, props.breaks)) {
+    for (const [start, end] of spans(props.start, props.end, props.breaks)) {
       const inside: (t: number) => number = prepareInside(start, end);
       function force(t: number): number {
         return props.force(inside(t));
@@ -270,8 +270,8 @@ export namespace HumanPropDynamics {
         return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
           f: sliding,
           x0: x,
-          t0: start,
-          t1: until,
+          start: start,
+          end: until,
           h: until - start,
         });
       }
@@ -281,8 +281,8 @@ export namespace HumanPropDynamics {
           AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
             f: law,
             x0,
-            t0,
-            t1: end,
+            start: t0,
+            end: end,
           });
         function knot(k: number): number {
           return path.times[k]!;
@@ -321,7 +321,7 @@ export namespace HumanPropDynamics {
         t0 = hi;
       }
     }
-    return joined(props.from, props.to, pieces);
+    return joined(props.start, props.end, pieces);
   }
 
   /*
@@ -355,8 +355,8 @@ export namespace HumanPropDynamics {
             dx: [x[1]!, torque(inside(t)) / inertia],
           }),
           x0,
-          t0: from,
-          t1: to,
+          start: from,
+          end: to,
         });
       pieces.push({ end: to, path });
       x0 = path.at(to).x;
@@ -452,8 +452,8 @@ export namespace HumanPropDynamics {
       ),
     );
     return {
-      t0: start,
-      t1: end,
+      start: start,
+      end: end,
       h: pieces[0]!.path.h,
       knots: times.length,
       times,

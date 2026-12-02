@@ -129,18 +129,18 @@ export namespace HumanPerformanceSimulation {
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
   ): Promise<IReading> {
-    const count: number = Math.round((window.to - window.from) * RATE);
+    const count: number = Math.round((window.end - window.start) * RATE);
     const duration: number = count / RATE;
     if (
-      window.from < 0 ||
+      window.start < 0 ||
       count < 1 ||
-      window.from + duration > performance.duration + 1e-9 ||
+      window.start + duration > performance.end + 1e-9 ||
       duration * RATE !== count
     )
       throw refusal(
         "window",
         window,
-        `a window must lie within the film's ${performance.duration} s and last at least one ${RATE} Hz interval`,
+        `a window must lie within the film's ${performance.end} s and last at least one ${RATE} Hz interval`,
       );
     const subjects: readonly string[] =
       window.subjects ??
@@ -161,7 +161,7 @@ export namespace HumanPerformanceSimulation {
           `${subject} is not a simulated performer of the performance`,
         );
     const clock: bindHumanSimulationGrips.IClock = {
-      start: window.from,
+      start: window.start,
       count,
       rate: RATE,
     };
@@ -177,7 +177,7 @@ export namespace HumanPerformanceSimulation {
         const bones: readonly IAutoMovieResolvedBones[] = Array.from(
           { length: count + 1 },
           (_: unknown, step: number): IAutoMovieResolvedBones =>
-            performance.bones(subject, window.from + step / RATE),
+            performance.bones(subject, window.start + step / RATE),
         );
         return {
           subject,
@@ -199,8 +199,8 @@ export namespace HumanPerformanceSimulation {
         if (
           !falls(
             performance.segments(subject),
-            window.from,
-            window.from + duration,
+            window.start,
+            window.start + duration,
           )
         )
           return count + 1;
@@ -224,7 +224,7 @@ export namespace HumanPerformanceSimulation {
     // Kinematic motion follows a window that ends before the film does, so
     // the solver hands every segment back over the last handoff interval.
     const end: number =
-      window.from + duration < performance.duration - 1e-9
+      window.start + duration < performance.end - 1e-9
         ? count - Math.ceil(planHumanSimulationBody.HANDOFF * RATE)
         : count;
     // Kinematic mode shows the authored motion, whose grips already close,
@@ -301,7 +301,7 @@ export namespace HumanPerformanceSimulation {
         mode: structuredClone(mode),
         simulation,
       },
-      end: window.from + duration,
+      end: window.start + duration,
       last: end === count,
       performers: members.map(
         ({ subject, body, profile }: IHumanSimulationMember): IPerformer => ({
@@ -335,7 +335,7 @@ export namespace HumanPerformanceSimulation {
     if (performer(reading, subject) === undefined)
       return (): boolean => false;
     const { end, last }: IReading = reading;
-    const start: number = reading.record.window.from;
+    const start: number = reading.record.window.start;
     return last
       ? (t: number): boolean => start <= t
       : (t: number): boolean => start <= t && t < end;
@@ -368,9 +368,9 @@ export namespace HumanPerformanceSimulation {
     const { profile, read }: IPerformer = performer(reading, subject)!;
     const cache: IAutoMovieMotionHumanSimulation["simulation"]["cache"] =
       reading.record.simulation.cache;
-    const start: number = reading.record.window.from;
+    const start: number = reading.record.window.start;
     return (t: number, kinematic: IAutoMoviePose): IAutoMoviePose => {
-      const time: number = Math.min(cache.duration, Math.max(0, t - start));
+      const time: number = Math.min(cache.end, Math.max(0, t - start));
       const owned: readonly boolean[] = profile.segments.map(
         ({ bone }: IAutoMoviePhysicalSegment): boolean =>
           cache.ownershipAt(subject, bone, time) !== "authored",
@@ -414,7 +414,7 @@ export namespace HumanPerformanceSimulation {
           contact: IAutoMovieMotionHumanSegment["motion"]["contacts"][number],
         ): boolean => {
           const opens: number =
-            segment.start + contact.from * segment.motion.duration;
+            segment.offset + contact.start * segment.motion.end;
           return (
             contact.kind === "lie" &&
             segment.entryTime <= opens &&

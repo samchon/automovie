@@ -60,9 +60,9 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
         ? lift > AutoMovieEnginePhysicalStanceBalance.LIFT
         : lift < AutoMovieEnginePhysicalStanceBalance.RESEAT;
       const turned: boolean =
-        opposite && t - seat.since >= AutoMovieEnginePhysicalStanceBalance.DWELL;
+        opposite && t - seat.start >= AutoMovieEnginePhysicalStanceBalance.DWELL;
       const seated: boolean = turned ? !seat.seated : seat.seated;
-      const since: number = !opposite || turned ? t : seat.since;
+      const since: number = !opposite || turned ? t : seat.start;
       const load: number = lowPass(seat.load ?? 0, input.load);
       const bearing: number = input.grounded
         ? toward(seat.bearing ?? 1, 1)
@@ -76,7 +76,7 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
         seat: {
           ...seat,
           seated,
-          since,
+          start: since,
           load,
           bearing,
           flat,

@@ -16,7 +16,7 @@ export interface IAutoMovieMotionPropMount {
   point: string;
 
   /** Share of this action from which the prop rides the socket. */
-  from: number;
+  start: number;
 
   /**
    * The prop's frame in the socket's frame where the action sets it exactly (a

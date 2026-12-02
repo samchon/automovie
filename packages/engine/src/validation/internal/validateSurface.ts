@@ -36,11 +36,11 @@ export function validateSurface(
         alpha,
       );
   }
-  if (surface.availableFrom !== undefined && surface.availableFrom < 0)
+  if (surface.availableStart !== undefined && surface.availableStart < 0)
     collector.push(
       "range",
       `${path}.availableFrom`,
       "a scoped surface availability start must be nonnegative",
-      surface.availableFrom,
+      surface.availableStart,
     );
 }

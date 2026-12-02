@@ -55,27 +55,27 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
   // (`IAutoMovieMotionHumanBalance`); without it the seat socket goes
   // back on its own minimum-jerk progress and no centre of mass is read.
   const clock: IAutoMovieMotionClock = motionClock(duration, [
-    { name: "commit", seconds: contact },
-    { name: "seatContact", seconds: contact },
-    { name: "seated", seconds: descent },
+    { name: "commit", time: contact },
+    { name: "seatContact", time: contact },
+    { name: "seated", time: descent },
   ]);
 
   const total: number = prefix + duration;
   const timing: Parameters<typeof HumanPhysics.prepare>[3] = {
-    duration: total,
+    end: total,
     events: clock.events().map(
       (event: Event): Event => ({
         ...event,
-        share: (prefix + duration * event.share) / total,
+        ratio: (prefix + duration * event.ratio) / total,
       }),
     ),
   };
   const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     context.params,
     { balance: { by: "hips" } },
-    context.start,
+    context.offset,
     timing,
-    context.instant,
+    context.time,
   );
   if (window !== null && window.by !== "hips")
     throw new AutoMovieMotionHumanRefusal({
@@ -89,7 +89,7 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
   function freeTravel(t: number): number {
     return AutoMovieEngineMotionSampling.minimumJerkShare(t / across);
   }
-  if (window === null || window.from >= prefix + contact || window.to <= prefix)
+  if (window === null || window.start >= prefix + contact || window.end <= prefix)
     return { clock, window, travel: freeTravel };
   const fall: number = Math.min(
     contact,
@@ -151,8 +151,8 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
     // trajectory (`prepareHumanSampledTrajectory`, Flash and Hogan's minimum-jerk
     // path through them), so a read evaluates one quintic.
     return prepareHumanSampledTrajectory({
-      from: Math.min(held, Math.max(0, window.from - prefix)),
-      to: Math.min(held, Math.max(0, window.to - prefix)),
+      from: Math.min(held, Math.max(0, window.start - prefix)),
+      to: Math.min(held, Math.max(0, window.end - prefix)),
       sample: (t: number): number[] => [balanced(t)],
       tolerance: { kind: "absolute", absolute: HUMAN_BALANCE_TOLERANCE / way },
       step: HUMAN_ARM_TRAJECTORY_STEP,

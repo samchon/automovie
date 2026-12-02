@@ -100,7 +100,7 @@ export function pushSledPlan(
   const walking: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams> =
     {
       ...context,
-      start: context.start + pushSled.SETTLE,
+      offset: context.offset + pushSled.SETTLE,
       params: {
         to: p.to,
         pace: "slow",
@@ -117,7 +117,7 @@ export function pushSledPlan(
           ...context,
           params: { hold: p.duration },
         } as IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>);
-  const duration: number = base.duration;
+  const duration: number = base.end;
   AutoMovieMotionHumanRefusal.Bound.above(
     "walk",
     duration,
@@ -417,10 +417,10 @@ export function pushSledPlan(
   const carrier: IHumanArmJointTrajectoryCarrier =
     humanArmJointTrajectoryCarrier(body);
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
       ...base.events,
-      { name: "gripped", share: pushSled.SETTLE / duration },
+      { name: "gripped", ratio: pushSled.SETTLE / duration },
     ],
     contacts: [
       ...base.contacts,
@@ -432,8 +432,8 @@ export function pushSledPlan(
           ...(p.moves === false
             ? { kind: "bear" as const, load: 0 }
             : { kind: "grip" as const }),
-          from: pushSled.SETTLE / duration,
-          to: 1,
+          start: pushSled.SETTLE / duration,
+          end: 1,
           support: { kind: "prop", subject: p.sled },
         }),
       ),

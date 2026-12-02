@@ -66,8 +66,8 @@ export namespace AutoMovieMotionHumanGrapple {
       parts: [
         AutoMovieMotionHumanTrunk.lean(context, {
           phases,
-          from: "tip",
-          to: "end",
+          start: "tip",
+          end: "end",
           rise: 0.5,
           fall: 0.5,
           toward: { type: "heading", azimuth: 0 },

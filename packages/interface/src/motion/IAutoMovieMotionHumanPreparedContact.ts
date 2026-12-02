@@ -14,10 +14,10 @@ export interface IAutoMovieMotionHumanPreparedContact {
   kind: IAutoMovieMotionHumanContactWindow["kind"];
 
   /** Start share. */
-  from: number;
+  start: number;
 
   /** End share. */
-  to: number;
+  end: number;
 
   /** The frame the contact bears on. */
   support: IAutoMovieMotionHumanContactWindow.ISupport;

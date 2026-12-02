@@ -35,8 +35,8 @@ export function prepareFormationTrajectoryFrame(
       s[Math.min(i + 1, s.length - 1)]!;
     const k: number = Math.min(i, s.length - 2);
     records.push({
-      start: a.seconds,
-      length: b.seconds - a.seconds,
+      start: a.time,
+      length: b.time - a.time,
       a,
       dx: b.x - a.x,
       dy: b.y - a.y,
@@ -55,7 +55,7 @@ export function prepareFormationTrajectoryFrame(
     typeof AutoMovieEngineKeyframeSearch.prepareSegment
   > = AutoMovieEngineKeyframeSearch.prepareSegment(
     s.length,
-    (index: number): number => s[index]!.seconds,
+    (index: number): number => s[index]!.time,
     "next",
   );
   return (t: number): formationTrajectoryFrame.IPlace => {

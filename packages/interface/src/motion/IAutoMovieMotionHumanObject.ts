@@ -180,7 +180,7 @@ export namespace IAutoMovieMotionHumanObject {
     held?: AutoMovieHumanSide | "none";
 
     /** The second, since the action's start; 0 when absent. */
-    seconds?: number;
+    time?: number;
   }
 
   /** A site read from a prop (`AutoMovieMotionHumanObject.site`). */
@@ -219,6 +219,6 @@ export namespace IAutoMovieMotionHumanObject {
     target: IAutoMovieMotionFrameTarget;
 
     /** The second, since the action's start. */
-    seconds: number;
+    time: number;
   }
 }

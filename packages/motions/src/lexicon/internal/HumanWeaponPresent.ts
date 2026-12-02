@@ -183,7 +183,7 @@ export namespace HumanWeaponPresent {
         }: IHumanWeaponPosePosed = HumanWeaponPose(
           context,
           context.carrier?.posture(0) ?? context.entry.posture,
-          context.start,
+          context.offset,
           s,
           context.entry.base.kind === "seated",
         );
@@ -288,7 +288,7 @@ export namespace HumanWeaponPresent {
         const raised: number =
           (presented.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "ready",
-          )?.share ?? 0) * presented.duration;
+          )?.ratio ?? 0) * presented.end;
         return trajectoryArmGoal({
           context,
           plan: prepareHumanWeaponPresentPlacedElbows(
@@ -300,9 +300,9 @@ export namespace HumanWeaponPresent {
           grasp: ["hand"],
           span: {
             start: 0,
-            ready: Math.max(raised, Math.min(set, presented.duration)),
-            relax: presented.duration,
-            end: presented.duration,
+            ready: Math.max(raised, Math.min(set, presented.end)),
+            relax: presented.end,
+            end: presented.end,
           },
           // The clock is the law's own, lengthened by a slower tempo.
           together: humanArmPlannedTogether(
@@ -344,7 +344,7 @@ export namespace HumanWeaponPresent {
             HumanWeaponPose(
               ahead,
               grip.posture,
-              ahead.start,
+              ahead.time,
               s,
               // A weighed grip reads no base: a seated rearward target is
               // refused here and so asks nothing of the grip.
@@ -373,7 +373,7 @@ export namespace HumanWeaponPresent {
             // entry frame supplies a finite key; least forbids accepting it.
             const lying: IAutoMovieRigidTransform = ahead
               .prop(p.gun)
-              .frame(ahead.start);
+              .frame(ahead.time);
             const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
               lying,
               s.tool.held!.frame,

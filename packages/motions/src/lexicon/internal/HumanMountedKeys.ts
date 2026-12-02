@@ -64,7 +64,7 @@ export function HumanMountedKeys(
     entry,
     slack,
     point: (id: string): IAutoMovieVector3 =>
-      back(HumanMountedFrame.prepareContact(support, id)(context.start)),
+      back(HumanMountedFrame.prepareContact(support, id)(context.offset)),
     contact: (id: string): IAutoMovieAffordance =>
       support.prop.affordances!.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,

@@ -250,7 +250,7 @@ export namespace balletPositions {
           ? prepareRisen(body, side, placed[side])
           : undefined;
       return {
-        at,
+        time: at,
         leave: end,
         place: placed[side],
         bears: true,
@@ -268,7 +268,7 @@ export namespace balletPositions {
       leave: number,
     ): IAutoMovieMotionHumanDanceFootKey {
       return {
-        at: 0,
+        time: 0,
         leave,
         place: {
           ankle: context.entry.feet[side].ankle,
@@ -305,7 +305,7 @@ export namespace balletPositions {
       key(back, 0.95 * arrive),
     ];
     return {
-      duration: end,
+      end: end,
       left: front === "left" ? frontKeys : backKeys,
       right: front === "left" ? backKeys : frontKeys,
       hips: (t: number): IAutoMovieVector3 => {
@@ -332,7 +332,7 @@ export namespace balletPositions {
       },
       yaw: (): number => entry.yaw,
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
-      instants: [{ name: "position", seconds: arrive }],
+      instants: [{ name: "position", time: arrive }],
     };
   }
 

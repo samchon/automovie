@@ -18,30 +18,30 @@ export interface IAutoMovieMotionEntityPlan<Link extends string = string> {
   entity: IAutoMovieEntity<Link>;
 
   /** The film second the movement begins. */
-  from: number;
+  start: number;
 
   /**
    * The film second it ends, at least `from`; `Infinity` for one that never
    * settles.
    */
-  to: number;
+  end: number;
 
   /**
    * The entity's pose at a film second.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The pose.
    */
-  pose(seconds: number): IAutoMovieMotionPose<Link>;
+  pose(t: number): IAutoMovieMotionPose<Link>;
 
   /**
    * The root's derivatives at a film second, in closed form where the law has
    * them.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The sample, or null when the law has no closed form there.
    */
-  rate(seconds: number): IAutoMovieMotionFrameSample | null;
+  rate(t: number): IAutoMovieMotionFrameSample | null;
 
   /** The periodic clocks the movement publishes; none when empty. */
   cycles: IAutoMovieMotionCycle[];
@@ -58,6 +58,6 @@ export namespace IAutoMovieMotionEntityPlan {
     name: string;
 
     /** Its film second. */
-    seconds: number;
+    time: number;
   }
 }

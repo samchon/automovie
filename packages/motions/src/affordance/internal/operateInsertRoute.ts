@@ -88,7 +88,7 @@ export function operateInsertRoute(
       mechanism: resolved,
       side,
       tool,
-      socket: context.aim(into, context.start),
+      socket: context.aim(into, context.offset),
       ...constants,
     }),
   };

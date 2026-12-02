@@ -45,8 +45,8 @@ export function prepareBendReleasedFingers(
   return {
     channels: [`${side}Hand`],
     reads: ["root", "trunk", `${side}Arm`, `${side}Hand`],
-    from: 0,
-    to: end,
+    start: 0,
+    end: end,
     write: (shown, t, _before) => {
       const w = weight(t);
       const joints = { ...shown.joints };

@@ -49,10 +49,10 @@ export function humanPoloTimetable(
     finish,
     duration,
     events: [
-      { name: "takeAway", share: takeAway / duration },
-      { name: "top", share: top / duration },
-      { name: "contact", share: contact / duration },
-      { name: "finish", share: finish / duration },
+      { name: "takeAway", ratio: takeAway / duration },
+      { name: "top", ratio: top / duration },
+      { name: "contact", ratio: contact / duration },
+      { name: "finish", ratio: finish / duration },
     ],
   };
 }

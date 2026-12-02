@@ -71,7 +71,7 @@ export namespace HumanCarriedHand {
     }
     const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
       context,
-      plan.duration,
+      plan.end,
     );
     // The hand's finger bones: no bone twice, as `humanGripBones` names a
     // digit's three bones by that digit's own name.

@@ -90,7 +90,7 @@ export namespace operateDrive {
    */
   export type IContext = Pick<
     IAutoMovieMotionHumanActionContext,
-    "prop" | "start"
+    "prop" | "offset"
   >;
 
   /*
@@ -98,7 +98,7 @@ export namespace operateDrive {
    */
   export type IClock = Pick<
     IAutoMovieMotionClock,
-    "at" | "duration" | "progress"
+    "time" | "end" | "ratio"
   >;
 
   /*
@@ -196,7 +196,7 @@ export namespace operateDrive {
     if (operated === undefined) return undefined;
     const articulation: string = operated.id;
     const before: Readonly<Record<string, number>> =
-      held.state?.(context.start) ?? {};
+      held.state?.(context.offset) ?? {};
     const initial: number | null = AutoMovieEngineAffordanceArticulation.travel(
       sites,
       before,
@@ -255,7 +255,7 @@ export namespace operateDrive {
         });
       return posed;
     }
-    const frame: IAutoMovieRigidTransform = held.frame(context.start);
+    const frame: IAutoMovieRigidTransform = held.frame(context.offset);
 
     // A hinge's own line, read off the prop posed where the stroke starts.
     const line: IAutoMovieMotionHumanOperateDrive.ILine | undefined = (():
@@ -278,7 +278,7 @@ export namespace operateDrive {
       };
       if (followers.length !== 0) {
         const source: Readonly<Record<string, number>> =
-          t === undefined || t === context.start
+          t === undefined || t === context.offset
             ? before
             : (held.state?.(t) ?? before);
         for (const id of followers) {
@@ -317,7 +317,7 @@ export namespace operateDrive {
     part: IAutoMovieMotionHumanOperateDrive.IPart | undefined,
   ): IAutoMovieMotionHumanOperateDrive.IHinge {
     if (mechanism.hinge !== undefined)
-      return { point: context.aim(mechanism.hinge, context.start).point };
+      return { point: context.aim(mechanism.hinge, context.offset).point };
     if (part?.line !== undefined) return part.line;
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -392,11 +392,11 @@ export namespace operateDrive {
     return {
       prop: part.prop,
       articulation: part.articulation,
-      from: clock.at("strokeStart") / clock.duration,
-      to: clock.at("strokeEnd") / clock.duration,
+      start: clock.time("strokeStart") / clock.end,
+      end: clock.time("strokeEnd") / clock.end,
       travel: (seconds: number): number =>
         part.base +
-        part.amount * clock.progress("strokeStart", "strokeEnd", seconds),
+        part.amount * clock.ratio("strokeStart", "strokeEnd", seconds),
     };
   }
 }

@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanThrowObjectLaunch {
     velocity: IAutoMovieVector3;
 
     /** Seconds since the action's start of the release. */
-    seconds: number;
+    time: number;
 
     /** The target point the path passes through, world metres. */
     target: IAutoMovieVector3;

@@ -22,10 +22,10 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  */
 export interface IAutoMovieMotionHumanFlight {
   /** Take-off, a share of the action's duration. */
-  from: number;
+  start: number;
 
   /** Touchdown, a share of the action's duration, after `from`. */
-  to: number;
+  end: number;
 
   /**
    * The whole-body angular momentum about the centre of mass: given, world kg
@@ -79,13 +79,13 @@ export namespace IAutoMovieMotionHumanFlight {
      * Where the flight leaves: the point that flies (the body's centre of
      * mass, a hand), read at the action's start.
      */
-    from: IAutoMovieMotionFrameTarget;
+    start: IAutoMovieMotionFrameTarget;
 
     /**
      * Where the flight arrives, read at the action's start: a landing
      * surface's point, a rim the hands reach.
      */
-    to: IAutoMovieMotionFrameTarget;
+    end: IAutoMovieMotionFrameTarget;
 
     /**
      * The highest point's height above `from`, metres; positive, and at least
@@ -97,7 +97,7 @@ export namespace IAutoMovieMotionHumanFlight {
      * The flight's seconds from `from` to `to`; positive. Absent when `apex`
      * is given.
      */
-    seconds?: number;
+    duration?: number;
   }
 
   /** A ballistic flight solved in closed form. */
@@ -106,7 +106,7 @@ export namespace IAutoMovieMotionHumanFlight {
     velocity: IAutoMovieVector3;
 
     /** The flight's seconds from `from` to `to`. */
-    seconds: number;
+    duration: number;
   }
 
   /**
@@ -123,13 +123,13 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The take-off instant, where the body leaves its support. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The instant the arc ends: a touchdown, or a hold the body catches (a
      * rim, a bar) that a hang base takes from. After `from`.
      */
-    to: Instant;
+    end: Instant;
 
     /**
      * The point that flies, read at `from`: the body's centre of mass place,
@@ -226,7 +226,7 @@ export namespace IAutoMovieMotionHumanFlight {
    */
   export interface IBounced {
     /** The bout's seconds, from the first push to standing on the bed. */
-    seconds: number;
+    duration: number;
 
     /** Each flight's take-off second. */
     takeoffs: number[];
@@ -253,13 +253,13 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the first push starts. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The instant the body stands still on the bed after the last landing;
      * at least `bounced`'s `seconds` after `from`.
      */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -289,7 +289,7 @@ export namespace IAutoMovieMotionHumanFlight {
     touchdown: number;
 
     /** The swing's seconds, from the take-off to standing on the landing. */
-    seconds: number;
+    duration: number;
   }
 
   /**
@@ -304,13 +304,13 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The take-off instant, the feet leaving the ground. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the hands let go; `swung`'s `release` after `from`. */
     release: Instant;
 
     /** The instant the body stands settled on the landing. */
-    to: Instant;
+    end: Instant;
 
     /** The rope's line the hands hold, a prop's site. */
     rope: IAutoMovieMotionFrameTargetSite;
@@ -329,10 +329,10 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the body starts to fall. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the lowered body stands on the floor. */
-    to: Instant;
+    end: Instant;
 
     /** How far the body falls free before the line takes it, metres; positive. */
     drop: number;
@@ -365,10 +365,10 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The body starts down into its crouch or its last step. */
-    from: Instant;
+    start: Instant;
 
     /** The last foot leaves. */
-    at: Instant;
+    time: Instant;
 
     /** The feet that push. */
     feet: "both" | AutoMovieHumanSide;
@@ -395,10 +395,10 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The first foot touches. */
-    at: Instant;
+    time: Instant;
 
     /** The body stands. */
-    to: Instant;
+    end: Instant;
 
     /** The feet that land, the first one first. */
     feet: "both" | "leftFirst" | "rightFirst";
@@ -451,7 +451,7 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The feet or hands leave. */
-    from: Instant;
+    start: Instant;
 
     /** The shape is reached; a fifth of the flight in when absent. */
     closed?: Instant;
@@ -460,7 +460,7 @@ export namespace IAutoMovieMotionHumanFlight {
     open?: Instant;
 
     /** The feet or hands touch. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A long fall, as `AutoMovieMotionHumanFlight.measureFall` takes it. */
@@ -508,13 +508,13 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The body leaves its support. */
-    from: Instant;
+    start: Instant;
 
     /** The canopy starts to inflate; required with `canopy`. */
     open?: Instant;
 
     /** The feet touch. */
-    to: Instant;
+    end: Instant;
 
     /** Whole-body postures over the fall; the entry's when absent. */
     keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
@@ -541,13 +541,13 @@ export namespace IAutoMovieMotionHumanFlight {
     launch: ILaunch;
 
     /** The launch acts. */
-    from: Instant;
+    start: Instant;
 
     /** The landing part touches. */
-    at: Instant;
+    time: Instant;
 
     /** The body rests on it, or hands over to a roll or slide. */
-    to: Instant;
+    end: Instant;
 
     /** The part that lands. */
     land: "back" | "leftSide" | "rightSide" | "front" | "hands" | "feet";
@@ -565,7 +565,7 @@ export namespace IAutoMovieMotionHumanFlight {
     seat: IAutoMovieMotionFrameTargetSite;
 
     /** Seconds from the action's start at which it is left. */
-    seconds: number;
+    time: number;
 
     /** Velocity the push adds in the seat's frame, m/s; none when absent. */
     push?: IAutoMovieVector3;
@@ -588,13 +588,13 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The seat is left. */
-    from: Instant;
+    start: Instant;
 
     /** The feet touch, as `measureLeap` times it. */
-    at: Instant;
+    time: Instant;
 
     /** The body stands. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A fall on a cord, as `AutoMovieMotionHumanFlight.measureTether` takes it. */
@@ -629,10 +629,10 @@ export namespace IAutoMovieMotionHumanFlight {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The body leaves its support. */
-    from: Instant;
+    start: Instant;
 
     /** The motion's end; the body may still oscillate. */
-    to: Instant;
+    end: Instant;
 
     /** The velocity at `from`, world m/s; at rest when absent. */
     velocity?: IAutoMovieVector3;

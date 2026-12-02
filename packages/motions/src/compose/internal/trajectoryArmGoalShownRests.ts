@@ -54,7 +54,7 @@ export function prepareTrajectoryArmGoalShownRests(
 ): (start: number) => readonly IAutoMovieMotionHumanArmAngles.IAngles[] {
   const body: IAutoMovieMotionHumanBody = context.body;
   const events: readonly number[] = plan.events.map(
-    (event: IAutoMovieMotionEvent): number => event.share * plan.duration,
+    (event: IAutoMovieMotionEvent): number => event.ratio * plan.end,
   );
   const members: readonly IArm[] = arms.map(
     (arm: ITrajectoryArmGoalArm): IArm => {

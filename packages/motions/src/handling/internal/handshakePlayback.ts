@@ -133,18 +133,18 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     },
     phases: [
       {
-        from: 0,
-        to: reach,
+        start: 0,
+        end: reach,
         sample: (...args) => ({ posture: approach(...args) }),
       },
       {
-        from: reach,
-        to: release,
+        start: reach,
+        end: release,
         sample: (...args) => ({ posture: shakeAt(...args) }),
       },
       {
-        from: release,
-        to: duration,
+        start: release,
+        end: duration,
         sample: (...args) => ({ posture: withdraw(...args) }),
       },
     ],

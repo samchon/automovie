@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanPhases {
     context: IAutoMovieMotionHumanActionContext,
     spec: IAutoMovieMotionHumanPhases.ISpec<Alias>,
   ): IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias> {
-    const wait: number = given("spec.wait", spec.wait ?? 0);
+    const wait: number = given("spec.wait", spec.delay ?? 0);
     const hold: number = given("spec.hold", spec.hold ?? 0);
     // The phrase's `strokeStart` opens the approach and its `relax` the
     // release.
@@ -260,12 +260,12 @@ export namespace AutoMovieMotionHumanPhases {
         const phases: IAutoMovieMotionClockPhase[] = lengths.map(
           (axis: IAxis, i: number): IAutoMovieMotionClockPhase => ({
             name: axis.opening,
-            seconds: durations[i]!,
+            duration: durations[i]!,
           }),
         );
         if (
           phases.every(
-            (p: IAutoMovieMotionClockPhase): boolean => p.seconds === 0,
+            (p: IAutoMovieMotionClockPhase): boolean => p.duration === 0,
           )
         )
           throw new AutoMovieMotionHumanRefusal({
@@ -471,11 +471,11 @@ function beatTimes(
     .cue(source.entity)
     .filter(
       (cue: IAutoMovieScheduleCue): boolean =>
-        cue.name === event && cue.seconds >= context.start - 1e-9,
+        cue.name === event && cue.time >= context.offset - 1e-9,
     )
     // A cue rounded just below the start is on the start.
     .map((cue: IAutoMovieScheduleCue): number =>
-      Math.max(0, cue.seconds - context.start),
+      Math.max(0, cue.time - context.offset),
     );
   if (cues.length === 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -534,15 +534,15 @@ function read<Instant extends string>(
     );
   }
   function at(instant: Instant): number {
-    return clock.at(name(instant));
+    return clock.time(name(instant));
   }
   return {
     clock,
-    duration: clock.duration,
+    end: clock.end,
     ...(props.uses.length === 0 ? {} : { uses: props.uses }),
-    at,
-    share: (start: Instant, end: Instant, t: number): number =>
-      clock.progress(name(start), name(end), t),
+    time: at,
+    ratio: (start: Instant, end: Instant, t: number): number =>
+      clock.ratio(name(start), name(end), t),
     linear: (start: Instant, end: Instant, t: number): number =>
       clock.linear(name(start), name(end), t),
     events: (): IAutoMovieMotionEvent[] => {
@@ -557,12 +557,12 @@ function read<Instant extends string>(
         ...props.aliases.map(
           (alias: IAlias): IAutoMovieMotionEvent => ({
             name: alias.name,
-            share: clock.at(alias.instant) / clock.duration,
+            ratio: clock.time(alias.instant) / clock.end,
           }),
         ),
       ].sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-          a.share - b.share,
+          a.ratio - b.ratio,
       );
     },
     influence: (
@@ -599,20 +599,20 @@ function prepareShape<Instant extends string>(
       key: IAutoMovieMotionPhases.IKey<Instant>,
       i: number,
     ): readonly IShapeKey[] => {
-      const time: number = at(key.at);
+      const time: number = at(key.time);
       const before: number | undefined = earlier[i - 1]?.time;
       if (before !== undefined && time < before)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `keys[${i}].at`,
-          value: key.at,
+          value: key.time,
           feasible: {
             kind: "range",
             minimum: before,
             maximum: null,
             unit: "s",
           },
-          reason: `"${key.at}" falls at ${time} s, before the key listed before it at ${before} s`,
+          reason: `"${key.time}" falls at ${time} s, before the key listed before it at ${before} s`,
           fix: "list the keys in the order their instants fall",
         });
       return [
@@ -713,14 +713,14 @@ function influence<Instant extends string>(
   at: (instant: Instant) => number,
   spec: IAutoMovieMotionPhases.IInfluence<Instant>,
 ): IAutoMovieMotionInfluence {
-  const start: number = at(spec.from);
-  const end: number = at(spec.to);
+  const start: number = at(spec.start);
+  const end: number = at(spec.end);
   const window: number = end - start;
   if (window <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",
-      value: spec.to,
+      value: spec.end,
       feasible: {
         kind: "range",
         minimum: start,
@@ -728,7 +728,7 @@ function influence<Instant extends string>(
         unit: "s",
         open: "minimum",
       },
-      reason: `"${spec.to}" falls at ${end} s, not after "${spec.from}" at ${start} s`,
+      reason: `"${spec.end}" falls at ${end} s, not after "${spec.start}" at ${start} s`,
       fix: "close the window at an instant after the one that opens it",
     });
   const rise: number = spec.rise ?? RAMP * window;
@@ -761,7 +761,7 @@ function influence<Instant extends string>(
       reason: `a weight of ${peak} leaves [0, 1]`,
       fix: "give a peak weight from 0 to 1",
     });
-  return { from: start, to: end, rise, fall, peak };
+  return { start: start, end: end, rise, fall, peak };
 }
 
 /*
@@ -884,7 +884,7 @@ function timed(
   for (let pass: number = 0; pass < count; ++pass) {
     const next: readonly number[] = durations.map(
       (duration: number, i: number): number =>
-        anchors[i]?.measure(clock.at(lengths[i]!.opening)) ?? duration,
+        anchors[i]?.measure(clock.time(lengths[i]!.opening)) ?? duration,
     );
     const changed: boolean = next.some(
       (value: number, i: number): boolean => value !== durations[i],
@@ -894,7 +894,7 @@ function timed(
     clock = build(durations);
   }
   anchors.forEach((anchor: IAnchored | undefined, i: number): void =>
-    anchor?.check(clock.at(lengths[i]!.opening)),
+    anchor?.check(clock.time(lengths[i]!.opening)),
   );
   return {
     clock,
@@ -933,7 +933,7 @@ function anchor(
       length,
       cycle(context, axis.axis, length),
     );
-    const offset: number = context.start;
+    const offset: number = context.offset;
     return {
       measure: (opening: number): number => spanned(offset + opening),
       check: (): void => {},
@@ -942,9 +942,9 @@ function anchor(
   if (length.type === "at")
     return {
       measure: (opening: number): number =>
-        Math.max(0, length.seconds - opening),
+        Math.max(0, length.time - opening),
       check: (opening: number): void => {
-        if (length.seconds < opening - 1e-9)
+        if (length.time < opening - 1e-9)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: axis.axis,
@@ -955,7 +955,7 @@ function anchor(
               maximum: null,
               unit: "s",
             },
-            reason: `the phase is pinned to end at ${length.seconds} s but opens at ${opening} s`,
+            reason: `the phase is pinned to end at ${length.time} s but opens at ${opening} s`,
             fix: "pin the phase to a second after it opens, or shorten the phases before it",
           });
       },
@@ -1012,7 +1012,7 @@ function measured(
           distance: length.reach,
           target: 0,
         });
-  return { duration: timed.seconds, uses: timed.uses };
+  return { duration: timed.duration, uses: timed.uses };
 }
 
 /*
@@ -1025,19 +1025,19 @@ function cycle(
   axis: string,
   span: IAutoMovieMotionPhasesCycleSpan,
 ): IAutoMovieMotionCycle {
-  if (!(span.to > span.from))
+  if (!(span.end > span.start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: `${axis}.to`,
-      value: span.to,
+      value: span.end,
       feasible: {
         kind: "range",
-        minimum: span.from,
+        minimum: span.start,
         maximum: null,
         unit: "",
         open: "minimum",
       },
-      reason: `the span closes at share ${span.to}, not after it opens at ${span.from}`,
+      reason: `the span closes at share ${span.end}, not after it opens at ${span.start}`,
       fix: "close the span at a cycle share above the one it opens at",
     });
   const found: IAutoMovieMotionCycle | undefined = context
@@ -1073,7 +1073,7 @@ function prepareSpan(
     return read.count(t) + read.phase(t);
   }
   return (start: number): number => {
-    const target: number = Math.ceil(turns(start) - spec.from - 1e-9) + spec.to;
+    const target: number = Math.ceil(turns(start) - spec.start - 1e-9) + spec.end;
     let t: number = start;
     for (let i: number = 0; i < NEWTON; ++i) {
       const left: number = target - turns(t);
@@ -1085,7 +1085,7 @@ function prepareSpan(
         kind: "participant",
         axis,
         value: spec,
-        reason: `the cycle "${spec.cycle}" of "${spec.entity}" stops before reaching share ${spec.to}`,
+        reason: `the cycle "${spec.cycle}" of "${spec.entity}" stops before reaching share ${spec.end}`,
         fix: "give the phase in seconds, or end it within the cycle's turning",
       });
     return t - start;
@@ -1126,7 +1126,7 @@ function scaled(
         : measure.hipHeight;
   return given(
     `${axis}.seconds`,
-    length.seconds * Math.sqrt(size / length.reference),
+    length.duration * Math.sqrt(size / length.reference),
   );
 }
 

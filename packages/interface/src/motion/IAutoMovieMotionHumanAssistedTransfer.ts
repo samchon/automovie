@@ -23,7 +23,7 @@ export interface IAutoMovieMotionHumanAssistedTransfer {
    * the `clasped` event, at twice it, to `destinationSupported`, at six times
    * it.
    */
-  seconds?: number;
+  duration?: number;
 }
 
 /** The staged supports and role-specific parameters of the paired transfer. */

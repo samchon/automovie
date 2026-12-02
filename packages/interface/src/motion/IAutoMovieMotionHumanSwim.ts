@@ -54,7 +54,7 @@ export namespace IAutoMovieMotionHumanSwim {
   /** One waterline review sample of a surface swim. */
   export interface IWaterline {
     /** The film second sampled. */
-    seconds: number;
+    time: number;
 
     /** The mouth's height above the water plane, metres; negative is under. */
     mouth: number;

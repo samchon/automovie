@@ -54,8 +54,8 @@ export function prepareSplitSolvedHumanAuditSpan(
               ): IAutoMovieMotionHumanContactWindow => ({
                 part: contact.part,
                 kind: "bear",
-                from: ratio(Math.max(start, contact.start)),
-                to: ratio(Math.min(end, contact.end)),
+                start: ratio(Math.max(start, contact.start)),
+                end: ratio(Math.min(end, contact.end)),
                 support: contact.support,
               }),
             ),
@@ -76,8 +76,8 @@ export function prepareSplitSolvedHumanAuditSpan(
 function prepareRatio(
   span: IAutoMovieMotionHumanAuditMotion.ISpan,
 ): (t: number) => number {
-  const { start, plan }: IAutoMovieMotionHumanAuditMotion.ISpan = span;
-  const { duration }: IAutoMovieMotionHumanAuditMotion.ISpanPlan = plan;
+  const { offset: start, plan }: IAutoMovieMotionHumanAuditMotion.ISpan = span;
+  const { end: duration }: IAutoMovieMotionHumanAuditMotion.ISpanPlan = plan;
   return (t: number): number =>
     duration > 0 ? Math.min(1, Math.max(0, (t - start) / duration)) : 0;
 }

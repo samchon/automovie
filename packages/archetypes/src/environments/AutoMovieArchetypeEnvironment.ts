@@ -359,7 +359,7 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   export type ILiftTiming = Pick<
     IAutoMovieMotionHumanSupportTransfer,
-    "lead" | "seconds" | "landing"
+    "lead" | "duration" | "landing"
   >;
 
   /**
@@ -369,7 +369,7 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   export type ILiftTransfer = Pick<
     IAutoMovieMotionHumanSupportTransfer,
-    "from" | "to" | "lead" | "seconds" | "landing"
+    "from" | "to" | "lead" | "duration" | "landing"
   >;
 
   /**

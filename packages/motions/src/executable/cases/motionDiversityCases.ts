@@ -448,7 +448,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   ];
   const around: number[] = [a, b].flatMap(
     (take: AutoMovieMotionHumanPerformance, index: number): number[] =>
-      take.segments("a").flatMap(({ start, plan }): number[] =>
+      take.segments("a").flatMap(({ offset: start, plan }): number[] =>
         plan.events.flatMap(({ name, share }): number[] => {
           if (!critical.includes(name)) return [];
           const instant: number = start + share * plan.duration;
@@ -658,7 +658,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         }),
       ),
       instants: [a, b].map((take: AutoMovieMotionHumanPerformance): object =>
-        take.segments("a").map(({ start, plan }) =>
+        take.segments("a").map(({ offset: start, plan }) =>
           plan.events.map(({ name, share }) => ({
             name,
             seconds: start + share * plan.duration,
@@ -682,7 +682,7 @@ function phaseMarks(
   function events(take: AutoMovieMotionHumanPerformance): [string, number][] {
     return take
       .segments("a")
-      .flatMap(({ start, plan }, index): [string, number][] =>
+      .flatMap(({ offset: start, plan }, index): [string, number][] =>
         plan.events
           .filter(({ name }): boolean => selected.includes(name))
           .map(({ name, share }): [string, number] => [

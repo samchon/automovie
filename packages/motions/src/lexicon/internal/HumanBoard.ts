@@ -69,7 +69,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     params.on,
     params.seat,
   );
-  const start: IAutoMovieRigidTransform = carrier(context.start);
+  const start: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const from: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
     entry,
@@ -120,7 +120,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     return HumanMountedFrame.move(
       shown,
       HumanMountedFrame.LOCAL,
-      carrier(context.start + clamped),
+      carrier(context.offset + clamped),
     );
   }
   // The hand lets go at the last sampled instant up to `LET_GO` of the
@@ -137,7 +137,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
           HumanBoardData.LET_GO * flight,
           0,
           boarding,
-          (t: number) => held(context.start + t)!,
+          (t: number) => held(context.offset + t)!,
         ) ?? 0);
   // A hold on a partner the hand would carry behind the partner's back is
   // handed over to the other hand, which takes the partner's waist on its
@@ -152,7 +152,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
           hand!,
           holding!,
           flight,
-          context.start,
+          context.offset,
           // The holds as the plan's posture writes a hand on the partner (the
           // hand reached to its point on the boarding, the partner's trunk
           // and thighs the rests the arm keeps clear of up to the wrist),
@@ -176,8 +176,8 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
           {
             part: `${hand.side}Hand`,
             kind: "grip",
-            from: 0,
-            to: lets / duration,
+            start: 0,
+            end: lets / duration,
             support:
               hand.contact !== undefined
                 ? { kind: "prop", subject: params.on }
@@ -214,18 +214,18 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       ? undefined
       : HumanBoardHandover.prepareWaist(holding, handover.region);
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "takeOff", share: 0 },
-      { name: "land", share: flight / duration },
+      { name: "takeOff", ratio: 0 },
+      { name: "land", ratio: flight / duration },
     ],
     contacts: [
       ...holdWindow,
       {
         part: "seat",
         kind: "seat",
-        from: flight / duration,
-        to: 1,
+        start: flight / duration,
+        end: 1,
         support: { kind: "prop", subject: params.on },
       },
     ],
@@ -233,9 +233,9 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       kind: "seated",
       seat: {
         at: AutoMovieEngineVector3.add(
-          carrier(context.start + flight).position,
+          carrier(context.offset + flight).position,
           AutoMovieEngineQuaternion.rotateVector(
-            carrier(context.start + flight).rotation,
+            carrier(context.offset + flight).rotation,
             behind,
           ),
         ),
@@ -247,7 +247,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       const clamped: number = Math.max(0, Math.min(duration, t));
       const world: IAutoMovieMotionHumanPosture = boarding(clamped);
       const point: IAutoMovieVector3 | undefined = held(
-        context.start + Math.min(clamped, lets),
+        context.offset + Math.min(clamped, lets),
       );
       if (point === undefined || hand === undefined) return world;
       // A hand handed over lets go: past it its goal lowers from the hold it
@@ -280,7 +280,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
         until: number,
       ): ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> {
         return colliders!(
-          partner.bones(context.start + Math.min(clamped, until), segments),
+          partner.bones(context.offset + Math.min(clamped, until), segments),
         );
       }
       if (!released)
@@ -296,7 +296,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       reached = HumanUnseatPose.reach(
         reached,
         handover.side,
-        waist(context.start + Math.min(Math.max(clamped, takes), landing)),
+        waist(context.offset + Math.min(Math.max(clamped, takes), landing)),
         1,
       );
       reached.limbs = armGoal(reached.limbs, handover.side, {
@@ -314,15 +314,15 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     0,
     0,
     (t: number) => goals.posture(t),
-    (t: number) => held(context.start + t)!,
+    (t: number) => held(context.offset + t)!,
   );
   if (grasped === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "hand",
-      value: context.start,
+      value: context.offset,
       feasible: null,
-      reason: `the ${hand.side} hand's hold is beyond the arm's reach at the take-off, film second ${context.start.toFixed(3)}`,
+      reason: `the ${hand.side} hand's hold is beyond the arm's reach at the take-off, film second ${context.offset.toFixed(3)}`,
       fix: "take the hold before boarding",
     });
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
@@ -334,7 +334,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   return HumanMountedFrame.traced(
     goals,
     carrier,
-    context.start,
+    context.offset,
     (local: IAutoMovieMotionHumanActionPlan) =>
       trajectoryArmGoal({
         context,
@@ -346,7 +346,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
               c: IAutoMovieMotionHumanContactWindow,
             ): IAutoMovieMotionHumanContactWindow =>
               c.part === `${hand.side}Hand` && c.kind === "grip"
-                ? { ...c, from: grasped / duration }
+                ? { ...c, start: grasped / duration }
                 : c,
           ),
         },

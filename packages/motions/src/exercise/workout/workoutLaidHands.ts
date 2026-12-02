@@ -28,7 +28,7 @@ export function workoutLaidHands(
 ): IAutoMovieMotionHumanPrimitive[] {
   const context: IAutoMovieMotionHumanActionContext = props.context;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const duration: number = props.clock.duration;
+  const duration: number = props.clock.end;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const forward: IAutoMovieVector3 = humanFramePoint(
@@ -86,7 +86,7 @@ export function workoutLaidHands(
       });
     }
     const release: number =
-      restored === undefined ? duration : props.clock.at("release");
+      restored === undefined ? duration : props.clock.time("release");
     primitives.push(
       ...arm(0, release, context.entry.pose),
       ...(restored === undefined ? [] : arm(release, duration, restored)),

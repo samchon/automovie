@@ -292,7 +292,7 @@ export namespace HumanSwordThrust {
           const follow: HumanSwordFollow.IFollower = HumanSwordFollow(
             context,
             a.target,
-            clock.at("stroke"),
+            clock.time("stroke"),
           );
           const path = (
             ratio: number,

@@ -133,7 +133,7 @@ export namespace kissHandMeeting {
       "tangent",
     );
     return composeMotionHumanAction({
-      base: humanBaseUnder(context, clock.duration),
+      base: humanBaseUnder(context, clock.end),
       clock,
       primitives: touchPrimitive({
         body,

@@ -63,7 +63,7 @@ export namespace AutoMovieEngineScheduleWalk {
       entry.events ?? []
     ).filter(
       (event: IAutoMovieScheduleCue): boolean =>
-        event.seconds >= entry.start && event.seconds <= entry.end,
+        event.time >= entry.start && event.time <= entry.end,
     );
     function named(name: string): boolean {
       return events.some(
@@ -176,7 +176,7 @@ export namespace AutoMovieEngineScheduleWalk {
           ),
         },
       );
-    return found.seconds;
+    return found.time;
   }
 
   /**

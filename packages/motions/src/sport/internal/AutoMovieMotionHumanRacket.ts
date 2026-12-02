@@ -133,10 +133,10 @@ export namespace AutoMovieMotionHumanRacket {
       return clock.envelope(["start", "ready"], ["relax", "end"], t);
     }
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     };
     function local(
       posture: IAutoMovieMotionHumanPosture,
@@ -164,8 +164,8 @@ export namespace AutoMovieMotionHumanRacket {
       return humanPlacedArm({
         body,
         side: hand,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         rest: humanArmAnglesAngles(context.entry.pose, hand),
         weight: into,
         span,
@@ -291,7 +291,7 @@ export namespace AutoMovieMotionHumanRacket {
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
       ...composeMotionHumanAction({
-        base: humanBaseStill(clock.duration, entry, contacts),
+        base: humanBaseStill(clock.end, entry, contacts),
         clock,
         primitives,
         contact: "stroke",

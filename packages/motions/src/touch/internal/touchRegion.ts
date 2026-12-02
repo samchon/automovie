@@ -113,7 +113,7 @@ export namespace touchRegion {
         const frame: IAutoMovieMotionHumanTouchSite.IFrame = touchRegionFrame(
           context,
           aimed,
-          context.start + t,
+          context.offset + t,
           posture,
           (): IAutoMovieResolvedBones =>
             requested !== undefined
@@ -138,7 +138,7 @@ export namespace touchRegion {
           : {
               point: AutoMovieEngineVector3.add(
                 frame.point,
-                along(context.start + t),
+                along(context.offset + t),
               ),
               normal: frame.normal,
             };

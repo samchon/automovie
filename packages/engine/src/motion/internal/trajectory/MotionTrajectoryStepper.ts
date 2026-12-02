@@ -60,7 +60,7 @@ export namespace MotionTrajectoryStepper {
     ) => IAutoMovieIntegrateMotionTrajectory.IRate,
     step: number,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    const { t0, t1 } = props;
+    const { start: t0, end: t1 } = props;
     const { relative, absolute } = props.tolerance!;
     const controlled: number = props.x0.length;
     const blocks: readonly number[] | undefined = props.tolerance!.blocks;

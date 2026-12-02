@@ -65,7 +65,7 @@ export function locomotionCase(
       })),
       composition: chain!.node,
     });
-  const end: number = performance.duration;
+  const end: number = performance.end;
   const trails: ILocomotionCaseTrailsItem[] = [];
   const drift: ILocomotionCaseDriftItem[] = [];
   let slip: ILocomotionCasePop = {
@@ -99,15 +99,15 @@ export function locomotionCase(
     const segment = performance.segments(subject)[0]!;
     function at(name: string): number {
       return (
-        segment.start +
+        segment.offset +
         segment.plan.events.find((e) => e.name === name)!.share *
           segment.plan.duration
       );
     }
     const stances = segment.plan.contacts.map((c) => ({
       part: c.part,
-      from: segment.start + c.from * segment.plan.duration,
-      to: segment.start + c.to * segment.plan.duration,
+      from: segment.offset + c.from * segment.plan.duration,
+      to: segment.offset + c.to * segment.plan.duration,
     }));
     const ankles: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {
       left: [],

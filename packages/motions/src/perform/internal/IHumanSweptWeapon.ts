@@ -9,10 +9,10 @@ import type {
  */
 export interface IHumanSweptWeapon extends IAutoMovieResolveContactEvents.IWeapon {
   /* When it starts to be live, film seconds. */
-  from: number;
+  start: number;
 
   /* When it stops being live, film seconds. */
-  to: number;
+  end: number;
 
   /* Its tip at a film second, world metres. */
   position(t: number): IAutoMovieVector3;

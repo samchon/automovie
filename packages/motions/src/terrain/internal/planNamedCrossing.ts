@@ -85,7 +85,7 @@ export function planNamedCrossing(
     flown.events.find(
       (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
         event.name === "takeoff",
-    )?.share ?? 0;
+    )?.ratio ?? 0;
   const plan: IAutoMovieMotionHumanActionPlan =
     departure === undefined
       ? flown
@@ -95,7 +95,7 @@ export function planNamedCrossing(
             (
               window: IAutoMovieMotionHumanContactWindow,
             ): IAutoMovieMotionHumanContactWindow =>
-              window.support.kind === "ground" && window.to <= takeoff + 1e-9
+              window.support.kind === "ground" && window.end <= takeoff + 1e-9
                 ? { ...window, support: { kind: "prop", subject: departure } }
                 : window,
           ),
@@ -252,7 +252,7 @@ function prepareObstacleLanding(
       obstacle,
       "the object has no collision shapes to cross",
     );
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const placed: IAutoMovieRigidTransform = {
     position: frame.local(world.position),
     rotation: AutoMovieEngineQuaternion.multiply(

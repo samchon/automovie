@@ -109,8 +109,8 @@ function writesLeg(
         (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
           track.type === "posture" &&
           track.channels.includes(limb) &&
-          track.from <= time &&
-          time <= track.to,
+          track.start <= time &&
+          time <= track.end,
       ),
   );
 }

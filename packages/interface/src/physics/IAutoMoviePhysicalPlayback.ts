@@ -23,7 +23,7 @@ export interface IAutoMoviePhysicalPlayback {
   readonly identity: string;
 
   /** Completed film seconds. */
-  readonly duration: number;
+  readonly end: number;
 
   /** Cached intervals per second. */
   readonly rate: number;
@@ -66,7 +66,7 @@ export interface IAutoMoviePhysicalPlayback {
   ownershipAt(
     body: string,
     bone: string,
-    seconds: number,
+    t: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"];
 
   /**
@@ -77,7 +77,7 @@ export interface IAutoMoviePhysicalPlayback {
    * contact episode or after an impulse. Returns a detached mutable frame;
    * out-of-domain time throws.
    */
-  at(seconds: number): IAutoMoviePhysicalFrame;
+  at(t: number): IAutoMoviePhysicalFrame;
 }
 
 /** Binary archive metadata retained by a solver-free physical playback reader. */
@@ -119,7 +119,7 @@ export namespace IAutoMoviePhysicalPlayback {
      * Positive finite local film duration in seconds; duration times rate must
      * be a safe integer.
      */
-    duration: number;
+    end: number;
 
     /** Positive safe-integer cached intervals per second. */
     rate: number;

@@ -71,7 +71,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
   ): IAutoMovieMotionHumanAuditMeasure {
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
-      seconds: 0,
+      time: 0,
       where: "none",
     };
     // Select the plans that can ask for a balance judgement before reading
@@ -79,7 +79,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
     const spans: readonly HumanPhysics.ISpan[] = motion.segments(subject);
     const candidates: ISampledInterval[] = [];
     const times: AutoMovieMotionHumanAuditMotion.IGrid =
-      AutoMovieMotionHumanAuditMotion.prepareLattice(0, motion.duration, rate);
+      AutoMovieMotionHumanAuditMotion.prepareLattice(0, motion.end, rate);
     const locate: (t: number, strict: boolean) => number =
       prepareLocate(times);
     for (const span of spans)
@@ -138,14 +138,14 @@ export namespace AutoMovieMotionHumanAuditBalance {
         !active.some(
           ({ span }: ISampledInterval): boolean =>
             span.entryTime <= t &&
-            (t < span.end || span.end >= motion.duration) &&
+            (t < span.end || span.end >= motion.end) &&
             HumanPhysics.judged(span, t),
         )
       )
         continue;
       // A foot that lifts within the pendulum's own time is a step being
       // taken: the body is walking there, not standing.
-      if (!standing(t, Math.min(motion.duration, t + hold))) continue;
+      if (!standing(t, Math.min(motion.end, t + hold))) continue;
       const value: number = -margin(
         motion.bones(subject, t),
         t,
@@ -153,7 +153,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
         times.at(Math.min(times.length - 1, i + 1)),
       );
       if (value > worst.value)
-        worst = { value, seconds: t, where: "both feet" };
+        worst = { value, time: t, where: "both feet" };
     }
     return worst;
   }
@@ -189,7 +189,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
     return (
       t: number,
       before: number = Math.max(0, t - STEP),
-      after: number = Math.min(motion.duration, t + STEP),
+      after: number = Math.min(motion.end, t + STEP),
     ): number => margin(motion.bones(subject, t), t, before, after);
   }
 
@@ -415,8 +415,8 @@ export namespace AutoMovieMotionHumanAuditBalance {
     return windows.map(
       (w: IAutoMovieMotionHumanAuditMotion.IWindow): IContact => ({
         contact: w.contact,
-        start: w.from,
-        end: w.to,
+        start: w.start,
+        end: w.end,
         holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
         foot:
           w.contact.part === "leftFoot"

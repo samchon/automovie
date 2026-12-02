@@ -555,7 +555,7 @@ function prepareSubmit(
     });
   return {
     body: body.id,
-    seconds: step / settings.rate,
+    time: step / settings.rate,
     origin: task.origin,
     requested: { force: task.force, torque: task.torque },
     allocated: { force: allocated.force, torque: allocated.torque },

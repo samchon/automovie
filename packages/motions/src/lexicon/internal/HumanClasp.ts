@@ -61,7 +61,7 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
     params.on !== undefined
       ? HumanMountedFrame(context.prop(params.on), params.on, params.frame)
       : undefined;
-  const origin: IAutoMovieRigidTransform | undefined = carrier?.(context.start);
+  const origin: IAutoMovieRigidTransform | undefined = carrier?.(context.offset);
   function prepareHold(
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieVector3 {
@@ -89,8 +89,8 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
       return {
         part: `${side}Hand`,
         kind: "grip",
-        from: Math.min(1, HumanClaspData.REACH / duration),
-        to: 1,
+        start: Math.min(1, HumanClaspData.REACH / duration),
+        end: 1,
         support:
           hold.contact !== undefined
             ? { kind: "prop", subject: hold.subject }
@@ -99,9 +99,9 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
     },
   );
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "held", share: Math.min(1, HumanClaspData.REACH / duration) },
+      { name: "held", ratio: Math.min(1, HumanClaspData.REACH / duration) },
     ],
     contacts: [
       ...windows,
@@ -111,8 +111,8 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
             {
               part: "seat",
               kind: "seat",
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "prop", subject: params.on },
             } satisfies IAutoMovieMotionHumanContactWindow,
           ]),
@@ -120,7 +120,7 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
     base: context.entry.base,
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const film: number =
-        context.start + Math.max(0, Math.min(duration, t));
+        context.offset + Math.max(0, Math.min(duration, t));
       let shown: IAutoMovieMotionHumanPosture =
         carrier === undefined
           ? entry
@@ -157,7 +157,7 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
   // On a carrier the arms are laid in its frame, where the hold barely moves.
   return carrier === undefined
     ? lay(goals)
-    : HumanMountedFrame.traced(goals, carrier, context.start, lay);
+    : HumanMountedFrame.traced(goals, carrier, context.offset, lay);
 }
 
 /*

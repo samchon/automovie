@@ -220,7 +220,7 @@ export function HumanSwordCutAt(
         const follow: HumanSwordFollow.IFollower = HumanSwordFollow(
           context,
           a.target,
-          clock.at("stroke"),
+          clock.time("stroke"),
         );
         return StrikingBlade.traced(
           context,

@@ -7,7 +7,7 @@
  */
 export interface IAutoMovieFluidSolver {
   /** Integration step in seconds; strictly positive. */
-  fixedStepSeconds: number;
+  fixedStepDuration: number;
 
   /**
    * Gravity magnitude in m/s²; strictly positive (standard gravity is

@@ -48,8 +48,8 @@ export function HumanBoardAdmit(
     slip = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(
-          relative(context.start),
-          relative(context.start - h),
+          relative(context.offset),
+          relative(context.offset - h),
         ),
         1 / h,
       ),

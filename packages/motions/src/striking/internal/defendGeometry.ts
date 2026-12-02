@@ -494,8 +494,8 @@ export namespace defendGeometry {
           return {
             part: `${side}Foot`,
             kind: "plant",
-            from,
-            to,
+            start: from,
+            end: to,
             support: { kind: "ground" },
           };
         }

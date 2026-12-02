@@ -166,7 +166,7 @@ export namespace perturb {
     // the onset; ground and partner supports keep the world entry.
     const frame: IAutoMovieMotionHumanSupportFrame.IFrame | undefined =
       material.kind === "prop"
-        ? HumanSupportFrame.at(context, context.entry.seconds, material)
+        ? HumanSupportFrame.at(context, context.entry.time, material)
         : undefined;
     const entry: IAutoMovieMotionHumanEntryState =
       frame === undefined
@@ -298,7 +298,7 @@ export namespace perturb {
         ? balanced
         : caught === null || landing === undefined
           ? { ...balanced, outcome: "fall" }
-          : decide(landing.share * caught.duration);
+          : decide(landing.ratio * caught.end);
     const requested: NonNullable<
       IAutoMovieMotionHumanPerturb.IParams["outcome"]
     > = context.params.outcome ?? "auto";
@@ -431,7 +431,7 @@ export namespace perturb {
     // τ e^(1 - τ) at τ = ω0 t, which falls to e^-4 where τ - ln τ = 5.
     const duration: number = SETTLED / w0;
     const clock: IAutoMovieMotionClock = motionClock(duration, [
-      { name: "peak", seconds: 1 / w0 },
+      { name: "peak", time: 1 / w0 },
     ]);
     const local: IAutoMovieVector3 = humanFrameLocal(
       { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
@@ -456,8 +456,8 @@ export namespace perturb {
       primitives: [
         humanTrunkPoseSway({
           body,
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           angles: (): IAutoMovieMotionHumanLean.IAngles => ({
             pitch: 0,
             roll: 0,
@@ -470,8 +470,8 @@ export namespace perturb {
         // on the entry's feet through their own channels.
         {
           channels: ["leftLeg", "rightLeg"],
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           write: (
             posture: IAutoMovieMotionHumanPosture,
           ): IAutoMovieMotionHumanPosture => ({
@@ -487,15 +487,15 @@ export namespace perturb {
       return {
         part,
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       };
     }
     return {
       ...composed,
       contacts: [plant("leftFoot"), plant("rightFoot")],
-      physicalWindow: speed === 0 ? null : { from: 0, to: duration },
+      physicalWindow: speed === 0 ? null : { start: 0, end: duration },
     };
   }
 

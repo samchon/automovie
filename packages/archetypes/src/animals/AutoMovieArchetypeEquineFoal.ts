@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeEquineFoal {
         y: 0,
         z: -keep.back,
       });
-      samples.push({ seconds, x: point.x, z: point.z });
+      samples.push({ time: seconds, x: point.x, z: point.z });
     }
     return AutoMovieArchetypeQuadruped.ride(
       foal,

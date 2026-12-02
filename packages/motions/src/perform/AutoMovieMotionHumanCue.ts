@@ -35,18 +35,18 @@ export namespace AutoMovieMotionHumanCue {
   ): IAutoMovieScheduleCue[] {
     // An untagged wave predates the tag; the type gives each form the other's
     // fields as `never`, so `seconds` marks the seconds form.
-    const metres: boolean = wave.seconds === undefined;
+    const metres: boolean = wave.times === undefined;
     let values: readonly number[];
     let origin: number = 0;
     let rate: number = 1;
-    if (wave.seconds !== undefined) values = wave.seconds;
+    if (wave.times !== undefined) values = wave.times;
     else {
-      if (wave.from < 0)
+      if (wave.start < 0)
         throw new Error("A section wave needs a nonnegative origin second");
       if (wave.speed <= 0)
         throw new Error("A section wave needs a positive speed");
       values = wave.distances;
-      origin = wave.from;
+      origin = wave.start;
       rate = wave.speed;
     }
     if (values.length === 0)
@@ -65,7 +65,7 @@ export namespace AutoMovieMotionHumanCue {
       if (value > previous && at <= previousSecond)
         throw new Error(`Section ${index} needs an advancing film second`);
 
-      track.push({ name: "section", seconds: at });
+      track.push({ name: "section", time: at });
       previous = value;
       previousSecond = at;
     }
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanCue {
       (
         a: IAutoMovieMotionHumanCue.IOrder,
         b: IAutoMovieMotionHumanCue.IOrder,
-      ): number => a.at - b.at,
+      ): number => a.time - b.time,
     );
     sorted.forEach(
       (order: IAutoMovieMotionHumanCue.IOrder, i: number): void => {
@@ -103,30 +103,30 @@ export namespace AutoMovieMotionHumanCue {
             throw new Error(
               `The command ${order.word}'s preparatory word comes ${order.caution} s before it; a positive time is expected`,
             );
-          const caution: number = order.at - order.caution;
+          const caution: number = order.time - order.caution;
           if (caution < 0)
             throw new Error(
               `The command ${order.word}'s preparatory word would fall at ${caution.toFixed(3)} s, before the film begins`,
             );
           const before: IAutoMovieMotionHumanCue.IOrder | undefined =
             sorted[i - 1];
-          if (before !== undefined && caution <= before.at)
+          if (before !== undefined && caution <= before.time)
             throw new Error(
-              `The command ${order.word}'s preparatory word at ${caution.toFixed(3)} s falls at or before the word of execution of ${before.word} at ${before.at.toFixed(3)} s`,
+              `The command ${order.word}'s preparatory word at ${caution.toFixed(3)} s falls at or before the word of execution of ${before.word} at ${before.time.toFixed(3)} s`,
             );
           track.push({
-            cue: { name: `${order.word}Caution`, seconds: caution },
+            cue: { name: `${order.word}Caution`, time: caution },
             order: 2 * i,
           });
         }
         track.push({
-          cue: { name: order.word, seconds: order.at },
+          cue: { name: order.word, time: order.time },
           order: 2 * i + 1,
         });
       },
     );
     return track
-      .sort((a, b) => a.cue.seconds - b.cue.seconds || a.order - b.order)
+      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
       .map((each) => each.cue);
   }
 
@@ -175,7 +175,7 @@ export namespace AutoMovieMotionHumanCue {
     beats: IAutoMovieMotionHumanCue.IBeats,
   ): IAutoMovieScheduleCue[] {
     const { bpm, count }: IAutoMovieMotionHumanCue.IBeats = beats;
-    const from: number = beats.from ?? 0;
+    const from: number = beats.start ?? 0;
     const meter: number = beats.meter ?? 4;
     if (bpm <= 0) throw new Error("A beat track needs a positive tempo");
     if (count <= 0) throw new Error("A beat track's count must be positive");
@@ -186,8 +186,8 @@ export namespace AutoMovieMotionHumanCue {
     const track: IAutoMovieScheduleCue[] = [];
     for (let i: number = 0; i < count; ++i) {
       const seconds: number = from + (i * 60) / bpm;
-      if (i % meter === 0) track.push({ name: "downbeat", seconds });
-      track.push({ name: "beat", seconds });
+      if (i % meter === 0) track.push({ name: "downbeat", time: seconds });
+      track.push({ name: "beat", time: seconds });
     }
     return track;
   }
@@ -212,30 +212,30 @@ export namespace AutoMovieMotionHumanCue {
           line: IAutoMovieMotionHumanCue.ILine,
           index: number,
         ): IAutoMovieScheduleCue[] => {
-          if (line.to < line.from)
+          if (line.end < line.start)
             throw new Error(`Line ${index} ends before it starts`);
           function inside(
             name: string,
             list: readonly number[] = [],
           ): IAutoMovieScheduleCue[] {
             return list.map((seconds: number): IAutoMovieScheduleCue => {
-              if (seconds < line.from || seconds > line.to)
+              if (seconds < line.start || seconds > line.end)
                 throw new Error(
-                  `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${seconds} s, outside its ${line.from} to ${line.to} s`,
+                  `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${seconds} s, outside its ${line.start} to ${line.end} s`,
                 );
-              return { name, seconds };
+              return { name, time: seconds };
             });
           }
           return [
-            { name: "lineStart", seconds: line.from },
+            { name: "lineStart", time: line.start },
             ...inside("accent", line.accents),
             ...inside("phraseEnd", line.phrases),
-            { name: "lineEnd", seconds: line.to },
+            { name: "lineEnd", time: line.end },
           ];
         },
       )
       .map((cue, order) => ({ cue, order }))
-      .sort((a, b) => a.cue.seconds - b.cue.seconds || a.order - b.order)
+      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
       .map((each) => each.cue);
   }
 }

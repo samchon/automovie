@@ -12,7 +12,7 @@ export interface IAutoMovieMotionHumanCustodyJuggled {
   beat: number;
 
   /** Seconds of the whole run, from the first throw to the last catch. */
-  seconds: number;
+  duration: number;
 
   /** Each throw in time order. */
   beats: readonly IAutoMovieMotionHumanCustodyJuggledBeat[];

@@ -100,7 +100,7 @@ export namespace lungeGrab {
     const entry: IAutoMovieMotionHumanEntryState = context.entry;
     const target: IAutoMovieVector3 = context.aim(
       { kind: "person", subject: params.partner, region },
-      context.start,
+      context.offset,
     ).point;
     const shoulderBone: AutoMovieHumanoidBone = `${side}UpperArm`;
     const shoulder: IAutoMovieVector3 = poseBones(
@@ -181,7 +181,7 @@ export namespace lungeGrab {
     });
 
     // The lunge: the leading foot steps the length, the rear foot stays.
-    const duration: number = grabbed.duration;
+    const duration: number = grabbed.end;
     const lunge: number = Math.min(
       AutoMovieMotionHumanDefaults.number(context, { key: "step.period" }).value,
       duration - SHIFT,
@@ -223,7 +223,7 @@ export namespace lungeGrab {
       ...grabbing,
       events: [
         ...grabbed.events,
-        { name: "lunged", share: landing },
+        { name: "lunged", ratio: landing },
       ],
       contacts: [
         ...grabbed.contacts.filter(
@@ -233,15 +233,15 @@ export namespace lungeGrab {
         {
           part: rearFoot,
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: foreFoot,
           kind: "plant",
-          from: landing,
-          to: 1,
+          start: landing,
+          end: 1,
           support: { kind: "ground" },
         },
       ],

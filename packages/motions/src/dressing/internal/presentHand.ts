@@ -113,7 +113,7 @@ function planPresentHand(
         phases,
         side,
         stages: [
-          { type: "goal", goal: presented, at: "ready", until: "relax" },
+          { type: "goal", goal: presented, start: "ready", end: "relax" },
         ],
         back: "end",
         elbow: { type: "preset", preset: "hang" },

@@ -26,9 +26,9 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
   const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     context.params,
     {},
-    context.start,
+    context.offset,
     plan,
-    context.instant,
+    context.time,
   );
   if (window === null)
     return { ...plan, ...HumanPhysics.declared(context.params, null) };
@@ -40,8 +40,8 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
     (contact) =>
       upper(contact) &&
       intersects(
-        plan.duration * contact.from,
-        plan.duration * contact.to,
+        plan.end * contact.start,
+        plan.end * contact.end,
       ),
   );
   const adjust: IAutoMovieMotionHumanPrimitive["write"] =
@@ -49,7 +49,7 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
       ? prepareBearingTrunkBalance(
           context.body,
           window,
-          plan.duration,
+          plan.end,
           plan.contacts,
         )
       : prepareSupportCorrection(context.body, window, plan);
@@ -65,8 +65,8 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
       window,
       plan.contacts.flatMap(
         (contact: IAutoMovieMotionHumanContactWindow): number[] => [
-          contact.from * plan.duration,
-          contact.to * plan.duration,
+          contact.start * plan.end,
+          contact.end * plan.end,
         ],
       ),
       (

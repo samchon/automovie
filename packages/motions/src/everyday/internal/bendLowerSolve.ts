@@ -60,7 +60,7 @@ export function prepareBendLowerSolve(
       { balance },
       {},
       instant?.start ?? 0,
-      instant?.timing ?? { duration: 0, events: [] },
+      instant?.timing ?? { end: 0, events: [] },
       instant?.instant,
     );
     const weight: number = HumanPhysics.prepareWeightAt(window)(

@@ -14,18 +14,18 @@ import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
  */
 export interface IAutoMovieMotionHumanAuditMotion {
   /** The motion's length, film seconds. */
-  readonly duration: number;
+  readonly end: number;
 
   /**
    * A person's displayed bones.
    *
    * @param subject The person.
-   * @param seconds Film seconds, within the motion.
+   * @param t Film seconds, within the motion.
    * @returns The bones, world frame.
    */
   bones(
     subject: string,
-    seconds: number,
+    t: number,
   ): IAutoMovieResolvedBones;
 
   /**
@@ -45,13 +45,13 @@ export interface IAutoMovieMotionHumanAuditMotion {
    * no props.
    *
    * @param support The support a contact window declares.
-   * @param seconds Film seconds, within the motion.
+   * @param t Film seconds, within the motion.
    * @returns The support's frame, world metres; the ground's is the identity
    *   raised to its height.
    */
   support?(
     support: IAutoMovieMotionHumanContactWindow.ISupport,
-    seconds: number,
+    t: number,
   ): IAutoMovieRigidTransform;
 
   /**
@@ -62,10 +62,10 @@ export interface IAutoMovieMotionHumanAuditMotion {
    * bearing contacts declare.
    *
    * @param subject The person.
-   * @param seconds Film seconds, within the motion.
+   * @param t Film seconds, within the motion.
    * @returns Whether the person is in water.
    */
-  water?(subject: string, seconds: number): boolean;
+  water?(subject: string, t: number): boolean;
 }
 
 /** Companion types and readers of {@link IAutoMovieMotionHumanAuditMotion}. */
@@ -76,7 +76,7 @@ export namespace IAutoMovieMotionHumanAuditMotion {
     name: string;
 
     /** Where the action's own clock starts, film seconds. */
-    start: number;
+    offset: number;
 
     /** Where the action takes the body over, film seconds. */
     entryTime: number;
@@ -114,9 +114,9 @@ export namespace IAutoMovieMotionHumanAuditMotion {
     contact: IAutoMovieMotionHumanContactWindow;
 
     /** Start, film seconds. */
-    from: number;
+    start: number;
 
     /** End, film seconds. */
-    to: number;
+    end: number;
   }
 }

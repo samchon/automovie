@@ -16,7 +16,7 @@ export interface IAutoMovieMotionPropLaunch {
   prop: string;
 
   /** Seconds from the action's start. */
-  seconds: number;
+  time: number;
 
   /** World metres at launch: where the prop's own origin is. */
   point: IAutoMovieVector3;
@@ -88,6 +88,6 @@ export namespace IAutoMovieMotionPropLaunch {
     readonly point: IAutoMovieVector3;
 
     /** Positive flight seconds from the displayed release to the point. */
-    readonly seconds: number;
+    readonly duration: number;
   }
 }

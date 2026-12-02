@@ -4,7 +4,7 @@ export interface IAutoMovieSpeedProfileSeconds {
   kind: "seconds";
 
   /** Its duration, seconds, positive. */
-  seconds: number;
+  duration: number;
 
   /** The speed at its end, metres per second, at least 0. */
   speed: number;

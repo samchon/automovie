@@ -108,7 +108,7 @@ export namespace manipulate {
   ): IAutoMovieMotionHumanManipulate.IPress[] {
     const params: IAutoMovieMotionHumanManipulate.IParams = context.params;
     const read: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
-    const frame: IAutoMovieRigidTransform = read.frame(context.start);
+    const frame: IAutoMovieRigidTransform = read.frame(context.offset);
     const side: AutoMovieHumanSide = params.hand === "left" ? "left" : "right";
 
     // A text on a keyboard: each key's site from typing's layout and its
@@ -162,7 +162,7 @@ export namespace manipulate {
       });
     const timed: number = given.filter(
       (c: IAutoMovieMotionHumanManipulate.IContactAt): boolean =>
-        c.at !== undefined,
+        c.time !== undefined,
     ).length;
     if (timed !== 0 && timed !== given.length)
       throw new AutoMovieMotionHumanRefusal({
@@ -178,8 +178,8 @@ export namespace manipulate {
     let clock: number = REACH * span;
     const times: number[] = [];
     for (const [i, c] of given.entries()) {
-      if (c.at !== undefined) {
-        times.push(c.at);
+      if (c.time !== undefined) {
+        times.push(c.time);
         continue;
       }
       times.push(clock);

@@ -36,8 +36,8 @@ export function lookPrimitive(
   const still: boolean = recruit === "eyes";
   return {
     channels: ["head"],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

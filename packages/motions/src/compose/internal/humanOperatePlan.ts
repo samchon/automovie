@@ -80,7 +80,7 @@ export function humanOperatePlan(
     mechanism.kind === "insert" ? mechanism.into : mechanism.at;
   const place: IAutoMovieMotionHumanPerformanceAim.IResult = context.aim(
     at,
-    context.start,
+    context.offset,
   );
 
   // On a prop that articulates, the hand follows the part the prop poses
@@ -153,14 +153,14 @@ export function humanOperatePlan(
   const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClockPhrase({
       prepare: reach,
-      wait: HUMAN_TIMING_PAUSES.brief,
+      delay: HUMAN_TIMING_PAUSES.brief,
       attack: operating,
       hold: HUMAN_TIMING_PAUSES.brief,
       retract: reach,
     }),
     modifiers,
   );
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
   const base: IAutoMovieMotionHumanActionPlan =
     humanBaseUnder(context, duration);
   const hand: ReturnType<typeof operateHand> = operateHand(context, {
@@ -213,9 +213,9 @@ export function humanOperatePlan(
   const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
     context.params,
     { balance: humanOperateBalance },
-    context.start,
-    { duration, events: clock.events() },
-    context.instant,
+    context.offset,
+    { end: duration, events: clock.events() },
+    context.time,
   );
   const reachLean: IAutoMovieMotionHumanPrimitive | undefined = grounded
     ? lean.primitive(clock)
@@ -289,9 +289,9 @@ export function humanOperatePlan(
     HumanPreparedPlayback.attach(plan, body, {
       mode: "posture",
       phases: [
-        { from: clock.at("strokeStart"), to: clock.at("strokeEnd"), sample },
-        { from: clock.at("strokeEnd"), to: clock.at("relax"), sample },
-        { from: clock.at("relax"), to: duration, sample },
+        { from: clock.time("strokeStart"), to: clock.time("strokeEnd"), sample },
+        { from: clock.time("strokeEnd"), to: clock.time("relax"), sample },
+        { from: clock.time("relax"), to: duration, sample },
       ],
     });
   }

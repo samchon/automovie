@@ -21,8 +21,8 @@ export function contactReceiptFault(
   )
     return "identity";
   if (
-    receipt.seconds < 0 ||
-    receipt.endSeconds < receipt.seconds ||
+    receipt.start < 0 ||
+    receipt.end < receipt.start ||
     !contactGeometryValid(
       receipt.normal,
       receipt.separation,
@@ -37,11 +37,11 @@ export function contactReceiptFault(
   }
   if (receipt.impulse === null || receipt.impulse < 0) return "solver-impulse";
 
-  let previous: number = receipt.seconds;
+  let previous: number = receipt.start;
   for (const sample of receipt.samples ?? []) {
     if (
-      sample.seconds < previous ||
-      sample.seconds > receipt.endSeconds ||
+      sample.start < previous ||
+      sample.start > receipt.end ||
       sample.duration <= 0 ||
       sample.impulse < 0 ||
       (sample.appliedImpulse !== undefined &&
@@ -53,7 +53,7 @@ export function contactReceiptFault(
       )
     )
       return "sample";
-    previous = sample.seconds;
+    previous = sample.start;
   }
   return null;
 }

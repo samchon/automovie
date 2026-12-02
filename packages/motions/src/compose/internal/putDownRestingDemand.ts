@@ -90,7 +90,7 @@ export function putDownRestingDemand(
       position: params.to,
       rotation:
         params.rotation === undefined
-          ? ahead.prop(params.prop).frame(ahead.start).rotation
+          ? ahead.prop(params.prop).frame(ahead.time).rotation
           : AutoMovieEngineQuaternion.normalize(params.rotation),
     },
     inGrip,

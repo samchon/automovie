@@ -70,7 +70,7 @@ export function standCases(
       })),
       composition: chain!.node,
     });
-  const end: number = performance.duration;
+  const end: number = performance.end;
   const plumb: string[] = [];
   const level: string[] = [];
   const lean: string[] = [];

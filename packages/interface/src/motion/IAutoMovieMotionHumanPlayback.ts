@@ -91,10 +91,10 @@ export namespace IAutoMovieMotionHumanPlayback {
     Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
   > {
     /** Opening event, in action-local seconds. */
-    readonly from: number;
+    readonly start: number;
 
     /** Closing event, in action-local seconds. */
-    readonly to: number;
+    readonly end: number;
   }
 
   /** Current authored channels and goals and an optional single-use fit. */

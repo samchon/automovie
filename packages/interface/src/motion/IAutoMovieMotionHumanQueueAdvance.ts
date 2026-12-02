@@ -18,7 +18,7 @@ export interface IAutoMovieMotionHumanQueueAdvance {
    * Seconds each follower waits after the walk immediately ahead ends. Finite
    * and nonnegative, default 0.
    */
-  wait?: number;
+  delay?: number;
 }
 
 /** Named shapes of `IAutoMovieMotionHumanQueueAdvance`. */

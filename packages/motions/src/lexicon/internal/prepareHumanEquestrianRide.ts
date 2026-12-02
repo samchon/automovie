@@ -331,7 +331,7 @@ type ITimesCue = { seconds: number };
 function times(context: Context, id: string): readonly number[] {
   return context
     .cue(id)
-    .map((cue: ITimesCue): number => cue.seconds - context.start)
+    .map((cue: ITimesCue): number => cue.seconds - context.offset)
     .sort((a: number, b: number): number => a - b)
     .filter(
       (value: number, index: number, list: readonly number[]): boolean =>

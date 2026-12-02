@@ -21,10 +21,10 @@ export function prepareGuideHumanSharedCarry(
     for (let i: number = episodes.length - 1; i >= 0; --i) {
       const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode =
         episodes[i]!;
-      if (episode.from >= t) continue;
-      return t < episode.to ||
-        (custody.since < episode.to &&
-          (custody.active === undefined || custody.active.from < episode.to))
+      if (episode.start >= t) continue;
+      return t < episode.end ||
+        (custody.since < episode.end &&
+          (custody.active === undefined || custody.active.start < episode.end))
         ? episode
         : undefined;
     }

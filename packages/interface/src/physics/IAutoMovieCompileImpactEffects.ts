@@ -19,9 +19,9 @@ export namespace IAutoMovieCompileImpactEffects {
     /** Provider-authored effect appearance, transport and budget. */
     recipe: IAutoMovieEffectRecipe;
     /** Film end, seconds; stains remain only to this cue end. */
-    endSeconds: number;
+    end: number;
     /** Absolute effect sample step in seconds. */
-    fixedStepSeconds: number;
+    fixedStepDuration: number;
     /** Particle count per N s, before the recipe budget cap. */
     particlesPerImpulse: number;
     /** Outward speed in m/s per N s. */

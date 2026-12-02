@@ -32,8 +32,8 @@ export namespace throwObjectLaunch {
           {
             part: `${side}Hand`,
             kind: "grip",
-            from: 0,
-            to: release,
+            start: 0,
+            end: release,
             support: { kind: "prop", subject: prop },
           },
         ];
@@ -59,7 +59,7 @@ export namespace throwObjectLaunch {
       : [
           {
             prop,
-            seconds: launch.seconds,
+            time: launch.time,
             point: launch.point,
             velocity: launch.velocity,
             ...(attitude === undefined ? {} : { attitude }),

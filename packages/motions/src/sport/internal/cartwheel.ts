@@ -213,7 +213,7 @@ export namespace cartwheel {
           window.part.endsWith("Foot") &&
           all[index + 1]!.part.endsWith("Foot") &&
           all[index + 1]!.part !== window.part
-            ? { ...window, to: 1 }
+            ? { ...window, end: 1 }
             : window,
       );
     const inverted: number = when(180);
@@ -224,15 +224,15 @@ export namespace cartwheel {
             window: IAutoMovieMotionHumanContactWindow,
             index: number,
           ): boolean => index >= after && window.part.endsWith(suffix),
-        )?.from ?? 0.5
+        )?.start ?? 0.5
       );
     }
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", share: first("Hand", 0) },
-      { name: "inverted", share: inverted / duration },
+      { name: "handsDown", ratio: first("Hand", 0) },
+      { name: "inverted", ratio: inverted / duration },
       {
         name: "feetDown",
-        share: first(
+        ratio: first(
           "Foot",
           contacts.findIndex(
             (window: IAutoMovieMotionHumanContactWindow): boolean =>
@@ -240,7 +240,7 @@ export namespace cartwheel {
           ),
         ),
       },
-      { name: "relax", share: 1 },
+      { name: "relax", ratio: 1 },
     ];
     /*
      * Read the current wheel angle and its interpolated support root.
@@ -287,7 +287,7 @@ export namespace cartwheel {
       );
     }
     const goals: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events,
       contacts: borne,
       contact: "inverted",

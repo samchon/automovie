@@ -147,15 +147,15 @@ export function motionHumanLongTool(
     return t / duration;
   }
   const events: IAutoMovieMotionEvent[] = [
-    { name: "ready", share: ratio(REACH) },
+    { name: "ready", ratio: ratio(REACH) },
   ];
   for (let k: number = 1; k <= cycles; k++)
     for (const mark of stroke.marks)
       events.push({
         name: `${mark.name}${k}`,
-        share: ratio(REACH + (k - 1 + mark.share) * period),
+        ratio: ratio(REACH + (k - 1 + mark.share) * period),
       });
-  events.push({ name: "recover", share: ratio(recover) });
+  events.push({ name: "recover", ratio: ratio(recover) });
 
   const phaseAt: (t: number) => number = prepareToolWorkPhase(
     REACH,
@@ -168,16 +168,16 @@ export function motionHumanLongTool(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Foot`,
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       }),
     ),
     {
       part: `${lead}Hand`,
       kind: "grip",
-      from: ratio(REACH),
-      to: ratio(recover),
+      start: ratio(REACH),
+      end: ratio(recover),
       support: { kind: "prop", subject: params.prop, carries: false },
     },
   ];
@@ -264,7 +264,7 @@ export function motionHumanLongTool(
     };
   }
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events,
     contacts,
     posture,

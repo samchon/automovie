@@ -63,11 +63,11 @@ export namespace leggedStances {
       .filter(
         (instant: IAutoMovieMotionTrajectory.IPlanInstant): boolean =>
           /^stop\d*$/.test(instant.label) &&
-          trajectory.at(instant.seconds).speed === 0,
+          trajectory.at(instant.time).speed === 0,
       )
       .map(
         (instant: IAutoMovieMotionTrajectory.IPlanInstant): number =>
-          instant.seconds,
+          instant.time,
       );
     // Past the end of a trajectory that ends moving, a stride's clock runs on at
     // its period at the end; past one that stops, it never turns again.
@@ -288,12 +288,12 @@ export namespace leggedStances {
       if (entry.start > start && entry.start <= horizon)
         instants.push({
           name: `${entry.effector}On${entry.count}`,
-          seconds: entry.start,
+          time: entry.start,
         });
       if (entry.end !== Infinity && entry.end > start && entry.end <= horizon)
         instants.push({
           name: `${entry.effector}Off${entry.count}`,
-          seconds: entry.end,
+          time: entry.end,
         });
     }
     const counts = {
@@ -309,7 +309,7 @@ export namespace leggedStances {
         const count: number = ++counts[pair.side][type];
         instants.push({
           name: `${pair.side}${type}On${count}`,
-          seconds: second,
+          time: second,
         });
       }
       const before: leggedStrides.IStride<Gait> | undefined =
@@ -318,19 +318,19 @@ export namespace leggedStances {
       if (before.gait !== stride.gait)
         instants.push({
           name: `gait:${before.gait}-${stride.gait}`,
-          seconds: stride.start,
+          time: stride.start,
         });
       else if (before.lead !== stride.lead)
         instants.push({
           name: `lead:${before.lead}-${stride.lead}`,
-          seconds: stride.start,
+          time: stride.start,
         });
     }
     return instants.sort(
       (
         a: IAutoMovieMotionEntityPlan.IInstant,
         b: IAutoMovieMotionEntityPlan.IInstant,
-      ): number => a.seconds - b.seconds,
+      ): number => a.time - b.time,
     );
   }
 }

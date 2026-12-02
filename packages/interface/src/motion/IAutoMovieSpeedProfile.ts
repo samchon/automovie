@@ -153,7 +153,7 @@ export namespace IAutoMovieSpeedProfile {
      * The state at a film second: at rest at the path's start before `start`,
      * at the start speed at `start`, and the end state after `end`.
      */
-    at: (seconds: number) => IAutoMovieSpeedProfile.IState;
+    at: (t: number) => IAutoMovieSpeedProfile.IState;
 
     /**
      * The film second a distance is first reached, after clamping distance to

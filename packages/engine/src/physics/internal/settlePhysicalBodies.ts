@@ -192,7 +192,7 @@ export namespace settlePhysicalBodies {
     context: IContext,
   ): (step: number, t: number) => void {
     const { input, bound }: IContext = context;
-    const limit: number = input.settleSeconds! * input.rate;
+    const limit: number = input.settleDuration! * input.rate;
     const boxes: () => IBox[] = prepareBoxes(context);
     const bodies: ISettleBody[] = input.bodies.map(
       (
@@ -335,14 +335,14 @@ export namespace settlePhysicalBodies {
         )
           continue;
         found.push(receipt);
-        receipt.endSeconds = t;
+        receipt.end = t;
         // A geometric receipt measures no samples to repeat.
         const last:
           | NonNullable<IAutoMovieContactReceipt["samples"]>[number]
           | undefined = receipt.samples?.at(-1);
         if (last === undefined) continue;
         receipt.impulse = (receipt.impulse ?? 0) + last.impulse;
-        receipt.samples!.push({ ...structuredClone(last), seconds: t });
+        receipt.samples!.push({ ...structuredClone(last), start: t });
       }
     };
   }

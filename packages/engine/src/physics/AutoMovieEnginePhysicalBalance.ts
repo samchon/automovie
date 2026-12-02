@@ -543,7 +543,7 @@ export namespace AutoMovieEnginePhysicalBalance {
             step: IAutoMovieStepPlanner.IStep,
           ): IAutoMoviePhysicalRecoveryState["steps"] =>
             AutoMovieEnginePhysics.resolvePhysicalRecoveryStep(steps, step.bone, {
-              seconds: input.time,
+              time: input.time,
               status: "cancelled",
             }),
           state.steps,
@@ -570,7 +570,7 @@ export namespace AutoMovieEnginePhysicalBalance {
         state = {
           ...state,
           offsets,
-          handoffs: [...(state.handoffs ?? []), { bone, seconds: input.time }],
+          handoffs: [...(state.handoffs ?? []), { bone, time: input.time }],
           revision: (state.revision ?? 0) + 1,
         };
       }
@@ -662,7 +662,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       const advanced: AutoMovieEnginePhysicalStanceSeat.IResult = seat({
         seat: existing ?? {
           seated: first,
-          since: sense.time,
+          start: sense.time,
           bearing: first ? 1 : 0,
           flat: first ? 1 : 0,
           load: first ? share : 0,
@@ -802,7 +802,7 @@ export namespace AutoMovieEnginePhysicalBalance {
   ): (distance: number) => number {
     const { timing } = scope;
     if (!timing) {
-      const declared: number = scope.input.swingSeconds ?? 0;
+      const declared: number = scope.input.swingDuration ?? 0;
       return (): number => declared;
     }
     const { height, acceleration } = timing;
@@ -856,7 +856,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       | "maximumStep"
       | "margin"
       | "inset"
-      | "swingSeconds"
+      | "swingDuration"
     >,
   ): (
     moment: Omit<
@@ -866,7 +866,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       | "maximumStep"
       | "margin"
       | "inset"
-      | "swingSeconds"
+      | "swingDuration"
     >,
   ) => IAutoMoviePhysicalBalance.IResult {
     const refused: boolean =
@@ -886,7 +886,7 @@ export namespace AutoMovieEnginePhysicalBalance {
         | "maximumStep"
         | "margin"
         | "inset"
-        | "swingSeconds"
+        | "swingDuration"
       >,
     ): IAutoMoviePhysicalBalance.IResult => {
     const input: IAutoMoviePhysicalBalance.IAssessInput = {
@@ -957,7 +957,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       direction,
       denominator,
       timing,
-      spent: Math.max(0, timing?.elapsed ?? 0),
+      spent: Math.max(0, timing?.time ?? 0),
     };
     const pair: ReturnType<typeof physicalBalancePair.preparePair> =
       physicalBalancePair.preparePair(scope);
@@ -1080,7 +1080,7 @@ export namespace AutoMovieEnginePhysicalBalance {
         target: chosen.target,
         ...(timing
           ? {
-              seconds: chosen.seconds,
+              duration: chosen.seconds,
               viable: chosen.viable,
               violation: chosen.violation,
             }
@@ -1216,13 +1216,13 @@ export namespace AutoMovieEnginePhysicalBalance {
      * success.
      */
     const lostSince: number | undefined = input.unrecoverable
-      ? (input.lostSince ?? input.seconds)
+      ? (input.lostSince ?? input.time)
       : undefined;
     return {
       lostSince,
       exhausted:
         input.failedLanding === true ||
-        (lostSince !== undefined && input.seconds - lostSince >= input.duration),
+        (lostSince !== undefined && input.time - lostSince >= input.duration),
     };
   }
 
@@ -2879,7 +2879,7 @@ function prepareDisturbance(
     omega,
   );
   return {
-    seconds: sense.time,
+    time: sense.time,
     center: { ...sense.center },
     velocity: { ...sense.velocity },
     omega,
@@ -2902,8 +2902,8 @@ function prepareDisturbance(
       }),
     ),
     maximumStep: sense.policy.maximumStep,
-    ...(sense.policy.reactionSeconds !== undefined
-      ? { reactionSeconds: sense.policy.reactionSeconds }
+    ...(sense.policy.reactionDelay !== undefined
+      ? { reactionDelay: sense.policy.reactionDelay }
       : {}),
     floor: sense.floor,
   };

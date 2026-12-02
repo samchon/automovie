@@ -160,7 +160,7 @@ export namespace workout {
     // returns to the same fully settled foot placement that stand solves.
     const recovery: ReturnType<typeof GymnasticsFlight.freeze> | null =
       restoresStance
-        ? GymnasticsFlight.freeze(body, standPlan.posture(standPlan.duration))
+        ? GymnasticsFlight.freeze(body, standPlan.posture(standPlan.end))
         : null;
 
     // The support a prop gives: its affordance's place as the action starts.
@@ -201,7 +201,7 @@ export namespace workout {
       modifiers,
       { holds: held },
     );
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
 
     // Where the bearing bones stay.
     const yaw: number = standing.yaw;
@@ -227,7 +227,7 @@ export namespace workout {
         ): boolean => list.indexOf(value) === at,
       );
     const starts: number[] = spans.map((span: workoutSpans.ISpan): number =>
-      clock.at(span.from),
+      clock.time(span.from),
     );
     const blends: ReturnType<typeof prepareWorkoutBlends> =
       prepareWorkoutBlends(spans);
@@ -356,14 +356,14 @@ export namespace workout {
     }
 
     const work: string = spans[1]!.from;
-    const workAt: number = clock.at(work);
+    const workAt: number = clock.time(work);
     const from: number = heldFloorStance ? 0 : workAt / duration;
-    const to: number = stay ? 1 : clock.at("release") / duration;
+    const to: number = stay ? 1 : clock.time("release") / duration;
     function present(t: number): number {
       if (heldFloorStance)
-        return stay ? 1 : 1 - clock.progress("release", "relax", t);
+        return stay ? 1 : 1 - clock.ratio("release", "relax", t);
       return stay
-        ? clock.progress("enter", work, t)
+        ? clock.ratio("enter", work, t)
         : clock.envelope(["enter", work], ["release", "relax"], t);
     }
     const workoutPosture: IAutoMovieMotionHumanPrimitive["write"] = (
@@ -381,7 +381,7 @@ export namespace workout {
             workAt,
             (t: number): number =>
               AutoMovieEngineMotionSampling.minimumJerkShare(
-                clock.progress("enter", work, t),
+                clock.ratio("enter", work, t),
               ),
             workoutPosture,
             entered,
@@ -430,7 +430,7 @@ export namespace workout {
     const admit: IAutoMovieMotionHumanWorkoutLoad.ILoad["admit"] = load?.admit;
     if (admit !== undefined) {
       const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
-      const firstWork: number = clock.at(work);
+      const firstWork: number = clock.time(work);
       // The spans inside the work, each start key once, in order.
       const inside: { key: IAutoMovieMotionHumanExerciseKey.IKey; at: number }[] =
         spans
@@ -473,7 +473,7 @@ export namespace workout {
     });
     const hung: typeof write = hangRings(write, context, contacts, duration);
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
-      { channels, reads: [], from: 0, to: duration, write: hung },
+      { channels, reads: [], start: 0, end: duration, write: hung },
     ];
     if (kind.hands === true)
       primitives.push(
@@ -506,7 +506,7 @@ export namespace workout {
                   events: [
                     ...posed.events,
                     { name: "loadReady", share: from },
-                  ].sort((a, b): number => a.share - b.share),
+                  ].sort((a, b): number => a.ratio - b.ratio),
                 }
               : {}),
             holds: load.holds,

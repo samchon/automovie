@@ -119,15 +119,15 @@ export namespace HumanMountedAids {
   ): IGiven[] {
     const out: IGiven[] = [];
     aids.forEach((aid: IAutoMovieMotionHumanMounted.IAid, i: number): void => {
-      AutoMovieMotionHumanRefusal.Bound.above(`aids.${i}.latency`, aid.latency, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above(`aids.${i}.latency`, aid.delay, 0, "s");
       for (const c of cue(aid.cue)) {
-        const time: number = c.seconds - start;
+        const time: number = c.time - start;
         if (time < 0 || time > duration) continue;
-        if (time - aid.latency < 0)
+        if (time - aid.delay < 0)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `aids.${i}.latency`,
-            value: aid.latency,
+            value: aid.delay,
             feasible: { kind: "range", minimum: 0, maximum: time, unit: "s" },
             reason: `the ${aid.kind} for the transition at ${time.toFixed(3)} s would begin before the performance`,
             fix: "shorten the latency or begin the performance earlier",
@@ -135,22 +135,22 @@ export namespace HumanMountedAids {
         out.push({
           kind: aid.kind,
           ...(aid.side === undefined ? {} : { side: aid.side }),
-          onset: time - aid.latency,
+          onset: time - aid.delay,
           time,
         });
       }
     });
     if (aided !== undefined)
       for (const c of cue(aided)) {
-        const time: number = c.seconds - start;
+        const time: number = c.time - start;
         if (time < 0 || time > duration) continue;
         if (!out.some((g: IGiven): boolean => Math.abs(g.time - time) < 1e-6))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "aided",
-            value: c.seconds,
+            value: c.time,
             feasible: null,
-            reason: `the transition at film second ${c.seconds.toFixed(3)} is authored without its aid, and the take requires aided riding`,
+            reason: `the transition at film second ${c.time.toFixed(3)} is authored without its aid, and the take requires aided riding`,
             fix: "give an aid whose cue track holds the transition",
           });
       }

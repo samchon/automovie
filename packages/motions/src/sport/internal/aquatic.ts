@@ -66,7 +66,7 @@ export namespace aquatic {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAquatic.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const water: number = context.params.water ?? 0;
-    AutoMovieMotionHumanRefusal.Bound.within("phase", context.params.phase ?? 0, 0, 1);
+    AutoMovieMotionHumanRefusal.Bound.within("phase", context.params.ratio ?? 0, 0, 1);
     switch (context.params.kind) {
       case "crawlStartTurn":
       case "breaststrokeStartTurn":

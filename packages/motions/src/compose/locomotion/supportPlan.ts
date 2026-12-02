@@ -296,7 +296,7 @@ export function supportPlan(
     "next",
   );
   const unbalanced: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: keys.slice(1).map(
       (k: ISupportPlanKey): IOfUnbalancedResult => ({
         name: k.name,

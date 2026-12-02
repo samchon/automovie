@@ -49,8 +49,8 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
     path(
       values: readonly number[],
     ): (
-      progress: number,
-      seconds: number,
+      ratio: number,
+      t: number,
     ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame;
   }
 
@@ -80,16 +80,16 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
     /**
      * The tool's pose along the stroke.
      *
-     * @param progress 0 at the ready pose, 1 at the decisive pose, more than 1
+     * @param ratio 0 at the ready pose, 1 at the decisive pose, more than 1
      *   through the follow-through.
-     * @param seconds Seconds since the action's start, for a path that follows
+     * @param t Seconds since the action's start, for a path that follows
      *   something moving (an aim kept on a walking target); a path of a stroke
      *   ignores it.
      * @returns The hand's grip frame, world.
      */
     path(
-      progress: number,
-      seconds: number,
+      ratio: number,
+      t: number,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame;
 
     /**
@@ -106,10 +106,10 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
      * pose is planned on the path alone, so two strokes that follow each other
      * never wait on each other's plan. None when absent.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns The displacement, world metres.
      */
-    follow?(seconds: number): IAutoMovieVector3;
+    follow?(t: number): IAutoMovieVector3;
 
     /** Where the other hand holds the tool, or null when one hand holds it. */
     support: IAutoMovieMotionHumanStrikingBlade.ISupport | null;

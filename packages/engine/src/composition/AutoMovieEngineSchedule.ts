@@ -142,7 +142,7 @@ export namespace AutoMovieEngineSchedule {
           active.push({
             entry,
             local: t - entry.start,
-            phase: (t - entry.start) / (entry.end - entry.start),
+            ratio: (t - entry.start) / (entry.end - entry.start),
           });
         if (entry.end <= t && entry.state !== undefined) {
           const previous: IAutoMovieScheduleEntry | undefined = latest[subject];
@@ -158,7 +158,7 @@ export namespace AutoMovieEngineSchedule {
       const states: Record<string, unknown> = {};
       for (const subject of order)
         states[named[subject]!] = latest[subject]!.state;
-      return { seconds: t, active, states };
+      return { time: t, active, states };
     };
   }
 
@@ -184,7 +184,7 @@ export namespace AutoMovieEngineSchedule {
     schedule: IAutoMovieSchedule,
     classify: IAutoMovieMeasureSchedule.IClassify,
   ): IAutoMovieMeasureSchedule.IMeasure {
-    const minutes: number = schedule.duration / 60;
+    const minutes: number = schedule.end / 60;
     const actions: IAutoMovieScheduleEntry[] = schedule.entries.filter(
       (e: IAutoMovieScheduleEntry): boolean => classify.action(e),
     );
@@ -220,7 +220,7 @@ export namespace AutoMovieEngineSchedule {
       }
       const presence: IAutoMovieMeasureSchedule.IPresence = classify.presence?.(
         subject,
-      ) ?? { start: 0, end: schedule.duration };
+      ) ?? { start: 0, end: schedule.end };
       const busy: number = union(
         own
           .filter((e: IAutoMovieScheduleEntry): boolean => !classify.idle?.(e))
@@ -231,7 +231,7 @@ export namespace AutoMovieEngineSchedule {
       );
       subjects[subject] = {
         lateralShare: lateral + linear > 0 ? lateral / (lateral + linear) : 0,
-        idleSeconds: Math.max(0, presence.end - presence.start - busy),
+        idleDuration: Math.max(0, presence.end - presence.start - busy),
       };
     }
     const moving: number = union(
@@ -249,7 +249,7 @@ export namespace AutoMovieEngineSchedule {
       actionsPerMinute: minutes > 0 ? actions.length / minutes : 0,
       combinationShare: actions.length > 0 ? combined / actions.length : 0,
       subjects,
-      cameraMotionShare: schedule.duration > 0 ? moving / schedule.duration : 0,
+      cameraMotionShare: schedule.end > 0 ? moving / schedule.end : 0,
       cutsPerMinute: minutes > 0 ? cuts / minutes : 0,
     };
   }
@@ -315,7 +315,7 @@ export namespace AutoMovieEngineSchedule {
           ? { ...e, interruptedBy: walk.interrupted[e.index]! }
           : e,
       ),
-      duration,
+      end: duration,
     };
   }
 

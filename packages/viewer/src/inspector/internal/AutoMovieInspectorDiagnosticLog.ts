@@ -45,7 +45,7 @@ export class AutoMovieInspectorDiagnosticLog {
     const previous: IPrevious | undefined = this.previous;
     if (
       previous?.scope === scope &&
-      previous.time.filmSeconds === time.filmSeconds
+      previous.time.filmTime === time.filmTime
     )
       return;
     const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined =
@@ -154,7 +154,7 @@ export class AutoMovieInspectorDiagnosticLog {
       const known: ISeen = this.recent[index]!;
       if (known.key !== key) continue;
       if (known.kind === "second") {
-        if (frame === undefined && known.seconds === time.filmSeconds)
+        if (frame === undefined && known.seconds === time.filmTime)
           return false;
       } else if (frame !== undefined) {
         if (frame >= known.first && frame <= known.last) return false;
@@ -167,7 +167,7 @@ export class AutoMovieInspectorDiagnosticLog {
     }
     this.recent.push(
       frame === undefined
-        ? { key, kind: "second", seconds: time.filmSeconds }
+        ? { key, kind: "second", seconds: time.filmTime }
         : { key, kind: "frames", first: frame, last: frame },
     );
     if (this.recent.length > HISTORY_LIMIT) this.recent.shift();
@@ -194,7 +194,7 @@ function linkOf(
   if (
     previous === undefined ||
     previous.scope !== scope ||
-    time.filmSeconds <= previous.time.filmSeconds
+    time.filmTime <= previous.time.filmTime
   )
     return undefined;
   if (playhead.playing)

@@ -96,10 +96,10 @@ export function planSupport(
   // A move takes time: a key reached in no time would carry the body
   // between postures at an unbounded speed.
   for (const stance of stances)
-    if (stance.seconds !== undefined)
+    if (stance.duration !== undefined)
       AutoMovieMotionHumanRefusal.Bound.above(
         "seconds",
-        stance.seconds,
+        stance.duration,
         0,
         "s",
       );
@@ -129,7 +129,7 @@ export function planSupport(
   // solved at.
   const ends: number[] = [];
   for (const stance of stances)
-    ends.push((ends.at(-1) ?? 0) + (stance.seconds ?? SUPPORT_SECONDS));
+    ends.push((ends.at(-1) ?? 0) + (stance.duration ?? SUPPORT_SECONDS));
 
   // Each contact's target. A prop moves on its own track, which the scene
   // knows at every second, so a contact on a prop is read where the prop
@@ -157,7 +157,7 @@ export function planSupport(
     if (c.target !== "on")
       return context.aim(
         c.target,
-        context.start + (c.target.kind === "prop" ? t : 0),
+        context.offset + (c.target.kind === "prop" ? t : 0),
       ).point;
     if (on === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -168,7 +168,7 @@ export function planSupport(
         fix: "give the surface the row's contacts touch as `on`",
       });
     return surfaces[c.identity]!(
-      context.aim(on, context.start + (on.kind === "prop" ? t : 0)).point,
+      context.aim(on, context.offset + (on.kind === "prop" ? t : 0)).point,
       entry.yaw,
     );
   }
@@ -235,7 +235,7 @@ export function planSupport(
   let time: number = 0;
   for (let i: number = 0; i < stances.length; ++i) {
     const stance: ISupportContactStance = stances[i]!;
-    const move: number = stance.seconds ?? SUPPORT_SECONDS;
+    const move: number = stance.duration ?? SUPPORT_SECONDS;
     const located: SupportStepLocated = locate(i, ends[i]!);
     const before: ISupportStepKey = keys[keys.length - 1]!;
     // A part the stance lets go free bears no more from its start: it is

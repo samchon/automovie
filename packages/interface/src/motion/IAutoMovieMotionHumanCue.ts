@@ -41,7 +41,7 @@ export namespace IAutoMovieMotionHumanCue {
     bpm: number;
 
     /** Film second of the first downbeat. Defaults to 0. */
-    from?: number;
+    start?: number;
 
     /** Number of beats to emit, positive. */
     count: number;
@@ -58,10 +58,10 @@ export namespace IAutoMovieMotionHumanCue {
    */
   export interface ILine {
     /** Film second the line starts. */
-    from: number;
+    start: number;
 
     /** Film second it ends. */
-    to: number;
+    end: number;
 
     /** Film seconds of its stressed syllables, in order; none when absent. */
     accents?: readonly number[];
@@ -86,7 +86,7 @@ export namespace IAutoMovieMotionHumanCue {
     word: string;
 
     /** Film second of the word of execution. */
-    at: number;
+    time: number;
 
     /** Seconds the preparatory word comes before it; none when absent. */
     caution?: number;
@@ -106,6 +106,6 @@ export namespace IAutoMovieMotionHumanCue {
     /** Cue label used by synchronisation lookup. */
     label: string;
     /** Cue instant in performance seconds. */
-    seconds: number;
+    time: number;
   }
 }

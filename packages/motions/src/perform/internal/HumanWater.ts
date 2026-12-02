@@ -224,8 +224,8 @@ export namespace HumanWater {
           };
         },
         x0: [v0, 0],
-        t0: 0,
-        t1: duration,
+        start: 0,
+        end: duration,
       });
   }
 
@@ -328,8 +328,8 @@ export namespace HumanWater {
     );
     return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       x0: [0, 0],
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       h: 1 / intervals,
       f: (
         ratio: number,

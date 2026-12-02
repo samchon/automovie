@@ -103,7 +103,7 @@ export function workHeldPush(
     });
   const entry: IAutoMovieRigidTransform = context
     .prop(subject)
-    .frame(context.entry.seconds);
+    .frame(context.entry.time);
   const bones: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,
@@ -113,7 +113,7 @@ export function workHeldPush(
   const shoulder: IAutoMovieVector3 =
     bones[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
   const start: number =
-    context.prop(subject).state?.(context.start)?.[joint.id] ?? 0;
+    context.prop(subject).state?.(context.offset)?.[joint.id] ?? 0;
   const end: number = pushed.to;
   // Held where it is when the free arm reaches the contact through the
   // work; otherwise first brought before the body (`presentation`).
@@ -219,13 +219,13 @@ export function workHeldPush(
       return humanArmCarryCarried({
         body: context.body,
         side: other,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         span: {
           start: 0,
-          ready: clock.at("strokeStart"),
-          relax: clock.at("strokeEnd"),
-          end: clock.duration,
+          ready: clock.time("strokeStart"),
+          relax: clock.time("strokeEnd"),
+          end: clock.end,
         },
         rest: humanArmAnglesAngles(context.entry.pose, other),
         weight: clock.envelope(["start", "ready"], ["relax", "end"]),
@@ -245,8 +245,8 @@ export function workHeldPush(
     ): IAutoMovieMotionHumanContactWindow => ({
       part: other === "left" ? "leftHand" : "rightHand",
       kind: "grip",
-      from: clock.at("strokeStart") / clock.duration,
-      to: clock.at("strokeEnd") / clock.duration,
+      start: clock.time("strokeStart") / clock.end,
+      end: clock.time("strokeEnd") / clock.end,
       support: { kind: "prop", subject, carries: false },
     }),
     side: other,
@@ -437,7 +437,7 @@ function present(
   rotation: IAutoMovieQuaternion,
   offset: IAutoMovieVector3,
 ): IAutoMovieMotionHumanPrimitive {
-  const ready: number = clock.at("strokeStart");
+  const ready: number = clock.time("strokeStart");
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
     context.entry.posture,
@@ -454,9 +454,9 @@ function present(
   return humanArmCarryCarried({
     body: context.body,
     side,
-    from: 0,
-    to: clock.duration,
-    span: { start: 0, ready, relax: clock.duration, end: clock.duration },
+    start: 0,
+    end: clock.end,
+    span: { start: 0, ready, relax: clock.end, end: clock.end },
     rest: humanArmAnglesAngles(context.entry.pose, side),
     weight,
     goal: (): IAutoMovieHumanLimbGoal => ({

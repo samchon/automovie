@@ -53,7 +53,7 @@ export function everydayTypeCases(
   const sitting: IAutoMovieMotionHumanPerformance.IView = one(
     AutoMovieMotionHumanChain.subject("a").sit({ seat, hold: 0.2 }),
   );
-  const held = sitting.posture("a", sitting.duration);
+  const held = sitting.posture("a", sitting.end);
   const reach: number = body.measure.forearm + 0.5 * body.measure.hand;
   const setups: [string, AutoMovieMotionHumanChain, IAutoMovieVector3][] = [
     [
@@ -95,7 +95,7 @@ export function everydayTypeCases(
     let dips: number[] = [];
     [...text].forEach((letter: string, i: number): void => {
       const t: number =
-        segment.start + segment.plan.events[i]!.share * segment.plan.duration;
+        segment.offset + segment.plan.events[i]!.share * segment.plan.duration;
       const k = typeText.key(letter);
       const tip: IAutoMovieVector3 = HumanHand.frame(
         body,
@@ -151,7 +151,7 @@ export function everydayTypeCases(
       name: `everyday-type-${label}${suffix}`,
       times: [0, 2, 4, 6, 8].map((i: number) => ({
         seconds:
-          segment.start + segment.plan.events[i]!.share * segment.plan.duration,
+          segment.offset + segment.plan.events[i]!.share * segment.plan.duration,
         label: `press ${text[i]}`,
       })),
       performers: [figure(performance, "a", man)],

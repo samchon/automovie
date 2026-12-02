@@ -216,7 +216,7 @@ export namespace clinch {
     function partnerAt(
       seconds: number,
     ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
-      return partner.bones(context.start + seconds, requested);
+      return partner.bones(context.offset + seconds, requested);
     }
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
@@ -236,7 +236,7 @@ export namespace clinch {
       modifiers,
       { holds: ["strokeEnd"] },
     );
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
     // The body stands under the clinch, its sway signed in the gripping
     // hand's frame, so a left clinch mirrors a right one (`stand.plan`).
     const base: IAutoMovieMotionHumanActionPlan = planStand(
@@ -337,7 +337,7 @@ export namespace clinch {
       // of mass, under it, as the thrower's hips go below the thrown body's
       // in a hip or shoulder throw (Kano, Kodokan Judo, 1986).
       const theirs: IAutoMovieMotionHumanPosture | undefined =
-        partner.posture?.(context.start);
+        partner.posture?.(context.offset);
       const gap: IAutoMovieVector3 =
         theirs === undefined
           ? { x: 0, y: 0, z: 0 }
@@ -366,7 +366,7 @@ export namespace clinch {
             projection,
             evaluation,
           );
-          const entered: number = clock.progress(
+          const entered: number = clock.ratio(
             MOTION_CLOCK_START,
             "ready",
             seconds,

@@ -100,7 +100,7 @@ export function planWalkApproach(
   const target: IAutoMovieMotionTarget = context.params.target;
   const aimed: IAutoMovieMotionHumanApproach.IAim = context.aim(
     target,
-    context.start,
+    context.offset,
   );
   if (context.params.track === undefined || context.params.track === false)
     return to(
@@ -124,12 +124,12 @@ export function planWalkApproach(
     target.subject,
   );
   const began: IAutoMovieMotionHumanActionContext.IRoot = leader.root(
-    context.start,
+    context.offset,
   );
-  let rests: number = context.start;
+  let rests: number = context.offset;
   let last: IAutoMovieMotionHumanActionContext.IRoot = began;
   for (let ahead: number = WALK_APPROACH_REST_STEP; ahead <= WALK_APPROACH_HORIZON; ahead += WALK_APPROACH_REST_STEP) {
-    const t: number = context.start + ahead;
+    const t: number = context.offset + ahead;
     const next: IAutoMovieMotionHumanActionContext.IRoot = leader.root(t);
     if (
       Math.hypot(
@@ -159,7 +159,7 @@ export function planWalkApproach(
   // Where the person's way bends, the walk goes by the places they passed, so it takes their turns instead of cutting across them: four of their places evenly spaced in time, kept when the way leaves the straight line by more than `BEND` and the place is not within `BEND` of either end.
   const passed: IAutoMovieVector3[] = [1, 2, 3, 4].map(
     (k: number): IAutoMovieVector3 =>
-      leader.root(context.start + (k / 5) * (rests - context.start)).position,
+      leader.root(context.offset + (k / 5) * (rests - context.offset)).position,
   );
   const line: number = Math.hypot(
     last.position.x - began.position.x,
@@ -207,12 +207,12 @@ export function planWalkApproach(
     return walkStation(
       walked,
       (t: number): IAutoMovieVector3 => leader.root(t).position,
-      context.start,
+      context.offset,
       rests,
     );
   const wait: number = Math.max(
     0,
-    rests + WALK_APPROACH_LAG - context.start - walked.duration,
+    rests + WALK_APPROACH_LAG - context.offset - walked.end,
   );
   return wait < 1e-6 ? walked : walkDelayed(walked, wait);
 }
@@ -342,7 +342,7 @@ function to(
   for (const subject of round) {
     const at: IAutoMovieVector3 = context.aim(
       { kind: "person", subject, region: "sternum" },
-      context.start,
+      context.offset,
     ).point;
     const from: IAutoMovieVector3 = via.at(-1) ?? feet;
     const waypoint: IAutoMovieVector3 | undefined = abeam(from, stop.at, at);
@@ -398,7 +398,7 @@ function to(
   const arrived: IAutoMovieVector3 = prepareHumanTrunkRegion({
     body,
     region: "sternum",
-  })(first.posture(first.duration)).point;
+  })(first.posture(first.end)).point;
   const error: number =
     Math.hypot(point.x - arrived.x, point.z - arrived.z) - gap;
   if (Math.abs(error) <= 0.002) return first;

@@ -107,7 +107,7 @@ export function prepareHumanWalk(
     events: plan.steps.map(
       (step: IHumanWalkStep, i: number): IAutoMovieMotionEvent => ({
         name: `${step.side}HeelStrike${Math.floor(i / 2) + 1}`,
-        share: (start + step.lands) / duration,
+        ratio: (start + step.lands) / duration,
       }),
     ),
     contacts: [
@@ -396,14 +396,14 @@ function plants(
       (lands: number, i: number): IAutoMovieMotionHumanPreparedContact => ({
         part,
         kind: "plant",
-        from: (start + lands) / duration,
-        to: (own[i] === undefined ? end : start + own[i]!.lifts) / duration,
+        start: (start + lands) / duration,
+        end: (own[i] === undefined ? end : start + own[i]!.lifts) / duration,
         support: { kind: "ground" },
       }),
     )
     .filter(
       (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
-        contact.to > contact.from,
+        contact.end > contact.start,
     );
 }
 

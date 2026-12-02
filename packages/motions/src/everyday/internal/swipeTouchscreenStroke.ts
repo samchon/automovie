@@ -41,20 +41,20 @@ export function prepareSwipeTouchscreenStroke(
     follow: (tempo * duration) / 2,
     retract: travel(last),
   });
-  const touchIn: number = clock.at("strokeStart");
-  const touchOut: number = clock.at("strokeEnd");
+  const touchIn: number = clock.time("strokeStart");
+  const touchOut: number = clock.time("strokeEnd");
   function moves(from: string, to: string): boolean {
-    const a: number = start + clock.at(from);
-    const b: number = start + clock.at(to);
+    const a: number = start + clock.time(from);
+    const b: number = start + clock.time(to);
     const middle: number = a + (b - a) / 2;
-    const ratio: number = clock.progress(from, to, middle - start);
+    const ratio: number = clock.ratio(from, to, middle - start);
     return a < middle && middle < b && 0 < ratio && ratio < 1;
   }
   if (
     !moves("start", "ready") ||
     !moves("strokeStart", "strokeEnd") ||
     !moves("relax", "end") ||
-    touchOut / clock.duration >=
+    touchOut / clock.end >=
       1 - SwipeTouchscreenStrokeData.CONTACT_SHARE_TOLERANCE
   )
     throw new AutoMovieMotionHumanRefusal({

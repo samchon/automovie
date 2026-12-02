@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanClearance {
     /** The posture. */
     posture: IAutoMovieMotionHumanPosture;
     /** The second, since the action's start, at which moving subjects are read. */
-    seconds: number;
+    time: number;
   }
 
   /** One part's signed distance to one subject. */
@@ -83,9 +83,9 @@ export namespace IAutoMovieMotionHumanClearance {
      */
     margin?: number | IAutoMovieMotionHumanVariation.IRange;
     /** The instant the margin is first kept. */
-    from: Instant;
+    start: Instant;
     /** The instant it is last kept. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A point of the step's vertical plane. */

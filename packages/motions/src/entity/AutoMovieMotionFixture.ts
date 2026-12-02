@@ -113,8 +113,8 @@ export namespace AutoMovieMotionFixture {
       success: true,
       plan: {
         entity: props.entity,
-        from: -Infinity,
-        to: Infinity,
+        start: -Infinity,
+        end: Infinity,
         pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
@@ -235,8 +235,8 @@ export namespace AutoMovieMotionFixture {
       success: true,
       plan: {
         entity: props.entity,
-        from: props.epoch,
-        to: end,
+        start: props.epoch,
+        end: end,
         pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
@@ -259,7 +259,7 @@ export namespace AutoMovieMotionFixture {
         instants: turns.slice(1).map(
           (_: number, i: number): IAutoMovieMotionEntityPlan.IInstant => ({
             name: `turn${i + 1}`,
-            seconds: props.epoch + (i + 1) * half,
+            time: props.epoch + (i + 1) * half,
           }),
         ),
       },
@@ -322,8 +322,8 @@ export namespace AutoMovieMotionFixture {
       success: true,
       plan: {
         entity: props.entity,
-        from: -Infinity,
-        to: Infinity,
+        start: -Infinity,
+        end: Infinity,
         pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
@@ -334,12 +334,12 @@ export namespace AutoMovieMotionFixture {
         rate: (): null => null,
         cycles: [],
         instants: [
-          { name: "release", seconds: settle },
-          { name: "landed", seconds: settle + rock },
+          { name: "release", time: settle },
+          { name: "landed", time: settle + rock },
           ...pushes.flatMap(
             (at: number, k: number): IAutoMovieMotionEntityPlan.IInstant[] => [
-              { name: `push${k + 1}`, seconds: at },
-              { name: `land${k + 1}`, seconds: at + rock },
+              { name: `push${k + 1}`, time: at },
+              { name: `land${k + 1}`, time: at + rock },
             ],
           ),
         ],
@@ -397,8 +397,8 @@ export namespace AutoMovieMotionFixture {
       success: true,
       plan: {
         entity: props.entity,
-        from: -Infinity,
-        to: Infinity,
+        start: -Infinity,
+        end: Infinity,
         pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
@@ -409,8 +409,8 @@ export namespace AutoMovieMotionFixture {
         rate: (): null => null,
         cycles: [],
         instants: [
-          { name: "push", seconds: push.start },
-          { name: "release", seconds: props.release },
+          { name: "push", time: push.start },
+          { name: "release", time: props.release },
         ],
       },
     };
@@ -466,11 +466,11 @@ export namespace AutoMovieMotionFixture {
       ) ??
       fixtureAdmission.range(
         "doorTime",
-        props.doorTime,
+        props.doorDuration,
         0,
         null,
         "s",
-        props.doorTime > 0,
+        props.doorDuration > 0,
       ) ??
       fixtureAdmission.landing("landing", props.landing, props.landings.length);
     if (caps !== null) return caps;
@@ -502,7 +502,7 @@ export namespace AutoMovieMotionFixture {
           trip.start >= ready,
         );
       if (refused !== null) return refused;
-      const depart: number = trip.start + props.doorTime;
+      const depart: number = trip.start + props.doorDuration;
       const move: IAutoMovieMotionProfile.IPlan =
         AutoMovieEngineMotionProfile.prepare({
           type: "jerk-limited",
@@ -520,13 +520,13 @@ export namespace AutoMovieMotionFixture {
       );
       const k: number = i + 1;
       instants.push(
-        { name: `shut${k}`, seconds: trip.start },
-        { name: `depart${k}`, seconds: depart },
-        { name: `arrive${k}`, seconds: move.end },
-        { name: `open${k}`, seconds: move.end + props.doorTime },
+        { name: `shut${k}`, time: trip.start },
+        { name: `depart${k}`, time: depart },
+        { name: `arrive${k}`, time: move.end },
+        { name: `open${k}`, time: move.end + props.doorDuration },
       );
       at = trip.to;
-      ready = move.end + props.doorTime;
+      ready = move.end + props.doorDuration;
     }
     function car(seconds: number): number {
       return (
@@ -540,7 +540,7 @@ export namespace AutoMovieMotionFixture {
       );
     }
     const doorShare: (start: number, t: number) => number =
-      prepareDoorShare(props.doorTime);
+      prepareDoorShare(props.doorDuration);
     function door(seconds: number): number {
       const move: IDoorMove | undefined =
         doors[
@@ -559,8 +559,8 @@ export namespace AutoMovieMotionFixture {
       success: true,
       plan: {
         entity: props.entity,
-        from: props.trips[0]?.start ?? -Infinity,
-        to: last,
+        start: props.trips[0]?.start ?? -Infinity,
+        end: last,
         pose: (seconds: number): IAutoMovieMotionPose<Link> => {
           const travels: Partial<Record<Link, number>> = {};
           travels[props.car] = car(seconds);

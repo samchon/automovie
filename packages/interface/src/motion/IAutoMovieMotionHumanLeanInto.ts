@@ -57,7 +57,7 @@ export namespace IAutoMovieMotionHumanLeanInto {
      */
     wrist: (
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
+      ratio: number,
     ) => IAutoMovieVector3;
 
     /**
@@ -83,7 +83,7 @@ export namespace IAutoMovieMotionHumanLeanInto {
      */
     pitch: (
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
+      ratio: number,
     ) => number;
 
     /**

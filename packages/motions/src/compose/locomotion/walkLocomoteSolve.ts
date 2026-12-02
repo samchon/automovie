@@ -212,7 +212,7 @@ export function prepareWalkLocomoteSolve(
             (stance: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>
               stance.inPlace === true &&
               stance.side === swing.side &&
-              stance.from === swing.on,
+              stance.start === swing.on,
           ),
       }),
     );

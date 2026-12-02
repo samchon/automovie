@@ -43,7 +43,7 @@ export function HumanPerformancePlaceAction(
       family: placed.motion.family ?? placed.name,
       params: placed.params,
       motion: placed.motion,
-      start: placed.start,
+      offset: placed.offset,
       entryTime: placed.entryTime,
       end: placed.end,
     };

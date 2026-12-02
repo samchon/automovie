@@ -21,7 +21,7 @@ export function admitSnowGlide(
   duration: number,
   transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer,
 ): void {
-  AutoMovieMotionHumanRefusal.Bound.within("edgeTransfer.at", transfer.at, 0, duration, "s", "both");
+  AutoMovieMotionHumanRefusal.Bound.within("edgeTransfer.at", transfer.time, 0, duration, "s", "both");
   AutoMovieMotionHumanRefusal.Bound.within("edgeTransfer.counter", transfer.counter, 0, 35, "deg");
   for (const [name, edge] of [
     ["first", transfer.first],

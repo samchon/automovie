@@ -59,7 +59,7 @@ export namespace WorkoutSupport {
     const affordances: readonly IAutoMovieAffordance[] =
       read.prop.affordances ?? [];
     const frame: ReturnType<IAutoMovieMotionHumanPropReader["frame"]> =
-      read.frame(context.start);
+      read.frame(context.offset);
     function find(id: string): IAutoMovieAffordance {
       const found: IAutoMovieAffordance | undefined = affordances.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,

@@ -50,7 +50,7 @@ export function drawFromCarrierPivot(
   travel: number,
 ): drawFromCarrierPivot.IPivot {
   const reader: ReturnType<typeof context.prop> = context.prop(from.prop);
-  const carrier: IAutoMovieRigidTransform = reader.frame(context.start);
+  const carrier: IAutoMovieRigidTransform = reader.frame(context.offset);
   const hangerLocal: IAutoMovieAffordance | undefined = (
     reader.prop.affordances ?? []
   ).find((a: IAutoMovieAffordance): boolean => a.id === "belt");

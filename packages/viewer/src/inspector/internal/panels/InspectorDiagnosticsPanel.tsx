@@ -164,7 +164,7 @@ export function InspectorDiagnosticsPanel(props: IInspectorDiagnosticsPanelProps
  * A clock as seconds to the millisecond and, when it has one, its exact output frame; navigation still uses the exact seconds.
  */
 function clock(time: IAutoMovieInspectionDiagnostics.ITime): string {
-  const seconds: string = `${Number(time.filmSeconds.toFixed(3))} s`;
+  const seconds: string = `${Number(time.filmTime.toFixed(3))} s`;
   return time.outputFrame === undefined
     ? seconds
     : `${seconds} (frame ${time.outputFrame})`;

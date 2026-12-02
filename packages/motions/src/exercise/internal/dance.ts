@@ -136,11 +136,11 @@ export namespace dance {
     const beatAt: (k: number) => number = clocked.at;
     const instants: IAutoMovieMotionClockInstant[] = [];
     for (let k: number = 1; k <= beats; k++)
-      instants.push({ name: `beat${k}`, seconds: beatAt(k) });
+      instants.push({ name: `beat${k}`, time: beatAt(k) });
     const duration: number = beatAt(beats) + period;
     const clock: IAutoMovieMotionClock = motionClock(duration, [
       ...instants,
-      { name: "relax", seconds: beatAt(beats) },
+      { name: "relax", time: beatAt(beats) },
     ]);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     if (p.waltz !== undefined && p.kind !== "boxStep")
@@ -190,8 +190,8 @@ export namespace dance {
       return {
         channels: ["root"],
         reads: ["root"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -302,8 +302,8 @@ export namespace dance {
         // foot short of its place until then.
         const sway: IAutoMovieMotionHumanPrimitive = humanTrunkPoseSway({
           body,
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           angles: (): IAutoMovieMotionHumanLean.IAngles => ({
             pitch: 0,
             roll: 0,
@@ -410,8 +410,8 @@ export namespace dance {
             placeHumanLeg({
               body,
               side: foot,
-              from: 0,
-              to: duration,
+              start: 0,
+              end: duration,
               placement: (
                 _: IAutoMovieMotionHumanPosture,
                 t: number,
@@ -435,8 +435,8 @@ export namespace dance {
               contacts.push({
                 part: `${foot}Foot`,
                 kind: "plant",
-                from: start / duration,
-                to: Math.min(duration, lifts) / duration,
+                start: start / duration,
+                end: Math.min(duration, lifts) / duration,
                 support: { kind: "ground" },
               });
             start = fall.beat;
@@ -464,8 +464,8 @@ export namespace dance {
             window: IAutoMovieMotionHumanContactWindow,
           ): IAutoMovieMotionHumanContactWindow => ({
             ...window,
-            from: warp.performed(window.from * duration) / duration,
-            to: warp.performed(window.to * duration) / duration,
+            start: warp.performed(window.start * duration) / duration,
+            end: warp.performed(window.end * duration) / duration,
           }),
         ),
       ),

@@ -328,7 +328,7 @@ function gestures(
     .map((g: IAutoMovieMotionHumanSegment): IRepeat => {
       function at(name: string): number {
         return (
-          g.start +
+          g.offset +
           g.plan.events.find((e) => e.name === name)!.share * g.plan.duration
         );
       }
@@ -358,7 +358,7 @@ function gestures(
           palm,
           PLACES[kind],
         ),
-        prepare: from - g.start,
+        prepare: from - g.offset,
         stroke: to - from,
       };
     });

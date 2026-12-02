@@ -106,7 +106,7 @@ export function composeHumanSegment(
         AutoMovieEngineKeyframeSearch.firstAfter(
           times.length,
           timeAt,
-          Math.min(segment.motion.duration, Math.max(0, t - segment.start)),
+          Math.min(segment.motion.end, Math.max(0, t - segment.offset)),
         ) - 1,
       )
     ]!;
@@ -163,7 +163,7 @@ function joinedMotion(
   ]);
   return {
     ...joined,
-    duration: end,
+    end: end,
     interrupts: {},
     tracks: orderHumanTracks(joined.tracks, joined.inputs),
   };
@@ -176,7 +176,7 @@ function joinedMotion(
 function placed(
   segment: composeHumanSegment.ISegment,
 ): IAutoMovieMotionHumanPreparedPart {
-  const end: number = segment.start + segment.motion.duration;
+  const end: number = segment.offset + segment.motion.end;
   function name(input: string): string {
     return `${segment.entry}:${input}`;
   }
@@ -192,10 +192,10 @@ function placed(
     tracks: retimeHumanPart(
       prepareHumanPart({ tracks: segment.motion.tracks }),
       {
-        offset: segment.start,
+        offset: segment.offset,
         scale: 1,
-        from: segment.motion.duration,
-        to: segment.motion.duration,
+        from: segment.motion.end,
+        to: segment.motion.end,
       },
     ).tracks.map(
       (
@@ -207,7 +207,7 @@ function placed(
           : {}),
         ...(track.type === "posture" ? { name: name(track.name) } : {}),
         ...(track.type === "goals" ? { of: name(track.of) } : {}),
-        to: track.to >= end - 1e-9 ? Infinity : track.to,
+        end: track.end >= end - 1e-9 ? Infinity : track.end,
       }),
     ),
   });
@@ -228,9 +228,9 @@ function limited(
     0,
     ...limits.flatMap(
       (limit: IAutoMovieMotionHumanAuthoring.ILimit): number[] => [
-        limit.from,
+        limit.start,
         // A limit that runs to the action's end holds there.
-        limit.to >= segment.motion.duration ? Infinity : limit.to,
+        limit.end >= segment.motion.end ? Infinity : limit.end,
       ],
     ),
   ]
@@ -245,8 +245,8 @@ function limited(
       > = {};
       for (const limit of limits) {
         if (
-          time < limit.from ||
-          (limit.to <= time && limit.to < segment.motion.duration)
+          time < limit.start ||
+          (limit.end <= time && limit.end < segment.motion.end)
         )
           continue;
         for (const [bone, joint] of Object.entries(limit.joints) as [
@@ -373,7 +373,7 @@ function prepareDisplay(
       entering?: number,
     ): IAutoMovieMotionHumanComposed.IShown => {
       const moved: boolean =
-        offset !== undefined && t - transition!.cut < transition!.blend;
+        offset !== undefined && t - transition!.cut < transition!.duration;
       // A read of the root alone, with nothing laid on the action, evaluates it
       // alone: neither the clamp nor a plant moves a root.
       if (
@@ -422,7 +422,7 @@ function prepareDisplay(
         Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
       > = {};
       for (const stop of segment.stops) {
-        if (t <= stop.seconds) continue;
+        if (t <= stop.time) continue;
         extra[stop.limb] = stop.goal;
         const fitted: IAutoMovieSeededChainFit = applyHumanLimbFit(
           body,
@@ -803,7 +803,7 @@ function prepareEvaluation(
         .map(
           (
             track: IAutoMovieMotionHumanPreparedTrack,
-          ): readonly [number, number] => [track.from, track.to],
+          ): readonly [number, number] => [track.start, track.end],
         ),
       sample: prepareHumanFrame(segment.context, input.target, input.delay)
         .sample,
@@ -823,7 +823,7 @@ function prepareEvaluation(
       },
       still,
     );
-  const { start } = segment.context;
+  const { offset: start } = segment.context;
   return (
     t: number,
     channels: readonly AutoMovieMotionHumanChannel[] | undefined,
@@ -971,7 +971,7 @@ function preparePlaced(
         );
   const posed: ReturnType<typeof preparePosedHumanFrame> =
     preparePosedHumanFrame(body);
-  const { start }: composeHumanSegment.ISegment = segment;
+  const { offset: start }: composeHumanSegment.ISegment = segment;
   return (
     t: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -999,8 +999,8 @@ function prepareRepresentative(
   person: composeHumanSegment.IPerson,
   segment: composeHumanSegment.ISegment,
 ): (t: number) => number {
-  const { start, transition }: composeHumanSegment.ISegment = segment;
-  const { duration } = segment.motion;
+  const { offset: start, transition }: composeHumanSegment.ISegment = segment;
+  const { end: duration } = segment.motion;
   if (
     person.layers.length !== 0 ||
     person.overlays.length !== 0 ||
@@ -1029,7 +1029,7 @@ function prepareRepresentative(
   const settled: number =
     transition === undefined || transition.kind === "redirect"
       ? -Infinity
-      : transition.cut + transition.blend;
+      : transition.cut + transition.duration;
   const entered: number = segment.entryTime - 1e-12;
   return (t: number): number => {
     const local: number = t - start;
@@ -1198,8 +1198,8 @@ function prepareContacts(
             {
               limb,
               chain: humanLimbChain(limb),
-              start: overlay.start + contact.from * overlay.motion.duration,
-              end: overlay.start + contact.to * overlay.motion.duration,
+              start: overlay.offset + contact.start * overlay.motion.end,
+              end: overlay.offset + contact.end * overlay.motion.end,
             },
           ];
     },
@@ -1347,8 +1347,8 @@ function holdsOn(
     holds.some(
       (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
         held.side === side &&
-        held.from <= overlay.end + HANDOFF &&
-        held.until > overlay.end + HANDOFF,
+        held.start <= overlay.end + HANDOFF &&
+        held.end > overlay.end + HANDOFF,
     )
   );
 }

@@ -62,7 +62,7 @@ export function HumanSwingLeap(
   // the pelvis, a point rigid with the seat's displayed frame.
   const seat: IAutoMovieRigidTransform = context
     .prop(context.params.on)
-    .frame(context.start);
+    .frame(context.offset);
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(seat.rotation),
     AutoMovieEngineVector3.subtract(pelvis, seat.position),
@@ -208,16 +208,16 @@ export function HumanSwingLeap(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
       part: `${side}Foot`,
       kind: "plant",
-      from: flight / end,
-      to: 1,
+      start: flight / end,
+      end: 1,
       support: { kind: "ground", height: ground },
     }),
   );
   return {
-    duration: end,
+    end: end,
     events: [
-      { name: "release", share: 0 },
-      { name: "touchdown", share: flight / end },
+      { name: "release", ratio: 0 },
+      { name: "touchdown", ratio: flight / end },
     ],
     contacts,
     physicalWindow: null,

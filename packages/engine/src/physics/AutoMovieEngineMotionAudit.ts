@@ -52,7 +52,7 @@ export namespace AutoMovieEngineMotionAudit {
      */
     return (frame: IAutoMoviePhysicalFrame, t: number): void => {
       if (
-        Math.abs(frame.seconds - t) >
+        Math.abs(frame.time - t) >
         64 * Number.EPSILON * Math.max(1, Math.abs(t))
       )
         throw new Error("Invalid motion audit sampled clock");
@@ -138,7 +138,7 @@ export namespace AutoMovieEngineMotionAudit {
           for (const coordinate of joint.limits(parent, child))
             if (coordinate.violation > body.jointTolerance)
               findings.push({
-                seconds: t,
+                time: t,
                 body: body.id,
                 label: `${joint.id}/${coordinate.axis}`,
                 kind: "joint",
@@ -159,7 +159,7 @@ export namespace AutoMovieEngineMotionAudit {
           const value: number = measure(states[bodyIndex] ?? {}, t);
           if (value < minimum)
             findings.push({
-              seconds: t,
+              time: t,
               body: body.id,
               label: constraint.label,
               kind: constraint.kind,
@@ -168,7 +168,7 @@ export namespace AutoMovieEngineMotionAudit {
             });
           if (value > maximum)
             findings.push({
-              seconds: t,
+              time: t,
               body: body.id,
               label: constraint.label,
               kind: constraint.kind,
@@ -186,7 +186,7 @@ export namespace AutoMovieEngineMotionAudit {
             );
           const before: IAutoMoviePhysicalSegmentState | undefined =
             previous?.bodies[body.id]?.[segment.bone];
-          if (before && limit !== undefined && t > previous!.seconds) {
+          if (before && limit !== undefined && t > previous!.time) {
             const speed: number =
               AutoMovieEngineVector3.length(
                 AutoMovieEngineVector3.subtract(
@@ -194,10 +194,10 @@ export namespace AutoMovieEngineMotionAudit {
                   before.position,
                 ),
               ) /
-              (t - previous!.seconds);
+              (t - previous!.time);
             if (speed > limit)
               findings.push({
-                seconds: t,
+                time: t,
                 body: body.id,
                 label: segment.bone,
                 kind: "speed",
@@ -212,7 +212,7 @@ export namespace AutoMovieEngineMotionAudit {
               );
               if (error > support.tolerance)
                 findings.push({
-                  seconds: t,
+                  time: t,
                   body: body.id,
                   label: segment.bone,
                   kind: "support",
@@ -231,7 +231,7 @@ export namespace AutoMovieEngineMotionAudit {
               input.floor - geometry.minimumY(collider) - compression;
             if (penetration > body.floorTolerance)
               findings.push({
-                seconds: t,
+                time: t,
                 body: body.id,
                 label: `${segment.bone}/${shape.id}`,
                 kind: "floor",
@@ -251,7 +251,7 @@ export namespace AutoMovieEngineMotionAudit {
           -receipt.separation - a.compression - b.compression > limit
         )
           findings.push({
-            seconds: t,
+            time: t,
             body: a.owner.id,
             label: `${a.bone}/${b.owner.id}/${b.bone}`,
             kind: "overlap",

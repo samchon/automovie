@@ -106,7 +106,7 @@ export namespace IAutoMovieMotionHumanWireFlight {
      * When the foot meets the virtual support, as a share of the flight in (0,
      * 1).
      */
-    at: number;
+    ratio: number;
 
     /** The root's rise above the route, metres; positive. */
     rise: number;
@@ -124,7 +124,7 @@ export namespace IAutoMovieMotionHumanWireFlight {
     target: IAutoMovieMotionTarget;
 
     /** When, as a share of the flight in [0, 1]. */
-    at: number;
+    ratio: number;
   }
 
   /**

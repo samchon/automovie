@@ -64,7 +64,7 @@ export function HumanSwordFollow(
   // context.
   const point: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     if (target.kind !== "person")
-      return context.aim(target, context.start + contact).point;
+      return context.aim(target, context.offset + contact).point;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
@@ -72,7 +72,7 @@ export function HumanSwordFollow(
       other.body.surfaces.regions[target.region];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       region,
-      other.bones(context.start + contact, [region.bone])[
+      other.bones(context.offset + contact, [region.bone])[
         AutoMovieEngineBoneIndex[region.bone]
       ]!,
     ).point;

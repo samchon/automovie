@@ -128,16 +128,16 @@ export namespace ProjectileDragFlightImplementation {
         AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
           f,
           x0: probe,
-          t0: 0,
-          t1: h,
+          start: 0,
+          end: h,
           h,
         }).at(h).x;
       const halves: number[] =
         AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
           f,
           x0: probe,
-          t0: 0,
-          t1: h,
+          start: 0,
+          end: h,
           h: h / 2,
         }).at(h).x;
       const error: number =
@@ -160,8 +160,8 @@ export namespace ProjectileDragFlightImplementation {
       return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f,
         x0: start,
-        t0: index * span,
-        t1: (index + 1) * span,
+        start: index * span,
+        end: (index + 1) * span,
         h,
       });
     }
@@ -174,7 +174,7 @@ export namespace ProjectileDragFlightImplementation {
     ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
       let trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory = launch;
       for (let c: number = 1; c <= index; c++)
-        trajectory = integrate(c, trajectory.at(trajectory.t1).x);
+        trajectory = integrate(c, trajectory.at(trajectory.end).x);
       return trajectory;
     }
     const flight: IAutoMovieProjectileFlight = {
@@ -187,13 +187,13 @@ export namespace ProjectileDragFlightImplementation {
         const data: IAutoMovieMotionTrajectoryInterval =
           trajectory.interval!(time);
         return {
-          from: data.from,
-          to: data.to,
-          start: {
+          start: data.start,
+          end: data.end,
+          startState: {
             position: {
-              x: data.start[0]!,
-              y: data.start[1]!,
-              z: data.start[2]!,
+              x: data.startState[0]!,
+              y: data.startState[1]!,
+              z: data.startState[2]!,
             },
             velocity: {
               x: data.first[0]!,
@@ -201,8 +201,8 @@ export namespace ProjectileDragFlightImplementation {
               z: data.first[2]!,
             },
           },
-          end: {
-            position: { x: data.end[0]!, y: data.end[1]!, z: data.end[2]! },
+          endState: {
+            position: { x: data.endState[0]!, y: data.endState[1]!, z: data.endState[2]! },
             velocity: { x: data.last[0]!, y: data.last[1]!, z: data.last[2]! },
           },
         };

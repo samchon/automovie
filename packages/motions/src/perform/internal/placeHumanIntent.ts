@@ -148,7 +148,7 @@ export function preparePlaceHumanIntent(
       ratio > 0
         ? pace({
             ...first.context,
-            start: start - ratio * first.motion.duration,
+            offset: start - ratio * first.motion.end,
           })
         : first;
     admitHumanEvents(name, motion);
@@ -164,16 +164,16 @@ export function preparePlaceHumanIntent(
       HumanPerformanceContacts.cutHolds(person, previous.entry, start);
     }
     const located: ReturnType<typeof locate> = locate();
-    const origin: number = start - ratio * motion.duration;
+    const origin: number = start - ratio * motion.end;
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,
       entry: entries.length,
       id: intent.anchor ?? name,
       name,
       params,
-      context: { ...context, start: origin },
+      context: { ...context, offset: origin },
       motion: located(motion),
-      start: origin,
+      offset: origin,
       entryTime: start,
       end: start + timing.duration,
       stops: [],
@@ -314,13 +314,13 @@ function prepareAgain(
   self: IAutoMovieMotionHumanPerformanceState,
   { template }: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
-  { duration, events, decisive }: IAutoMovieMotionHumanPrepared,
+  { end: duration, events, decisive }: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   return (): IAutoMovieMotionHumanPrepared =>
     located({
       ...template(settleHumanContext(self, context)),
-      duration,
+      end: duration,
       events,
       ...(decisive === undefined ? {} : { decisive }),
     });

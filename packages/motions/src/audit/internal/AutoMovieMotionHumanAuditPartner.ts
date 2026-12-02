@@ -51,7 +51,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditPartner.IResult {
     const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [];
-    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.end, rate);
 
     // Each person's placed segments at every instant and each segment's
     // travel to it: a directed pair read at an instant is next read at the
@@ -134,7 +134,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
             other: to.person.subject,
             into: pair.b,
             depth,
-            seconds: times[k]!,
+            time: times[k]!,
           };
           const place: number = kept[index]!;
           if (place < 0) {
@@ -153,10 +153,10 @@ export namespace AutoMovieMotionHumanAuditPartner {
     return {
       worst:
         top === undefined
-          ? { value: 0, seconds: 0, where: "none" }
+          ? { value: 0, time: 0, where: "none" }
           : {
               value: top.depth,
-              seconds: top.seconds,
+              time: top.time,
               where: `${top.subject} ${top.part} in ${top.other} ${top.into}`,
             },
       pairs,

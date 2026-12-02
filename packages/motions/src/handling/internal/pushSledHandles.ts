@@ -31,7 +31,7 @@ export function pushSledHandles(
   right: string,
 ): Record<AutoMovieHumanSide, pushSledHandles.IHandle> {
   const read: IAutoMovieMotionHumanPropReader = context.prop(sled);
-  const frame: IAutoMovieRigidTransform = read.frame(context.start);
+  const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   function handle(id: string): pushSledHandles.IHandle {
     const found: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []

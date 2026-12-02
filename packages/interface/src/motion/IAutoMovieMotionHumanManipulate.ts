@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanManipulate {
      * Seconds from the act's start to the press; every contact gives it or none
      * does.
      */
-    at?: number;
+    time?: number;
 
     /**
      * How far the site gives under the press, metres; the affordance's

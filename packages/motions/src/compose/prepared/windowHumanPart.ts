@@ -29,27 +29,27 @@ export function windowHumanPart(
     tracks: clipHumanSpans(part.tracks, start, end),
     events: part.events.filter(
       (event: IAutoMovieMotionEvent): boolean =>
-        event.share * duration >= start && event.share * duration <= end,
+        event.ratio * duration >= start && event.ratio * duration <= end,
     ),
     contacts: clipHumanSpans(part.contacts, start / duration, end / duration),
     claims: clipHumanSpans(part.claims, start, end),
     holds: part.holds.filter(
       (hold: IAutoMovieMotionHumanPreparedHold): boolean =>
-        hold.from * duration < end,
+        hold.start * duration < end,
     ),
     wears: part.wears.filter(
-      (wear: IAutoMovieMotionPropWear): boolean => wear.from * duration < end,
+      (wear: IAutoMovieMotionPropWear): boolean => wear.start * duration < end,
     ),
     mounts: part.mounts.filter(
-      (mount: IAutoMovieMotionPropMount): boolean => mount.from * duration < end,
+      (mount: IAutoMovieMotionPropMount): boolean => mount.start * duration < end,
     ),
     launches: part.launches.filter(
       (launch: IAutoMovieMotionPropLaunch): boolean =>
-        launch.seconds >= start && launch.seconds <= end,
+        launch.time >= start && launch.time <= end,
     ),
     cues: part.cues.filter(
       (cue: IAutoMovieMotionHumanAuthoring.ICue): boolean =>
-        cue.seconds >= start && cue.seconds <= end,
+        cue.time >= start && cue.time <= end,
     ),
     limits: clipHumanSpans(part.limits, start, end),
     weapons: clipHumanSpans(part.weapons, start, end),

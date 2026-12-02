@@ -132,7 +132,7 @@ export namespace receive {
         giver: giverSide,
         receiver: side,
         prop: prop.prop,
-        frame: prop.frame(context.start),
+        frame: prop.frame(context.offset),
         handle: context.params.handle,
         exchange: HumanHandover.EXCHANGE,
       }),
@@ -144,14 +144,14 @@ export namespace receive {
       giver: {
         body: giver.body,
         side: giverSide,
-        bones: giver.bones(context.start, [`${giverSide}Hand`]),
+        bones: giver.bones(context.offset, [`${giverSide}Hand`]),
       },
       receiver: {
         body,
         side,
         bones: context
           .performer(context.subject)
-          .bones(context.start, [
+          .bones(context.offset, [
             "hips",
             "leftFoot",
             "rightFoot",
@@ -159,7 +159,7 @@ export namespace receive {
           ]),
       },
       prop: prop.prop,
-      frame: prop.frame(context.start),
+      frame: prop.frame(context.offset),
       handle: context.params.handle,
       ...(context.params.mass === undefined
         ? {}
@@ -439,28 +439,28 @@ export namespace receive {
     // back where it stops short, an instant the arm's trajectory keeps a knot at.
     const reached: number = Math.min(1, shared.gripClosed / duration);
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: takes
         ? [
-            { name: "gripClosed", share: reached },
-            { name: "taken", share: 1 },
+            { name: "gripClosed", ratio: reached },
+            { name: "taken", ratio: 1 },
           ]
         : shared.outcome === "withdraw"
-          ? [{ name: "stopped", share: reached }]
+          ? [{ name: "stopped", ratio: reached }]
           : [],
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         ...(takes
@@ -484,7 +484,7 @@ export namespace receive {
               {
                 side,
                 prop: context.params.prop,
-                from: shared.gripClosed / duration,
+                start: shared.gripClosed / duration,
                 fingers: closed,
               },
             ],

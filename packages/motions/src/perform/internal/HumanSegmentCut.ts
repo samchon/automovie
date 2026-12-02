@@ -108,7 +108,7 @@ export namespace HumanSegmentCut {
    */
   export type IPrevious = Pick<
     IAutoMovieMotionHumanSegment,
-    "name" | "start" | "end" | "motion"
+    "name" | "offset" | "end" | "motion"
   >;
 
   /*
@@ -146,7 +146,7 @@ function find(
   )
     return undefined;
   const share: number =
-    ((into ? start : previous.end) - previous.start) / previous.motion.duration;
+    ((into ? start : previous.end) - previous.offset) / previous.motion.end;
   // The source's row for this action, then what the entered action accepts
   // from this source, then either side's rule for every action. A row of
   // an action is read under its own name first and its family's after.

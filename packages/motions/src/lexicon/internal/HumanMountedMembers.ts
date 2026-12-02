@@ -30,8 +30,8 @@ export function HumanMountedMembers(
     window: {
       part: "seat",
       kind: "seat",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "prop", subject: on },
     },
   };

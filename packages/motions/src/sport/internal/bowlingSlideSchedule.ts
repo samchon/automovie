@@ -25,11 +25,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function bowlingSlideSchedule(
   params: Pick<
     IAutoMovieMotionHumanBowlingSlide.IParams,
-    "distance" | "duration" | "from" | "to" | "hand"
+    "distance" | "duration" | "start" | "end" | "hand"
   >,
   leg: number,
 ): bowlingSlideSchedule.ISchedule {
-  const { distance, duration, from, to } = params;
+  const { distance, duration, start: from, end: to } = params;
   if (from <= 0 || to <= from || duration <= to)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -61,8 +61,8 @@ export function bowlingSlideSchedule(
     return {
       part: `${side}Foot`,
       kind,
-      from: start / duration,
-      to: end / duration,
+      start: start / duration,
+      end: end / duration,
       support: { kind: "ground" },
     };
   }
@@ -71,9 +71,9 @@ export function bowlingSlideSchedule(
     trail,
     settle,
     events: [
-      { name: "slideStarted", share: from / duration },
-      { name: "slideStopped", share: to / duration },
-      { name: "recoveryPlant", share: settle / duration },
+      { name: "slideStarted", ratio: from / duration },
+      { name: "slideStopped", ratio: to / duration },
+      { name: "recoveryPlant", ratio: settle / duration },
     ],
     contacts: [
       window(lead, "plant", 0, from),

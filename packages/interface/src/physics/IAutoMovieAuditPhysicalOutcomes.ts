@@ -21,7 +21,7 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
     id: string;
 
     /** Planned contact/miss second. */
-    seconds: number;
+    time: number;
 
     /** Allowed absolute timing error, seconds. */
     tolerance: number;
@@ -68,7 +68,7 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
       | "wrong-fall";
 
     /** Planned or observed film second. */
-    seconds: number;
+    time: number;
 
     /** Actual geometric surface gap, metres; null for a fall. */
     missDistance: number | null;
@@ -127,7 +127,7 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
     body: string;
 
     /** Expected first fall on the shared film clock, finite nonnegative seconds. */
-    seconds: number;
+    time: number;
 
     /**
      * Finite nonnegative permitted absolute timing difference, seconds;

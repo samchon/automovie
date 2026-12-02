@@ -74,7 +74,7 @@ export function motionHumanHeld(
   if (readHumanBone(context.body, hand) === undefined)
     throw handless();
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
-  const world: IAutoMovieRigidTransform = read.frame(context.entry.seconds);
+  const world: IAutoMovieRigidTransform = read.frame(context.entry.time);
   const bones: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,

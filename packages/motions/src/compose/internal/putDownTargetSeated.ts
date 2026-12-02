@@ -24,7 +24,7 @@ import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
 export function preparePutDownTargetSeated(
   context: Pick<
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-    "params" | "prop" | "start"
+    "params" | "prop" | "offset"
   >,
 ): (rested?: IAutoMovieVector3) => IAutoMovieRigidTransform {
   const via: string | undefined = context.params.onto?.via;
@@ -38,7 +38,7 @@ export function preparePutDownTargetSeated(
                 preparePutDownTargetWorldSocket(
                   context.prop(context.params.onto!.prop),
                   context.params.onto!.point,
-                )(context.start).rotation,
+                )(context.offset).rotation,
               ),
               rested,
             ),
@@ -47,7 +47,7 @@ export function preparePutDownTargetSeated(
   const source: IAutoMovieRigidTransform = preparePutDownTargetSocketFrame(
     context.prop(context.params.prop),
     via,
-  )(context.start);
+  )(context.offset);
   const inverse: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.inverse(source.rotation);
   const seated: IAutoMovieRigidTransform = {

@@ -123,7 +123,7 @@ function act(
       AutoMovieMotionHumanReach.arm(context, {
         phases,
         side,
-        from: "lift",
+        start: "lift",
         stages: [
           {
             type: "goal",
@@ -140,8 +140,8 @@ function act(
                 },
               },
             },
-            at: "atMouth",
-            until: "playEnd",
+            start: "atMouth",
+            end: "playEnd",
           },
         ],
         back: "end",
@@ -150,8 +150,8 @@ function act(
         phases,
         prop: p.prop,
         sides: [side],
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
     ],
   };

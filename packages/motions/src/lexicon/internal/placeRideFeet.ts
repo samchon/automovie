@@ -304,7 +304,7 @@ export namespace placeRideFeet {
         support,
         side,
         id,
-        start: context.start,
+        start: context.offset,
       });
       if (held !== undefined) {
         retained.push(held);
@@ -312,8 +312,8 @@ export namespace placeRideFeet {
       }
       const began: IAutoMovieVector3 | undefined = support.prop.point?.(
         id,
-        context.start,
-        support.state?.(context.start) ?? {},
+        context.offset,
+        support.state?.(context.offset) ?? {},
       )?.point;
       if (began === undefined) continue;
       // The ride keeps the foot where it entered on the part, so the ball
@@ -448,7 +448,7 @@ export namespace placeRideFeet {
         );
         const gap: number = AutoMovieEngineVector3.distance(
           shown,
-          foot.at(context.start + local).point,
+          foot.at(context.offset + local).point,
         );
         if (gap > HUMAN_FOOT_BEARING)
           throw new AutoMovieMotionHumanRefusal({

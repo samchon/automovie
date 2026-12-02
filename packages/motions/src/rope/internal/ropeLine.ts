@@ -33,7 +33,7 @@ export namespace ropeLine {
    */
   export type IRead = Pick<
     IAutoMovieMotionHumanActionContext,
-    "prop" | "start"
+    "prop" | "offset"
   >;
 
   /*
@@ -103,7 +103,7 @@ export namespace ropeLine {
       bar.length <= 0
     )
       throw refusal("line", id, `${subject} has no fixed rope line ${id}`);
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       world.position,
       AutoMovieEngineQuaternion.rotateVector(

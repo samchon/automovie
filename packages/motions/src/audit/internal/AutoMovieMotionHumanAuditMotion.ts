@@ -48,18 +48,18 @@ export namespace AutoMovieMotionHumanAuditMotion {
       // The last action, ended at its own end rather than cut.
       const held: boolean =
         span.end >= final - 1e-9 &&
-        span.end >= span.start + span.plan.duration - 1e-9;
+        span.end >= span.offset + span.plan.end - 1e-9;
       for (const contact of span.plan.contacts) {
         const start: number = Math.max(
           span.entryTime,
-          span.start + contact.from * span.plan.duration,
+          span.offset + contact.start * span.plan.end,
         );
         const end: number =
-          held && contact.to >= 1 - 1e-9
-            ? Math.max(span.end, motion.duration)
-            : Math.min(span.end, span.start + contact.to * span.plan.duration);
+          held && contact.end >= 1 - 1e-9
+            ? Math.max(span.end, motion.end)
+            : Math.min(span.end, span.offset + contact.end * span.plan.end);
         if (end >= start)
-          out.push({ action: span.name, contact, from: start, to: end });
+          out.push({ action: span.name, contact, start: start, end: end });
       }
     }
     return out;
@@ -77,9 +77,9 @@ export namespace AutoMovieMotionHumanAuditMotion {
     motion: IAutoMovieMotionHumanAuditMotion,
     window: IAutoMovieMotionHumanAuditMotion.IWindow,
   ): (t: number) => boolean {
-    const { from: start, to: end }: IAutoMovieMotionHumanAuditMotion.IWindow =
+    const { start: start, end: end }: IAutoMovieMotionHumanAuditMotion.IWindow =
       window;
-    return end >= motion.duration
+    return end >= motion.end
       ? (t: number): boolean => start <= t
       : (t: number): boolean => start <= t && t < end;
   }
@@ -268,8 +268,8 @@ function prepareBearing(
 ): IBearing {
   const { support }: IAutoMovieMotionHumanContactWindow = window.contact;
   return {
-    start: window.from,
-    end: window.to,
+    start: window.start,
+    end: window.end,
     holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, window),
     ground: support.kind === "ground" ? (support.height ?? 0) : null,
   };

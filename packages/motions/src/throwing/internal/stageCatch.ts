@@ -88,7 +88,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
         fix: "use a prop whose motion is driven by its launch",
       });
 
-    const released: number = source.start + launch.seconds;
+    const released: number = source.offset + launch.time;
     const specified: number | undefined = context.params.intercept;
     const hands: readonly AutoMovieHumanSide[] = caught(context.params).hands;
     const sphereHands: boolean =
@@ -101,7 +101,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
     if (specified !== undefined) {
       const at: number = released + specified;
-      if (specified <= 0 || at <= context.start)
+      if (specified <= 0 || at <= context.offset)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "intercept",
@@ -141,14 +141,14 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
           reason: "the ball has already come to rest at interception",
           fix: "intercept the ball in motion, or pick it up after it settles",
         });
-      const contact: number = at - context.start;
+      const contact: number = at - context.offset;
       interception = {
         contact,
         ...(sphereHands ? { sphereHands: true } : {}),
         speed: AutoMovieEngineVector3.scale(movement, 1 / (at - previous)),
         before: (t: number): IAutoMovieVector3 =>
           t < contact
-            ? centre(reading.sample(Math.max(released, context.start + t)))
+            ? centre(reading.sample(Math.max(released, context.offset + t)))
             : expected,
       };
     }
@@ -160,7 +160,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     if (
       contact === undefined ||
       released < source.entryTime ||
-      context.start + contact <= released
+      context.offset + contact <= released
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -171,7 +171,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
         fix: "place the catch after the anchored action's release",
       });
 
-    const placedAt: number = context.start + contact;
+    const placedAt: number = context.offset + contact;
     const approached:
       | IAutoMovieMotionHumanPropReader.IFlightApproach
       | undefined = approach ?? reader.flightApproach?.(placedAt, placedAt);
@@ -196,7 +196,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
       specified !== undefined &&
       launch.sphere !== undefined &&
       context.params.glove === undefined
-        ? plan.events.find((event): boolean => event.name === "prepare")?.share
+        ? plan.events.find((event): boolean => event.name === "prepare")?.ratio
         : undefined;
     // The fitted sphere hands are tangent at contact, so closure checks the
     // palms and every digit at that instant.
@@ -208,9 +208,9 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
       ...(prepare === undefined
         ? {}
         : {
-            handContactFrom: sphereHands
+            handContactStart: sphereHands
               ? placedAt
-              : context.start + prepare * plan.duration,
+              : context.offset + prepare * plan.end,
           }),
       ...(reception === undefined ? {} : { reception }),
       matches: (frame: IAutoMovieRigidTransform): boolean =>
@@ -240,7 +240,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
           (side: AutoMovieHumanSide): IAutoMovieMotionPropHold => ({
             side,
             prop: ball,
-            from: contact / plan.duration,
+            start: contact / plan.end,
             capture,
           }),
         ),

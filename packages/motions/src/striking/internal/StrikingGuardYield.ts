@@ -72,7 +72,7 @@ export namespace StrikingGuardYield {
     // and a reaction time before (`context.aim`): their hips, heading and
     // feet.
     const seen: number =
-      context.start - StrikingTarget.LOOK - HumanPerception.REACTION;
+      context.offset - StrikingTarget.LOOK - HumanPerception.REACTION;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       facing.subject,
     );

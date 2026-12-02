@@ -54,7 +54,7 @@ export namespace AutoMovieCliPhysics {
       {
         identity: simulation.cache.identity,
         protocol: simulation.cache.protocol,
-        duration: simulation.cache.duration,
+        duration: simulation.cache.end,
         rate: simulation.cache.rate,
         bytes: bytes.length,
       },

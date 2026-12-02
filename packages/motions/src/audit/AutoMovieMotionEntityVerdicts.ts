@@ -83,8 +83,8 @@ export namespace AutoMovieMotionEntityVerdicts {
       props.ground ?? ((): number => 0);
     const prepared: IAutoMovieEntity.IPrepared<Link, string> =
       AutoMovieEngineEntity.prepare(plan.entity);
-    const start: number = props.from ?? plan.from;
-    const end: number = props.to ?? plan.to;
+    const start: number = props.start ?? plan.start;
+    const end: number = props.end ?? plan.end;
     const step: number = 1 / (props.rate ?? 24);
 
     // Every reading over its bound in the order they are read, each at the slot
@@ -304,7 +304,7 @@ export namespace AutoMovieMotionEntityVerdicts {
         instance: 0,
         value,
         limit,
-        seconds: time,
+        time: time,
         where,
       };
       if (place === undefined) {
@@ -319,7 +319,7 @@ export namespace AutoMovieMotionEntityVerdicts {
         a: IAutoMovieMotionHumanVerdicts.IFinding,
         b: IAutoMovieMotionHumanVerdicts.IFinding,
       ): number =>
-        a.seconds - b.seconds ||
+        a.time - b.time ||
         (a.check < b.check ? -1 : a.check > b.check ? 1 : 0),
     );
     return { clean: findings.length === 0, findings };

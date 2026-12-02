@@ -147,7 +147,7 @@ export namespace IAutoMovieMotionTrajectory {
      * The film second the trajectory begins; before it the entity holds at its
      * start. Absent, 0.
      */
-    at?: number;
+    time?: number;
 
     /**
      * The length of the clothoid inserted at every join where curvature steps,
@@ -195,7 +195,7 @@ export namespace IAutoMovieMotionTrajectory {
   /** One sample of a timed trajectory: where the root is at a film second. */
   export interface ISample {
     /** The film second. */
-    seconds: number;
+    time: number;
 
     /** The root's X, metres. */
     x: number;
@@ -318,7 +318,7 @@ export namespace IAutoMovieMotionTrajectory {
      * The film second the bend begins, or for a timed trajectory the second its
      * radius or its balance is worst.
      */
-    seconds: number;
+    time: number;
   }
 
   /** One leg of a planned trajectory: where it lies and the fastest it is taken. */
@@ -347,7 +347,7 @@ export namespace IAutoMovieMotionTrajectory {
     distance: number;
 
     /** The film second the entity passes it. */
-    seconds: number;
+    time: number;
 
     /** The curvature before it, one over metres. */
     before: number;
@@ -387,7 +387,7 @@ export namespace IAutoMovieMotionTrajectory {
   /** A named instant of a plan. */
   export interface IPlanInstant {
     /** The instant's second on the trajectory's clock. */
-    seconds: number;
+    time: number;
 
     /** The instant's name, such as `depart`, `cruise` or `stop<k>`. */
     label: string;
@@ -405,7 +405,7 @@ export namespace IAutoMovieMotionTrajectory {
     length: number;
 
     /** The film second the trajectory ends. */
-    duration: number;
+    end: number;
 
     /** The greatest speed reached, metres per second. */
     peak: number;
@@ -463,7 +463,7 @@ export namespace IAutoMovieMotionTrajectory {
      * The state at a second; before the trajectory begins it is the start and after
      * it ends the end.
      */
-    at: (seconds: number) => IAutoMovieMotionTrajectory.IState;
+    at: (t: number) => IAutoMovieMotionTrajectory.IState;
   }
 
   /**

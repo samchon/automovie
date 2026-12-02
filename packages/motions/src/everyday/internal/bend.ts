@@ -129,7 +129,7 @@ export namespace bend {
   ): IAutoMovieMotionHumanActionPlan {
     const target: IAutoMovieVector3 = context.aim(
       context.params.target,
-      context.start,
+      context.offset,
     ).point;
     const requested: IAutoMovieMotionHumanBend.Strategy =
       context.params.strategy ?? "auto";

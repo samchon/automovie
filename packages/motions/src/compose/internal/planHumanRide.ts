@@ -44,7 +44,7 @@ export function planHumanRide(
       reason: `two foot sites carry a standing body, not a ${props.posture} one`,
       fix: "use posture stand with feet, or ride one site without feet",
     });
-  const { start } = context;
+  const { offset: start } = context;
   const carrier: (t: number) => IAutoMovieRigidTransform = prepareRideFrame(
     context,
     prepareHumanFrameScope(context)(),
@@ -81,7 +81,7 @@ export function planHumanRide(
   const perAcceleration: number = 1 / (h * h);
   const attitude: number = props.attitude ?? 0;
   return {
-    duration: props.phases.duration,
+    duration: props.phases.end,
     events: [],
     contacts: rideContacts(context, props),
     ...(leaned === undefined ? {} : { defaults: [leaned.use] }),
@@ -291,7 +291,7 @@ function rideContacts(
     kind: IAutoMovieMotionHumanContactWindow["kind"],
     site: IAutoMovieMotionFrameTargetSite,
   ): IAutoMovieMotionHumanContactWindow {
-    return { part, kind, from: 0, to: 1, support: on(site) };
+    return { part, kind, start: 0, end: 1, support: on(site) };
   }
   switch (props.posture) {
     case "seat":

@@ -21,8 +21,8 @@ export function humanTrunkPoseTilt(
   return {
     channels: ["trunk"],
     reads: ["trunk"],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

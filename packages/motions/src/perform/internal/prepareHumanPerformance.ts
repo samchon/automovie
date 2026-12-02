@@ -56,7 +56,7 @@ export function prepareHumanPerformance(
   }
   for (const { tethered } of self.props)
     for (const tied of tethered)
-      tied.begins = beginHumanTether(self, tied.tether);
+      tied.start = beginHumanTether(self, tied.tether);
   const held: readonly IAutoMovieMotionHumanPerformanceState.IGrip[][] =
     self.props.map(
       (
@@ -92,7 +92,7 @@ export function prepareHumanPerformance(
           prop: prop.subject,
           grips: held[i]!,
           grip,
-          time: grip.to,
+          time: grip.end,
           path: [],
         });
       if (arrives !== undefined) grip.arrives = arrives;
@@ -130,7 +130,7 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
     ] as readonly IAutoMovieMotionHumanSegment[])
       for (const track of motion.tracks)
         if (track.type === "posture")
-          track.verifyDisplayed?.(bones, { entryTime, end });
+          track.verifyDisplayed?.(bones, { start: entryTime, end });
   }
 }
 
@@ -148,22 +148,22 @@ function prepareHands(
   for (const grips of held)
     for (const grip of grips) {
       if (grip.bone !== undefined || grip.mount !== undefined) continue;
-      const end: number = Math.min(grip.to, self.duration);
+      const end: number = Math.min(grip.end, self.end);
       const handoffs: readonly number[] = grips
-        .flatMap(({ from, to }): number[] => [from, to])
-        .filter((time: number): boolean => grip.from < time && time < end);
+        .flatMap(({ start: from, end: to }): number[] => [from, to])
+        .filter((time: number): boolean => grip.start < time && time < end);
       const span: IHandSpan | undefined = spans.find(
         (each: IHandSpan): boolean =>
           each.subject === grip.subject &&
           each.side === grip.side &&
-          each.start === grip.from &&
+          each.start === grip.start &&
           each.end === end,
       );
       if (span === undefined)
         spans.push({
           subject: grip.subject,
           side: grip.side,
-          start: grip.from,
+          start: grip.start,
           end,
           grips: [grip],
           handoffs: [...handoffs],

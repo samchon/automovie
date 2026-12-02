@@ -49,7 +49,7 @@ export interface IAutoMovieMotionHumanSegment {
   motion: IAutoMovieMotionHumanPrepared;
 
   /** Film second of its time zero. */
-  start: number;
+  offset: number;
 
   /** Film second it becomes active. */
   entryTime: number;
@@ -98,7 +98,7 @@ export namespace IAutoMovieMotionHumanSegment {
     against: string;
 
     /** The film second of the contact. */
-    seconds: number;
+    time: number;
 
     /** The striking limb. */
     limb: AutoMovieHumanLimb;
@@ -162,7 +162,7 @@ export namespace IAutoMovieMotionHumanSegment {
      * Prepare the person's actions shown at a film second before it is read;
      * set only while the performance prepares its actions.
      */
-    ready?: ((seconds: number) => void) | undefined;
+    ready?: ((t: number) => void) | undefined;
   }
 
   /** A layer and the film seconds it runs in. */
@@ -171,10 +171,10 @@ export namespace IAutoMovieMotionHumanSegment {
     layer: IAutoMovieMotionHumanLayer;
 
     /** The second it starts; minus infinity for the whole film. */
-    from: number;
+    start: number;
 
     /** The second it ends; infinity for the whole film. */
-    to: number;
+    end: number;
 
     /** Seconds over which it comes in and goes out. */
     fade: number;
@@ -216,13 +216,13 @@ export namespace IAutoMovieMotionHumanSegment {
     use?: IAutoMovieMotionHumanGraspUse.IUse;
 
     /** Film second the hold starts. */
-    from: number;
+    start: number;
 
     /** The flight the prop was caught from; taken at rest when absent. */
     caught?: IAutoMovieMotionPropHold.ICapture;
 
     /** Film second a later action takes the hand over; infinite while none has. */
-    until: number;
+    end: number;
 
     /**
      * The order, within the person's actions, of the action that took the hand
@@ -282,7 +282,7 @@ export namespace IAutoMovieMotionHumanSegment {
     /** Transition kind. */
     kind: IAutoMovieMotionHumanInterruptRow["kind"];
     /** Offset decay time, seconds. */
-    blend: number;
+    duration: number;
     /** The action it follows. */
     source: IAutoMovieMotionHumanSegment;
     /** Film second of the cut. */

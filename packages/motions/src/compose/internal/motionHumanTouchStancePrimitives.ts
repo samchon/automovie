@@ -68,8 +68,8 @@ export function prepareMotionHumanTouchStancePrimitives(
         : [
             {
               channels: [correction.channel],
-              from: 0,
-              to: clock.duration,
+              start: 0,
+              end: clock.end,
               write: correction.write,
             },
           ];
@@ -91,8 +91,8 @@ export function prepareMotionHumanTouchStancePrimitives(
     return [
       {
         channels,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -124,7 +124,7 @@ export function prepareMotionHumanTouchStancePrimitives(
                     ? arrival
                     : lean.pitch(
                         twisted(rise(posture, girdle, raise), turn),
-                        clock.progress("strokeStart", "strokeEnd", t),
+                        clock.ratio("strokeStart", "strokeEnd", t),
                       )),
               )
             : up;

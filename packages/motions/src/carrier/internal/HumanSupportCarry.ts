@@ -194,7 +194,7 @@ export namespace HumanSupportCarry {
         ? HumanSupportFrame.prepareAt(context, {
             kind: "prop",
             subject: bearing,
-          })(context.start)
+          })(context.offset)
         : bearing;
     const entered: IAutoMovieMotionHumanEntryState = context.entry;
     function foot(
@@ -257,7 +257,7 @@ export namespace HumanSupportCarry {
         ? reader.frame(t)
         : (reader.site?.(site, t) ?? reader.frame(t));
     const carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-      prepareOf(frame, context.start);
+      prepareOf(frame, context.offset);
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
     return {
       ...moving,
@@ -275,7 +275,7 @@ export namespace HumanSupportCarry {
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture =>
         posture(
-          carry(context.start + t),
+          carry(context.offset + t),
           plan.posture(t, channels, projection),
         ),
     };
@@ -313,10 +313,10 @@ export namespace HumanSupportCarry {
       t: number,
     ) => IAutoMovieMotionHumanSupportCarry.ICarry = prepareOf(
       HumanSupportFrame.preparePlacement(context),
-      context.start,
+      context.offset,
     );
     const carryAt = (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
-      carryFilm(context.start + t);
+      carryFilm(context.offset + t);
     const aimed: HumanSupportAim.IPrepared | undefined =
       aim === undefined ? undefined : HumanSupportAim.prepare(aim);
     // The root and the heading are the carrier's, which its own plan has
@@ -345,7 +345,7 @@ export namespace HumanSupportCarry {
       aimed.check(
         (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
         carryAt,
-        plan.duration,
+        plan.end,
       );
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
     return {
@@ -378,10 +378,10 @@ export namespace HumanSupportCarry {
       HumanSupportFrame.prepareAt(context);
     return (l: IAutoMovieMotionPropLaunch): IAutoMovieMotionPropLaunch => {
       const carried: IAutoMovieMotionHumanSupportCarry.ICarry = carry(
-        context.start + l.seconds,
+        context.offset + l.time,
       );
       const support: IAutoMovieVector3 = supportAt(
-        context.start + l.seconds,
+        context.offset + l.time,
       ).velocity;
       return {
         ...l,

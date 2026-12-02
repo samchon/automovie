@@ -255,12 +255,12 @@ export namespace HumanContactWindow {
       const intent: IAutoMovieMotionHumanContactWindow | undefined =
         declared.find(
           (w: IAutoMovieMotionHumanContactWindow): boolean =>
-            w.from * end <= held.end &&
-            (held.start < w.to * end || w.to * end === end),
+            w.start * end <= held.end &&
+            (held.start < w.end * end || w.end * end === end),
         );
       if (intent === undefined) continue;
       labels.fill(true, run.first, run.last + 1);
-      windows.push({ ...intent, from: held.start / end, to: held.end / end });
+      windows.push({ ...intent, start: held.start / end, end: held.end / end });
     }
     return { windows, labels };
   }

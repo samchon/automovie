@@ -130,7 +130,7 @@ export namespace armWrestle {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanArmWrestle.IParams = context.params;
     const body = context.body;
-    const struggle: number = p.seconds ?? 3;
+    const struggle: number = p.duration ?? 3;
     AutoMovieMotionHumanRefusal.Bound.least("seconds", struggle, 0, "s");
     const side: AutoMovieHumanSide = "right";
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -186,13 +186,13 @@ export namespace armWrestle {
         : humanMaterialContactPrepare(
             context.prop(p.pad.prop),
             p.pad.point,
-            context.start,
+            context.offset,
           );
     if (p.pad !== undefined && pad === undefined) throw padRefusal(p.pad.point);
     if (
       pad !== undefined &&
       AutoMovieEngineQuaternion.rotateVectorY(
-        pad.at(context.start).frame.rotation,
+        pad.at(context.offset).frame.rotation,
         HUMAN_MATERIAL_CONTACT_NORMAL,
       ) <
         1 - 1e-12
@@ -204,7 +204,7 @@ export namespace armWrestle {
         : {
             ...nominal,
             y:
-              pad.at(context.start).frame.position.y +
+              pad.at(context.offset).frame.position.y +
               body.measure.forearmRadius,
           };
 
@@ -373,7 +373,7 @@ export namespace armWrestle {
       humanTimingTransport(
         AutoMovieEngineVector3.distance(
           theirs,
-          other.bones(context.start, requested)[handIndex]!
+          other.bones(context.offset, requested)[handIndex]!
             .worldPosition,
         ),
       ),
@@ -497,7 +497,7 @@ export namespace armWrestle {
             function bearing(
               t: number,
             ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-              return measure(posture(t), site.at(context.start + t));
+              return measure(posture(t), site.at(context.offset + t));
             }
             const material:
               | IAutoMovieMotionHumanContactWindow.IMaterial
@@ -527,19 +527,19 @@ export namespace armWrestle {
               part: "rightLowerArm",
               kind: "bear",
               region: "elbowRight",
-              from: arrive / duration,
-              to: relax / duration,
+              start: arrive / duration,
+              end: relax / duration,
               support: site.support,
               material,
             };
           })();
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: [
-        { name: "set", share: arrive / duration },
-        { name: "go", share: go / duration },
-        { name: "pin", share: pin / duration },
-        { name: "relax", share: relax / duration },
+        { name: "set", ratio: arrive / duration },
+        { name: "go", ratio: go / duration },
+        { name: "pin", ratio: pin / duration },
+        { name: "relax", ratio: relax / duration },
       ],
       contacts: bears === undefined ? base.contacts : [...base.contacts, bears],
       hands: [side],

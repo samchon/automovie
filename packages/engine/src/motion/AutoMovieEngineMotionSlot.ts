@@ -88,8 +88,8 @@ function prepareSweep(
     const events: IEvent[] = claims
       .flatMap(
         (claim: IAutoMovieMotionSlot.IClaim, index: number): IEvent[] => [
-          { time: claim.from, opens: 1, index },
-          { time: claim.to, opens: 0, index },
+          { time: claim.start, opens: 1, index },
+          { time: claim.end, opens: 0, index },
         ],
       )
       .sort(

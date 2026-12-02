@@ -49,8 +49,8 @@ export function crawlContacts(
       contacts.push({
         part,
         kind: "plant",
-        from: start / duration,
-        to: end / duration,
+        start: start / duration,
+        end: end / duration,
         support: support[side],
       });
     }
@@ -70,8 +70,8 @@ export function crawlContacts(
             part: `${side}LowerLeg`,
             kind: "bear",
             region: side === "left" ? "kneeLeft" : "kneeRight",
-            from: start / duration,
-            to: end / duration,
+            start: start / duration,
+            end: end / duration,
             support: support[side],
           });
       }

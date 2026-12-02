@@ -193,7 +193,7 @@ export namespace armPhrase {
         p.mirror === true && p.target.kind === "self"
           ? { ...p.target, region: handToFaceMirrored(p.target.region, side) }
           : p.target,
-        context.start,
+        context.offset,
       );
     }
 
@@ -448,7 +448,7 @@ export namespace armPhrase {
     const use: IAutoMovieMotionHumanEntryState["uses"][AutoMovieHumanSide] =
       context.entry.uses[side];
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: humanBaseUnder(context, clock.duration),
+      base: humanBaseUnder(context, clock.end),
       clock,
       primitives,
       contact: "stroke",
@@ -460,8 +460,8 @@ export namespace armPhrase {
     const grip: IAutoMovieMotionHumanContactWindow = {
       part: side === "left" ? "leftHand" : "rightHand",
       kind: "grip",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "prop", subject: p.held },
     };
     return {
@@ -473,7 +473,7 @@ export namespace armPhrase {
         {
           side,
           prop: p.held,
-          from: 1,
+          start: 1,
           ...(use === undefined ? {} : { use }),
         },
       ],

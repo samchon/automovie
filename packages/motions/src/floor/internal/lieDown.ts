@@ -154,11 +154,11 @@ function act(
     phases,
     base: AutoMovieMotionHumanBase.lieDown(context, {
       phases,
-      from: "getDown",
+      start: "getDown",
       route: route.map(
         ([posture, at]: readonly [IAutoMovieMotionHumanBase.FloorPosture, string]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
           posture,
-          at,
+          time: at,
         }),
       ),
     }),

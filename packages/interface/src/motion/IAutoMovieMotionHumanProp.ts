@@ -40,10 +40,10 @@ export interface IAutoMovieMotionHumanProp {
    * where this says and no grip carries it; what bears on it (a rider's seat, a
    * hand on its wheel) is carried with it.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The frame.
    */
-  motion?(seconds: number): IAutoMovieRigidTransform;
+  motion?(t: number): IAutoMovieRigidTransform;
 
   /**
    * A named point in the world at a film second, for a prop whose parts move
@@ -59,7 +59,7 @@ export interface IAutoMovieMotionHumanProp {
    * is where the swing carries it on the moving horse.
    *
    * @param id The point's name, one of `points`.
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @param state The travel of the prop's articulations at that second, as the
    *   performance holds them (`AutoMovieMotionHumanPerformance.state`: its
    *   tracks and the drives acts write), or as a planner reads them
@@ -71,7 +71,7 @@ export interface IAutoMovieMotionHumanProp {
    */
   point?(
     id: string,
-    seconds: number,
+    t: number,
     state: Readonly<Record<string, number>>,
   ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined;
 
@@ -81,13 +81,13 @@ export interface IAutoMovieMotionHumanProp {
    * composed on it as for `point`. A snapshot reads it at the requested film
    * second in preference to the geometry of the articulation state alone.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @param state The travel of the prop's articulations at that second, as for
    *   `point`; an articulation absent from it keeps the posed model's travel.
    * @returns The posed affordances and colliders in the prop's own frame.
    */
   poseAt?(
-    seconds: number,
+    t: number,
     state: Readonly<Record<string, number>>,
   ): IAutoMovieMotionHumanProp.IPosed;
 
@@ -328,10 +328,10 @@ export namespace IAutoMovieMotionHumanProp {
      * The travel at a second of the track, in the articulation's own unit.
      * Pure.
      *
-     * @param seconds Seconds since the track's start.
+     * @param t Seconds since the track's start.
      * @returns The travel.
      */
-    travel(seconds: number): number;
+    travel(t: number): number;
 
     /**
      * Seconds the track lasts; its last travel holds after. Endless when

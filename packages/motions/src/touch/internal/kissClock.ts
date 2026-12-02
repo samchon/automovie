@@ -17,7 +17,7 @@ export function kissClock(
 ): touchClock.IContact {
   const local: IAutoMovieMotionMeetingTiming = motionMeetingLocal(
     meeting,
-    context.start,
+    context.offset,
   );
   return touchClock.phrase(context, {
     reach: local.ready,

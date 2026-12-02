@@ -35,10 +35,10 @@ export function prepareSweepHumanWeapon(
 ): IHumanSweptWeapon {
   const { subject, body } = person.performer;
   const start: number = Math.max(
-    segment.start + weapon.from,
+    segment.offset + weapon.start,
     segment.entryTime,
   );
-  const end: number = Math.min(segment.start + weapon.to, segment.end);
+  const end: number = Math.min(segment.offset + weapon.end, segment.end);
   const carrier: (t: number) => IAutoMovieRigidTransform =
     weapon.prop === undefined
       ? prepareCarried(body, weapon.bone, prepareReadHumanFrame(person))

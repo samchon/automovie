@@ -123,8 +123,8 @@ export namespace MotionTrajectoryRead {
     const quaternion: (t: number) => IAutoMovieQuaternion | null =
       MotionTrajectoryQuaternion.prepareFixed(props);
     return {
-      t0,
-      t1,
+      start: t0,
+      end: t1,
       h,
       times,
       knots: times.length,
@@ -134,10 +134,10 @@ export namespace MotionTrajectoryRead {
         const step: IFixedStep =
           steps[Math.min(last, Math.floor((held - t0) / h))]!;
         return {
-          from: step.start,
-          to: step.end,
-          start: step.x0.slice(),
-          end: step.x1.slice(),
+          start: step.start,
+          end: step.end,
+          startState: step.x0.slice(),
+          endState: step.x1.slice(),
           first: step.d0.slice(),
           last: step.d1.slice(),
         };
@@ -201,8 +201,8 @@ export namespace MotionTrajectoryRead {
         ),
     );
     return {
-      t0,
-      t1,
+      start: t0,
+      end: t1,
       h,
       times,
       knots: times.length,

@@ -119,7 +119,7 @@ function planBackToBack(
   }
   const bones: IAutoMovieResolvedBones = context
     .performer(p.partner)
-    .bones(context.start);
+    .bones(context.offset);
   const theirs: IAutoMovieVector3 = StrikingBody.region(
     context.performer(p.partner).body,
     bones,
@@ -134,7 +134,7 @@ function planBackToBack(
   }).point;
   const mine: IAutoMovieVector3 = StrikingBody.region(
     body,
-    context.performer(context.subject).bones(context.start),
+    context.performer(context.subject).bones(context.offset),
     "upperBack",
   ).point;
   // The backs meet on the upright plane halfway between them across the
@@ -209,14 +209,14 @@ function planBackToBack(
     hold: p.hold,
     manner: p.manner,
   });
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
 
   // Leaning and sitting up together with the partner's own lean.
   if (p.with !== undefined) {
     const other: IAutoMovieMotionHumanPlacedAction = context.action(p.with);
     function at(name: string): number {
       return (
-        other.start +
+        other.offset +
         other.plan.duration *
           (other.plan.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === name,
@@ -225,8 +225,8 @@ function planBackToBack(
     }
     backToBackTogether(
       {
-        ready: context.start + clock.at("ready"),
-        relax: context.start + clock.at("relax"),
+        ready: context.offset + clock.time("ready"),
+        relax: context.offset + clock.time("relax"),
       },
       { ready: at("ready"), relax: at("relax") },
       p.with,
@@ -249,8 +249,8 @@ function planBackToBack(
     primitives: [
       {
         channels: ["root", "trunk"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -263,8 +263,8 @@ function planBackToBack(
       // two heads of a height met behind them.
       {
         channels: ["head"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -307,19 +307,19 @@ function planBackToBack(
     ...plan,
     events: [
       ...plan.events,
-      { name: "lean", share: clock.at("ready") / duration },
-      { name: "part", share: clock.at("relax") / duration },
+      { name: "lean", ratio: clock.time("ready") / duration },
+      { name: "part", ratio: clock.time("relax") / duration },
     ],
     prepare: (): void => {
       plan.prepare?.();
-      const ready: number = clock.at("ready");
-      const relax: number = clock.at("relax");
+      const ready: number = clock.time("ready");
+      const relax: number = clock.time("relax");
       function bearing(
         t: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const a: IAutoMovieResolvedBones = ownBones(plan.posture(t));
         const b: IAutoMovieResolvedBones = partner.bones(
-          context.start + t,
+          context.offset + t,
           otherBones,
         );
         return paired(
@@ -344,8 +344,8 @@ function planBackToBack(
                 kind: "bear",
                 region: "upperBack",
                 load: prepareBackToBackLoad(body)(pitch),
-                from: ready / duration,
-                to: relax / duration,
+                start: ready / duration,
+                end: relax / duration,
                 support: {
                   kind: "person",
                   subject: p.partner,

@@ -21,6 +21,6 @@ export namespace CrossAnkleOverKneeData {
   export function continueContact(
     contact: IAutoMovieMotionHumanEntryState.ISupport,
   ): IAutoMovieMotionHumanContactWindow {
-    return { ...contact, from: 0, to: 1 };
+    return { ...contact, start: 0, end: 1 };
   }
 }

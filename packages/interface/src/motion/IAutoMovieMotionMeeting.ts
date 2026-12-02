@@ -57,10 +57,10 @@ export namespace IAutoMovieMotionMeeting {
    */
   export interface IWindow {
     /** The earliest film second of the contact; the natural one when absent. */
-    from?: number;
+    start?: number;
 
     /** The film second the contact is left; the natural one when absent. */
-    to?: number;
+    end?: number;
   }
 
   /**

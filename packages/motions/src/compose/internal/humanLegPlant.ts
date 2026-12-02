@@ -26,8 +26,8 @@ export function humanLegPlant(
   const primitive: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
     body,
     side,
-    from: clock.at(window[0]),
-    to: clock.at(window[1]),
+    start: clock.time(window[0]),
+    end: clock.time(window[1]),
     placement: (): IAutoMovieMotionHumanFoot.IPlacement => at,
     planted: (): boolean => true,
   });

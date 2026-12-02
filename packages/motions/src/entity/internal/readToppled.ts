@@ -33,7 +33,7 @@ export function readToppled(
   props: IAutoMovieMotionHumanBowling.IReadPinfall,
 ): string[] {
   const last: IAutoMoviePhysicalFrame = props.result.cache.at(
-    props.result.cache.duration,
+    props.result.cache.end,
   );
   return props.pins
     .filter((pin: IAutoMovieMotionHumanPrecisionDeck.IRigid): boolean => {

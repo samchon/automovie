@@ -396,13 +396,13 @@ export namespace dive {
       toLeft,
     });
     return {
-      duration,
+      end: duration,
       events: [
-        { name: "takeOff", share: ratio(crouch) },
-        { name: "landed", share: ratio(crouch + travel) },
+        { name: "takeOff", ratio: ratio(crouch) },
+        { name: "landed", ratio: ratio(crouch + travel) },
       ],
       contacts,
-      physicalWindow: { from: crouch, to: crouch + travel },
+      physicalWindow: { start: crouch, end: crouch + travel },
       posture: (
         t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],

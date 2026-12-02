@@ -107,10 +107,10 @@ export namespace IAutoMovieMotionLegged {
   /** A gait commanded over a window. */
   export interface ICue<Gait extends string = string> {
     /** The window's first film second. */
-    from: number;
+    start: number;
 
     /** The window's last film second, after `from`. */
-    to: number;
+    end: number;
 
     /** The gait, one the table declares, ordered or explicit. */
     gait: Gait;
@@ -393,7 +393,7 @@ export namespace IAutoMovieMotionLegged {
     Link extends string = string,
   > {
     /** The film second the body is in the posture. */
-    at: number;
+    time: number;
 
     /** The posture. */
     posture: Posture;
@@ -414,10 +414,10 @@ export namespace IAutoMovieMotionLegged {
     links: readonly Link[];
 
     /** The film second the shake starts. */
-    from: number;
+    start: number;
 
     /** The film second it ends. */
-    to: number;
+    end: number;
 
     /** Cycles per second, positive. */
     rate: number;

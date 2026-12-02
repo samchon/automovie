@@ -20,7 +20,7 @@ export function planHumanAction(
   action.prepare?.();
   const { playback }: IAutoMovieMotionHumanActionPlan = action;
   return {
-    duration: action.duration,
+    duration: action.end,
     events: action.events,
     contacts: action.contacts,
     posture: action.posture,
@@ -58,8 +58,8 @@ export function planHumanAction(
       (
         drive: IAutoMovieMotionPropDrive,
       ): IAutoMovieMotionHumanPreparedDrive => {
-        const start: number = drive.from * action.duration;
-        const end: number = drive.to * action.duration;
+        const start: number = drive.start * action.end;
+        const end: number = drive.end * action.end;
         return {
           prop: drive.prop,
           articulation: drive.articulation,

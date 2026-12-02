@@ -188,7 +188,7 @@ export namespace HumanPropSweep {
               collider,
             }: IMet): IAutoMovieProjectileFirstContact.ICollider => collider,
           ),
-          { from: 0, to: horizon },
+          { start: 0, end: horizon },
           {
             radius: radius ?? 0,
             ...(tip === undefined ? {} : { tail: tip }),
@@ -408,8 +408,8 @@ export namespace HumanPropSweep {
       grips.some(
         (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
           g.subject === handback.subject &&
-          g.from <= handback.time &&
-          g.to >= handback.time - 1e-6,
+          g.start <= handback.time &&
+          g.end >= handback.time - 1e-6,
       );
     const extent: number = 2 * HumanPropSweepColliders.reach(shapes);
     function frame(t: number): IAutoMovieRigidTransform {
@@ -427,7 +427,7 @@ export namespace HumanPropSweep {
       if (
         grips.some(
           (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-            g.subject === launcher && g.from <= zero && g.to >= zero - 1e-6,
+            g.subject === launcher && g.start <= zero && g.end >= zero - 1e-6,
         )
       )
         return [];
@@ -465,7 +465,7 @@ export namespace HumanPropSweep {
       ): number => {
         const holder: ICarried | undefined = carried.find(
           ({ grip }: ICarried): boolean =>
-            grip.from <= zero + t && grip.to >= zero + t,
+            grip.start <= zero + t && grip.end >= zero + t,
         );
         return holder === undefined
           ? -Infinity

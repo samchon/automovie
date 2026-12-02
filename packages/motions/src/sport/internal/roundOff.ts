@@ -227,17 +227,17 @@ export namespace roundOff {
     const handsDown: number =
       contacts.find((w: IAutoMovieMotionHumanContactWindow): boolean =>
         w.part.endsWith("Hand"),
-      )?.from ?? 0.5;
+      )?.start ?? 0.5;
     const feetDown: number =
       contacts.find(
         (w: IAutoMovieMotionHumanContactWindow): boolean =>
-          w.part.endsWith("Foot") && w.from > handsDown,
-      )?.from ?? 1;
+          w.part.endsWith("Foot") && w.start > handsDown,
+      )?.start ?? 1;
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", share: handsDown },
-      { name: "inverted", share: when(180) / duration },
-      { name: "feetDown", share: feetDown },
-      { name: "relax", share: 1 },
+      { name: "handsDown", ratio: handsDown },
+      { name: "inverted", ratio: when(180) / duration },
+      { name: "feetDown", ratio: feetDown },
+      { name: "relax", ratio: 1 },
     ];
     /*
      * Read the current wheel angle and straighten the trunk at the exit.
@@ -279,7 +279,7 @@ export namespace roundOff {
       },
     );
     const goals: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events,
       contacts: borne,
       contact: "feetDown",

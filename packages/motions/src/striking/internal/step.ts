@@ -103,9 +103,9 @@ function planStep(
       AutoMovieMotionHumanStep.shuffle(context, {
         phases,
         travel: AutoMovieEngineVector3.scale(unit, length),
-        from: "lift",
-        to: "follow",
-        follow: { type: "step", from: "follow", to: count === 1 ? "end" : "rest" },
+        start: "lift",
+        end: "follow",
+        follow: { type: "step", start: "follow", end: count === 1 ? "end" : "rest" },
         count,
         turn: turn / count,
         ...(pivot === undefined ? {} : { pivot }),
@@ -113,8 +113,8 @@ function planStep(
       }),
       AutoMovieMotionHumanGuard.hold(context, {
         phases,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
         lead,
         ...(p.guard === undefined ? {} : { style: p.guard }),
       }),

@@ -26,7 +26,7 @@ export namespace IAutoMovieMotionHumanPopulation {
      * Seconds of one cycle: from a heel strike to the same foot's next, or the
      * placed stand duration for a held standing take.
      */
-    periodSeconds: number;
+    period: number;
 
     /** Metres the template's root travels in one cycle, zero for a held stand. */
     strideMeters: number;
@@ -54,6 +54,6 @@ export namespace IAutoMovieMotionHumanPopulation {
     /** Model-group identifier used by the population renderer. */
     model: string;
     /** Performance second at which to read the formation frame; defaults to 0. */
-    seconds?: number;
+    time?: number;
   }
 }

@@ -469,27 +469,27 @@ function planHumanSittingVolley(
     });
 
   return {
-    duration: seconds,
+    end: seconds,
     base: entry.base,
     events: [
-      { name: "palmPlant", share: HumanSittingVolleyData.PLANT },
-      { name: "palmRelease", share: HumanSittingVolleyData.RELEASE },
-      { name: "receive", share: HumanSittingVolleyData.RECEIVE },
+      { name: "palmPlant", ratio: HumanSittingVolleyData.PLANT },
+      { name: "palmRelease", ratio: HumanSittingVolleyData.RELEASE },
+      { name: "receive", ratio: HumanSittingVolleyData.RECEIVE },
     ],
     contact: "receive",
     contacts: [
       {
         part: "seat",
         kind: "seat",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
       {
         part: `${hand}Hand`,
         kind: "plant",
-        from: HumanSittingVolleyData.PLANT,
-        to: HumanSittingVolleyData.RELEASE,
+        start: HumanSittingVolleyData.PLANT,
+        end: HumanSittingVolleyData.RELEASE,
         support: { kind: "ground" },
       },
     ],

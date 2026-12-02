@@ -389,17 +389,17 @@ function admit<Gait extends string, Effector extends string>(
         "the table declares no such gait",
         "command one of the table's gaits",
       );
-    if (cue.to <= cue.from)
+    if (cue.end <= cue.start)
       return refuse(
         `cues[${k}].to`,
-        cue.to,
+        cue.end,
         "a cue's window ends after it starts",
         "end the window after its start",
       );
-    if (k > 0 && cue.from < cues[k - 1]!.to)
+    if (k > 0 && cue.start < cues[k - 1]!.end)
       return refuse(
         `cues[${k}].from`,
-        cue.from,
+        cue.start,
         "cue windows increase and do not overlap",
         "start the window at or after the previous one's end",
       );

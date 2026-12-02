@@ -13,7 +13,7 @@ import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanP
 export interface IAutoMovieMotionHumanPrepared
   extends IAutoMovieMotionHumanPreparedPart {
   /** The motion's length, seconds. */
-  duration: number;
+  end: number;
 
   /** The decisive instant's event name; none when absent. */
   decisive?: string;

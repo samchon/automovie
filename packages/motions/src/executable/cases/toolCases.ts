@@ -139,7 +139,7 @@ export function toolCases(
           worst = { value: gap, where: `contact${k} at ${t.toFixed(2)} s` };
       }
       const trail: IAutoMovieVector3[] = [];
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
         trail.push(tip(t));
       out.push({
         name,

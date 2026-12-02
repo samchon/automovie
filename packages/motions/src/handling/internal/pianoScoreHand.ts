@@ -17,11 +17,11 @@ export function preparePianoScoreHand(
   const firstAt: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
       timeline.length,
-      (index: number): number => timeline[index]!.score.to,
+      (index: number): number => timeline[index]!.score.end,
     );
   return (t: number): pianoScoreHand.ISample => {
-    if (t > final.score.to && returnAt > final.score.to) {
-      const ratio: number = (t - final.score.to) / (returnAt - final.score.to);
+    if (t > final.score.end && returnAt > final.score.end) {
+      const ratio: number = (t - final.score.end) / (returnAt - final.score.end);
       return {
         index: timeline.length - 1,
         note: final,
@@ -36,10 +36,10 @@ export function preparePianoScoreHand(
     const note: resolvePianoScoreVoicing.Voicing = timeline[first]!;
     const previous: resolvePianoScoreVoicing.Voicing | undefined =
       timeline[first - 1];
-    const start: number = previous?.score.to ?? 0;
+    const start: number = previous?.score.end ?? 0;
     const transport: number = motionIntervalProgress(
       start,
-      note.score.from,
+      note.score.start,
       t,
     );
     return { index: first, note, previous, transport };

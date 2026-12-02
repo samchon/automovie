@@ -88,7 +88,7 @@ export namespace IAutoMovieMotionHumanGraspUse {
      */
     context: Pick<
       IAutoMovieMotionHumanActionContext,
-      "body" | "entry" | "prop" | "start"
+      "body" | "entry" | "prop" | "offset"
     >;
     /** Scene subject id of the held prop. */
     prop: string;

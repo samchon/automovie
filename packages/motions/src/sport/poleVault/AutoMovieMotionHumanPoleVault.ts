@@ -236,7 +236,7 @@ export namespace AutoMovieMotionHumanPoleVault {
         context,
         (): IAutoMovieVector3 => ({ ...takeoffVelocity }),
       );
-    const off: number = takeoff.seconds;
+    const off: number = takeoff.duration;
 
     // The plant's shoulders, on the take-off's trunk (`poleVaultTakeoffFrame`).
     const { shoulders, root: rootT }: poleVaultTakeoffFrame.IFrame =

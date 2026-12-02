@@ -71,14 +71,14 @@ export function prepareStand(
         ? undefined
         : HumanSupportCarry.prepareOf(
             (t: number): IAutoMovieRigidTransform => prop.frame(t),
-            context.start,
+            context.offset,
           );
     function write(t: number): IAutoMovieMotionHumanPosture {
       const inside: number = Math.min(duration, Math.max(0, t));
       return pose(
         AutoMovieEngineMotionSampling.minimumJerkShare(inside / settle),
         sway(across(inside / duration), along(inside / duration)),
-        carry?.(context.start + inside),
+        carry?.(context.offset + inside),
       );
     }
     function plant(
@@ -88,8 +88,8 @@ export function prepareStand(
       return {
         part,
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support:
           on === undefined
             ? { ...support }
@@ -97,8 +97,8 @@ export function prepareStand(
       };
     }
     return {
-      duration,
-      events: [{ name: "settled", share: settle / duration }],
+      end: duration,
+      events: [{ name: "settled", ratio: settle / duration }],
       // Once settled, without sway or a moving support, every term is constant.
       ...(stand.sway === 0 && on === undefined && settle < duration
         ? { still: [settle, duration] as const }

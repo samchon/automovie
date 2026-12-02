@@ -263,7 +263,7 @@ export function motionHumanCrawl(
 
   // The clock: getting down, the cycles, a settle.
   const instants: IAutoMovieMotionClockInstant[] = [
-    { name: "down", seconds: downAt },
+    { name: "down", time: downAt },
   ];
   function lift(limb: IAutoMovieMotionHumanCrawl.Limb, k: number): number {
     return downAt + (k - 1 + CrawlData.PHASES[limb]) * period;
@@ -272,8 +272,8 @@ export function motionHumanCrawl(
     for (let k: number = 1; k <= cycles; k++) {
       const lifted: number = lift(limb, k);
       instants.push(
-        { name: `${limb}Liftoff${k}`, seconds: lifted },
-        { name: `${limb}Touchdown${k}`, seconds: lifted + swing },
+        { name: `${limb}Liftoff${k}`, time: lifted },
+        { name: `${limb}Touchdown${k}`, time: lifted + swing },
       );
     }
   const duration: number = downAt + cycles * period + 0.3;
@@ -281,9 +281,9 @@ export function motionHumanCrawl(
   const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
     context.params,
     {},
-    context.start,
+    context.offset,
     clock,
-    context.instant,
+    context.time,
   );
   const window: IAutoMovieMotionHumanBalance.Window =
     requested?.by === "hips"

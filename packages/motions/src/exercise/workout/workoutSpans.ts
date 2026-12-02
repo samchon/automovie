@@ -54,7 +54,7 @@ export function workoutSpans(
     b: IAutoMovieMotionHumanExerciseKey.IKey,
   ): IWorkoutSpansPiece {
     return {
-      phase: { name: from, seconds: duration },
+      phase: { name: from, duration: duration },
       span: { from, a, b },
     };
   }
@@ -86,7 +86,7 @@ export function workoutSpans(
         },
       );
       pieces.push(
-        piece(`${step.leave}${r}`, step.seconds, last, key),
+        piece(`${step.leave}${r}`, step.duration, last, key),
         piece(`${step.event}${r}`, stayed(step), key, key),
       );
       if (step.held === true) held.push(`${step.event}${r}`);

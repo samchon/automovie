@@ -19,7 +19,7 @@ export namespace IAutoMovieMotionHumanPlanMotionCaptureInstants {
   /** One element of `ITimes`. */
   export interface ITimesItem {
     /** Instant to capture in performance seconds. */
-    seconds: number;
+    time: number;
     /** Human-readable event label attached to that capture instant. */
     label: string;
   }
@@ -27,7 +27,7 @@ export namespace IAutoMovieMotionHumanPlanMotionCaptureInstants {
   /** One element of `IResult`. */
   export interface IResultItem {
     /** Instant to capture in performance seconds. */
-    seconds: number;
+    time: number;
     /** Human-readable event label attached to that capture instant. */
     label: string;
   }

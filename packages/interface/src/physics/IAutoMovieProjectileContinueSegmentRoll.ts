@@ -10,7 +10,7 @@ export interface IAutoMovieProjectileContinueSegmentRoll {
    * Start on the original flight's launch clock, seconds; sample at or after
    * this instant.
    */
-  from: number;
+  start: number;
 
   /** World flight-point position at the start of rolling, metres. */
   origin: IAutoMovieVector3;
@@ -25,7 +25,7 @@ export interface IAutoMovieProjectileContinueSegmentRoll {
    * Seconds since the launch it comes to rest; Infinity on a frictionless
    * roll.
    */
-  until: number;
+  end: number;
 
   /**
    * Held world attitude from contact; absent if the source flight has no

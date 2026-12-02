@@ -22,8 +22,8 @@ export function auditPhysicalOutcomes(
         (receipt): boolean =>
           receipt.source === action.source &&
           receipt.separation <= 0 &&
-          receipt.seconds <= action.seconds + action.tolerance &&
-          receipt.endSeconds >= action.seconds - action.tolerance &&
+          receipt.start <= action.time + action.tolerance &&
+          receipt.end >= action.time - action.tolerance &&
           ((receipt.a.body === action.actor &&
             receipt.b.body === action.target &&
             action.actorShapes.includes(receipt.a.shape) &&
@@ -40,7 +40,7 @@ export function auditPhysicalOutcomes(
                       IAutoMovieContactReceipt["samples"]
                     >[number],
                   ): boolean =>
-                    Math.abs(sample.seconds - action.seconds) <=
+                    Math.abs(sample.start - action.time) <=
                       action.tolerance &&
                     sample.impulse > 0 &&
                     sample.separation <= 0,
@@ -56,7 +56,7 @@ export function auditPhysicalOutcomes(
       findings.push({
         actionId: action.id,
         kind: "missed-contact",
-        seconds: action.seconds,
+        time: action.time,
         missDistance: distance,
         message: `Action ${action.id}: required ${action.source} contact absent`,
       });
@@ -65,7 +65,7 @@ export function auditPhysicalOutcomes(
       findings.push({
         actionId: action.id,
         kind: "unexpected-contact",
-        seconds: contacts[0]!.seconds,
+        time: contacts[0]!.start,
         missDistance: 0,
         message: `Action ${action.id}: contact contradicted scripted miss`,
       });
@@ -74,12 +74,12 @@ export function auditPhysicalOutcomes(
     const observed: number | undefined = input.observedFalls[fall.body];
     if (
       observed === undefined ||
-      Math.abs(observed - fall.seconds) > fall.tolerance
+      Math.abs(observed - fall.time) > fall.tolerance
     )
       findings.push({
         actionId: fall.id,
         kind: "wrong-fall",
-        seconds: observed ?? fall.seconds,
+        time: observed ?? fall.time,
         missDistance: null,
         message: `Action ${fall.id}: fall outside declared timing window`,
       });
@@ -94,7 +94,7 @@ export function auditPhysicalOutcomes(
       findings.push({
         actionId: receipt.id,
         kind: "unplanned-contact",
-        seconds: receipt.seconds,
+        time: receipt.start,
         missDistance: 0,
         message: `Unplanned contact ${receipt.id}`,
       });

@@ -55,7 +55,7 @@ export function preparePutDownTargetCheckContact(
   const socket: (t: number) => IAutoMovieRigidTransform =
     preparePutDownTargetWorldSocket(context.prop(onto.prop), onto.point);
   return (posture: IAutoMovieMotionHumanPosture, t: number): void => {
-    rigid(offset, context.start);
+    rigid(offset, context.offset);
     const prop: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.compose(
         AutoMovieEngineRigidTransform.bone(
@@ -63,7 +63,7 @@ export function preparePutDownTargetCheckContact(
         ),
         offset,
       );
-    const filmTime: number = context.start + t;
+    const filmTime: number = context.offset + t;
     const source: IAutoMovieRigidTransform =
       via === undefined
         ? prop

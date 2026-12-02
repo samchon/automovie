@@ -78,7 +78,7 @@ export function HumanSeesawRide(
       prepareSole(side);
     const lows: ILow[] = humanMaterialContactIntervals(
       0,
-      ride.duration,
+      ride.end,
       (t: number): number => sole(t).point.y - ground,
     ).map(({ from, to }: IHumanMaterialContactInterval): ILow => {
       const shown: IAutoMovieMotionHumanFoot.ISocket = sole(from);
@@ -142,8 +142,8 @@ export function HumanSeesawRide(
       contacts.push({
         part: side.part,
         kind: "plant",
-        from: interval.start / ride.duration,
-        to: interval.end / ride.duration,
+        start: interval.start / ride.end,
+        end: interval.end / ride.end,
         support: { kind: "ground", height: ground },
         socket: interval.socket.socket,
         material: {

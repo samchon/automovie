@@ -130,9 +130,9 @@ export function planHumanCrabWalk<Instant extends string>(
   params: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
 ): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const start: number = params.phases.at(params.from);
-  const settled: number = params.phases.at(params.settled);
-  const arrived: number = params.phases.at(params.arrived);
+  const start: number = params.phases.time(params.start);
+  const settled: number = params.phases.time(params.settled);
+  const arrived: number = params.phases.time(params.arrived);
   if (!(start < settled && settled < arrived))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -252,9 +252,9 @@ export function planHumanCrabWalk<Instant extends string>(
   const clock: ICrabWalkClockClock = prepareCrabWalkClock(distance, stature, {
     settled,
     arrived,
-    duration: params.phases.duration,
+    duration: params.phases.end,
     ratio: (t: number): number =>
-      params.phases.share(params.settled, params.arrived, t),
+      params.phases.ratio(params.settled, params.arrived, t),
   });
   const cycles: number = clock.cycles;
   const stride: number = clock.stride;
@@ -358,7 +358,7 @@ export function planHumanCrabWalk<Instant extends string>(
       return mixHumanPosture(
         entry,
         ready,
-        params.phases.share(params.from, params.settled, held),
+        params.phases.ratio(params.start, params.settled, held),
       );
     },
   };

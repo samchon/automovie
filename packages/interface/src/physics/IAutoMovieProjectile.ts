@@ -70,7 +70,7 @@ export namespace IAutoMovieProjectile {
      *
      * @todo Not implemented: the flight does not read it yet.
      */
-    wind?: (point: IAutoMovieVector3, seconds: number) => IAutoMovieVector3;
+    wind?: (point: IAutoMovieVector3, t: number) => IAutoMovieVector3;
   }
 
   /**

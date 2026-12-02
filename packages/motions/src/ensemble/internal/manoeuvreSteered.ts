@@ -42,7 +42,7 @@ export function manoeuvreSteered(
     ),
   );
   const until: number =
-    manoeuvre.at + (HumanManoeuvre.SPAN * longest) / slowest;
+    manoeuvre.time + (HumanManoeuvre.SPAN * longest) / slowest;
   const placed: IAutoMovieMotionHumanEnsemble.IEnsemble = {
     ...ensemble,
     members: walks.map(
@@ -56,8 +56,8 @@ export function manoeuvreSteered(
     goals: (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
       walks[m.index]!.end.at,
     gait: manoeuvre.gait === "run" ? "run" : "walk",
-    start: manoeuvre.at,
-    until,
+    start: manoeuvre.time,
+    end: until,
   });
   return result.frames.map(
     (

@@ -34,8 +34,8 @@ export function prepareHumanRiseLegs(
     {
       channels: ["leftLeg"],
       reads: ["root", "leftLeg"],
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -54,8 +54,8 @@ export function prepareHumanRiseLegs(
     {
       channels: ["rightLeg"],
       reads: ["root", "rightLeg"],
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,

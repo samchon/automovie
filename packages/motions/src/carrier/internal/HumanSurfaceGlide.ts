@@ -349,8 +349,8 @@ export namespace HumanSurfaceGlide {
       (part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow => ({
         part,
         kind: "bear",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support:
           slope === undefined
             ? { kind: "ground" }
@@ -364,16 +364,16 @@ export namespace HumanSurfaceGlide {
     );
     if (braking > 0 && grade === 0)
       for (const contact of [...contacts])
-        contacts.push({ ...contact, kind: "plant", from: 1 });
+        contacts.push({ ...contact, kind: "plant", start: 1 });
     const turnLean: number = Math.min(
       7,
       Math.max(-7, speed * speed * curvature * 3),
     );
     const crouch: number = 0.09 * (body.measure.thigh + body.measure.shank);
     return {
-      duration: end,
+      end: end,
       events: [
-        { name: "glide", share: ACQUIRE },
+        { name: "glide", ratio: ACQUIRE },
         ...(braking === 0
           ? []
           : [

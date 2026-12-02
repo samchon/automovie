@@ -16,7 +16,7 @@ import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
 export function humanInfluenceKeys(
   influence: IAutoMovieMotionInfluence,
 ): IHumanTrackKeys {
-  const { from: start, to: end, rise, fall, peak } = influence;
+  const { start: start, end: end, rise, fall, peak } = influence;
   if (peak === 1 && rise === 0 && fall === 0) return { from: start, to: end };
   const keys: readonly AutoMovieEngineMotionKeyCurve.IKey[] = [
     ...(rise > 0 ? [{ type: "stop" as const, time: start, value: 0 }] : []),

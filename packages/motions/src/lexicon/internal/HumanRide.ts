@@ -115,7 +115,7 @@ export namespace HumanRide {
       // A hand that holds a prop and takes no grip of the ride keeps the carriage it brought in, its prop gripped through the ride (`HeldRideArms`).
       const kept: HeldRideArms.IKept = HeldRideArms(context);
       const seated: IAutoMovieMotionHumanPosture = kept.posture;
-      const origin: IAutoMovieRigidTransform = support.frame(context.start);
+      const origin: IAutoMovieRigidTransform = support.frame(context.offset);
       // A rising trot stands in the stirrups, so it needs both.
       const rising: IAutoMovieMotionHumanRide.IPosting | undefined =
         context.params.rising;
@@ -123,7 +123,7 @@ export namespace HumanRide {
         rising === undefined
           ? undefined
           : rising.type === "period"
-            ? { kind: "period", seconds: rising.seconds }
+            ? { kind: "period", seconds: rising.period }
             : {
                 kind: "strides",
                 cue: rising.cue,
@@ -132,7 +132,7 @@ export namespace HumanRide {
                   .map((c: IRideStridesC): number => c.seconds)
                   .sort((a: number, b: number): number => a - b),
               },
-        context.start,
+        context.offset,
         POST * context.body.measure.thigh,
       );
       if (rising !== undefined) {
@@ -205,8 +205,8 @@ export namespace HumanRide {
           ? undefined
           : support.prop.point?.(
               saddle,
-              context.start,
-              support.state?.(context.start) ?? {},
+              context.offset,
+              support.state?.(context.offset) ?? {},
             )?.point;
       const equestrian: ReturnType<typeof prepareHumanEquestrianRide> =
         prepareHumanEquestrianRide(context, origin, sat);
@@ -301,7 +301,7 @@ export namespace HumanRide {
           frame: IAutoMovieRigidTransform,
         ) => T,
       ): ((t: number) => T) => (t: number): T => {
-        const film: number = context.start + Math.min(seconds, Math.max(0, t));
+        const film: number = context.offset + Math.min(seconds, Math.max(0, t));
         const now: IAutoMovieRigidTransform = support.frame(film);
         const sample: AutoMovieEngineRigidCarrierSample.IRead | undefined =
           AutoMovieEngineRigidCarrierSample.playback(support.prop)?.sample(
@@ -381,7 +381,7 @@ export namespace HumanRide {
           pitch: tipped.pitch,
           roll: tipped.roll,
         };
-        equestrian?.at(film - context.start, out, now, seat, up);
+        equestrian?.at(film - context.offset, out, now, seat, up);
         if (rests.left !== undefined)
           limbs.leftArm = RideRestingHands.place(rests.left, out);
         if (rests.right !== undefined)
@@ -463,7 +463,7 @@ export namespace HumanRide {
       const writtenPosture: (t: number) => IAutoMovieMotionHumanPosture =
         prepareWritten(WorkingSeatRidePlan.postureOnly);
       const plan: WorkingSeatRidePlan.IPlan = {
-        duration: seconds,
+        end: seconds,
         events: [],
         contacts,
 
@@ -498,7 +498,7 @@ export namespace HumanRide {
           pedals,
           turns: (t: number): ankleRidePedalFoot.ITurn[] => {
             const film: number =
-              context.start + Math.min(seconds, Math.max(0, t));
+              context.offset + Math.min(seconds, Math.max(0, t));
             const now: IAutoMovieRigidTransform = support.frame(film);
             const back: IAutoMovieQuaternion =
               AutoMovieEngineQuaternion.inverse(

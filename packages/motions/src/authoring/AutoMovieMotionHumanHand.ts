@@ -100,7 +100,7 @@ function aperturePeak(
     closingTravel = Math.max(closingTravel, digitTravel(open, held));
   }
   const rate: number = AutoMovieEngineMotionSampling.minimumJerkRate(0.5) / 900;
-  const earliest: number = approach.from + openingTravel * rate;
+  const earliest: number = approach.start + openingTravel * rate;
   const latest: number = closed - closingTravel * rate;
   if (earliest > latest)
     throw new AutoMovieMotionHumanRefusal({
@@ -121,7 +121,7 @@ function aperturePeak(
     Math.min(
       latest,
       closed - closure,
-      approach.from + approach.peak * (closed - approach.from),
+      approach.start + approach.peakRatio * (closed - approach.start),
     ),
   );
 }
@@ -413,7 +413,7 @@ export namespace AutoMovieMotionHumanHand {
       { ...context, params: { keyboard: "", text: props.text } },
       props.text.length,
     );
-    return { strokes: timing.times, seconds: timing.duration };
+    return { times: timing.times, duration: timing.duration };
   }
 
   /**
@@ -458,21 +458,21 @@ export namespace AutoMovieMotionHumanHand {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IShaping<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
+    const start: number = props.phases.time(props.start);
     const end: number =
-      props.to === undefined
-        ? props.phases.duration
-        : props.phases.at(props.to);
+      props.end === undefined
+        ? props.phases.end
+        : props.phases.time(props.end);
     const influence: IAutoMovieMotionInfluence =
-      props.to === undefined
+      props.end === undefined
         ? {
-            from: start,
-            to: end,
+            start: start,
+            end: end,
             rise: RAMP * (end - start),
             fall: 0,
             peak: 1,
           }
-        : props.phases.influence({ from: props.from, to: props.to });
+        : props.phases.influence({ start: props.start, end: props.end });
     // A copy: the curl replaces entries of the shape's own table.
     const target: IAutoMovieMotionHumanPosture["joints"] = {
       ...HumanHandShape(props.side, props.shape),
@@ -602,16 +602,16 @@ export namespace AutoMovieMotionHumanHand {
       context,
       "grip.open",
     );
-    const closed: number = props.phases.at(props.at);
+    const closed: number = props.phases.time(props.start);
     const opened: number =
-      props.until === undefined
-        ? props.phases.duration
-        : props.phases.at(props.until);
+      props.end === undefined
+        ? props.phases.end
+        : props.phases.time(props.end);
     const start: number = Math.max(0, closed - closure.value);
     // A declared aperture opens the hand from its instant to its shape before
     // the closure, the path a grip's own approach takes.
     if (approach === undefined && props.open !== undefined) {
-      const opensAt: number = props.phases.at(props.open.from);
+      const opensAt: number = props.phases.time(props.open.start);
       if (!(opensAt < closed))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -631,14 +631,14 @@ export namespace AutoMovieMotionHumanHand {
       (props.open === undefined
         ? undefined
         : {
-            from: props.phases.at(props.open.from),
-            peak: preshape!.value,
+            start: props.phases.time(props.open.start),
+            peakRatio: preshape!.value,
             joints: HumanHandShape(props.side, props.open.shape ?? "flat"),
           });
     const end: number =
-      props.until === undefined
-        ? props.phases.duration
-        : Math.min(props.phases.duration, opened + opening.value);
+      props.end === undefined
+        ? props.phases.end
+        : Math.min(props.phases.end, opened + opening.value);
     const solids: ISolids = prepareSolidsAt(
       context,
       props.target,
@@ -680,7 +680,7 @@ export namespace AutoMovieMotionHumanHand {
               : [
                   {
                     type: "stop",
-                    time: aperture.from,
+                    time: aperture.start,
                     value: vector(entry[bone] ?? [0, 0, 0]),
                   },
                   {
@@ -705,15 +705,15 @@ export namespace AutoMovieMotionHumanHand {
             ...humanInfluenceKeys(
               aperture === undefined
                 ? {
-                    from: start,
-                    to: end,
+                    start: start,
+                    end: end,
                     rise: closed - start,
                     fall: end - Math.min(opened, end),
                     peak: 1,
                   }
                 : {
-                    from: aperture.from,
-                    to: end,
+                    start: aperture.start,
+                    end: end,
                     rise: 0,
                     fall: end - Math.min(opened, end),
                     peak: 1,
@@ -726,10 +726,10 @@ export namespace AutoMovieMotionHumanHand {
         },
       ),
       events: [
-        { name: "gripClosed", share: closed / props.phases.duration },
-        ...(props.until === undefined
+        { name: "gripClosed", ratio: closed / props.phases.end },
+        ...(props.end === undefined
           ? []
-          : [{ name: "gripOpen", share: opened / props.phases.duration }]),
+          : [{ name: "gripOpen", share: opened / props.phases.end }]),
       ],
       defaults: [
         closure.use,
@@ -1137,10 +1137,10 @@ export namespace AutoMovieMotionHumanHand {
           "the digit needs a site riding a hinge or slider that declares its travel",
         fix: "name the contacted site on the prop's driven joint",
       });
-    const start: number = phases.at(props.from);
-    const driven: number = phases.at(props.at);
-    const release: number = phases.at(props.until);
-    const end: number = phases.at(props.to);
+    const start: number = phases.time(props.start);
+    const driven: number = phases.time(props.time);
+    const release: number = phases.time(props.holdEnd);
+    const end: number = phases.time(props.end);
     if (!(start < driven && driven <= release && release < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -1150,7 +1150,7 @@ export namespace AutoMovieMotionHumanHand {
         fix: "give instants in the order from < at <= until < to",
       });
     const rest: number =
-      context.prop(prop).state?.(context.start)?.[joint.id] ?? 0;
+      context.prop(prop).state?.(context.offset)?.[joint.id] ?? 0;
     const declared: number = joint.travel;
     // The joint rests at `from` and `to` and stands at its travel from `at`
     // to `until`, stops all, so it moves minimum-jerk between.
@@ -1173,8 +1173,8 @@ export namespace AutoMovieMotionHumanHand {
           {
             prop,
             articulation: joint.id,
-            from: start / phases.duration,
-            to: end / phases.duration,
+            start: start / phases.end,
+            end: end / phases.end,
             travel: (t: number): number =>
               t === driven || t === release ? declared : rest,
           },
@@ -1617,7 +1617,7 @@ function prepareSolidsAt(
         (a: IAutoMovieAffordance): boolean => a.id === target.site,
       )?.grip ?? "power";
     return (t: number): ISolids => {
-      const frame: IAutoMovieRigidTransform = prop.frame(context.start + t);
+      const frame: IAutoMovieRigidTransform = prop.frame(context.offset + t);
       return {
         grip,
         colliders: shapes.map(
@@ -1635,7 +1635,7 @@ function prepareSolidsAt(
     colliders: placed(
       HumanColliderPlacement(
         performer.body,
-        performer.bones(context.start + t),
+        performer.bones(context.offset + t),
       ),
     ),
   });
@@ -1788,7 +1788,7 @@ function pressDrive(
       reason: `${target.entity} declares no articulation ${articulation} with a travel`,
       fix: "name an articulation the prop declares with its travel",
     });
-  const rest: number = reader.state?.(context.start)?.[articulation] ?? 0;
+  const rest: number = reader.state?.(context.offset)?.[articulation] ?? 0;
   return {
     prop: target.entity,
     articulation,
@@ -1897,20 +1897,20 @@ function pressing<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<
     IAutoMovieMotionHumanHand.IChord<Instant>,
-    "phases" | "side" | "from" | "at" | "until" | "to"
+    "phases" | "side" | "start" | "time" | "holdEnd" | "end"
   >,
   keys: readonly IAutoMovieMotionHumanHand.IChordKey[],
   axis: string,
   drive: string | undefined,
   command: string,
 ): IAutoMovieMotionHumanPreparedPart {
-  const start: number = props.phases.at(props.from);
-  const down: number = props.phases.at(props.at);
+  const start: number = props.phases.time(props.start);
+  const down: number = props.phases.time(props.time);
   if (!(down > start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "at",
-      value: String(props.at),
+      value: String(props.time),
       reason: `the press is fully down at ${down.toFixed(3)} s, not after it starts down at ${start.toFixed(3)} s`,
       fix: "name an instant for `at` after `from`",
     });
@@ -1925,18 +1925,18 @@ function pressing<Instant extends string>(
       });
   });
   const hold: IAutoMovieMotionHumanDefault.INumbered | undefined =
-    props.until === undefined ? defaulted(context, "press.hold") : undefined;
+    props.holdEnd === undefined ? defaulted(context, "press.hold") : undefined;
   const lifts: number = Math.min(
-    props.phases.duration,
-    props.until === undefined
+    props.phases.end,
+    props.holdEnd === undefined
       ? down + hold!.value
-      : props.phases.at(props.until),
+      : props.phases.time(props.holdEnd),
   );
   const up: number = Math.min(
-    props.phases.duration,
-    props.to === undefined
+    props.phases.end,
+    props.end === undefined
       ? lifts + (down - start)
-      : props.phases.at(props.to),
+      : props.phases.time(props.end),
   );
   const stops: IPressStop[] = [
     { time: start, depth: 0 },
@@ -2020,8 +2020,8 @@ function pressing<Instant extends string>(
         ? []
         : [pressDrive(context, keys[0]!.target, drive, stops)],
     events: [
-      { name: "pressed", share: down / props.phases.duration },
-      { name: "lifted", share: lifts / props.phases.duration },
+      { name: "pressed", ratio: down / props.phases.end },
+      { name: "lifted", ratio: lifts / props.phases.end },
     ],
     defaults: hold === undefined ? [] : [hold.use],
   });

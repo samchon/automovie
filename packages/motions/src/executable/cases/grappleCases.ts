@@ -76,8 +76,8 @@ export function grappleCases(
             : side === "left"
               ? "gripLeft"
               : "gripRight";
-        const from: number = segment.start + c.from * segment.plan.duration;
-        const to: number = segment.start + c.to * segment.plan.duration;
+        const from: number = segment.offset + c.from * segment.plan.duration;
+        const to: number = segment.offset + c.to * segment.plan.duration;
         for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
           const frame = who.body.surfaces.sockets[name];
           const hand =

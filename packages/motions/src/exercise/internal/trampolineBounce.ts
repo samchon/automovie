@@ -207,8 +207,8 @@ export namespace trampolineBounce {
       const height: number = heights[k]!;
       const speed: number = Math.sqrt(2 * g * height);
       const flight: number = (2 * speed) / g;
-      instants.push({ name: `takeoff${k + 1}`, seconds: cursor });
-      instants.push({ name: `apex${k + 1}`, seconds: cursor + flight / 2 });
+      instants.push({ name: `takeoff${k + 1}`, time: cursor });
+      instants.push({ name: `apex${k + 1}`, time: cursor + flight / 2 });
       phases.push({
         kind: "flight",
         from: cursor,
@@ -219,7 +219,7 @@ export namespace trampolineBounce {
         outSpeed: speed,
       });
       cursor += flight;
-      instants.push({ name: `touchdown${k + 1}`, seconds: cursor });
+      instants.push({ name: `touchdown${k + 1}`, time: cursor });
       const x: number = deflection(mass, height);
       const last: boolean = k === bounces - 1;
       const out: number = last ? 0 : Math.sqrt(2 * g * heights[k + 1]!);
@@ -237,7 +237,7 @@ export namespace trampolineBounce {
       cursor += down + rise;
     }
     const duration: number = cursor + 0.2;
-    instants.push({ name: "relax", seconds: cursor });
+    instants.push({ name: "relax", time: cursor });
 
     const final: IPhase = phases[phases.length - 1]!;
     // Each phase with the furthest end reached so far: adjacent ends can differ
@@ -291,8 +291,8 @@ export namespace trampolineBounce {
           contacts.push({
             part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "bear",
-            from: ph.from / duration,
-            to: (ph.kind === "kill" ? duration : ph.to) / duration,
+            start: ph.from / duration,
+            end: (ph.kind === "kill" ? duration : ph.to) / duration,
             support: { kind: "prop", subject: p.on },
           });
     const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
@@ -307,8 +307,8 @@ export namespace trampolineBounce {
     const writer: IAutoMovieMotionHumanPrimitive = {
       channels: ["root", "trunk", "leftArm", "rightArm", "leftLeg", "rightLeg"],
       reads: ["root"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -467,7 +467,7 @@ export namespace trampolineBounce {
     subject: string,
   ): number {
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
     const found: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []
     ).find((a: IAutoMovieAffordance): boolean => a.id === "bed");

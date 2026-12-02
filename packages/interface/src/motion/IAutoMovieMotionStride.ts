@@ -25,7 +25,7 @@ export namespace IAutoMovieMotionStride {
      * The world frame the limb is mounted on at a film second, such as a trunk
      * or a pelvis; its `+Z` is forward and its `+Y` is up.
      */
-    carrier: (seconds: number) => IAutoMovieTransform;
+    carrier: (t: number) => IAutoMovieTransform;
 
     /**
      * The point in the carrier's frame that the foot is planted under, metres,
@@ -71,10 +71,10 @@ export namespace IAutoMovieMotionStride {
     foothold?: IAutoMovieMotionStride.IFootholdSearch;
 
     /** The first film second the plan covers. */
-    from: number;
+    start: number;
 
     /** The last film second the plan covers; not before `from`. */
-    to: number;
+    end: number;
   }
 
   /**
@@ -86,7 +86,7 @@ export namespace IAutoMovieMotionStride {
      * The world frame the limb is mounted on at a film second, such as a trunk
      * or a pelvis; its `+Z` is forward and its `+Y` is up.
      */
-    carrier: (seconds: number) => IAutoMovieTransform;
+    carrier: (t: number) => IAutoMovieTransform;
 
     /**
      * The point in the carrier's frame that the foot is planted under, metres,
@@ -125,10 +125,10 @@ export namespace IAutoMovieMotionStride {
     foothold?: IAutoMovieMotionStride.IFootholdSearch;
 
     /** The first film second the plan covers. */
-    from: number;
+    start: number;
 
     /** The last film second the plan covers; not before `from`. */
-    to: number;
+    end: number;
   }
 
   /**
@@ -243,7 +243,7 @@ export namespace IAutoMovieMotionStride {
      * The foot at a film second, clamped to the planned window; the same for
      * repeated, shuffled and any-rate reads.
      */
-    sample: (seconds: number) => IFoot;
+    sample: (t: number) => IFoot;
   }
 
   /** A planned stride. */

@@ -69,7 +69,7 @@ export namespace vehicleOars {
     for (let k: number = 1; k * oars.stroke <= trajectory.length; ++k)
       instants.push({
         name: `catch${k}`,
-        seconds: trajectory.when(k * oars.stroke),
+        time: trajectory.when(k * oars.stroke),
       });
     return {
       travels: (

@@ -63,14 +63,14 @@ export namespace sceneWinter {
           });
         const board: IAutoMovieMotionHumanPropReader = context.prop(ride.on);
         admitBindings(context, board);
-        admitEdge(board, edge, context.start + edgeAt, snow);
+        admitEdge(board, edge, context.offset + edgeAt, snow);
         const plan: IAutoMovieMotionHumanActionPlan =
           HumanSurface.boardRide.plan({ ...context, params: ride });
         return {
           ...plan,
           events: [
             ...plan.events,
-            { name: "edge", share: edgeAt / plan.duration },
+            { name: "edge", ratio: edgeAt / plan.end },
           ],
         };
       },
@@ -140,7 +140,7 @@ export namespace sceneWinter {
             });
           const rail: IAutoMovieRigidTransform | undefined = sled.site?.(
             `${side}Rail`,
-            context.start,
+            context.offset,
           );
           if (rail === undefined)
             throw new AutoMovieMotionHumanRefusal({
@@ -241,7 +241,7 @@ function admitBindings(
   for (const binding of ["frontBinding", "rearBinding"] as const) {
     const site: IAutoMovieRigidTransform | undefined = board.site?.(
       binding,
-      context.start,
+      context.offset,
     );
     const near: boolean =
       site !== undefined &&

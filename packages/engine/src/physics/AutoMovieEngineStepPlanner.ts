@@ -331,13 +331,13 @@ export class AutoMovieEngineStepPlanner {
         return {
           phase: "planted",
           placement: structuredClone(initial),
-          progress: 0,
+          ratio: 0,
         };
       if (t >= step.end)
         return {
           phase: "planted",
           placement: structuredClone(step.to),
-          progress: 1,
+          ratio: 1,
         };
       const ratio: number = (t - step.start) / (step.end - step.start);
       return {
@@ -346,7 +346,7 @@ export class AutoMovieEngineStepPlanner {
           step.kind === "reserved"
             ? structuredClone(step.from)
             : swings[index]!(ratio),
-        progress: ratio,
+        ratio: ratio,
         step: structuredClone(step),
       };
     };

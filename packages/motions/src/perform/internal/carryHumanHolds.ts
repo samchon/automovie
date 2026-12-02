@@ -60,7 +60,7 @@ export function carryHumanHolds(
             }
           : held;
       if (held.source.entry !== segment.entry) return held;
-      const time: number = Math.max(held.from, segment.end);
+      const time: number = Math.max(held.start, segment.end);
       return {
         ...held,
         carry: captured(
@@ -94,7 +94,7 @@ function framed(
       (
         track: IAutoMovieMotionHumanPreparedPosture,
       ): AutoMovieHumanoidBone | undefined =>
-        track.read(Math.min(segment.motion.duration, time - segment.start))
+        track.read(Math.min(segment.motion.end, time - segment.offset))
           .limbs[`${side}Arm`]?.on,
     )
     .at(-1);

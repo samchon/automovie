@@ -53,12 +53,12 @@ export namespace physicalPlaybackInterpolation {
       const end: number = step + 1;
       const touching: readonly IAutoMovieContactReceipt[] = contacts.filter(
         (receipt): boolean =>
-          Math.round(receipt.seconds * rate) <= end &&
-          Math.round(receipt.endSeconds * rate) >= end,
+          Math.round(receipt.start * rate) <= end &&
+          Math.round(receipt.end * rate) >= end,
       );
       const striking: readonly IAutoMoviePhysicalImpulseEvent[] =
         impulses.filter(
-          (impulse): boolean => Math.round(impulse.seconds * rate) === step,
+          (impulse): boolean => Math.round(impulse.time * rate) === step,
         );
       return (body, bone) =>
         striking.some((impulse): boolean => impulse.body === body) ||

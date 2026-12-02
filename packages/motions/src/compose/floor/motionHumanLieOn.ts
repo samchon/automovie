@@ -97,7 +97,7 @@ export function motionHumanLieOn<Instant extends string>(
     "seat",
   );
   const prepared: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, surface.id, context.start);
+    humanMaterialContactPrepare(reader, surface.id, context.offset);
   if (prepared === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -109,13 +109,13 @@ export function motionHumanLieOn<Instant extends string>(
   const material: IHumanMaterialContactSite = humanMaterialContactStill(
     reader,
     prepared,
-    context.start,
-    context.start + props.phases.duration,
+    context.offset,
+    context.offset + props.phases.end,
   );
-  const face: IHumanMaterialContactFace = material.at(context.start);
+  const face: IHumanMaterialContactFace = material.at(context.offset);
   const bed: IAutoMovieRigidTransform = face.frame;
   const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    reader.frame(context.start),
+    reader.frame(context.offset),
     { position: edge.frame.translation, rotation: edge.frame.rotation },
   );
   prepareLieOnSurfaceFits(body, MARGIN)(surface);
@@ -221,11 +221,11 @@ export function motionHumanLieOn<Instant extends string>(
     : position === "supine"
       ? [seated, lateral, supine]
       : [seated, lateral];
-  if (props.at.length !== keys.length - 1)
+  if (props.times.length !== keys.length - 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "at",
-      value: props.at.length,
+      value: props.times.length,
       feasible: {
         kind: "range",
         minimum: keys.length - 1,
@@ -233,16 +233,16 @@ export function motionHumanLieOn<Instant extends string>(
         unit: "",
         whole: true,
       },
-      reason: `this route reaches ${keys.length - 1} postures after its entry, and ${props.at.length} arrival instants were named`,
+      reason: `this route reaches ${keys.length - 1} postures after its entry, and ${props.times.length} arrival instants were named`,
       fix: "name one arrival instant per posture of the route",
     });
-  const end: number = props.phases.duration;
+  const end: number = props.phases.end;
   // Each stage's instants resolved once, where they enter.
-  const opening: number = props.phases.at(props.from);
-  const arrivals: number[] = props.at.map((name: Instant): number =>
-    props.phases.at(name),
+  const opening: number = props.phases.time(props.start);
+  const arrivals: number[] = props.times.map((name: Instant): number =>
+    props.phases.time(name),
   );
-  const clocks: IClock[] = props.at.map((name: Instant, i: number): IClock => {
+  const clocks: IClock[] = props.times.map((name: Instant, i: number): IClock => {
     const start: number = i === 0 ? opening : arrivals[i - 1]!;
     if (arrivals[i]! <= start)
       throw new AutoMovieMotionHumanRefusal({
@@ -252,10 +252,10 @@ export function motionHumanLieOn<Instant extends string>(
         reason: "an arrival does not follow the previous posture",
         fix: "name the transition's arrivals in increasing time order",
       });
-    const from: Instant = i === 0 ? props.from : props.at[i - 1]!;
+    const from: Instant = i === 0 ? props.start : props.times[i - 1]!;
     return {
       start,
-      ratio: (t: number): number => props.phases.share(from, name, t),
+      ratio: (t: number): number => props.phases.ratio(from, name, t),
     };
   });
   const exterior: (
@@ -459,21 +459,21 @@ export function motionHumanLieOn<Instant extends string>(
           position === "supine" ? "upperBack" : lateralRegion,
           false,
         ),
-        { part: "seat", kind: "seat", from: turned, to: 1, support },
+        { part: "seat", kind: "seat", start: turned, end: 1, support },
         ...(perched.planted ? (["leftFoot", "rightFoot"] as const) : []).map(
           (
             part: "leftFoot" | "rightFoot",
           ): IAutoMovieMotionHumanContactWindow => ({
             part,
             kind: "plant",
-            from: holdAt,
-            to: 1,
+            start: holdAt,
+            end: 1,
             support: { kind: "ground" },
           }),
         ),
       ]
     : [
-        { part: "seat", kind: "seat", from: 0, to: turned, support },
+        { part: "seat", kind: "seat", start: 0, end: turned, support },
         ...(holdAt > turned
           ? materialContacts(turned, holdAt, lateralRegion, false)
           : []),
@@ -493,7 +493,7 @@ export function motionHumanLieOn<Instant extends string>(
       return carryHumanPosture(
         staged(held),
         bed,
-        material.at(context.start + held).frame,
+        material.at(context.offset + held).frame,
       );
     },
     base: rise ? { kind: "seated" } : { kind: "lying" },

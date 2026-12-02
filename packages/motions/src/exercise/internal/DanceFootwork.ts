@@ -106,7 +106,7 @@ export namespace DanceFootwork {
       if (t <= key.leave || i + 1 >= keys.length)
         return dwelt(key, Math.min(t, key.leave));
       const next: IAutoMovieMotionHumanDanceFootKey = keys[i + 1]!;
-      const u: number = (t - key.leave) / Math.max(1e-9, next.at - key.leave);
+      const u: number = (t - key.leave) / Math.max(1e-9, next.time - key.leave);
       // A travel that lands on a bearing place (a step from another, or a
       // gesture closing to the floor) lifts before it travels and lands after
       // it stops; a brush or a gesture grazes the floor in passing, so its
@@ -116,13 +116,13 @@ export namespace DanceFootwork {
             body,
             side,
             dwelt(key, key.leave),
-            dwelt(next, next.at),
+            dwelt(next, next.time),
             next.clearance,
             u,
           )
         : humanLegArc(
             dwelt(key, key.leave),
-            dwelt(next, next.at),
+            dwelt(next, next.time),
             next.clearance,
             AutoMovieEngineMotionSampling.minimumJerkShare(
               Math.min(1, Math.max(0, u)),
@@ -137,7 +137,7 @@ export namespace DanceFootwork {
     // is read at it.
     function holds(i: number, t: number): boolean {
       const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
-      return key.at <= t && (i + 1 === keys.length ? t <= key.leave : t < key.leave);
+      return key.time <= t && (i + 1 === keys.length ? t <= key.leave : t < key.leave);
     }
     function gesturing(i: number, t: number): boolean {
       const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
@@ -148,21 +148,21 @@ export namespace DanceFootwork {
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [];
     for (const key of keys)
-      if (key.bears && key.leave > key.at)
+      if (key.bears && key.leave > key.time)
         contacts.push({
           part: `${side}Foot`,
           kind: key.hold === undefined ? "plant" : "pivot",
-          from: Math.max(0, key.at / duration),
-          to: Math.min(1, key.leave / duration),
+          start: Math.max(0, key.time / duration),
+          end: Math.min(1, key.leave / duration),
           support,
         });
       // A brush touches the floor in passing: a strike, not a plant.
-      else if (!key.bears && key.leave === key.at && key.clearance > 0)
+      else if (!key.bears && key.leave === key.time && key.clearance > 0)
         contacts.push({
           part: `${side}Foot`,
           kind: "strike",
-          from: Math.max(0, (key.at - BRUSH) / duration),
-          to: Math.min(1, (key.at + BRUSH) / duration),
+          start: Math.max(0, (key.time - BRUSH) / duration),
+          end: Math.min(1, (key.time + BRUSH) / duration),
           support,
         });
     // A travel with no clearance keeps the foot on the floor: it slides,
@@ -170,12 +170,12 @@ export namespace DanceFootwork {
     for (let i: number = 0; i + 1 < keys.length; i++) {
       const start: number = keys[i]!.leave;
       const next: IAutoMovieMotionHumanDanceFootKey = keys[i + 1]!;
-      if (next.clearance === 0 && next.at > start)
+      if (next.clearance === 0 && next.time > start)
         contacts.push({
           part: `${side}Foot`,
           kind: "bear",
-          from: Math.max(0, start / duration),
-          to: Math.min(1, next.at / duration),
+          start: Math.max(0, start / duration),
+          end: Math.min(1, next.time / duration),
           support,
         });
     }
@@ -188,8 +188,8 @@ export namespace DanceFootwork {
     const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
       body,
       side,
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       // A foot keeps within the dorsal range of the weight it bears,
       // shedding it before it lifts.
       placement: (
@@ -211,7 +211,7 @@ export namespace DanceFootwork {
                 ? humanFootRelaxLoad(
                     t,
                     i + 1 < keys.length ? key.leave : Infinity,
-                    key.at,
+                    key.time,
                   )
                 : 0,
             );
@@ -252,8 +252,8 @@ export namespace DanceFootwork {
     return {
       channels: ["root", "trunk", "head", "leftArm", "rightArm"],
       reads: ["root", "trunk"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -311,18 +311,18 @@ export namespace DanceFootwork {
       body,
       "left",
       trajectory.left,
-      trajectory.duration,
+      trajectory.end,
       support,
     );
     const right: IFoot = foot(
       body,
       "right",
       trajectory.right,
-      trajectory.duration,
+      trajectory.end,
       support,
     );
     return composeMotionHumanAction({
-      base: humanBaseStill(trajectory.duration, entry, [
+      base: humanBaseStill(trajectory.end, entry, [
         ...left.contacts,
         ...right.contacts,
         ...(trajectory.holds ?? []).map(
@@ -331,17 +331,17 @@ export namespace DanceFootwork {
           ): IAutoMovieMotionHumanContactWindow => ({
             part: `${hold.side}Hand`,
             kind: "grip",
-            from: hold.from,
-            to: hold.to,
+            start: hold.start,
+            end: hold.end,
             support: { kind: "person", subject: hold.subject, bone: hold.bone },
           }),
         ),
       ]),
-      clock: motionClock(trajectory.duration, trajectory.instants),
+      clock: motionClock(trajectory.end, trajectory.instants),
       primitives: [
         carry(
           body,
-          trajectory.duration,
+          trajectory.end,
           trajectory.hips,
           trajectory.yaw,
           trajectory.joints,
@@ -377,14 +377,14 @@ export namespace DanceFootwork {
       body,
       "left",
       trajectory.left,
-      trajectory.duration,
+      trajectory.end,
       ground,
     );
     const right: IFoot = foot(
       body,
       "right",
       trajectory.right,
-      trajectory.duration,
+      trajectory.end,
       ground,
     );
     const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -447,7 +447,7 @@ export namespace DanceFootwork {
         0,
         AutoMovieEngineKeyframeSearch.firstAfter(
           keys.length,
-          (i: number): number => keys[i]!.at,
+          (i: number): number => keys[i]!.time,
           t,
         ) - 1,
       );

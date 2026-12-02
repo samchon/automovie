@@ -13,7 +13,7 @@ import type { IAutoMovieMotionHumanDanceFootKey } from "./IAutoMovieMotionHumanD
  */
 export interface IAutoMovieMotionHumanDanceTrajectory {
   /** The action's seconds. */
-  duration: number;
+  end: number;
 
   /** The left foot's keys in time order. */
   left: IAutoMovieMotionHumanDanceFootKey[];
@@ -24,26 +24,26 @@ export interface IAutoMovieMotionHumanDanceTrajectory {
   /**
    * The hips' world point.
    *
-   * @param seconds Action seconds.
+   * @param t Action seconds.
    * @returns World metres.
    */
-  hips(seconds: number): IAutoMovieVector3;
+  hips(t: number): IAutoMovieVector3;
 
   /**
    * The heading.
    *
-   * @param seconds Action seconds.
+   * @param t Action seconds.
    * @returns Degrees about +Y.
    */
-  yaw(seconds: number): number;
+  yaw(t: number): number;
 
   /**
    * The joints above the hips.
    *
-   * @param seconds Action seconds.
+   * @param t Action seconds.
    * @returns Clinical angles.
    */
-  joints(seconds: number): IAutoMovieMotionHumanPosture["joints"];
+  joints(t: number): IAutoMovieMotionHumanPosture["joints"];
 
   /** The named instants, action seconds. */
   instants: IAutoMovieMotionClockInstant[];
@@ -52,10 +52,10 @@ export interface IAutoMovieMotionHumanDanceTrajectory {
    * Where the hands are held, for a dance whose hands join another's or rest on
    * them; the joints' arms when absent.
    *
-   * @param seconds Action seconds.
+   * @param t Action seconds.
    * @returns Each placed hand's target.
    */
-  hands?(seconds: number): IAutoMovieMotionHumanDanceTrajectory.IHands;
+  hands?(t: number): IAutoMovieMotionHumanDanceTrajectory.IHands;
 
   /** The hands' contacts with partners, shares of the duration. */
   holds?: IAutoMovieMotionHumanDanceTrajectory.IHold[];
@@ -82,9 +82,9 @@ export namespace IAutoMovieMotionHumanDanceTrajectory {
     bone: AutoMovieHumanoidBone;
 
     /** Start share. */
-    from: number;
+    start: number;
 
     /** End share. */
-    to: number;
+    end: number;
   }
 }

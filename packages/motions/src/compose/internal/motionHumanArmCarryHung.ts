@@ -29,7 +29,7 @@ export function motionHumanArmCarryHung(
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanArmAngles.IAngles = prepareHanging(
     member,
-    prepareHumanArmCarryHungEntering(member)(before(member.from)),
+    prepareHumanArmCarryHungEntering(member)(before(member.start)),
   );
   const rest: IAutoMovieMotionHumanArmAngles.IAngles = hanging(
     before(span.start),

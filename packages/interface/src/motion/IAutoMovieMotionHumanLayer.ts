@@ -86,12 +86,12 @@ export namespace IAutoMovieMotionHumanLayer {
      * A target's world point and outward normal at a film second.
      *
      * @param target The target.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The aim.
      */
     aim(
       target: IAutoMovieMotionTarget,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPerformanceAim.IResult;
 
     /**
@@ -120,10 +120,10 @@ export namespace IAutoMovieMotionHumanLayer {
     family: AutoMovieMotionHumanActionKey;
 
     /** Film second it became active. */
-    from: number;
+    start: number;
 
     /** Film second it stops. */
-    to: number;
+    end: number;
 
     /** Its events, in film seconds. */
     events: readonly IActionEvent[];
@@ -135,10 +135,10 @@ export namespace IAutoMovieMotionHumanLayer {
   /** A layer's window in film seconds. */
   export interface IWindow {
     /** The second it starts. */
-    from: number;
+    start: number;
 
     /** The second it ends. */
-    to: number;
+    end: number;
   }
 
   /**
@@ -179,7 +179,7 @@ export namespace IAutoMovieMotionHumanLayer {
     /** Event name exposed to synchronisation queries. */
     name: string;
     /** Event instant in film seconds. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -199,10 +199,10 @@ export namespace IAutoMovieMotionHumanLayer {
    */
   export interface IWindowTiming {
     /** When it starts; the film's start when absent. */
-    from?: AutoMovieMotionHumanScheduledInstant;
+    start?: AutoMovieMotionHumanScheduledInstant;
 
     /** When it ends; the film's end when absent. */
-    to?: AutoMovieMotionHumanScheduledInstant;
+    end?: AutoMovieMotionHumanScheduledInstant;
 
     /**
      * Seconds over which it comes in after `from` and goes out before `to`; an

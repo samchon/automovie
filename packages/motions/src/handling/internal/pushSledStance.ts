@@ -108,7 +108,7 @@ export namespace pushSledStance {
     // the body above where it takes the handles, read at the display rate.
     const floor: number = pushSledStance.floor(body, feet);
     let rise: number = 0;
-    for (let t: number = settle; t <= walk.duration; t += 1 / RATE)
+    for (let t: number = settle; t <= walk.end; t += 1 / RATE)
       rise = Math.max(
         rise,
         walk.posture(t, ROOT_CHANNELS).root.y - standing.root.y,

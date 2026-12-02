@@ -16,7 +16,7 @@ export namespace IAutoMovieMotionHumanEvaluator {
     body: IAutoMovieMotionHumanBody;
 
     /** The action second read, in [0, duration]. */
-    seconds: number;
+    time: number;
 
     /** The channels read; all when absent. */
     channels?: readonly AutoMovieMotionHumanChannel[];

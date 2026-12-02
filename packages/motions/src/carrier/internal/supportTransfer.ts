@@ -65,10 +65,10 @@ export function supportTransfer(
     SupportTransferContext
   >,
 ): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, params, start } = context;
+  const { body, entry, params, offset: start } = context;
   supportTransfer.admit(params);
   const { feet } = entry;
-  const end: number = params.seconds;
+  const end: number = params.duration;
   const yaw: number = entry.posture.yaw;
   const forward: IAutoMovieVector3 = humanFrameForward(yaw);
   const lift: number = 0.065;
@@ -378,13 +378,13 @@ export function supportTransfer(
     plant("rightFoot", rightLeg.on, 1, params.to.prop),
   ];
   return {
-    duration: end,
+    end: end,
     base: { kind: "standing" },
     events: [
-      { name: "leadToeOff", share: leadOff },
-      { name: "leadContact", share: leadOn },
-      { name: "trailToeOff", share: trailOff },
-      { name: "trailContact", share: trailOn },
+      { name: "leadToeOff", ratio: leadOff },
+      { name: "leadContact", ratio: leadOn },
+      { name: "trailToeOff", ratio: trailOff },
+      { name: "trailContact", ratio: trailOn },
     ],
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -407,17 +407,17 @@ export namespace supportTransfer {
    */
   export type IAdmission = Pick<
     IAutoMovieMotionHumanSupportTransfer,
-    "seconds" | "docking" | "from" | "to"
+    "duration" | "docking" | "from" | "to"
   >;
 
   /*
    * Require a bounded two-step interval between distinct props.
    */
   export function admit(params: IAdmission): void {
-    if (params.seconds < 1.2 || params.seconds > 3)
+    if (params.duration < 1.2 || params.duration > 3)
       refuse(
         "seconds",
-        params.seconds,
+        params.duration,
         "Boarding needs one bounded two-step interval",
         "Use a duration from 1.2 to 3 seconds",
       );
@@ -629,8 +629,8 @@ function plant(
   return {
     part,
     kind: "plant",
-    from,
-    to,
+    start: from,
+    end: to,
     support: { kind: "prop", subject },
   };
 }

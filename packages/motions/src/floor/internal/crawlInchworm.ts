@@ -253,7 +253,7 @@ export namespace crawlInchworm {
       const stances: IAutoMovieMotionHumanSupport.IStance[] = [
         {
           contacts: contacts(targetsAt(start)),
-          seconds: DOWN * scale,
+          duration: DOWN * scale,
           event: "down",
           prefer: prefer(start),
         },
@@ -265,14 +265,14 @@ export namespace crawlInchworm {
         steps.push({ limb: each.limb, n: each.n, at: stances.length });
         stances.push({
           contacts: contacts(targetsAt(now)),
-          seconds: step,
+          duration: step,
           prefer: prefer(now),
           ...(each.event === undefined ? {} : { event: each.event }),
         });
       }
       stances.push({
         contacts: contacts(targetsAt(now), ["leftFoot", "rightFoot"]),
-        seconds: RISE * scale,
+        duration: RISE * scale,
         event: "standing",
         prefer: standQuietKey(body),
       });
@@ -288,7 +288,7 @@ export namespace crawlInchworm {
     function share(name: string): number {
       const found: number | undefined = planned.events.find(
         (event): boolean => event.name === name,
-      )?.share;
+      )?.ratio;
       if (found === undefined)
         throw new Error(`The inchworm support plan has no event ${name}`);
       return found;

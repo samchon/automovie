@@ -22,7 +22,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 export namespace IAutoMovieMotionHumanArmTrajectory {
   /** An arm at any second of the span. */
   export type Trajectory = (
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanArmClearance.IArm;
 
   /**
@@ -44,7 +44,7 @@ export namespace IAutoMovieMotionHumanArmTrajectory {
    * A planned arm and its hand's finger state at any second of the span, as its
    * plan plays them (`IPlayed`).
    */
-  export type Played = (seconds: number) => IPlayed;
+  export type Played = (t: number) => IPlayed;
 
   /**
    * A solved trajectory as plan data: what a later solve of the same action (a

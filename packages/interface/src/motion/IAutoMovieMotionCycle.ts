@@ -18,35 +18,35 @@ export interface IAutoMovieMotionCycle {
   /**
    * The phase at a film second.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns Turns in [0, 1), 0 at the cycle's reference event.
    */
-  phase(seconds: number): number;
+  phase(t: number): number;
 
   /**
    * The whole cycles completed by a film second.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns A non-negative integer, 0 before the first cycle completes.
    */
-  count(seconds: number): number;
+  count(t: number): number;
 
   /**
    * The instantaneous period at a film second.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns Seconds per cycle, positive.
    */
-  period(seconds: number): number;
+  period(t: number): number;
 
   /**
    * Each effector's footfall timing at a film second; empty for a cycle that
    * plants nothing, such as a crank's.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns One footfall per planting effector, in the plan's effector order.
    */
-  footfalls(seconds: number): readonly IAutoMovieMotionCycle.IFootfall[];
+  footfalls(t: number): readonly IAutoMovieMotionCycle.IFootfall[];
 }
 
 /** Companion types of {@link IAutoMovieMotionCycle}. */
@@ -138,10 +138,10 @@ export namespace IAutoMovieMotionCycle {
      * Turns at a film second, offset included: continuous and non-decreasing,
      * the offset before the cycle starts.
      */
-    turns: (seconds: number) => number;
+    turns: (t: number) => number;
 
     /** Seconds per cycle at a film second, positive; infinite at rest. */
-    period: (seconds: number) => number;
+    period: (t: number) => number;
 
     /**
      * The first film second reaching some turns, the inverse of `turns`;
@@ -171,11 +171,11 @@ export namespace IAutoMovieMotionCycle {
      * Turns since the cycle's start, with its offset: continuous and
      * non-decreasing.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The offset before the start, then the offset plus the turns
      *   made.
      */
-    turns(seconds: number): number;
+    turns(t: number): number;
 
     /**
      * The film second at which the turns first reach a value: the inverse of

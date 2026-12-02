@@ -61,7 +61,7 @@ export function HumanCrutchWalkPlan(
   function crutch(side: AutoMovieHumanSide): ICrutch {
     const subject: string = side === "left" ? params.left : params.right;
     const read: ReturnType<typeof context.prop> = context.prop(subject);
-    const start: IAutoMovieRigidTransform = read.frame(context.start);
+    const start: IAutoMovieRigidTransform = read.frame(context.offset);
     const { grip, tip }: crutchWalkTrajectory.ISites =
       crutchWalkTrajectory.stagedSites(
         side,
@@ -245,7 +245,7 @@ export function HumanCrutchWalkPlan(
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [
     {
       contacts: [...both, hand("left"), hand("right")],
-      seconds: timing.ready,
+      duration: timing.ready,
       event: "crutchReady",
       prefer,
     },
@@ -255,7 +255,7 @@ export function HumanCrutchWalkPlan(
     // The crutches advance while the feet stand.
     stances.push({
       contacts: [...standing, hand("left"), hand("right")],
-      seconds: at.plant - at.lift,
+      duration: at.plant - at.lift,
       turn: station.turn ?? 0,
       event: `crutchPlant${i + 1}`,
       prefer,
@@ -269,7 +269,7 @@ export function HumanCrutchWalkPlan(
     );
     stances.push({
       contacts: [...standing, hand("left"), hand("right")],
-      seconds: at.land - at.plant,
+      duration: at.land - at.plant,
       turn: station.turn ?? 0,
       event: `footLand${i + 1}`,
       prefer,
@@ -322,7 +322,7 @@ export function HumanCrutchWalkPlan(
   // joint's height above its sole.
   const bearing: HumanContactWindow.IContacts = HumanContactWindow.fromPath({
     windows: plan.contacts,
-    duration: plan.duration,
+    duration: plan.end,
     floor: (foot: HumanContactWindow.Foot): number =>
       foot === "leftFoot" ? toesAtEntry[0]!.y : toesAtEntry[1]!.y,
     toes: (t: number): HumanContactWindow.Toes =>
@@ -338,7 +338,7 @@ export function HumanCrutchWalkPlan(
       posture(t, channels, projection),
       bearing,
       t,
-      plan.duration,
+      plan.end,
     );
   return {
     ...plan,
@@ -350,8 +350,8 @@ export function HumanCrutchWalkPlan(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
           part: `${side}Hand`,
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: {
             kind: "prop",
             subject: side === "left" ? params.left : params.right,
@@ -362,7 +362,7 @@ export function HumanCrutchWalkPlan(
     ],
     events: [...plan.events].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.share - b.share,
+        a.ratio - b.ratio,
     ),
   };
 }

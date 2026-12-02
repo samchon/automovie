@@ -195,8 +195,8 @@ export function WorkoutLoad(
       {
         part: theirs.part,
         kind: "grip",
-        from: ready,
-        to: 1,
+        start: ready,
+        end: 1,
         support: { kind: "prop", subject: load.prop, carries: false },
       },
     ],

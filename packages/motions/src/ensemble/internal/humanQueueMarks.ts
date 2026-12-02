@@ -25,7 +25,7 @@ import { HumanCrowd } from "./HumanCrowd";
  */
 export function humanQueueMarks(
   members: readonly humanQueueMarks.IMember[],
-  request: Pick<IAutoMovieMotionHumanQueueAdvance, "exit" | "wait">,
+  request: Pick<IAutoMovieMotionHumanQueueAdvance, "exit" | "delay">,
 ): number[] {
   const head: humanQueueMarks.IMember | undefined = members[0];
   if (head === undefined)
@@ -37,7 +37,7 @@ export function humanQueueMarks(
       fix: "give the queue a head",
     });
 
-  const wait: number = request.wait ?? 0;
+  const wait: number = request.delay ?? 0;
   if (wait < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

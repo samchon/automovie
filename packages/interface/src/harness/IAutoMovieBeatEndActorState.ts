@@ -51,7 +51,7 @@ export interface IAutoMovieBeatEndActorState {
    * performance's start offset, floored at zero. A static actor reports the
    * shot-local instant itself.
    */
-  localTime: number;
+  time: number;
 
   /**
    * Seconds into the gait cycle, in `[0, period)`, or `null` without motion or

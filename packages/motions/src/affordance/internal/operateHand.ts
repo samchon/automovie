@@ -87,8 +87,8 @@ export function operateHand(
         a.id === part.articulation && a.kind === "crank",
     );
   const rolls: boolean = mechanism.kind === "knob" && !crank;
-  const start: number = props.clock.at("strokeStart");
-  const end: number = props.clock.at("strokeEnd");
+  const start: number = props.clock.time("strokeStart");
+  const end: number = props.clock.time("strokeEnd");
   // The hand's turn a quarter about up, the side's way, read by every sample.
   const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     { x: 0, y: 1, z: 0 },
@@ -134,7 +134,7 @@ export function operateHand(
         : {
             // At an actual second the part is where it is then, so a reach to a
             // moving part intercepts it; a plan-time read takes its stroke time.
-            ...props.part.place(ratio, context.start + (t ?? reached(ratio))),
+            ...props.part.place(ratio, context.offset + (t ?? reached(ratio))),
             roll:
               rolls && mechanism.kind === "knob"
                 ? mechanism.turn * ratio

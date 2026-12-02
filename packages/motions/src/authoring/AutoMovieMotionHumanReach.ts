@@ -255,7 +255,7 @@ export namespace AutoMovieMotionHumanReach {
     const duration: number = Math.max(
       end,
       ...props.part.tracks.map(
-        ({ to }: IAutoMovieMotionHumanPreparedTrack): number =>
+        ({ end: to }: IAutoMovieMotionHumanPreparedTrack): number =>
           Number.isFinite(to) ? to : end,
       ),
     );
@@ -263,7 +263,7 @@ export namespace AutoMovieMotionHumanReach {
       trajectoryArmGoal({
         context,
         plan: {
-          duration,
+          end: duration,
           events: [...props.part.events],
           contacts: [],
           posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -540,14 +540,14 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IPoint<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const time: number = props.phases.at(props.at.point);
+    const time: number = props.phases.time(props.times.point);
     const relax: number | undefined =
-      props.at.relax === undefined ? undefined : props.phases.at(props.at.relax);
+      props.times.relax === undefined ? undefined : props.phases.time(props.times.relax);
     if (relax !== undefined && !(relax > time))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "at",
-        value: { point: props.at.point, relax: props.at.relax },
+        value: { point: props.times.point, relax: props.times.relax },
         reason: `the arm relaxes at ${relax} s, not after it points at ${time} s`,
         fix: "name a relax instant after the point instant",
       });
@@ -643,7 +643,7 @@ export namespace AutoMovieMotionHumanReach {
     const rise: number = Math.max(0, time - lead);
     const fall: number | undefined =
       relax === undefined ? undefined : Math.max(time, relax - lead);
-    const end: number = relax ?? props.phases.duration;
+    const end: number = relax ?? props.phases.end;
     const keys: IHumanLimbKey[] = [
       ...(rise < time ? [{ time: rise, goal: rest }] : []),
       { time, goal: aimed },
@@ -726,10 +726,10 @@ export namespace AutoMovieMotionHumanReach {
       tracks,
       inputs: [{ name: input, target: props.target }],
       events: [
-        { name: "point", share: time / props.phases.duration },
+        { name: "point", ratio: time / props.phases.end },
         ...(relax === undefined
           ? []
-          : [{ name: "relax", share: relax / props.phases.duration }]),
+          : [{ name: "relax", share: relax / props.phases.end }]),
       ],
       defaults: [margin.use],
     });
@@ -871,7 +871,7 @@ export namespace AutoMovieMotionHumanReach {
       limb: props.side === "left" ? "leftArm" : "rightArm",
       side: props.side,
       trajectory,
-      duration: props.phases.duration,
+      duration: props.phases.end,
       command: "AutoMovieMotionHumanReach.arm",
       ...(on === undefined ? {} : { on }),
       ...(props.keep === undefined
@@ -888,10 +888,10 @@ export namespace AutoMovieMotionHumanReach {
           keyed.track,
           ...(props.shape === undefined
             ? []
-            : shaped(props.side, props.shape, trajectory, props.phases.duration)),
+            : shaped(props.side, props.shape, trajectory, props.phases.end)),
         ],
         inputs: keyed.inputs,
-        events: shared(trajectory, props.phases.duration),
+        events: shared(trajectory, props.phases.end),
         contacts: trajectory.contacts ?? [],
         defaults: uses,
         variations,
@@ -962,7 +962,7 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ISide,
   ): AutoMovieHumanSide {
-    const time: number = props.seconds ?? 0;
+    const time: number = props.time ?? 0;
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
     const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
       context.body,
@@ -1096,11 +1096,11 @@ export namespace AutoMovieMotionHumanReach {
           limb: left ? "leftLeg" : "rightLeg",
           side: props.side,
           trajectory,
-          duration: props.phases.duration,
+          duration: props.phases.end,
           command: "AutoMovieMotionHumanReach.leg",
         }).track,
       ],
-      events: shared(trajectory, props.phases.duration),
+      events: shared(trajectory, props.phases.end),
       contacts: trajectory.contacts ?? [],
       defaults: uses,
       variations,
@@ -1163,14 +1163,14 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IStrike<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const time: number = props.phases.at(props.at);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const time: number = props.phases.time(props.time);
+    const end: number = props.phases.time(props.end);
     if (!(start < time && time < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "from",
-        value: `${props.from} ${props.at} ${props.to}`,
+        value: `${props.start} ${props.time} ${props.end}`,
         reason: `a strike needs its start, contact and return in that order (${start}, ${time}, ${end} s)`,
         fix: "name instants with from before at and at before to",
       });
@@ -1220,7 +1220,7 @@ export namespace AutoMovieMotionHumanReach {
     const coordinated: IAutoMovieMotionHumanVariation.ICoordinated =
       AutoMovieMotionHumanVariation.coordination(context, {
         segments: CHANNELS,
-        seconds: time - start,
+        duration: time - start,
       });
     variations.push(...coordinated.uses);
     const windupRead: HumanReachTrajectoryRead | undefined =
@@ -1241,12 +1241,12 @@ export namespace AutoMovieMotionHumanReach {
             },
           );
     const swivelled: (t: number) => number = prepareStaged(
-      start + (coordinated.onsets[1] ?? 0),
+      start + (coordinated.delays[1] ?? 0),
       time,
       coordinated.gains[1] ?? 1,
     );
     const turned: (t: number) => number = prepareStaged(
-      start + (coordinated.onsets[2] ?? 0),
+      start + (coordinated.delays[2] ?? 0),
       time,
       coordinated.gains[2] ?? 1,
     );
@@ -1280,7 +1280,7 @@ export namespace AutoMovieMotionHumanReach {
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "from",
-        value: props.from,
+        value: props.start,
         feasible: {
           kind: "range",
           minimum: -Infinity,
@@ -1346,7 +1346,7 @@ export namespace AutoMovieMotionHumanReach {
       },
       // The path's onset in the chain, within the first half of its way to
       // the wind-up so it still leaves rest before it.
-      start: start + Math.min(coordinated.onsets[0] ?? 0, (windup - start) / 2),
+      start: start + Math.min(coordinated.delays[0] ?? 0, (windup - start) / 2),
       ready: windup,
       relax: through,
       end,
@@ -1362,11 +1362,11 @@ export namespace AutoMovieMotionHumanReach {
           limb: props.limb,
           side: props.side,
           trajectory,
-          duration: props.phases.duration,
+          duration: props.phases.end,
           command: "AutoMovieMotionHumanReach.strike",
         }).track,
       ],
-      events: [{ name: "contact", share: time / props.phases.duration }],
+      events: [{ name: "contact", ratio: time / props.phases.end }],
       defaults: uses,
       variations,
     });
@@ -1404,7 +1404,7 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IRedirect<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.at);
+    const start: number = props.phases.time(props.time);
     const beneath: IHumanLimbBeneath | undefined = prepareHumanLimbBeneath(
       context,
       props.limb,
@@ -1423,7 +1423,7 @@ export namespace AutoMovieMotionHumanReach {
       old,
     );
     const duration: number =
-      props.time ?? straight(AutoMovieEngineVector3.length(step));
+      props.duration ?? straight(AutoMovieEngineVector3.length(step));
     // The submovement's share is 0 at its onset and 1 at its end, two stops
     // whose segment is the minimum-jerk quintic (Flash and Hogan 1985).
     const onsets: readonly ISubmovementKey[] =
@@ -1471,7 +1471,7 @@ export namespace AutoMovieMotionHumanReach {
       tracks: [
         prepareHumanLimbTrack({
           from: start,
-          to: props.phases.duration,
+          to: props.phases.end,
           body: context.body,
           limb: props.limb,
           ...(beneath?.input === undefined
@@ -1511,7 +1511,7 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function prepareMeasure(
     context: IAutoMovieMotionHumanActionContext,
-    props: Omit<IAutoMovieMotionHumanReach.IMeasure, "seconds">,
+    props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
   ): (t: number) => IAutoMovieMotionHumanReach.IMeasured {
     const read: (t: number) => IMeasuredReach = prepareMeasured(
       context,
@@ -1642,7 +1642,7 @@ function stages(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<
     IAutoMovieMotionHumanReach.IArm<string>,
-    "phases" | "stages" | "from" | "back"
+    "phases" | "stages" | "start" | "back"
   >,
   side: AutoMovieHumanSide,
   limb: "arm" | "leg",
@@ -1664,9 +1664,9 @@ function stages(
       reason: "a reach needs at least one stage to move through",
       fix: "list the goals the limb reaches, in clock order",
     });
-  const start: number = props.from === undefined ? 0 : phases.at(props.from);
+  const start: number = props.start === undefined ? 0 : phases.time(props.start);
   const back: number | undefined =
-    props.back === undefined ? undefined : phases.at(props.back);
+    props.back === undefined ? undefined : phases.time(props.back);
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
   const { holds, events, contacts, traces }: IStageLeft = props.stages.reduce(
@@ -1678,11 +1678,11 @@ function stages(
       const { previous, effector, holds } = left;
       const last: boolean = i === props.stages.length - 1;
       if (stage.type === "stroke") {
-        const begins: number = phases.at(stage.at);
-        const ends: number = phases.at(stage.until);
+        const begins: number = phases.time(stage.start);
+        const ends: number = phases.time(stage.end);
         const next: number = last
-          ? (back ?? phases.duration)
-          : phases.at(props.stages[i + 1]!.at);
+          ? (back ?? phases.end)
+          : phases.time(props.stages[i + 1]!.start);
         if (
           !(
             previous < begins &&
@@ -1693,7 +1693,7 @@ function stages(
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "stages",
-            value: `${i}: ${stage.at}-${stage.until}`,
+            value: `${i}: ${stage.start}-${stage.end}`,
             reason: `stroke stage ${i} is out of clock order: it runs from ${begins} s to ${ends} s, after ${previous} s and before ${next} s`,
             fix: "list the stages in clock order, each started after the one before is left",
           });
@@ -1734,11 +1734,11 @@ function stages(
         };
       }
       if (stage.type === "trace") {
-        const begins: number = phases.at(stage.at);
-        const ends: number = phases.at(stage.until);
+        const begins: number = phases.time(stage.start);
+        const ends: number = phases.time(stage.end);
         const next: number = last
-          ? (back ?? phases.duration)
-          : phases.at(props.stages[i + 1]!.at);
+          ? (back ?? phases.end)
+          : phases.time(props.stages[i + 1]!.start);
         // A trace may open the instant the goal before it is reached: the
         // goal arrives at rest and the path leaves at rest, so the two join.
         const prior: IAutoMovieMotionHumanReach.IStage<string> | undefined =
@@ -1754,7 +1754,7 @@ function stages(
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "stages",
-            value: `${i}: ${stage.at}-${stage.until}`,
+            value: `${i}: ${stage.start}-${stage.end}`,
             reason: `trace stage ${i} is out of clock order: it runs from ${begins} s to ${ends} s, after ${previous} s and before ${next} s`,
             fix: "list the stages in clock order, each started after the one before is left",
           });
@@ -1776,7 +1776,7 @@ function stages(
             from: begins,
             to: ends,
             axis: `stages[${i}].until`,
-            label: stage.until,
+            label: stage.end,
             uses,
           },
         );
@@ -1861,7 +1861,7 @@ function stages(
                     stage.frame,
                     endBone(limb === "arm", side === "left"),
                     humanTraceSurfaces(traced, begins, ends),
-                    phases.duration,
+                    phases.end,
                   ),
                 ],
           traces: [
@@ -1879,16 +1879,16 @@ function stages(
         };
       }
       if (stage.type !== "goal") return left;
-      const reachTime: number = phases.at(stage.at);
+      const reachTime: number = phases.time(stage.start);
       const leaveTime: number =
-        stage.until === undefined
+        stage.end === undefined
           ? last && back === undefined
-            ? phases.duration
+            ? phases.end
             : reachTime
-          : phases.at(stage.until);
+          : phases.time(stage.end);
       const next: number = last
-        ? (back ?? phases.duration)
-        : phases.at(props.stages[i + 1]!.at);
+        ? (back ?? phases.end)
+        : phases.time(props.stages[i + 1]!.start);
       // Each stage is reached after the one before is left, and left before
       // the next is reached or the limb is back; a last stage the limb stays
       // on holds to the action's end.
@@ -1903,7 +1903,7 @@ function stages(
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "stages",
-          value: `${i}: ${stage.at}${stage.until === undefined ? "" : `-${stage.until}`}`,
+          value: `${i}: ${stage.start}${stage.end === undefined ? "" : `-${stage.end}`}`,
           reason: `stage ${i} is out of clock order: it is reached at ${reachTime} s and left at ${leaveTime} s, after ${previous} s and before ${next} s`,
           fix: "list the stages in clock order, each reached after the one before is left",
         });
@@ -2043,7 +2043,7 @@ function stages(
             ]
           : [{ time: hold.from, type: "stop" }],
     ),
-    relax: back === undefined ? phases.duration : holds[holds.length - 1]!.to,
+    relax: back === undefined ? phases.end : holds[holds.length - 1]!.to,
     ...(back === undefined ? {} : { end: back }),
     ...(first.progress === undefined ? {} : { rise: first.progress }),
     events,
@@ -2086,7 +2086,7 @@ function shared(trajectory: ITrajectory, duration: number): IAutoMovieMotionEven
   return (trajectory.events ?? []).map(
     (event: { name: string; seconds: number }): IAutoMovieMotionEvent => ({
       name: event.name,
-      share: event.seconds / duration,
+      ratio: event.seconds / duration,
     }),
   );
 }
@@ -2134,8 +2134,8 @@ function recourse(
     props.side === "left" ? "leftArm" : "rightArm";
   const upright: number =
     props.upright === undefined
-      ? (trajectory.end ?? props.phases.duration)
-      : props.phases.at(props.upright);
+      ? (trajectory.end ?? props.phases.end)
+      : props.phases.time(props.upright);
   if (props.upright !== undefined && upright < trajectory.relax)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -2203,7 +2203,7 @@ function recourse(
           ...so,
           traces: so.traces + 1,
           opened: trace.end,
-          openedName: stage.until,
+          openedName: stage.end,
         };
         const far: IAutoMovieMotionHumanEffectorGoal = farthest(
           context,
@@ -2236,25 +2236,25 @@ function recourse(
               ): IAutoMovieMotionHumanAuthoring.ILean => ({
                 goal,
                 side: props.side,
-                from: so.opened,
-                at: trace.start,
-                until: trace.end,
-                to: Math.max(upright, trace.end),
+                start: so.opened,
+                time: trace.start,
+                holdEnd: trace.end,
+                end: Math.max(upright, trace.end),
               }),
             ),
           ],
         };
       }
       if (stage.type !== "goal") return so;
-      const reachTime: number = props.phases.at(stage.at);
+      const reachTime: number = props.phases.time(stage.start);
       const leaveTime: number =
-        stage.until === undefined ? reachTime : props.phases.at(stage.until);
+        stage.end === undefined ? reachTime : props.phases.time(stage.end);
       // A last stage the arm stays on holds its goal to the action's end
       // (`trajectory.relax`), so the lean serving it holds as long. Its need is
       // read at the arrival alone and kept, as a hold whose base and goal are
       // fixed keeps its pose (`ILean.read`).
       const kept: boolean =
-        stage.until === undefined &&
+        stage.end === undefined &&
         i === props.stages.length - 1 &&
         trajectory.end === undefined;
       const goal: IAutoMovieMotionHumanReachGoalStage<string>["goal"] =
@@ -2262,16 +2262,16 @@ function recourse(
       const leaning: IAutoMovieMotionHumanAuthoring.ILean = {
         goal,
         side: props.side,
-        from: so.opened,
-        at: reachTime,
-        until: kept ? trajectory.relax : Math.max(reachTime, leaveTime),
-        ...(kept ? { read: reachTime } : {}),
-        to: Math.max(upright, kept ? trajectory.relax : leaveTime),
+        start: so.opened,
+        time: reachTime,
+        holdEnd: kept ? trajectory.relax : Math.max(reachTime, leaveTime),
+        ...(kept ? { readEnd: reachTime } : {}),
+        end: Math.max(upright, kept ? trajectory.relax : leaveTime),
       };
       const passed: IClimb = {
         ...so,
         opened: leaveTime,
-        openedName: stage.until ?? stage.at,
+        openedName: stage.end ?? stage.start,
       };
       // A goal on the performer's own body moves with the posture the act
       // gives it (a palm on a thigh the act's crouch lowers), so the entry
@@ -2360,7 +2360,7 @@ function recourse(
           if (stance.candidate === "stay") continue;
           return {
             ...on,
-            stepped: { root: stance.root, from: so.openedName, to: stage.at },
+            stepped: { root: stance.root, from: so.openedName, to: stage.start },
           };
         }
         // A rise onto the toes only lifts the shoulder.
@@ -2374,8 +2374,8 @@ function recourse(
                 ? {
                     angle,
                     from: so.openedName,
-                    peak: stage.at,
-                    until: stage.until ?? stage.at,
+                    peak: stage.start,
+                    until: stage.end ?? stage.start,
                   }
                 : { ...on.risen, angle: Math.max(on.risen.angle, angle) },
           };
@@ -2397,7 +2397,7 @@ function recourse(
     },
     {
       opened: trajectory.start,
-      openedName: props.from ?? "start",
+      openedName: props.start ?? "start",
       traces: 0,
       climbed: false,
       leans: [],
@@ -2410,8 +2410,8 @@ function recourse(
     parts.push(
       AutoMovieMotionHumanTrunk.crouch(context, {
         phases: props.phases,
-        from: lower.from,
-        to: uprightName,
+        start: lower.from,
+        end: uprightName,
         rise: lower.rise,
         fall: lower.fall,
         depth: lower.amount,
@@ -2422,8 +2422,8 @@ function recourse(
     parts.push(
       AutoMovieMotionHumanTrunk.turn(context, {
         phases: props.phases,
-        from: turn.from,
-        to: uprightName,
+        start: turn.from,
+        end: uprightName,
         rise: turn.rise,
         fall: turn.fall,
         by: { type: "yaw", degrees: turn.amount },
@@ -2437,10 +2437,10 @@ function recourse(
           side: foot,
           point: "ball",
           angle: risen.angle,
-          from: risen.from,
+          start: risen.from,
           peak: risen.peak,
-          until: risen.until,
-          to: uprightName,
+          holdEnd: risen.until,
+          end: uprightName,
         }),
       );
   if (stepped !== undefined)
@@ -2448,8 +2448,8 @@ function recourse(
       AutoMovieMotionHumanStep.toward(context, {
         phases: props.phases,
         target: { type: "world", transform: stepped.root },
-        from: stepped.from,
-        to: stepped.to,
+        start: stepped.from,
+        end: stepped.to,
       }),
     );
   return { leans: [...climb.leans], parts, leaned: climb.leaned };
@@ -2966,7 +2966,7 @@ function judge(
   props.stages.forEach(
     (stage: IAutoMovieMotionHumanReach.IStage<string>, i: number): void => {
       if (stage.type !== "goal" || leaned[i] === true) return;
-      const time: number = props.phases.at(stage.at);
+      const time: number = props.phases.time(stage.start);
       const reach: IAutoMovieMotionHumanReach.IMeasured = prepareMeasured(
         context,
         {
@@ -2999,7 +2999,7 @@ function judge(
             maximum: reach.reach,
             unit: "m",
           },
-          reason: `stage ${i} ("${stage.at}"): on the body as it is entered, at ${time} s, the ${props.side} arm reaches ${mm(reach.reach)} mm from the shoulder at ${place(shoulder)} within its margin and the target at ${place(point)} lies ${mm(reach.distance)} mm away`,
+          reason: `stage ${i} ("${stage.start}"): on the body as it is entered, at ${time} s, the ${props.side} arm reaches ${mm(reach.reach)} mm from the shoulder at ${place(shoulder)} within its margin and the target at ${place(point)} lies ${mm(reach.distance)} mm away`,
           fix: "bring the target nearer, move the body nearer in the act, or offer the goal to a lean",
         });
       }
@@ -3256,7 +3256,7 @@ function prepareMeasured(
 /* What a measurement is prepared for, before its target and second. */
 type IMeasuring = Omit<
   IAutoMovieMotionHumanReach.IMeasure,
-  "target" | "seconds"
+  "target" | "time"
 >;
 
 /*

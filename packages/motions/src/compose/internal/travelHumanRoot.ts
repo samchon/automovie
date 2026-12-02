@@ -16,8 +16,8 @@ export function travelHumanRoot(
   return {
     channels: ["root"],
     reads: ["root"],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

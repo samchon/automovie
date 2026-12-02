@@ -82,7 +82,7 @@ export function climbCases(
       ).point;
     }
     function at(share: number): number {
-      return segment.start + share * segment.plan.duration;
+      return segment.offset + share * segment.plan.duration;
     }
 
     let held: IClimbCasesHeld = { value: 0, where: "none" };
@@ -102,7 +102,7 @@ export function climbCases(
     };
     for (
       let t: number = handsOn;
-      t <= performance.duration + 1e-9;
+      t <= performance.end + 1e-9;
       t += 1 / 24
     ) {
       const bones = performance.bones("a", t);

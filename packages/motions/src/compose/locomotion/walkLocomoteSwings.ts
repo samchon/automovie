@@ -21,13 +21,13 @@ export function walkLocomoteSwings(
     let left: number = 0;
     for (const stance of steps.stances) {
       if (stance.side !== side) continue;
-      if (stance.from > 0) {
+      if (stance.start > 0) {
         const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
-          steps.foot(side, (left + stance.from) / 2).swing;
+          steps.foot(side, (left + stance.start) / 2).swing;
         if (swing !== undefined)
           swings.push({ side, off: swing.off, on: swing.on });
       }
-      left = stance.to;
+      left = stance.end;
     }
   }
   return swings.sort(
@@ -91,7 +91,7 @@ export interface IWalkLocomoteSwingsSteps {
    */
   stances: readonly Pick<
     IAutoMovieMotionHumanWalkSteps.IStance,
-    "side" | "from" | "to"
+    "side" | "start" | "end"
   >[];
 
   /*

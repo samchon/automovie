@@ -16,7 +16,7 @@ export interface IAutoMovieMotionPropWear {
   bone: AutoMovieHumanoidBone;
 
   /** Share of this action from which the prop is worn. */
-  from: number;
+  start: number;
 
   /**
    * The performer whose bone it rides, so one person can dress another; the

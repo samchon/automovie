@@ -590,14 +590,14 @@ export namespace AutoMovieEnginePerformance {
     const clip: IAutoMovieClip = AutoMovieEngineAir.projectileTrajectory(
       action.projectile,
       projectile,
-      solution.hitTime,
+      solution.time,
       props.fps,
     );
     const landing: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
       projectile,
-      solution.hitTime,
+      solution.time,
     );
-    const hitAt: number = action.start + solution.hitTime;
+    const hitAt: number = action.start + solution.time;
     const targetNode: string | null = props.targetNode;
 
     let react: IAutoMovieReactAction | null = null;
@@ -675,7 +675,7 @@ export namespace AutoMovieEnginePerformance {
     return {
       clip,
       react,
-      hitTime: solution.hitTime,
+      hitTime: solution.time,
       hitPoint: landing.position,
       velocity: solution.velocity,
       events,

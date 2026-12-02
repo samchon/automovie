@@ -334,12 +334,12 @@ export namespace stepOver {
       forward,
     });
     const result: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: [
-        { name: "leadToeOff", share: share(windows[lead].start) },
-        { name: "leadContact", share: share(windows[lead].end) },
-        { name: "trailToeOff", share: share(windows[trail].start) },
-        { name: "trailContact", share: share(windows[trail].end) },
+        { name: "leadToeOff", ratio: share(windows[lead].start) },
+        { name: "leadContact", ratio: share(windows[lead].end) },
+        { name: "trailToeOff", ratio: share(windows[trail].start) },
+        { name: "trailContact", ratio: share(windows[trail].end) },
       ],
       // Each foot plants before its swing on the floor it stands on, and
       // after it on that floor or on the named landing surface's prop.
@@ -348,15 +348,15 @@ export namespace stepOver {
           {
             part: `${side}Foot`,
             kind: "plant",
-            from: 0,
-            to: share(windows[side].start),
+            start: 0,
+            end: share(windows[side].start),
             support: HumanSupportFrame.contact(context, `${side}Foot`),
           },
           {
             part: `${side}Foot`,
             kind: "plant",
-            from: share(windows[side].end),
-            to: 1,
+            start: share(windows[side].end),
+            end: 1,
             support:
               context.params.onto === undefined
                 ? HumanSupportFrame.contact(context, `${side}Foot`)

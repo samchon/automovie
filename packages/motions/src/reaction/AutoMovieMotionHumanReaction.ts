@@ -104,10 +104,10 @@ export namespace AutoMovieMotionHumanReaction {
       phases,
       base: AutoMovieMotionHumanBase.lieDown(context, {
         phases,
-        from: "start",
+        start: "start",
         route: [
-          { posture: "sit", at: "seated" },
-          { posture: "supine", at: "down" },
+          { posture: "sit", time: "seated" },
+          { posture: "supine", time: "down" },
         ],
       }),
       parts: [],

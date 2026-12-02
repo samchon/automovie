@@ -27,16 +27,16 @@ export function courtStrokeFeet({
   clearance,
   flight,
 }: ISupport): ICourtStrokeFeetResult {
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const foot of ["left", "right"] as const) {
     const from: IAutoMovieMotionHumanFoot.IPlacement = stance[foot];
     const stepping: boolean = foot === stepFoot;
     const to: IAutoMovieMotionHumanFoot.IPlacement = landings[foot];
-    const leave: number = stepping ? clock.at("stepStart") : 0;
-    const plant: number = stepping ? clock.at("plant") : 0;
-    const relax: number = clock.at("relax");
+    const leave: number = stepping ? clock.time("stepStart") : 0;
+    const plant: number = stepping ? clock.time("plant") : 0;
+    const relax: number = clock.time("relax");
     function planted(t: number): boolean {
       return (
         !flight.airborne(t) &&
@@ -47,16 +47,16 @@ export function courtStrokeFeet({
       placeHumanLeg({
         body,
         side: foot,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement => {
           const ratio: number =
             t <= relax
-              ? clock.progress("stepStart", "plant", t)
-              : 1 - clock.progress("relax", "end", t);
+              ? clock.ratio("stepStart", "plant", t)
+              : 1 - clock.ratio("relax", "end", t);
           const placed: IAutoMovieMotionHumanFoot.IPlacement = stepping
             ? humanLegArc(from, to, clearance, ratio)
             : from;
@@ -73,8 +73,8 @@ export function courtStrokeFeet({
         contacts.push({
           part: `${foot}Foot`,
           kind: "plant",
-          from: a / duration,
-          to: b / duration,
+          start: a / duration,
+          end: b / duration,
           support: { kind: "ground" },
         });
     }

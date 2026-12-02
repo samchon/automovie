@@ -129,11 +129,11 @@ function act(
     phases,
     base: AutoMovieMotionHumanBase.getUp(context, {
       phases,
-      from: "rising",
+      start: "rising",
       route: route.map(
         (s: IStage): IAutoMovieMotionHumanBase.IRiseStage<string> => ({
           stage: s.stage,
-          at: s.event,
+          time: s.event,
         }),
       ),
       ...(context.params.lead === undefined ? {} : { lead: context.params.lead }),

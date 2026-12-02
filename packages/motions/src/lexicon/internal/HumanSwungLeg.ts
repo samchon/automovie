@@ -84,7 +84,7 @@ export namespace HumanSwungLeg {
       const swing: Swing | null = swingOf(side);
       if (
         swing === null ||
-        Math.max(0, swing[0]) >= Math.min(plan.duration, swing[1])
+        Math.max(0, swing[0]) >= Math.min(plan.end, swing[1])
       )
         return null;
       return window(body, side, plan.posture, swing);
@@ -112,7 +112,7 @@ export namespace HumanSwungLeg {
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const clamped: number = Math.min(plan.duration, Math.max(0, t));
+        const clamped: number = Math.min(plan.end, Math.max(0, t));
         let out: IAutoMovieMotionHumanPosture = plan.posture(
           t,
           channels,

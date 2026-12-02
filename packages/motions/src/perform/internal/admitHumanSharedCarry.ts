@@ -43,8 +43,8 @@ export function admitHumanSharedCarry(
       if (
         grips.some(
           (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-            grip.from < episode.to &&
-            grip.to > episode.from &&
+            grip.start < episode.end &&
+            grip.end > episode.start &&
             (grip.bone !== undefined ||
               grip.mount !== undefined ||
               !episode.roles.some(
@@ -53,8 +53,8 @@ export function admitHumanSharedCarry(
                 ): boolean =>
                   role.subject === grip.subject &&
                   role.hand === grip.side &&
-                  role.from <= grip.from + SHARED_CLOCK &&
-                  grip.to <= role.to + SHARED_CLOCK,
+                  role.start <= grip.start + SHARED_CLOCK &&
+                  grip.end <= role.end + SHARED_CLOCK,
               )),
         )
       )
@@ -66,13 +66,13 @@ export function admitHumanSharedCarry(
         segments.some((segment: IAutoMovieMotionHumanSegment): boolean =>
           segment.motion.launches.some(
             (launch: IAutoMovieMotionPropLaunch): boolean => {
-              const time: number = segment.start + launch.seconds;
+              const time: number = segment.offset + launch.time;
               return (
                 launch.prop === episode.prop &&
                 segment.entryTime <= time &&
                 time <= segment.end &&
-                episode.from <= time &&
-                time < episode.to
+                episode.start <= time &&
+                time < episode.end
               );
             },
           ),
@@ -85,9 +85,9 @@ export function admitHumanSharedCarry(
       const previous: IAutoMovieRigidTransform = HumanPerformanceHold.prop(
         self,
         episode.prop,
-        episode.from,
+        episode.start,
       );
-      const first: IAutoMovieRigidTransform = episode.frame(episode.from);
+      const first: IAutoMovieRigidTransform = episode.frame(episode.start);
       if (
         AutoMovieEngineVector3.distance(previous.position, first.position) >
           1e-6 ||
@@ -122,14 +122,14 @@ function admitRole(
   if (
     matches.length !== 1 ||
     segment === undefined ||
-    role.from < segment.entryTime - SHARED_CLOCK ||
-    role.to > segment.end + SHARED_CLOCK
+    role.start < segment.entryTime - SHARED_CLOCK ||
+    role.end > segment.end + SHARED_CLOCK
   )
     refuseHumanSharedCarry(
       episode,
       "play each named role through its complete grip and displayed verification",
     );
-  const { start, motion }: IAutoMovieMotionHumanSegment = segment;
+  const { offset: start, motion }: IAutoMovieMotionHumanSegment = segment;
   const hand: "leftHand" | "rightHand" =
     role.hand === "left" ? "leftHand" : "rightHand";
   const contacts: IAutoMovieMotionHumanPreparedContact[] =
@@ -142,18 +142,18 @@ function admitRole(
         contact.support.subject === episode.prop &&
         contact.support.point === role.handle &&
         sameSharedSecond(
-          Math.max(segment.entryTime, start + contact.from * motion.duration),
-          role.from,
+          Math.max(segment.entryTime, start + contact.start * motion.end),
+          role.start,
         ) &&
         sameSharedSecond(
-          Math.min(segment.end, start + contact.to * motion.duration),
-          role.to,
+          Math.min(segment.end, start + contact.end * motion.end),
+          role.end,
         ),
     );
   const cues: readonly ICue[] = [
-    { name: "gripClosed", time: role.from },
+    { name: "gripClosed", time: role.start },
     { name: "settled", time: episode.settled },
-    { name: "release", time: role.to },
+    { name: "release", time: role.end },
   ];
   if (
     contacts.length !== 1 ||
@@ -162,7 +162,7 @@ function admitRole(
         motion.events.filter(
           (event: IAutoMovieMotionEvent): boolean =>
             event.name === cue.name &&
-            sameSharedSecond(start + event.share * motion.duration, cue.time),
+            sameSharedSecond(start + event.ratio * motion.end, cue.time),
         ).length !== 1,
     )
   )

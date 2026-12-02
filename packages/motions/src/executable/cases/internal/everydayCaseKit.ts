@@ -177,7 +177,7 @@ interface IEventSegment {
   /*
    * Film seconds it starts.
    */
-  start: IAutoMovieMotionHumanSegment["start"];
+  start: IAutoMovieMotionHumanSegment["offset"];
 
   /*
    * Its plan's events and duration.

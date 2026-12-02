@@ -37,8 +37,8 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: rate,
         x0: start,
-        t0,
-        t1: t0 + span,
+        start: t0,
+        end: t0 + span,
         h: AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
       });
     spans.push(trajectory);
@@ -56,8 +56,8 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
     spans[spans.length - 1]!;
   const release: number = AutoMovieEngineMath.bracketedBisection(
     (t: number): boolean => at(t)[0]! < Math.PI / 2,
-    last.t0,
-    last.t1,
+    last.start,
+    last.end,
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2,
   );
   return {

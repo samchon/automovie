@@ -13,5 +13,5 @@ export interface IAutoMovieMotionEvent {
   name: string;
 
   /** Place in the action, a share of its duration in [0, 1]. */
-  share: number;
+  ratio: number;
 }

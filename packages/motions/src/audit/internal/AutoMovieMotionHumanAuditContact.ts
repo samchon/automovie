@@ -91,7 +91,7 @@ export namespace AutoMovieMotionHumanAuditContact {
     function none(): IAutoMovieMotionHumanAuditMeasure {
       return {
         value: 0,
-        seconds: 0,
+        time: 0,
         where: "none",
       };
     }
@@ -103,7 +103,7 @@ export namespace AutoMovieMotionHumanAuditContact {
     };
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      motion.duration,
+      motion.end,
       rate,
     );
     const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
@@ -181,7 +181,7 @@ export namespace AutoMovieMotionHumanAuditContact {
             was !== null &&
             !declared.some(
               (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-                w.from < t && last < w.to,
+                w.start < t && last < w.end,
             )
           )
             for (let s: number = 0; s < sole.length; ++s) {
@@ -200,7 +200,7 @@ export namespace AutoMovieMotionHumanAuditContact {
               if (worse(v, t, out.skate))
                 out.skate = {
                   value: v,
-                  seconds: t,
+                  time: t,
                   where: `${part} ${socket.socket}`,
                 };
             }
@@ -210,7 +210,7 @@ export namespace AutoMovieMotionHumanAuditContact {
             if (support.kind === "ground") {
               const above: number = low.point.y - (support.height ?? 0);
               if (worse(above, t, out.afloat))
-                out.afloat = { value: above, seconds: t, where };
+                out.afloat = { value: above, time: t, where };
             }
             const prior: AutoMovieMotionHumanAuditGround.IHeld = held(
               previous!,
@@ -221,7 +221,7 @@ export namespace AutoMovieMotionHumanAuditContact {
             const v: number =
               Math.hypot(here.x - past.x, here.z - past.z) / span;
             if (worse(v, t, out.loose))
-              out.loose = { value: v, seconds: t, where };
+              out.loose = { value: v, time: t, where };
           }
         }
         before = sole;
@@ -311,8 +311,8 @@ function prepareCarried(
     let found: number = -1;
     for (let i: number = 0; i < carriers.length; ++i)
       if (
-        carriers[i]!.from <= t &&
-        (found === -1 || carriers[i]!.to >= carriers[found]!.to)
+        carriers[i]!.start <= t &&
+        (found === -1 || carriers[i]!.end >= carriers[found]!.end)
       )
         found = i;
     return found === -1 ? floor : locals[found]!;
@@ -336,7 +336,7 @@ function worse(
   if (value > worst.value + AutoMovieMotionHumanAuditContact.TIE) return true;
   return (
     value >= worst.value - AutoMovieMotionHumanAuditContact.TIE &&
-    t < worst.seconds
+    t < worst.time
   );
 }
 

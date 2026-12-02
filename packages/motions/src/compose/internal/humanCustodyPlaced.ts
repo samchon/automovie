@@ -79,7 +79,7 @@ export function prepareHumanCustodyPlaced(
         ...(bond === undefined ? {} : { link: humanCustodyLink(bond) }),
       };
       return (ratio: number) => ({
-        wears: [{ prop, bone: wearing.bone, from: ratio, ...tied }],
+        wears: [{ prop, bone: wearing.bone, start: ratio, ...tied }],
         mounts: [],
       });
     }
@@ -91,7 +91,7 @@ export function prepareHumanCustodyPlaced(
             prop,
             onto: destination.entity,
             point: destination.site,
-            from: ratio,
+            start: ratio,
           },
         ],
       });

@@ -49,8 +49,8 @@ export function putDownTargetTranslation(
     carrier === undefined
       ? undefined
       : preparePutDownTargetRequireRigid(carrier.reader.prop.subject);
-  const entry: IAutoMovieRigidTransform = socket(context.start);
-  const end: IAutoMovieRigidTransform = socket(context.start + duration);
+  const entry: IAutoMovieRigidTransform = socket(context.offset);
+  const end: IAutoMovieRigidTransform = socket(context.offset + duration);
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.subtract(end.position, entry.position),
     1 / duration,
@@ -63,12 +63,12 @@ export function putDownTargetTranslation(
     );
   }
   const carrierEntry: IAutoMovieRigidTransform | undefined =
-    carrier?.reader.frame(context.start);
+    carrier?.reader.frame(context.offset);
   let moving: boolean = false;
   let followsCarrier: boolean = true;
   for (let index: number = 0; index <= samples; ++index) {
     const t: number = (index / samples) * duration;
-    const filmTime: number = context.start + t;
+    const filmTime: number = context.offset + t;
     const frame: IAutoMovieRigidTransform = socket(filmTime);
     const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.position,

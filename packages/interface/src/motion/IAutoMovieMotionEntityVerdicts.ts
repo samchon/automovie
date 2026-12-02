@@ -39,10 +39,10 @@ export namespace IAutoMovieMotionEntityVerdicts {
     rate?: number;
 
     /** The first film second read; the plan's start when absent. */
-    from?: number;
+    start?: number;
 
     /** The last film second read; the plan's end when absent. */
-    to?: number;
+    end?: number;
   }
 
   /** A window an effector is planted over. */

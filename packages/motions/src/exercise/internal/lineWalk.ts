@@ -146,7 +146,7 @@ export namespace lineWalk {
     // The line: its top point, direction and half length.
     const id: string = p.on.affordance ?? "surface";
     const read: IAutoMovieMotionHumanPropReader = context.prop(p.on.prop);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
     const found: IAutoMovieAffordance | undefined = (
       read.prop.affordances ?? []
     ).find((a: IAutoMovieAffordance): boolean => a.id === id);
@@ -299,7 +299,7 @@ export namespace lineWalk {
       const side: AutoMovieHumanSide = k % 2 === 1 ? first : other(first);
       const lands: number = (k - 1) * PERIOD + SWING * PERIOD;
       falls[side].push({ time: lands, place: print(side, start + k * step) });
-      events.push({ name: `step${k}`, share: lands / duration });
+      events.push({ name: `step${k}`, ratio: lands / duration });
     }
     // The foot that does not step last closes beside the other.
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
@@ -373,8 +373,8 @@ export namespace lineWalk {
       const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
         body,
         side,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         placement: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -417,8 +417,8 @@ export namespace lineWalk {
           contacts.push({
             part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
-            from: start / duration,
-            to: end / duration,
+            start: start / duration,
+            end: end / duration,
             support,
             socket: "ball",
           });
@@ -463,8 +463,8 @@ export namespace lineWalk {
     primitives.push({
       channels: ["root", "trunk", "leftArm", "rightArm"],
       reads: ["root", "trunk"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -500,13 +500,13 @@ export namespace lineWalk {
         };
       },
     });
-    events.push({ name: "relax", share: 1 });
+    events.push({ name: "relax", ratio: 1 });
     const clock: IAutoMovieMotionClock = motionClock(
       duration,
       events.map(
         (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
           name: e.name,
-          seconds: e.share * duration,
+          time: e.ratio * duration,
         }),
       ),
     );

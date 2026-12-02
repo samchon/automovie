@@ -163,7 +163,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     const forecasts: IAutoMoviePhysicalSimulationInput.IDiagnostic[] =
       diagnostics.filter(
         (entry: (typeof diagnostics)[number]): boolean =>
-          entry.seconds === completed,
+          entry.time === completed,
       );
     const result: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
     for (const body of input.bodies) {
@@ -203,7 +203,7 @@ export namespace AutoMovieEnginePhysicalTracking {
             )
             .at(-1)?.saturated ?? [];
         result.push({
-          seconds: t,
+          time: t,
           body: body.id,
           joint: joint.id,
           error,
@@ -286,7 +286,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     ): ISampledTarget => {
       const released: boolean =
         before ||
-        (t >= policy.earliest &&
+        (t >= policy.start &&
         contacts.some(
           (receipt: IAutoMovieContactReceipt): boolean =>
             receipt.source === "solver" &&
@@ -298,18 +298,18 @@ export namespace AutoMovieEnginePhysicalTracking {
                       IAutoMovieContactReceipt["samples"]
                     >[number],
                   ): boolean =>
-                    sample.seconds <= t &&
-                    sample.seconds >= policy.earliest &&
-                    sample.seconds <= policy.latest &&
+                    sample.start <= t &&
+                    sample.start >= policy.start &&
+                    sample.start <= policy.end &&
                     sample.impulse > 0 &&
                     (sample.appliedImpulse?.[
                       receipt.a.body === body.id ? "a" : "b"
                     ] ?? sample.impulse) > 0 &&
                     sample.separation <= 0,
                 )
-              : receipt.seconds <= t &&
-                receipt.seconds >= policy.earliest &&
-                receipt.seconds <= policy.latest &&
+              : receipt.start <= t &&
+                receipt.start >= policy.start &&
+                receipt.start <= policy.end &&
                 (receipt.impulse ?? 0) > 0 &&
                 receipt.separation <= 0),
         ));
@@ -421,9 +421,9 @@ export namespace AutoMovieEnginePhysicalTracking {
     }
     if (
       body.mode.kind === "kinematic" ||
-      policy.earliest < 0 ||
-      policy.latest < policy.earliest ||
-      policy.latest > input.duration ||
+      policy.start < 0 ||
+      policy.end < policy.start ||
+      policy.end > input.duration ||
       !other ||
       other === body ||
       !validShapes(body.profile, policy.shapes) ||

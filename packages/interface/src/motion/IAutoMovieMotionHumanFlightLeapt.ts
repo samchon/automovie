@@ -6,7 +6,7 @@ export interface IAutoMovieMotionHumanFlightLeapt {
   success: true;
 
   /** Seconds in the air. */
-  seconds: number;
+  duration: number;
 
   /** The velocity at release, world metres per second. */
   velocity: IAutoMovieVector3;

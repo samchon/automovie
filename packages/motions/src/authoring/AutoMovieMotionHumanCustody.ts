@@ -658,7 +658,7 @@ export namespace AutoMovieMotionHumanCustody {
       subject: context.subject,
       side,
       offset: motionHumanHeld(context, side, props.prop).frame,
-      since: 0,
+      start: 0,
     };
   }
 
@@ -726,9 +726,9 @@ export namespace AutoMovieMotionHumanCustody {
         "AutoMovieMotionHumanCustody.carry upright",
         [context, props],
       );
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
-    const duration: number = props.phases.duration;
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
+    const duration: number = props.phases.end;
     const helds: readonly IAutoMovieMotionHumanHeld.IHeld[] = props.sides.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanHeld.IHeld =>
         motionHumanHeld(context, side, props.prop),
@@ -746,7 +746,7 @@ export namespace AutoMovieMotionHumanCustody {
       holds: helds.map(
         (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedHold => ({
           ...humanHeldHold(context, held),
-          from: start / duration,
+          start: start / duration,
         }),
       ),
     });
@@ -874,29 +874,29 @@ export namespace AutoMovieMotionHumanCustody {
               }
             : {}),
     };
-    const release: Instant = props.until ?? props.at;
-    const end: number = props.phases.at(release);
-    const duration: number = props.phases.duration;
+    const release: Instant = props.holdEnd ?? props.time;
+    const end: number = props.phases.time(release);
+    const duration: number = props.phases.end;
     return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.side,
         stages: [
           ...(props.stages ?? []),
-          { type: "goal", goal, at: props.at, until: release },
+          { type: "goal", goal, start: props.time, end: release },
         ],
-        from: props.from,
-        back: props.to,
+        start: props.start,
+        back: props.end,
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
         ...(props.keep === undefined ? {} : { keep: props.keep }),
-        upright: props.upright ?? props.to,
+        upright: props.upright ?? props.end,
       }),
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
         side: props.side,
         shape: "relaxed",
-        from: release,
-        to: props.to,
+        start: release,
+        end: props.end,
       }),
       prepareHumanPart({
         contacts: [humanCustodyGrip(held.side, props.prop, 0, end / duration)],
@@ -1000,12 +1000,12 @@ export namespace AutoMovieMotionHumanCustody {
     );
     if (
       outcome === "transfer" &&
-      props.phases.at(release) - props.meeting.at < overlap.value - 1e-9
+      props.phases.time(release) - props.meeting.time < overlap.value - 1e-9
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "phases",
-        value: props.phases.at(release) - props.meeting.at,
+        value: props.phases.time(release) - props.meeting.time,
         feasible: {
           kind: "range",
           minimum: overlap.value,
@@ -1022,17 +1022,17 @@ export namespace AutoMovieMotionHumanCustody {
       align: "frame",
       track: "frozen",
     };
-    const duration: number = props.phases.duration;
+    const duration: number = props.phases.end;
     const kept: boolean = outcome !== "transfer";
-    const end: number = kept ? duration : props.phases.at(release);
+    const end: number = kept ? duration : props.phases.time(release);
     return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.side,
         stages: [
           outcome === "withdraw"
-            ? { type: "goal", goal, at: contact }
-            : { type: "goal", goal, at: contact, until: release },
+            ? { type: "goal", goal, start: contact }
+            : { type: "goal", goal, start: contact, end: release },
           ...(props.stages ?? []),
         ],
         back: "end" as Instant,
@@ -1044,7 +1044,7 @@ export namespace AutoMovieMotionHumanCustody {
               phases: props.phases,
               side: props.side,
               shape: "relaxed",
-              from: release,
+              start: release,
             }),
           ]),
       prepareHumanPart({
@@ -1121,7 +1121,7 @@ export namespace AutoMovieMotionHumanCustody {
                 align: "frame",
                 track: "frozen",
               },
-              at: contact,
+              start: contact,
             },
           ],
           back: "end" as Instant,
@@ -1141,7 +1141,7 @@ export namespace AutoMovieMotionHumanCustody {
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: props.site },
       side: props.side,
-      at: contact,
+      time: contact,
       take: true,
       ...(props.stages === undefined ? {} : { stages: props.stages }),
     });
@@ -1225,7 +1225,7 @@ export namespace AutoMovieMotionHumanCustody {
           align: "frame",
           track: "live",
         },
-        at: key.at,
+        start: key.time,
       }),
     );
     return joinHumanParts([
@@ -1246,10 +1246,10 @@ export namespace AutoMovieMotionHumanCustody {
               },
               side: props.support.side,
               freedom: props.support.freedom,
-              at: props.support.from ?? first.at,
-              ...(props.support.to === undefined
+              time: props.support.start ?? first.time,
+              ...(props.support.end === undefined
                 ? {}
-                : { release: props.support.to }),
+                : { release: props.support.end }),
             }),
           ]),
       prepareHumanPart({
@@ -1338,9 +1338,9 @@ export namespace AutoMovieMotionHumanCustody {
       props.side,
       props.prop,
     );
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
-    const duration: number = props.phases.duration;
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
+    const duration: number = props.phases.end;
     if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -1462,12 +1462,12 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const release: number = props.phases.at(props.at);
-    const duration: number = props.phases.duration;
+    const release: number = props.phases.time(props.time);
+    const duration: number = props.phases.end;
     // The hands take the prop at the entry, or from a rebound of the same act.
     const taken: number =
-      props.from === undefined ? 0 : props.phases.at(props.from);
-    if (props.from === undefined)
+      props.start === undefined ? 0 : props.phases.time(props.start);
+    if (props.start === undefined)
       props.sides.forEach((side: AutoMovieHumanSide): void => {
         motionHumanHeld(context, side, props.prop);
       });
@@ -1487,11 +1487,11 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "take the prop back at an instant before its release",
       });
     const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim;
-    if (aim.type === "target" && !(aim.seconds > 0))
+    if (aim.type === "target" && !(aim.duration > 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "aim.seconds",
-        value: aim.seconds,
+        value: aim.duration,
         feasible: {
           kind: "range",
           minimum: 0,
@@ -1503,7 +1503,7 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "give the time the prop takes to reach the target",
       });
     const back: number | undefined =
-      aim.type === "rebound" ? props.phases.at(aim.at) : undefined;
+      aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
     if (back !== undefined && !(back > release))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -1575,7 +1575,7 @@ export namespace AutoMovieMotionHumanCustody {
       launches: [
         {
           prop: props.prop,
-          seconds: release,
+          time: release,
           point,
           velocity: prepareReleased(
             context,
@@ -1603,7 +1603,7 @@ export namespace AutoMovieMotionHumanCustody {
               (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedHold => ({
                 side,
                 prop: props.prop,
-                from: back / duration,
+                start: back / duration,
               }),
             ),
     });
@@ -1675,9 +1675,9 @@ export namespace AutoMovieMotionHumanCustody {
         local("from", props.from),
       ),
     );
-    const release: number = props.phases.at(props.at);
+    const release: number = props.phases.time(props.time);
     const frame: IAutoMovieRigidTransform = reader.frame(
-      context.start + release,
+      context.offset + release,
     );
     // The releasing hand's velocity on the body the parts beneath carry.
     const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareSample(
@@ -1693,7 +1693,7 @@ export namespace AutoMovieMotionHumanCustody {
       launches: [
         {
           prop: props.prop,
-          seconds: release,
+          time: release,
           point: frame.position,
           rotation: frame.rotation,
           velocity: AutoMovieEngineVector3.add(
@@ -1844,7 +1844,7 @@ function passed<Instant extends string>(
   move: IAutoMovieMotionHumanCustodyRegripPass,
   window: IWindow,
 ): IAutoMovieMotionHumanPreparedPart {
-  const duration: number = props.phases.duration;
+  const duration: number = props.phases.end;
   const receiving: AutoMovieHumanSide =
     props.side === "left" ? "right" : "left";
   if ((move.site.entity ?? props.prop) !== props.prop)
@@ -1906,8 +1906,8 @@ function passed<Instant extends string>(
       phases: props.phases,
       target: { type: "site", entity: props.prop, site: move.site.site },
       side: receiving,
-      from: props.from,
-      at: props.to,
+      start: props.start,
+      time: props.end,
       take: true,
     }),
     prepareHumanPart({
@@ -1976,8 +1976,8 @@ function prepareReleased<Instant extends string>(
       return (release: IReleased): IAutoMovieVector3 =>
         ballistic(
           release.point,
-          shifted(target(release.time + aim.seconds).position, release.shift),
-          aim.seconds,
+          shifted(target(release.time + aim.duration).position, release.shift),
+          aim.duration,
         );
     }
     case "angle": {
@@ -2215,7 +2215,7 @@ function prepareScatter<Instant extends string>(
   const tolerance: number = aim.tolerance ?? touch!.value;
   const aimed: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
-  const lead: number = aim.type === "target" ? aim.seconds : 0;
+  const lead: number = aim.type === "target" ? aim.duration : 0;
   const held: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "held", prop },

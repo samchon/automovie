@@ -30,8 +30,8 @@ export function prepareBendFloorHand(
   const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
     side,
     shape: "flat",
-    from: 0,
-    to: end,
+    start: 0,
+    end: end,
     weight,
   });
   const turn: number = prepareBendFloorThumb(body, side)(shape);

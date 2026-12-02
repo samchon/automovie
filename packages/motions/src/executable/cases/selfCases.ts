@@ -224,7 +224,7 @@ export function selfCases(
           side,
           { subject: "a", body },
           0,
-          performance.duration,
+          performance.end,
         );
         verdicts.push({
           name: `${side} forearm inside the body`,
@@ -234,7 +234,7 @@ export function selfCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, "ready"],
           [relax, "relax"],
         ]),
@@ -301,7 +301,7 @@ export function selfCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.15, [
+        times: TouchVerdicts.times(performance.end, 0.15, [
           [stroke, "stroke"],
         ]),
         performers: [TouchVerdicts.figure(performance, "a", man)],

@@ -158,14 +158,14 @@ export namespace writeWith {
       primitive: humanArmCarryCarried({
         body: context.body,
         side: other,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         ...(together === undefined ? {} : { together }),
         span: {
           start: 0,
-          ready: clock.at("strokeStart"),
-          relax: clock.at("strokeEnd"),
-          end: clock.duration,
+          ready: clock.time("strokeStart"),
+          relax: clock.time("strokeEnd"),
+          end: clock.end,
         },
         rest: humanArmAnglesAngles(context.entry.pose, other),
         disc: radius,
@@ -213,7 +213,7 @@ export namespace writeWith {
     );
     const frame: IAutoMovieRigidTransform = context
       .prop(steady.tool)
-      .frame(context.entry.seconds);
+      .frame(context.entry.time);
     return {
       held,
       rotation: AutoMovieEngineQuaternion.normalize(
@@ -454,7 +454,7 @@ export namespace writeWith {
   ): IAutoMovieMotionPropDrive[] {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(tool);
     const state: Readonly<Record<string, number>> =
-      reader.state?.(context.start) ?? {};
+      reader.state?.(context.offset) ?? {};
     return drive.map(
       (d: IAutoMovieMotionHumanHeldWork.IDrive): IAutoMovieMotionPropDrive => {
         const site: IAutoMovieAffordance | undefined =
@@ -485,8 +485,8 @@ export namespace writeWith {
         return {
           prop: tool,
           articulation: d.articulation,
-          from: start / duration,
-          to: end / duration,
+          start: start / duration,
+          end: end / duration,
           travel: (t: number): number => {
             const u: number = Math.min(1, Math.max(0, (t - start) / span));
             // A blend of the two ends lands on each exactly, so a drive
@@ -530,7 +530,7 @@ export namespace writeWith {
         reason: `${onto} has no contact called ${mount.point}`,
         fix: "name a contact the receiving prop declares",
       });
-    return { prop: mount.prop, onto, point: mount.point, from: ratio };
+    return { prop: mount.prop, onto, point: mount.point, start: ratio };
   }
 
   /*

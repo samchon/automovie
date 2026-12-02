@@ -10,9 +10,9 @@ export interface IAutoMovieMotionHumanReachGoalStage<
   /** The goal. */
   goal: IAutoMovieMotionHumanEffectorGoal;
   /** The instant the goal is reached. */
-  at: Instant;
+  start: Instant;
   /** The instant the limb leaves it; the next stage's opening when absent. */
-  until?: Instant;
+  end?: Instant;
   /**
    * Whether the goal is a touch met exactly at `at`: one shared contact two
    * hands meet (a low five, a high five, a fist bump), or a ball the hand

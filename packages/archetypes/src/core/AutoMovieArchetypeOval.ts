@@ -214,7 +214,7 @@ export namespace AutoMovieArchetypeOval {
         a.distance + along,
         a.offset + (b.offset - a.offset) * u,
       );
-      return { seconds, x: placed.x, y: placed.y, z: placed.z };
+      return { time: seconds, x: placed.x, y: placed.y, z: placed.z };
     }
     const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
     for (let k: number = 0; start + k * step < end; ++k)

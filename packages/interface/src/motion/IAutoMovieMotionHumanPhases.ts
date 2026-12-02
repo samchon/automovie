@@ -70,7 +70,7 @@ export namespace IAutoMovieMotionHumanPhases {
    */
   export interface ISpec<Alias extends string = never> {
     /** A still wait before the approach, seconds; none when absent. */
-    wait?: number;
+    delay?: number;
 
     /** The approach from the start to the contact. */
     approach: Length;

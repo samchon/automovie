@@ -280,7 +280,7 @@ export namespace holdInfant {
       };
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events,
       contacts: [],
       // Read clamped to the hold.

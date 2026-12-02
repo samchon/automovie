@@ -6,7 +6,7 @@ export interface IAutoMovieMotionHumanStepLocomoted {
   success: true;
 
   /** Seconds from the first foot's leaving to the last one's landing. */
-  seconds: number;
+  duration: number;
 
   /** Every landing in time order, seconds from the start. */
   footfalls: readonly IAutoMovieMotionHumanStep.ILocomoteFootfall[];

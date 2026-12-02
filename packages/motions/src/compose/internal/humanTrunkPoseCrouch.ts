@@ -57,8 +57,8 @@ export function humanTrunkPoseCrouch(
       "trunk",
       ...legs.map((side: AutoMovieHumanSide): LegChannel => `${side}Leg`),
     ],
-    from: props.clock.at(props.rise[0]),
-    to: props.clock.at(props.fall[1]),
+    start: props.clock.time(props.rise[0]),
+    end: props.clock.time(props.fall[1]),
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

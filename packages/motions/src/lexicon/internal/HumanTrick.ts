@@ -96,7 +96,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
     on,
     frame,
   );
-  const origin: IAutoMovieRigidTransform = carrier(context.start);
+  const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
     context.entry.posture,
     origin,
@@ -121,7 +121,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   // A pickup's prop must lie within the leaning arm's reach at the figure's hold.
   figures.forEach((figure, i: number): void => {
     if (figure.kind !== "pickup") return;
-    const film: number = context.start + starts[i]! + figure.transfer;
+    const film: number = context.offset + starts[i]! + figure.transfer;
     const shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
       keys[i]!.posture,
       HumanMountedFrame.LOCAL,
@@ -158,8 +158,8 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
       contacts.push({
         part: "seat",
         kind: "seat",
-        from,
-        to,
+        start: from,
+        end: to,
         support: { kind: "prop", subject: on },
       });
     for (const bind of k.binds)
@@ -176,8 +176,8 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
           bind.limb === "leftLeg" || bind.limb === "rightLeg"
             ? "plant"
             : "grip",
-        from,
-        to,
+        start: from,
+        end: to,
         support:
           bind.contact === "object"
             ? { kind: "prop", subject: figures[i]!.object! }
@@ -197,14 +197,14 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
       ),
   );
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: schedule.events,
 
     contacts,
     base: context.entry.base,
     posture: (requested: number): IAutoMovieMotionHumanPosture => {
       const t: number = Math.max(0, Math.min(duration, requested));
-      const film: number = context.start + t;
+      const film: number = context.offset + t;
       const { index, share: ratio } = at(t);
       const before: IAutoMovieMotionHumanPosture =
         index === 0 ? legsOnly(entry) : keys[index - 1]!.posture;
@@ -283,7 +283,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   return HumanMountedFrame.traced(
     goals,
     carrier,
-    context.start,
+    context.offset,
     (local: IAutoMovieMotionHumanActionPlan) =>
       trajectoryArmGoal({
         context,

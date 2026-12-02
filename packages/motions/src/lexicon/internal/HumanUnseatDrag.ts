@@ -170,11 +170,11 @@ export namespace HumanUnseatDrag {
       freed === undefined
         ? undefined
         : HumanUnseatFlight(
-            dragged(context.start + freed).root,
+            dragged(context.offset + freed).root,
             AutoMovieEngineVector3.scale(
               AutoMovieEngineVector3.subtract(
-                dragged(context.start + freed + 1 / 240).root,
-                dragged(context.start + freed - 1 / 240).root,
+                dragged(context.offset + freed + 1 / 240).root,
+                dragged(context.offset + freed - 1 / 240).root,
               ),
               120,
             ),
@@ -189,9 +189,9 @@ export namespace HumanUnseatDrag {
         : freed + slide!.stop + lie;
     const on: string = context.params.on;
     return {
-      duration,
+      end: duration,
       events: [
-        { name: "release", share: release / duration },
+        { name: "release", ratio: release / duration },
         ...(freed === undefined
           ? []
           : [{ name: "free", share: freed / duration }]),
@@ -218,11 +218,11 @@ export namespace HumanUnseatDrag {
         if (t <= release) return seatedAt(t);
         if (freed !== undefined && t > freed)
           return {
-            ...dragged(context.start + freed),
+            ...dragged(context.offset + freed),
             root: sliding!(t - freed),
             limbs: {},
           };
-        const shown: IAutoMovieMotionHumanPosture = dragged(context.start + t);
+        const shown: IAutoMovieMotionHumanPosture = dragged(context.offset + t);
         return t >= release + HumanUnseatPose.DRAW
           ? shown
           : mixHumanPosture(

@@ -62,7 +62,7 @@ export namespace IAutoMovieMotionHumanAuditTangle {
     depth: number;
 
     /** The film second of that depth; zero for a single pose. */
-    seconds: number;
+    time: number;
   }
 
   /**

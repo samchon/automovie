@@ -72,10 +72,10 @@ export namespace IAutoMovieMotionHumanForce {
     force: number;
 
     /** The instant the pull starts. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it ends; after `from`. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -103,10 +103,10 @@ export namespace IAutoMovieMotionHumanForce {
     direction: IAutoMovieVector3;
 
     /** The instant the pull starts. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the partner's base breaks, and the pull ends; after `from`. */
-    until: Instant;
+    end: Instant;
   }
 
   /**
@@ -138,10 +138,10 @@ export namespace IAutoMovieMotionHumanForce {
     on: AutoMovieHumanoidRegion;
 
     /** The instant the entry starts. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the fulcrum stands under the partner; after `from`. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -160,10 +160,10 @@ export namespace IAutoMovieMotionHumanForce {
      * The instant the answer begins: the pull is the sustained forces open
      * then, or the first to open after it, answered from its onset.
      */
-    from: Instant;
+    start: Instant;
 
     /** The instant the answer ends; after `from`. */
-    to: Instant;
+    end: Instant;
 
     /**
      * The outcome the author states, checked against the forces; decided by
@@ -179,7 +179,7 @@ export namespace IAutoMovieMotionHumanForce {
    */
   export interface IResponseProps {
     /** Seconds since the action's start the answer begins. */
-    from: number;
+    start: number;
 
     /** The outcome stated; decided by the forces when absent. */
     outcome?: Outcome;
@@ -200,7 +200,7 @@ export namespace IAutoMovieMotionHumanForce {
      * When the pull opens: 0 when it is open at the start, later when it opens
      * within the action.
      */
-    onset: number;
+    start: number;
 
     /** When the pull ends: the first of its forces to end. */
     ends: number;
@@ -249,7 +249,7 @@ export namespace IAutoMovieMotionHumanForce {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the answer began, `respond`'s `from`. */
-    from: Instant;
+    start: Instant;
   }
 
   /**
@@ -273,7 +273,7 @@ export namespace IAutoMovieMotionHumanForce {
    */
   export interface IDrawnProps extends IPendulumProps {
     /** Seconds since the pull started; negative reads the rest state. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -309,7 +309,7 @@ export namespace IAutoMovieMotionHumanForce {
     edge: number;
 
     /** Seconds from the pull's start to the broken base, positive. */
-    seconds: number;
+    duration: number;
   }
 
   /**
@@ -363,10 +363,10 @@ export namespace IAutoMovieMotionHumanForce {
     pushes?: readonly IInput[];
 
     /** The window opens, seconds since the action's start. */
-    from: number;
+    start: number;
 
     /** The window closes, after `from`. */
-    to: number;
+    end: number;
   }
 
   /** The impulse whose direction is read (`direction`). */
@@ -375,7 +375,7 @@ export namespace IAutoMovieMotionHumanForce {
     impulse: IAutoMovieVector3;
 
     /** The second the heading is read, since the action's start; 0 when absent. */
-    seconds?: number;
+    time?: number;
   }
 
   /**
@@ -408,12 +408,12 @@ export namespace IAutoMovieMotionHumanForce {
     stance?: "staggered" | "square" | "entry";
 
     /** The stance starts to form. */
-    from: Instant;
+    start: Instant;
 
     /** The stance is set and the whole force acts. */
     set: Instant;
 
     /** The force ends. */
-    to: Instant;
+    end: Instant;
   }
 }

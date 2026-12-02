@@ -11,17 +11,17 @@ export interface IAutoMovieMotionPropDrive {
   articulation: string;
 
   /** Share of this action from which it drives. */
-  from: number;
+  start: number;
 
   /** Share of this action until which it drives. */
-  to: number;
+  end: number;
 
   /**
    * The articulation's travel at a second of the action, in its own unit
    * (degrees for a turning kind, metres otherwise). Pure.
    *
-   * @param seconds Seconds since the action's start.
+   * @param t Seconds since the action's start.
    * @returns The travel.
    */
-  travel(seconds: number): number;
+  travel(t: number): number;
 }

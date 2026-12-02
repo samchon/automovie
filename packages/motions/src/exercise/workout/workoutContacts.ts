@@ -14,7 +14,7 @@ import type { workoutSpans } from "./workoutSpans";
 export function workoutContacts(
   props: workoutContacts.IProps,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const duration: number = props.clock.duration;
+  const duration: number = props.clock.end;
   function ends(place: number): number {
     return place + 1 < props.starts.length ? props.starts[place + 1]! : duration;
   }
@@ -34,15 +34,15 @@ export function workoutContacts(
           (c: IAutoMovieMotionHumanContactWindow): boolean =>
             c.part === part &&
             c.kind === support.kind &&
-            Math.abs(c.to - a) < 1e-12,
+            Math.abs(c.end - a) < 1e-12,
         );
-      if (open !== undefined) open.to = b;
+      if (open !== undefined) open.end = b;
       else
         contacts.push({
           part,
           kind: support.kind,
-          from: a,
-          to: b,
+          start: a,
+          end: b,
           support: on,
         });
     }
@@ -62,8 +62,8 @@ export function workoutContacts(
       contacts.push({
         part,
         kind: "plant",
-        from: props.clock.at("relax") / duration,
-        to: 1,
+        start: props.clock.time("relax") / duration,
+        end: 1,
         support: { kind: "ground" },
       });
   return contacts;

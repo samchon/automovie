@@ -7,5 +7,5 @@ export interface IAutoMovieMotionClockPhase {
   name: string;
 
   /** The phase's length, seconds; not negative. */
-  seconds: number;
+  duration: number;
 }

@@ -187,8 +187,8 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
           start.x - forward.x * params.length,
           start.z - forward.z * params.length,
         ],
-        t0: 0,
-        t1: Math.max(ride.duration, 1e-3),
+        start: 0,
+        end: Math.max(ride.duration, 1e-3),
       });
 
     return { duration: ride.duration, at, lines };

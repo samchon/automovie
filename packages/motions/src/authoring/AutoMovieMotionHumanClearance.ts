@@ -101,7 +101,7 @@ export namespace AutoMovieMotionHumanClearance {
         resolveHumanPosture(context.body, posture).pose,
         carriers,
       );
-      const film: number = context.start + t;
+      const film: number = context.offset + t;
       const subjects: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[])[] =
         props.subjects.map(
           (
@@ -332,8 +332,8 @@ export namespace AutoMovieMotionHumanClearance {
     )
       ? margins.map((target: IKeptMargin): number => target.preferred)
       : undefined;
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const bones: AutoMovieHumanoidBone[] = chains
       .flatMap(
@@ -541,7 +541,7 @@ function prepareKept(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const film: number = context.start + t;
+    const film: number = context.offset + t;
     // Another entity's colliders do not move with this posture: read once.
     const others: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[] | null)[] =
       subjects.map(

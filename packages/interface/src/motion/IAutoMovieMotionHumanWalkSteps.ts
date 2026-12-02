@@ -77,7 +77,7 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     longest: number;
 
     /** The realised step period for a planned one, seconds (timing variability). */
-    period(seconds: number): number;
+    period(t: number): number;
 
     /**
      * Swing duration in step periods; 0.8 (a walk's 40 % of the stride) when
@@ -103,7 +103,7 @@ export namespace IAutoMovieMotionHumanWalkSteps {
   /** Plan the footsteps of a walk. The plan. */
   export interface IPlan {
     /** Seconds. */
-    duration: number;
+    end: number;
 
     /** Whether alternating flat footprints turn the body without travel. */
     inPlace?: boolean;
@@ -121,21 +121,21 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     stances: IStance[];
 
     /** The rig origin before `reach`, world metres. */
-    root(seconds: number): IAutoMovieVector3;
+    root(t: number): IAutoMovieVector3;
 
     /** The heading, degrees. */
-    yaw(seconds: number): number;
+    yaw(t: number): number;
 
     /** Stride phase: 0.25 at a left heel strike, one per stride. */
-    phase(seconds: number): number;
+    phase(t: number): number;
 
     /** How much the body is walking, 0 standing to 1 in full stride. */
-    amount(seconds: number): number;
+    amount(t: number): number;
 
     /** A foot's scheduled stance at an instant. */
     foot(
       side: "left" | "right",
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanWalkFoot.IScheduled;
   }
 
@@ -145,10 +145,10 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     side: "left" | "right";
 
     /** Stance beginning in action-local seconds. */
-    from: number;
+    start: number;
 
     /** Stance ending in action-local seconds. */
-    to: number;
+    end: number;
 
     /**
      * Whether the footfall that begins this stance is one taken in place at a
@@ -164,6 +164,6 @@ export namespace IAutoMovieMotionHumanWalkSteps {
     /** Event label used to synchronise this step with other actions. */
     name: string;
     /** Event instant in action-local seconds. */
-    seconds: number;
+    time: number;
   }
 }

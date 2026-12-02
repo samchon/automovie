@@ -37,7 +37,7 @@ export namespace HumanPropFlightFrame {
     );
     const legs: readonly ILeg[] = (latest.legs ?? []).map(
       (leg: IAutoMovieMotionHumanPropOutcome.ILeg): ILeg => ({
-        start: leg.from,
+        start: leg.start,
         end: leg.end,
         at: leg.at,
         contact:

@@ -23,38 +23,38 @@ export function motionClock(
 ): IAutoMovieMotionClock {
   if (duration <= 0) throw new Error("A clock lasts a positive time");
   const named: IAutoMovieMotionClockInstant[] = [
-    { name: MOTION_CLOCK_START, seconds: 0 },
-    { name: MOTION_CLOCK_END, seconds: duration },
+    { name: MOTION_CLOCK_START, time: 0 },
+    { name: MOTION_CLOCK_END, time: duration },
   ];
   for (const instant of instants) {
     if (named.some((other): boolean => other.name === instant.name))
       throw new Error(`A clock names "${instant.name}" once`);
-    if (instant.seconds < 0 || instant.seconds > duration + 1e-9)
+    if (instant.time < 0 || instant.time > duration + 1e-9)
       throw new Error(
         `The instant "${instant.name}" lies outside the clock's duration`,
       );
     named.push({
       name: instant.name,
-      seconds: Math.min(duration, instant.seconds),
+      time: Math.min(duration, instant.time),
     });
   }
   const sorted: IAutoMovieMotionClockInstant[] = instants
     .map(
       (i: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant => ({
         name: i.name,
-        seconds: Math.min(duration, i.seconds),
+        time: Math.min(duration, i.time),
       }),
     )
     .sort(
       (
         a: IAutoMovieMotionClockInstant,
         b: IAutoMovieMotionClockInstant,
-      ): number => a.seconds - b.seconds,
+      ): number => a.time - b.time,
     );
   function at(name: string): number {
     const time: number | undefined = named.find(
       (instant: IAutoMovieMotionClockInstant): boolean => instant.name === name,
-    )?.seconds;
+    )?.time;
     if (time === undefined)
       throw new Error(`The clock has no instant "${name}"`);
     return time;
@@ -76,17 +76,17 @@ export function motionClock(
     return (t: number): number => Math.max(0, risen(t) - fallen(t));
   }
   return {
-    duration,
+    end: duration,
     instants: sorted,
-    at,
+    time: at,
     linear,
-    progress,
+    ratio: progress,
     envelope,
     events: (): IAutoMovieMotionEvent[] =>
       sorted.map(
         (i: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
           name: i.name,
-          share: i.seconds / duration,
+          ratio: i.time / duration,
         }),
       ),
   };

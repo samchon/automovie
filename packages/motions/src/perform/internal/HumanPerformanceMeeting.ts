@@ -104,8 +104,8 @@ export namespace HumanPerformanceMeeting {
           ): boolean =>
             record.act === kind.name &&
             HumanPerformanceMeeting.plays(record.cast, cast) &&
-            record.window?.from === window?.from &&
-            record.window?.to === window?.to,
+            record.window?.start === window?.start &&
+            record.window?.end === window?.end,
         );
         return kept !== undefined &&
           kept.subject !== subject &&
@@ -254,18 +254,18 @@ export namespace HumanPerformanceMeeting {
             s.entryTime <= t && t < s.end,
         ) ?? segments[segments.length - 1];
       if (active === undefined) return false;
-      const duration: number = active.motion.duration;
-      const end: number = active.start + duration;
-      const placed: number = Math.min(end, Math.max(active.start, t));
+      const duration: number = active.motion.end;
+      const end: number = active.offset + duration;
+      const placed: number = Math.min(end, Math.max(active.offset, t));
       // Compare on the film clock so a rounded share at the edge cannot lose a
       // contact that starts at that film second; a contact that runs to the
       // action's end holds its last second.
       return active.motion.contacts.some(
         (w: IAutoMovieMotionHumanContactWindow): boolean =>
           w.kind === "seat" &&
-          active.start + w.from * duration <= placed &&
-          (placed < active.start + w.to * duration ||
-            active.start + w.to * duration >= end),
+          active.offset + w.start * duration <= placed &&
+          (placed < active.offset + w.end * duration ||
+            active.offset + w.end * duration >= end),
       );
     };
   }

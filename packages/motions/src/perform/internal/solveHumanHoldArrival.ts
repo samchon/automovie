@@ -24,23 +24,23 @@ export function solveHumanHoldArrival(
     w.bone === undefined && w.mount === undefined
       ? grips.find(
           (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-            g.mount?.seated === true && Math.abs(g.from - w.to) <= 1e-6,
+            g.mount?.seated === true && Math.abs(g.start - w.end) <= 1e-6,
         )
       : undefined;
-  if (next === undefined || w.to <= w.from) return undefined;
+  if (next === undefined || w.end <= w.start) return undefined;
   const path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [
     ...input.path,
-    { subject: input.prop, seconds: input.time },
+    { subject: input.prop, time: input.time },
   ];
   const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(state, w)(
-    w.to,
+    w.end,
     undefined,
     path,
   );
   const receiving: IAutoMovieRigidTransform = prepareHumanHoldCarrier(
     state,
     next,
-  )(next.from, undefined, path);
+  )(next.start, undefined, path);
   const set: IAutoMovieRigidTransform = solveHumanHoldSeat({
     ...input,
     grip: next,

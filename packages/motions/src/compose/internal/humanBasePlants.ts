@@ -14,8 +14,8 @@ export function humanBasePlants(
     (part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow => ({
       part,
       kind: "plant",
-      from: start,
-      to: end,
+      start: start,
+      end: end,
       support: { kind: "ground" },
     }),
   );

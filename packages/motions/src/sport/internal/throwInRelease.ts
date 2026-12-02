@@ -51,22 +51,22 @@ export function throwInRelease(
       reason: `a throw-in rising at ${degrees} degrees cannot reach a point above that line or straight above the release`,
       fix: "aim at a point farther ahead or lower",
     });
-  const time: number = clock.at("stroke");
-  const ratio: number = time / clock.duration;
+  const time: number = clock.time("stroke");
+  const ratio: number = time / clock.end;
   return {
     contacts: (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Hand`,
         kind: "grip",
-        from: 0,
-        to: ratio,
+        start: 0,
+        end: ratio,
         support: { kind: "prop", subject: prop },
       }),
     ),
     launches: throwObjectLaunch.launches(prop, undefined, {
       point,
       velocity,
-      seconds: time,
+      time: time,
       target: at,
     }),
   };

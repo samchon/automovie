@@ -207,7 +207,7 @@ export namespace groupDanceCircle {
           arrival: { at: number; place: IAutoMovieMotionHumanFoot.IPlacement; clearance: number },
           i: number,
         ): IAutoMovieMotionHumanDanceFootKey => ({
-          at: arrival.at,
+          time: arrival.at,
           leave:
             i + 1 < arrivals.length
               ? Math.max(arrival.at, arrivals[i + 1]!.at - travel)
@@ -255,7 +255,7 @@ export namespace groupDanceCircle {
       body,
     )({}, {}).joints;
     return {
-      duration: end,
+      end: end,
       left: keys.left,
       right: keys.right,
       hips: (): IAutoMovieVector3 => entry.root,

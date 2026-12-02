@@ -198,7 +198,7 @@ function bind(
   const prop: IAutoMovieMotionHumanPropReader = context.prop(carrier);
   const site: IAutoMovieMotionHumanPropReader["site"] = prop.site;
   const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
-    prop.snapshot?.(context.start);
+    prop.snapshot?.(context.offset);
   if (
     snapshot === undefined &&
     (site === undefined ||
@@ -217,7 +217,7 @@ function bind(
     state === undefined
       ? (snapshot?.posed ?? prop.prop)
       : prop.prop.articulate?.({
-          ...(prop.state?.(context.start) ?? {}),
+          ...(prop.state?.(context.offset) ?? {}),
           ...state,
         });
   const affordances: readonly IAutoMovieAffordance[] | undefined =
@@ -264,7 +264,7 @@ function bind(
 
   const world: IAutoMovieRigidTransform =
     snapshot === undefined
-      ? site!.call(prop, name, context.start)
+      ? site!.call(prop, name, context.offset)
       : AutoMovieEngineRigidTransform.compose(snapshot.frame, named);
   const posture: IAutoMovieMotionHumanPosture = { ...final(), limbs: {} };
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
@@ -414,7 +414,7 @@ function top(
  */
 type MountContext = Pick<
   IAutoMovieMotionHumanActionContext,
-  "body" | "prop" | "start"
+  "body" | "prop" | "offset"
 >;
 
 /*

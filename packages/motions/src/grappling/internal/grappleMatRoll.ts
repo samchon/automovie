@@ -20,13 +20,13 @@ export function grappleMatRoll(
 ): IAutoMovieMotionHumanActionPlan {
   const onset: number = plan.contacts.find(
     (contact) => contact.part === "seat",
-  )!.from;
+  )!.start;
   const landed: number = plan.events.find(
     (event) => event.name === "settled",
-  )!.share;
+  )!.ratio;
   const span: { start: number; end: number } = {
-    start: onset * plan.duration,
-    end: landed * plan.duration,
+    start: onset * plan.end,
+    end: landed * plan.end,
   };
   const length: number = span.end - span.start;
   const seated: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
@@ -47,15 +47,15 @@ export function grappleMatRoll(
   return {
     ...plan,
     events: [
-      ...plan.events.filter((event) => event.share < onset),
-      { name: "matTransfer", share: onset },
-      { name: "settled", share: landed },
-      { name: "recoveredOnMat", share: 1 },
+      ...plan.events.filter((event) => event.ratio < onset),
+      { name: "matTransfer", ratio: onset },
+      { name: "settled", ratio: landed },
+      { name: "recoveredOnMat", ratio: 1 },
     ],
     contacts: plan.contacts.map((contact) => {
       if (contact.part === "seat") return { ...contact, to: landed };
-      if (contact.part === "back") return { ...contact, from: landed };
-      return { ...contact, to: Math.min(onset, contact.to) };
+      if (contact.part === "back") return { ...contact, start: landed };
+      return { ...contact, to: Math.min(onset, contact.end) };
     }),
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>

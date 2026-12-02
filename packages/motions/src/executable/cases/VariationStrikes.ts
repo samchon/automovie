@@ -353,7 +353,7 @@ function defended(
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
       point: StrikingBody.region(
         struck,
-        standing.bones("b", punch.start + humanContactSeconds(punch.plan)!),
+        standing.bones("b", punch.offset + humanContactSeconds(punch.plan)!),
         "abdomen",
         punch.plan.aimed,
       ).point,

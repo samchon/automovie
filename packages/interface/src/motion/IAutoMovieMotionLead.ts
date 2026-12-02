@@ -28,7 +28,7 @@ export namespace IAutoMovieMotionLead {
      * The holder's point (the hand on the line, or the handles' midpoint) at a
      * film second, world metres; a pure function of the second.
      */
-    path(seconds: number): IAutoMovieVector3;
+    path(t: number): IAutoMovieVector3;
 
     /**
      * The distance kept behind the holder along its own path, metres, at least
@@ -37,10 +37,10 @@ export namespace IAutoMovieMotionLead {
     distance: number;
 
     /** The film second the lead starts; the path is read from it. */
-    from: number;
+    start: number;
 
     /** The film second it ends, after `from`. */
-    to: number;
+    end: number;
   }
 
   /** The led entity's root along the holder's path. */
@@ -49,9 +49,9 @@ export namespace IAutoMovieMotionLead {
      * The led root at a film second: on the holder's path `distance` metres of
      * path behind the holder, heading along the path there.
      *
-     * @param seconds Film seconds; held at `from` before and at `to` after.
+     * @param t Film seconds; held at `from` before and at `to` after.
      * @returns The root's position on the path and its heading, world.
      */
-    root(seconds: number): IAutoMovieRigidTransform;
+    root(t: number): IAutoMovieRigidTransform;
   }
 }

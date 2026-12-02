@@ -88,7 +88,7 @@ export function steerCrowdContacts(
     const depth: number = depthAt(knots[s - 1]!);
     if (!(depth > OVERLAP)) return;
     if (s >= 2 && depthAt(knots[s - 2]!) > OVERLAP) return;
-    contacts.push({ agent, other, seconds: knots[s - 1]!.time, depth });
+    contacts.push({ agent, other, time: knots[s - 1]!.time, depth });
   };
   for (let s: number = 1; s < knots.length; ++s)
     for (let i: number = 0; i < n; ++i) {

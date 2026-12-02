@@ -99,7 +99,7 @@ function planWipe(
     {
       target: {
         kind: "point",
-        at: context.aim(params.on, context.start).point,
+        at: context.aim(params.on, context.offset).point,
         frame: "world",
       },
       facing: "entry",
@@ -166,11 +166,11 @@ function planWipe(
             frame,
             effector: palm,
             align: "contact",
-            at: "strokeStart",
-            until: "strokeEnd",
+            start: "strokeStart",
+            end: "strokeEnd",
           },
         ],
-        from: "start",
+        start: "start",
         back: "end",
         recourse: ["lean"],
         shape: "flat",
@@ -186,8 +186,8 @@ function planWipe(
             kind: "plant",
             part: `${side}Hand`,
             support,
-            from: phases.at("strokeStart") / phases.duration,
-            to: phases.at("strokeEnd") / phases.duration,
+            from: phases.time("strokeStart") / phases.end,
+            to: phases.time("strokeEnd") / phases.end,
           },
         ],
       }),
@@ -212,8 +212,8 @@ function balanced(
     AutoMovieMotionHumanBalance.keep(context, {
       phases,
       ...(balance.by === undefined ? {} : { by: balance.by }),
-      from: bound(balance.from, "strokeStart", "balance.from"),
-      to: bound(balance.to, "strokeEnd", "balance.to"),
+      start: bound(balance.from, "strokeStart", "balance.from"),
+      end: bound(balance.to, "strokeEnd", "balance.to"),
     }),
   ];
 }

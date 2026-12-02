@@ -138,14 +138,14 @@ export function observeSweptCollision(
         sweep.point,
         {
           time: {
-            filmSeconds: sweep.seconds + interval.filmOffset,
+            filmTime: sweep.seconds + interval.filmOffset,
             ...(props.shotPath === undefined
               ? {}
-              : { shot: { path: props.shotPath, seconds: sweep.seconds } }),
+              : { shot: { path: props.shotPath, time: sweep.seconds } }),
           },
           interval: {
-            from: sweep.startSeconds + interval.filmOffset,
-            to: sweep.endSeconds + interval.filmOffset,
+            start: sweep.startSeconds + interval.filmOffset,
+            end: sweep.endSeconds + interval.filmOffset,
           },
         },
       ),

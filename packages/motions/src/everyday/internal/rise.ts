@@ -410,8 +410,8 @@ export namespace rise {
       {
         part: "seat",
         kind: "seat",
-        from: 0,
-        to: ratio(seatOff),
+        start: 0,
+        end: ratio(seatOff),
         support:
           seatedSupport?.support ?? HumanSupportFrame.contact(context, "seat"),
         ...(edging !== 0 || seatedSupport?.material === undefined
@@ -463,22 +463,22 @@ export namespace rise {
         contacts.push({
           part,
           kind: "plant",
-          from,
-          to,
+          start: from,
+          end: to,
           support: HumanSupportFrame.contact(context, part),
         });
     }
 
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "seatOff", share: ratio(seatOff) },
-      { name: "standing", share: ratio(prepared + STOOD * rising) },
+      { name: "seatOff", ratio: ratio(seatOff) },
+      { name: "standing", ratio: ratio(prepared + STOOD * rising) },
     ];
     const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
       rise,
-      context.start,
-      { duration, events },
-      context.instant,
+      context.offset,
+      { end: duration, events },
+      context.time,
     );
     const window: IAutoMovieMotionHumanBalance.Window =
       requested?.by === "hips"
@@ -503,8 +503,8 @@ export namespace rise {
             window,
             contacts.flatMap(
               (contact: IAutoMovieMotionHumanContactWindow): number[] => [
-                contact.from * duration,
-                contact.to * duration,
+                contact.start * duration,
+                contact.end * duration,
               ],
             ),
             (
@@ -518,7 +518,7 @@ export namespace rise {
             },
           );
     return {
-      duration,
+      end: duration,
       events,
       ...HumanPhysics.declared(context.params, window),
       contacts,

@@ -82,13 +82,13 @@ export namespace AutoMovieMotionHumanTouch {
           },
         ],
         ...(params.prop === undefined ? {} : { prop: params.prop }),
-        ...(params.window?.from === undefined
+        ...(params.window?.start === undefined
           ? {}
           : {
-              at: params.window.from,
-              ...(params.window.to === undefined
+              time: params.window.start,
+              ...(params.window.end === undefined
                 ? {}
-                : { hold: params.window.to - params.window.from }),
+                : { hold: params.window.end - params.window.start }),
             }),
       });
     const frame: IAutoMovieRigidTransform = shared.frames[role]!;
@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanTouch {
       "start" | "approach" | "meet" | "rebound" | "end"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "approach", length: shared.at, fixed: true, event: false },
+        { name: "approach", length: shared.time, fixed: true, event: false },
         {
           name: "meet",
           length: shared.meeting.instants.relax - shared.meeting.instants.stroke,
@@ -162,7 +162,7 @@ export namespace AutoMovieMotionHumanTouch {
           side,
           // Both hands meet at one shared contact, so each meets it exactly.
           stages: [
-            { type: "goal", goal, at: "meet", until: "rebound", touch: true },
+            { type: "goal", goal, start: "meet", end: "rebound", touch: true },
           ],
           back: "end",
           // A bare hand opens flat for a five and closes for a fist bump; a

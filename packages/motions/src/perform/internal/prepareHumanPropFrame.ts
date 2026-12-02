@@ -64,15 +64,15 @@ export function prepareHumanPropFrame(
       released: IAutoMovieMotionHumanPerformanceState.IGrip,
       i: number,
     ): IStage => {
-      const end: number = released.to;
+      const end: number = released.end;
       const ending: IHumanCustody | undefined =
         released.bone === undefined && released.mount === undefined
           ? custody(end, false)
           : undefined;
       const both: boolean =
-        ending?.active?.to === end &&
-        ending.steady?.to === end &&
-        Math.abs(ending.active.from - ending.steady.from) <= 1e-6;
+        ending?.active?.end === end &&
+        ending.steady?.end === end &&
+        Math.abs(ending.active.start - ending.steady.start) <= 1e-6;
       return {
         first: holds[both ? ending!.places.active : i]!,
         second: both ? holds[ending!.places.steady]! : undefined,
@@ -96,7 +96,7 @@ export function prepareHumanPropFrame(
       : {
           first: holds[places.active]!,
           second:
-            steady !== undefined && Math.abs(steady.from - active.from) <= 1e-6
+            steady !== undefined && Math.abs(steady.start - active.start) <= 1e-6
               ? holds[places.steady]!
               : undefined,
           carried: true,
@@ -113,7 +113,7 @@ export function prepareHumanPropFrame(
   ): IAutoMovieRigidTransform {
     const time: number = Math.min(t, end);
     const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] =
-      [...path, { subject, seconds: t }];
+      [...path, { subject, time: t }];
     const a: HumanPropHold.IHand = first.hand(time, own, visited, carried);
     if (second !== undefined)
       return HumanPropHold.fit(a, second.hand(time, own, visited, carried));

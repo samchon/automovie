@@ -1375,7 +1375,7 @@ export namespace AutoMovieRenderCapture {
           const outputFrame: number | undefined = cell.time.frame ?? undefined;
           const { time } = diagnostics;
           if (
-            time.filmSeconds !== cell.time.seconds ||
+            time.filmTime !== cell.time.seconds ||
             (time.outputFrame !== undefined && time.outputFrame !== outputFrame)
           )
             throw new Error(
@@ -1464,7 +1464,7 @@ export namespace AutoMovieRenderCapture {
               (
                 left: IAutoMovieInspectionDiagnostics,
                 right: IAutoMovieInspectionDiagnostics,
-              ): number => left.time.filmSeconds - right.time.filmSeconds,
+              ): number => left.time.filmTime - right.time.filmTime,
             ),
           );
     const comparison: IAutoMovieCaptureComparison | null =
@@ -2097,7 +2097,7 @@ async function admitSide(
     cue !== undefined &&
     (sample.detail.entry !== cue.entry ||
       time.shot?.path !== cue.shot ||
-      time.shot.seconds !== cue.shotTime)
+      time.shot.time !== cue.shotTime)
   )
     return { success: false, type: "incomparable", side, reason: "cue" };
 
@@ -2160,7 +2160,7 @@ async function admitSide(
       frame,
       sample.detail.entry,
       time.shot?.path ?? null,
-      time.shot?.seconds ?? null,
+      time.shot?.time ?? null,
       cue?.id ?? null,
       cue?.source ?? null,
       cue?.kind ?? null,
@@ -2186,7 +2186,7 @@ function samplesAt(
   for (const trail of trails) {
     if (trail.path !== path || trail.motion === undefined) continue;
     for (const [index, detail] of trail.motion.samples.entries()) {
-      if (detail.time.filmSeconds !== seconds) continue;
+      if (detail.time.filmTime !== seconds) continue;
       const at: number = index * 3;
       matches.push({
         detail,

@@ -50,7 +50,7 @@ export function readPianoPedal(
     hinge.follows !== undefined ||
     AutoMovieEngineAffordanceArticulation.travel(
       prop.affordances ?? [],
-      source.state?.(context.start) ?? {},
+      source.state?.(context.offset) ?? {},
       hinge.id,
     ) !== 0
   )
@@ -58,7 +58,7 @@ export function readPianoPedal(
       id,
       "supply a fixed articulated upright piano with a released damper pedal",
     );
-  const frame: IAutoMovieRigidTransform = source.frame(context.start);
+  const frame: IAutoMovieRigidTransform = source.frame(context.offset);
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     frame.rotation,
     pedal.frame.rotation,

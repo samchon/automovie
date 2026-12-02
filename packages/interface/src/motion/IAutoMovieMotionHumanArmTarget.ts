@@ -70,7 +70,7 @@ export namespace IAutoMovieMotionHumanArmTarget {
    * A target as a frame of the action.
    *
    * @param posture The posture so far at this second.
-   * @param seconds Seconds since the action's start.
+   * @param t Seconds since the action's start.
    * @param projection Optional genuine same-body ROM projector borrowed only
    *   during this invocation.
    * @param evaluation The explicit context of the evaluation the target is read
@@ -79,7 +79,7 @@ export namespace IAutoMovieMotionHumanArmTarget {
    */
   export type Frame = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ) => IAutoMovieMotionHumanArmTarget.ITarget;
@@ -105,10 +105,10 @@ export namespace IAutoMovieMotionHumanArmTarget {
     side: AutoMovieHumanSide;
 
     /** Seconds since the action's start from which the arm is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the arm is written. */
-    to: number;
+    end: number;
 
     /** Where the hand is at weight 0. */
     origin: IAutoMovieMotionHumanArmTarget.IOrigin;
@@ -119,10 +119,10 @@ export namespace IAutoMovieMotionHumanArmTarget {
     /**
      * How far the hand is from its origin to its target.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns A value in [0, 1].
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
 
     /**
      * How far the path between the origin and the target bows out to the arm's

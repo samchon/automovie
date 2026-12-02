@@ -58,7 +58,7 @@ export function crouchCases(
         "a",
         who.body,
         0,
-        performance.duration,
+        performance.end,
       );
       out.push({
         name: `crouch-${depth}${suffix}`,
@@ -106,7 +106,7 @@ export function crouchCases(
         return b === "rightLowerLeg";
       }
       let deepest: number = Infinity;
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
         deepest = Math.min(
           deepest,
           FamilyCaseKit.lowest(performance, who.body, "a", t, shank),

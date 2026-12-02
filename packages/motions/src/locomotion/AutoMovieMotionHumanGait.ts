@@ -69,7 +69,7 @@ export namespace AutoMovieMotionHumanGait {
           name: "travel",
           length: AutoMovieMotionHumanRefusal.unwrap(
             AutoMovieMotionHumanStep.measureLocomote(context, travel),
-          ).seconds,
+          ).duration,
           event: false,
         },
       ],
@@ -93,8 +93,8 @@ export namespace AutoMovieMotionHumanGait {
       base: AutoMovieMotionHumanStep.locomote(context, {
         ...travel,
         phases,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
       parts: [],
     });

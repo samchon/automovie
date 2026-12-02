@@ -206,8 +206,8 @@ function act(
   const window = {
     from: "start",
     to: "end",
-    rise: phases.at("stroke"),
-    fall: phases.at("end") - phases.at("relax"),
+    rise: phases.time("stroke"),
+    fall: phases.time("end") - phases.time("relax"),
   } as const;
   const contact: IAutoMovieMotionFrameTarget | undefined =
     p.target === undefined

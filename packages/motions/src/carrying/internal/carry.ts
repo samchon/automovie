@@ -141,7 +141,7 @@ export namespace carry {
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
           { name: "lift", length: ramp, fixed: true, event: false },
-          { name: "held", length: routed.seconds - ramp, fixed: true },
+          { name: "held", length: routed.duration - ramp, fixed: true },
         ],
       });
 
@@ -152,11 +152,11 @@ export namespace carry {
       (hold: IHold): IAutoMovieMotionHumanReach.IArm<Instant> => ({
         phases,
         side: hold.side,
-        from: "start",
+        start: "start",
         stages: [
           {
             type: "goal",
-            at: "held",
+            start: "held",
             goal: {
               effector: { type: "hand", side: hold.side, surface: hold.surface },
               target: hold.target,
@@ -210,8 +210,8 @@ export namespace carry {
       AutoMovieMotionHumanBalance.leanInto(context, {
         phases,
         force,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
         by: "trunk",
       });
 
@@ -226,8 +226,8 @@ export namespace carry {
       base: AutoMovieMotionHumanBase.travel(context, {
         ...route,
         phases,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
       parts: [
         reach,

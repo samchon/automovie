@@ -92,8 +92,8 @@ export namespace AutoMovieMotionHumanStrike {
       parts: [
         AutoMovieMotionHumanGuard.take(context, {
           phases,
-          from: "start",
-          to: "set",
+          start: "start",
+          end: "set",
           ...(lead === undefined ? {} : { lead }),
           ...(p.facing === undefined
             ? {}
@@ -101,8 +101,8 @@ export namespace AutoMovieMotionHumanStrike {
         }),
         AutoMovieMotionHumanGuard.hold(context, {
           phases,
-          from: "start",
-          to: "end",
+          start: "start",
+          end: "end",
           ...(lead === undefined ? {} : { lead }),
           ...(p.style === undefined ? {} : { style: p.style }),
         }),
@@ -110,13 +110,13 @@ export namespace AutoMovieMotionHumanStrike {
           phases,
           side: "left",
           shape: "fist",
-          from: "start",
+          start: "start",
         }),
         AutoMovieMotionHumanHand.shape(context, {
           phases,
           side: "right",
           shape: "fist",
-          from: "start",
+          start: "start",
         }),
       ],
     });
@@ -189,18 +189,18 @@ export namespace AutoMovieMotionHumanStrike {
           target,
           outcome: p.at.kind === "person" ? { type: "stop" } : { type: "land" },
           peak: STRIKING_RANGES.kickPeak,
-          from: "start",
-          at: "impact",
-          to: "end",
+          start: "start",
+          time: "impact",
+          end: "end",
         }),
         AutoMovieMotionHumanTrunk.lean(context, {
           phases,
           toward: { type: "target", target, away: true },
           angle: 10,
-          from: "start",
-          to: "end",
-          rise: phases.at("impact"),
-          fall: phases.duration - phases.at("impact"),
+          start: "start",
+          end: "end",
+          rise: phases.time("impact"),
+          fall: phases.end - phases.time("impact"),
         }),
         ...(p.at.kind === "person"
           ? [
@@ -218,11 +218,11 @@ export namespace AutoMovieMotionHumanStrike {
                       align: "contact",
                       track: "live",
                     },
-                    at: "drive",
-                    until: "impact",
+                    start: "drive",
+                    end: "impact",
                   },
                 ],
-                from: "start",
+                start: "start",
                 back: "end",
               }),
               AutoMovieMotionHumanReach.arm(context, {
@@ -239,19 +239,19 @@ export namespace AutoMovieMotionHumanStrike {
                       align: "contact",
                       track: "live",
                     },
-                    at: "drive",
-                    until: "impact",
+                    start: "drive",
+                    end: "impact",
                   },
                 ],
-                from: "start",
+                start: "start",
                 back: "end",
               }),
             ]
           : [
               AutoMovieMotionHumanGuard.hold(context, {
                 phases,
-                from: "start",
-                to: "end",
+                start: "start",
+                end: "end",
                 lead: stance.lead,
               }),
             ]),
@@ -370,9 +370,9 @@ export namespace AutoMovieMotionHumanStrike {
               phases,
               travel,
               first: stance.lead,
-              from: "start",
-              to: "impact",
-              follow: { type: "drag", from: "drive", to: "return" },
+              start: "start",
+              end: "impact",
+              follow: { type: "drag", start: "drive", end: "return" },
             }),
           ]
         : airborne
@@ -380,8 +380,8 @@ export namespace AutoMovieMotionHumanStrike {
               AutoMovieMotionHumanStep.shuffle(context, {
                 phases,
                 travel,
-                from: "start",
-                to: "drive",
+                start: "start",
+                end: "drive",
               }),
             ]
           : []),
@@ -395,10 +395,10 @@ export namespace AutoMovieMotionHumanStrike {
                   (hand === "rear" ? 2 * STRIKING_STANCE.turn : -STRIKING_STANCE.turn) *
                   (stance.lead === "left" ? 1 : -1),
               },
-              from: "start",
-              to: "end",
-              rise: phases.at("impact"),
-              fall: phases.duration - phases.at("impact"),
+              start: "start",
+              end: "end",
+              rise: phases.time("impact"),
+              fall: phases.end - phases.time("impact"),
             }),
           ]
         : []),
@@ -409,16 +409,16 @@ export namespace AutoMovieMotionHumanStrike {
               side: stance.rear,
               point: "ball",
               yaw: -STRIKING_STANCE.rearToe,
-              from: "start",
-              to: "impact",
+              start: "start",
+              end: "impact",
             }),
             AutoMovieMotionHumanFoot.pivot(context, {
               phases,
               side: stance.rear,
               point: "ball",
               yaw: STRIKING_STANCE.rearToe,
-              from: "impact",
-              to: "end",
+              start: "impact",
+              end: "end",
             }),
           ]
         : []),
@@ -458,9 +458,9 @@ export namespace AutoMovieMotionHumanStrike {
                     ? { type: "stop" }
                     : { type: "land" },
           peak: STRIKING_RANGES.punchPeak,
-          from: "start",
-          at: "impact",
-          to: "end",
+          start: "start",
+          time: "impact",
+          end: "end",
           bend:
             p.technique === "hook"
               ? { type: "forearmLevel" }
@@ -475,8 +475,8 @@ export namespace AutoMovieMotionHumanStrike {
         }),
         AutoMovieMotionHumanGuard.hold(over, {
           phases,
-          from: "start",
-          to: "end",
+          start: "start",
+          end: "end",
           lead: stance.lead,
           sides: [hand === "lead" ? stance.rear : stance.lead],
         }),
@@ -596,9 +596,9 @@ export namespace AutoMovieMotionHumanStrike {
                 outcome:
                   p.feint !== undefined ? { type: "feint", share: p.feint } : { type: "land" },
                 peak: STRIKING_RANGES.punchPeak,
-                from: "drive",
-                at: "impact",
-                to: "end",
+                start: "drive",
+                time: "impact",
+                end: "end",
               }),
               ...(p.at.kind === "person"
                 ? [
@@ -616,11 +616,11 @@ export namespace AutoMovieMotionHumanStrike {
                             align: "contact",
                             track: "live",
                           },
-                          at: "drive",
-                          until: "hold",
+                          start: "drive",
+                          end: "hold",
                         },
                       ],
-                      from: "start",
+                      start: "start",
                       back: "end",
                     }),
                     AutoMovieMotionHumanReach.arm(context, {
@@ -637,11 +637,11 @@ export namespace AutoMovieMotionHumanStrike {
                             align: "contact",
                             track: "live",
                           },
-                          at: "drive",
-                          until: "hold",
+                          start: "drive",
+                          end: "hold",
                         },
                       ],
-                      from: "start",
+                      start: "start",
                       back: "end",
                     }),
                   ]
@@ -650,8 +650,8 @@ export namespace AutoMovieMotionHumanStrike {
           : [
               AutoMovieMotionHumanGuard.hold(context, {
                 phases,
-                from: "start",
-                to: "end",
+                start: "start",
+                end: "end",
                 lead: stance.lead,
                 sides: [side === "left" ? "right" : "left"],
               }),
@@ -670,9 +670,9 @@ export namespace AutoMovieMotionHumanStrike {
                       ? { type: "stop" }
                       : { type: "land" },
                 peak: STRIKING_RANGES.punchPeak,
-                from: spinning ? "drive" : "start",
-                at: "impact",
-                to: "end",
+                start: spinning ? "drive" : "start",
+                time: "impact",
+                end: "end",
                 bend:
                   p.technique === "spinningBackfist"
                     ? { type: "strain" }
@@ -683,8 +683,8 @@ export namespace AutoMovieMotionHumanStrike {
           ? [
               AutoMovieMotionHumanGuard.hold(context, {
                 phases,
-                from: "start",
-                to: "drive",
+                start: "start",
+                end: "drive",
                 lead: stance.lead,
                 sides: [side],
               }),
@@ -693,8 +693,8 @@ export namespace AutoMovieMotionHumanStrike {
                 travel: { x: 0, y: 0, z: 0 },
                 pivot: stance.lead,
                 turn: stance.rear === "left" ? 360 : -360,
-                from: "start",
-                to: "impact",
+                start: "start",
+                end: "impact",
               }),
             ]
           : []),
@@ -704,10 +704,10 @@ export namespace AutoMovieMotionHumanStrike {
               AutoMovieMotionHumanTrunk.turn(context, {
                 phases,
                 by: { type: "yaw", degrees: turn },
-                from: "start",
-                to: "end",
-                rise: phases.at("impact"),
-                fall: phases.duration - phases.at("impact"),
+                start: "start",
+                end: "end",
+                rise: phases.time("impact"),
+                fall: phases.end - phases.time("impact"),
               }),
             ]),
       ],
@@ -784,12 +784,12 @@ export namespace AutoMovieMotionHumanStrike {
     const flight: IAutoMovieMotionHumanFlight.ISolved | undefined =
       p.jump === true
         ? AutoMovieMotionHumanFlight.solve(context, {
-            from: { type: "root" },
-            to: { type: "root" },
+            start: { type: "root" },
+            end: { type: "root" },
             apex: 0.25 * (context.body.measure.thigh + context.body.measure.shank),
           })
         : undefined;
-    const half: number = flight === undefined ? 0 : flight.seconds / 2;
+    const half: number = flight === undefined ? 0 : flight.duration / 2;
     const phases: IAutoMovieMotionHumanPhases<
       "spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -813,8 +813,8 @@ export namespace AutoMovieMotionHumanStrike {
       parts: [
         AutoMovieMotionHumanGuard.hold(context, {
           phases,
-          from: "start",
-          to: "end",
+          start: "start",
+          end: "end",
           lead: stance.lead,
         }),
         AutoMovieMotionHumanWeapon.strike(context, {
@@ -832,9 +832,9 @@ export namespace AutoMovieMotionHumanStrike {
           outcome:
             p.at.kind === "person" && p.technique !== "sweep" ? { type: "stop" } : { type: "land" },
           peak: STRIKING_RANGES.kickPeak,
-          from: p.spin === true ? "chamber" : "start",
-          at: "impact",
-          to: "end",
+          start: p.spin === true ? "chamber" : "start",
+          time: "impact",
+          end: "end",
           impact: 0.82,
           windup: {
             bend: {
@@ -859,8 +859,8 @@ export namespace AutoMovieMotionHumanStrike {
                 pivot: kicking === "left" ? "right" : "left",
                 free: true,
                 turn,
-                from: "start",
-                to: "impact",
+                start: "start",
+                end: "impact",
               }),
             ]),
         ...(flight === undefined
@@ -868,8 +868,8 @@ export namespace AutoMovieMotionHumanStrike {
           : [
               AutoMovieMotionHumanFlight.arc(context, {
                 phases,
-                from: "hop",
-                to: "land",
+                start: "hop",
+                end: "land",
                 velocity: flight.velocity,
               }),
             ]),

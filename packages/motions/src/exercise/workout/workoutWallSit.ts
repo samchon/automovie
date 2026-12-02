@@ -47,9 +47,9 @@ export function workoutWallSit(
   if (context.params.kind !== "wallSit" || on === undefined) return plan;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
   const site: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, on.affordance, context.start);
+    humanMaterialContactPrepare(reader, on.affordance, context.offset);
   const source: IAutoMovieMotionHumanPosture = plan.posture(ready);
-  const face: IHumanMaterialContactFace | undefined = site?.at(context.start);
+  const face: IHumanMaterialContactFace | undefined = site?.at(context.offset);
   if (
     site === undefined ||
     face === undefined ||
@@ -143,7 +143,7 @@ export function workoutWallSit(
       "the wall sit exceeds available floor friction or support",
     );
 
-  const duration: number = plan.duration;
+  const duration: number = plan.end;
 
   // The share of the offset carried at a second: in over the ready, out over
   // the release to the end.
@@ -163,8 +163,8 @@ export function workoutWallSit(
         part: "back",
         kind: "bear",
         region: bearing.bone === "hips" ? "lowerBack" : "upperBack",
-        from: ready / duration,
-        to: release / duration,
+        start: ready / duration,
+        end: release / duration,
         support: site.support,
         material: bearing,
         load: 0,

@@ -24,7 +24,7 @@ export namespace HumanPerformanceContacts {
   ): void {
     const motion: IAutoMovieMotionHumanPrepared = segment.motion;
     for (const held of person.holds) {
-      if (held.until !== Infinity) continue;
+      if (held.end !== Infinity) continue;
       const hand: "leftHand" | "rightHand" =
         held.side === "left" ? "leftHand" : "rightHand";
       const take:
@@ -36,14 +36,14 @@ export namespace HumanPerformanceContacts {
           c.support.kind === "prop" &&
           c.support.carries !== false &&
           c.support.subject === held.prop &&
-          segment.start + c.from * motion.duration <= segment.end + 1e-9 &&
-          segment.start + c.to * motion.duration >= segment.entryTime - 1e-9,
+          segment.offset + c.start * motion.end <= segment.end + 1e-9 &&
+          segment.offset + c.end * motion.end >= segment.entryTime - 1e-9,
       );
       if (take !== undefined) {
-        held.until = Math.max(
-          held.from,
+        held.end = Math.max(
+          held.start,
           segment.entryTime,
-          segment.start + take.from * motion.duration,
+          segment.offset + take.start * motion.end,
         );
         // A closed hold names the action that took it over, for cut rollback.
         held.takenBy = segment.entry;
@@ -57,7 +57,7 @@ export namespace HumanPerformanceContacts {
             kind: "alternatives",
             values: person.holds.some(
               (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
-                h.until === Infinity && h.side !== held.side,
+                h.end === Infinity && h.side !== held.side,
             )
               ? []
               : [held.side === "left" ? "right" : "left"],
@@ -67,7 +67,7 @@ export namespace HumanPerformanceContacts {
         });
     }
     for (const hold of motion.holds) {
-      const from: number = segment.start + hold.from * motion.duration;
+      const from: number = segment.offset + hold.start * motion.end;
       if (
         from > segment.end + 1e-9 ||
         (hold.caught !== undefined && from < segment.entryTime - 1e-9)
@@ -79,9 +79,9 @@ export namespace HumanPerformanceContacts {
         fingers: hold.fingers ?? {},
         source: segment,
         ...(hold.use === undefined ? {} : { use: hold.use }),
-        from,
+        start: from,
         ...(hold.caught === undefined ? {} : { caught: hold.caught }),
-        until: Infinity,
+        end: Infinity,
       });
     }
   }
@@ -99,9 +99,9 @@ export namespace HumanPerformanceContacts {
   ): void {
     let next: number = 0;
     for (const held of person.holds) {
-      if (held.source?.entry === entry && held.from > end + 1e-9) continue;
-      if (held.until > end + 1e-9 && held.takenBy === entry) {
-        held.until = Infinity;
+      if (held.source?.entry === entry && held.start > end + 1e-9) continue;
+      if (held.end > end + 1e-9 && held.takenBy === entry) {
+        held.end = Infinity;
         held.riding = undefined;
         held.takenBy = undefined;
       }

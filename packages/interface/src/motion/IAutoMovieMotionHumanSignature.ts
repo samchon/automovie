@@ -41,18 +41,18 @@ export namespace IAutoMovieMotionHumanSignature {
    */
   export interface IMotion {
     /** Seconds from 0 to the end. */
-    duration: number;
+    end: number;
 
     /**
      * A person's displayed world bones at a film second.
      *
      * @param subject The person.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns Resolved bones by rig bone.
      */
     bones(
       subject: string,
-      seconds: number,
+      t: number,
     ): IAutoMovieResolvedBones;
   }
 
@@ -86,7 +86,7 @@ export namespace IAutoMovieMotionHumanSignature {
   /** One element of `strikes` of `IGait`. */
   export interface IGaitStrike {
     /** Observed heel-strike instant in the gait sample's seconds. */
-    seconds: number;
+    time: number;
     /** Foot whose heel made the observed strike. */
     side: "left" | "right";
   }

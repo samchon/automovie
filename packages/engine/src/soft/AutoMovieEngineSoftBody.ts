@@ -877,7 +877,7 @@ export namespace AutoMovieEngineSoftBody {
   export function prepareSoftBodyStepAt(
     domain: IAutoMovieSoftBodyDomain,
   ): (t: number) => number {
-    const dt: number = domain.solver.fixedStepSeconds;
+    const dt: number = domain.solver.fixedStepDuration;
     return (t: number): number =>
       // Pre-roll seconds contribute no elapsed time to the fixed clock.
       Math.floor((t - Math.min(t, 0)) / dt + 1e-9);
@@ -996,7 +996,7 @@ export namespace AutoMovieEngineSoftBody {
     const shortest: number = shortestRestLength(domain);
     if (shortest === Infinity) return 0;
     return (
-      (domain.solver.fixedStepSeconds * domain.solver.referenceSpeed) / shortest
+      (domain.solver.fixedStepDuration * domain.solver.referenceSpeed) / shortest
     );
   }
 
@@ -1158,7 +1158,7 @@ export namespace AutoMovieEngineSoftBody {
       out,
       `${root}.solver.fixedStepSeconds`,
       "fixed step",
-      domain.solver.fixedStepSeconds,
+      domain.solver.fixedStepDuration,
       0,
       true,
       Infinity,
@@ -1264,7 +1264,7 @@ export namespace AutoMovieEngineSoftBody {
         "range",
         `${root}.solver.fixedStepSeconds`,
         `a position-based step may not travel further than the shortest constraint: dt·referenceSpeed/shortestRestLength <= 1, but the travel number is ${travel}`,
-        domain.solver.fixedStepSeconds,
+        domain.solver.fixedStepDuration,
         travel === Infinity ? undefined : travel - 1,
       );
 
@@ -1504,13 +1504,13 @@ export namespace AutoMovieEngineSoftBody {
       return;
     }
     const travel: number =
-      domain.solver.fixedStepSeconds * domain.solver.referenceSpeed;
+      domain.solver.fixedStepDuration * domain.solver.referenceSpeed;
     if (travel > contact.thickness)
       out.push(
         "range",
         `${root}.solver.fixedStepSeconds`,
         `a cord's segment may not travel further than its radius in one step: fixedStepSeconds·referenceSpeed <= thickness (${contact.thickness}), but travels ${travel}`,
-        domain.solver.fixedStepSeconds,
+        domain.solver.fixedStepDuration,
         travel - contact.thickness,
       );
   }
@@ -1751,7 +1751,7 @@ export namespace AutoMovieEngineSoftBody {
     const columns: number = domain.lattice.columns;
     const rows: number = domain.lattice.rows;
     const count: number = columns * rows;
-    const dt: number = domain.solver.fixedStepSeconds;
+    const dt: number = domain.solver.fixedStepDuration;
     const damping: number = 1 + dt * domain.solver.drag;
     const stiffness: number[] = [
       domain.solver.stiffness.structural,

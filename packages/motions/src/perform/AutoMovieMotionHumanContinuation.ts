@@ -174,7 +174,7 @@ function entryState(
 ): unknown {
   if (entry === undefined) return undefined;
   return [
-    entry.seconds,
+    entry.time,
     entry.pose,
     entry.posture,
     entry.velocity,
@@ -187,7 +187,7 @@ function entryState(
     entry.from?.name,
     entry.from?.family,
     entry.from?.params,
-    entry.from?.start,
+    entry.from?.offset,
     entry.from?.share,
   ];
 }

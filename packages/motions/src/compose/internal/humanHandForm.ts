@@ -31,8 +31,8 @@ export function humanHandForm(
     side,
     shape: asked,
     curl,
-    from: clock.at(rise[0]),
-    to: clock.at(fall[1]),
+    start: clock.time(rise[0]),
+    end: clock.time(fall[1]),
     weight: (t: number): number => clock.envelope(rise, fall, t),
   });
 }

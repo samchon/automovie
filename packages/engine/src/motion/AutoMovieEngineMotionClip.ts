@@ -269,13 +269,13 @@ export namespace AutoMovieEngineMotionClip {
       | IAutoMovieMotionToClip.IEntityArticulatedProps<Link>,
   ): IAutoMovieClip {
     const { id, node, plan, window = plan, sampleRate = 24 } = props;
-    const duration: number = window.to - window.from;
+    const duration: number = window.end - window.start;
     if (!(duration > 0 && duration < Infinity))
       throw new RangeError(
         "The entity clip needs a finite positive shot window.",
       );
-    const start: number = Math.max(window.from, plan.from);
-    const end: number = Math.min(window.to, plan.to);
+    const start: number = Math.max(window.start, plan.start);
+    const end: number = Math.min(window.end, plan.end);
     if (!(start <= end))
       throw new RangeError("The entity plan must overlap its shot window.");
     if (sampleRate !== null && !(sampleRate > 0 && sampleRate < Infinity))
@@ -294,8 +294,8 @@ export namespace AutoMovieEngineMotionClip {
     ).slice();
     // The end is a key already, and equal keys are written once below.
     for (const instant of plan.instants)
-      if (start <= instant.seconds && instant.seconds < end)
-        filmTimes.push(instant.seconds);
+      if (start <= instant.time && instant.time < end)
+        filmTimes.push(instant.time);
 
     const articulation: IPreparedLinks<Link> | undefined =
       props.links === undefined || props.links.length === 0
@@ -308,7 +308,7 @@ export namespace AutoMovieEngineMotionClip {
     for (let k: number = 0; k < filmTimes.length; ++k) {
       const film: number = filmTimes[k]!;
       if (film === filmTimes[k - 1]) continue;
-      const local: number = film - window.from;
+      const local: number = film - window.start;
       if (local <= previous)
         throw new RangeError(
           "The shot clock cannot represent distinct entity keys.",

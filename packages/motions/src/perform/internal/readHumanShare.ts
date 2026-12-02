@@ -30,6 +30,6 @@ export function prepareReadHumanShare(
         reason: `the action publishes no event named ${instant}`,
         fix: "name one of the action's events, or give the instant as a share from 0 to 1",
       });
-    return event.share;
+    return event.ratio;
   };
 }

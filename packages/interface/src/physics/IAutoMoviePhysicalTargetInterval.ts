@@ -53,7 +53,7 @@ export namespace IAutoMoviePhysicalTargetInterval {
      * Current local seconds; same-step revision starts one rounded native tick
      * earlier.
      */
-    seconds: number;
+    time: number;
 
     /**
      * Positive finite cached intervals per second; caller ensures a nonempty

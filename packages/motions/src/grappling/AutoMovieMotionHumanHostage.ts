@@ -100,14 +100,14 @@ export namespace AutoMovieMotionHumanHostage {
           phases,
           side,
           target: wrist,
-          at: "gripped",
+          time: "gripped",
           release: "taken",
         }),
         AutoMovieMotionHumanGrip.on(context, {
           phases,
           side: side === "left" ? "right" : "left",
           target: other,
-          at: "gripped",
+          time: "gripped",
           release: "taken",
           back: "end",
         }),
@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanHostage {
           prop,
           from: partner,
           hand: side,
-          at: "taken",
+          time: "taken",
         }),
       ],
       decisive: "taken",
@@ -154,7 +154,7 @@ export namespace AutoMovieMotionHumanHostage {
           name: "waiting",
           length: {
             type: "at",
-            seconds: AutoMovieMotionHumanMeeting.wait(context, {
+            time: AutoMovieMotionHumanMeeting.wait(context, {
               partner: of,
               event: "gripped",
               delay: 0,
@@ -167,7 +167,7 @@ export namespace AutoMovieMotionHumanHostage {
           name: "gripped",
           length: {
             type: "at",
-            seconds: AutoMovieMotionHumanMeeting.wait(context, {
+            time: AutoMovieMotionHumanMeeting.wait(context, {
               partner: of,
               event: "taken",
               delay: 0,
@@ -184,8 +184,8 @@ export namespace AutoMovieMotionHumanHostage {
       parts: [
         AutoMovieMotionHumanPose.add(context, {
           phases,
-          from: "gripped",
-          to: "end",
+          start: "gripped",
+          end: "end",
           angles:
             armed === "left"
               ? { leftLowerArm: [0, 0, 70] }
@@ -195,7 +195,7 @@ export namespace AutoMovieMotionHumanHostage {
           phases,
           prop,
           to: partner,
-          at: "opening",
+          time: "opening",
         }),
       ],
       decisive: "released",
@@ -277,8 +277,8 @@ export namespace AutoMovieMotionHumanHostage {
                 }).position,
               ],
               ...(speed !== undefined ? { speed } : {}),
-              from: "held",
-              to: "loosed",
+              start: "held",
+              end: "loosed",
             }),
       parts: [
         AutoMovieMotionHumanMeeting.link(context, {
@@ -299,8 +299,8 @@ export namespace AutoMovieMotionHumanHostage {
             },
           ],
           role: "lead",
-          from: "held",
-          to: "loosed",
+          start: "held",
+          end: "loosed",
         }),
         ...(weapon === undefined
           ? []
@@ -324,8 +324,8 @@ export namespace AutoMovieMotionHumanHostage {
                       },
                       track: "live",
                     },
-                    at: "held",
-                    until: "loosed",
+                    start: "held",
+                    end: "loosed",
                   },
                 ],
                 back: "end",
@@ -365,7 +365,7 @@ export namespace AutoMovieMotionHumanHostage {
           name: "waiting",
           length: {
             type: "at",
-            seconds: AutoMovieMotionHumanMeeting.wait(context, {
+            time: AutoMovieMotionHumanMeeting.wait(context, {
               partner: of,
               event: "held",
               delay: 0,
@@ -378,7 +378,7 @@ export namespace AutoMovieMotionHumanHostage {
           name: "held",
           length: {
             type: "at",
-            seconds: AutoMovieMotionHumanMeeting.wait(context, {
+            time: AutoMovieMotionHumanMeeting.wait(context, {
               partner: of,
               event: "loosed",
               delay: 0,
@@ -396,8 +396,8 @@ export namespace AutoMovieMotionHumanHostage {
         AutoMovieMotionHumanStep.follow(context, {
           phases,
           partner,
-          from: "held",
-          to: "loosed",
+          start: "held",
+          end: "loosed",
         }),
       ],
       decisive: "held",

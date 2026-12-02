@@ -239,8 +239,8 @@ function measureContinuity(
     violations: result.violations,
     witness: {
       point: { x: point.x, y: point.y, z: point.z },
-      time: { filmSeconds: input.after.seconds },
-      interval: { from: input.before.seconds, to: input.after.seconds },
+      time: { filmTime: input.after.seconds },
+      interval: { start: input.before.seconds, end: input.after.seconds },
       measurements: [
         {
           name: "distance",

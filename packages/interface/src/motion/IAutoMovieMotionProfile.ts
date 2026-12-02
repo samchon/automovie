@@ -87,6 +87,6 @@ export namespace IAutoMovieMotionProfile {
      * The state at a film second: the first value at rest before `start`, the
      * last at rest after `end`.
      */
-    at(seconds: number): IAutoMovieMotionProfile.IState;
+    at(t: number): IAutoMovieMotionProfile.IState;
   }
 }

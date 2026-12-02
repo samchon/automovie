@@ -47,9 +47,9 @@ export namespace IAutoMovieMotionHumanRepeat {
     /** How many cycles; a positive whole number. */
     count: number;
     /** The instant the first cycle starts. */
-    from: Instant;
+    start: Instant;
     /** The instant the last cycle ends. */
-    to: Instant;
+    end: Instant;
     /** The amplitude's shape over the cycles; `flat` when absent. */
     envelope?: "flat" | "sine2";
     /**

@@ -3,5 +3,5 @@ export interface IAutoMovieIntentUntilShare {
   /** Discriminator for a duration share. */
   type: "share";
   /** Fraction of the full, uncut duration in [0, 1]. */
-  share: number;
+  ratio: number;
 }

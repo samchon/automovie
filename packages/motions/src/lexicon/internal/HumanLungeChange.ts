@@ -214,8 +214,8 @@ export namespace HumanLungeChange {
       return {
         part: `${side}Hand`,
         kind: "grip",
-        from,
-        to,
+        start: from,
+        end: to,
         support: { kind: "prop", subject },
       };
     }
@@ -243,7 +243,7 @@ export namespace HumanLungeChange {
               {
                 side: change === undefined ? other : line,
                 prop: whip,
-                from: 1,
+                start: 1,
               },
             ],
     };

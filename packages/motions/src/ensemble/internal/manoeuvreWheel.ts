@@ -54,9 +54,9 @@ export function manoeuvreWheel(
     ensemble.members;
   const pivot: IAutoMovieVector3 = pivotOf(manoeuvre, walks);
   const origin: IAutoMovieMotionHumanFormation.IFrameResult = column.frame(
-    manoeuvre.at,
+    manoeuvre.time,
   );
-  const target: number = line.frame(manoeuvre.at).heading;
+  const target: number = line.frame(manoeuvre.time).heading;
   const sweep: number = AutoMovieEngineMath.wrapDegrees(
     target - origin.heading,
   );
@@ -129,7 +129,7 @@ export function manoeuvreWheel(
   for (let k: number = 0; k <= count; ++k) {
     const t: number = Math.min(total, k * HumanFormation.SAMPLE);
     samples.push({
-      seconds: manoeuvre.at + t,
+      time: manoeuvre.time + t,
       x: pivot.x,
       y: 0,
       z: pivot.z,
@@ -158,7 +158,7 @@ export function manoeuvreWheel(
       ): IAutoMovieMotionHumanFormation.IStation => ({
         formation,
         slot: m.index,
-        until: manoeuvre.at + total,
+        end: manoeuvre.time + total,
       }),
     ),
   };

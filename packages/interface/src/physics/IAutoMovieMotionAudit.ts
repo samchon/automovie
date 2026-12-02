@@ -82,7 +82,7 @@ export namespace IAutoMovieMotionAudit {
    */
   export interface IFinding {
     /** Film second. */
-    seconds: number;
+    time: number;
 
     /** Owning scene body. */
     body: string;
@@ -146,7 +146,7 @@ export namespace IAutoMovieMotionAudit {
      * audit retains the preceding frame for finite-difference speed. Exceptions
      * reject the run.
      */
-    sample: (seconds: number) => IAutoMoviePhysicalFrame;
+    sample: (t: number) => IAutoMoviePhysicalFrame;
 
     /**
      * Return true to exempt an inter-body bone pair from overlap checking at
@@ -158,7 +158,7 @@ export namespace IAutoMovieMotionAudit {
       boneA: string,
       b: string,
       boneB: string,
-      seconds: number,
+      t: number,
     ) => boolean;
   }
 

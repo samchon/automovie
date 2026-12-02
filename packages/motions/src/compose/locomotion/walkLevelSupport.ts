@@ -63,7 +63,7 @@ export function walkLevelSupport(
       read.prop.motion !== undefined ||
       read.prop.hasArticulations === true ||
       AutoMovieEngineQuaternion.rotateVectorY(
-        read.frame(context.start).rotation,
+        read.frame(context.offset).rotation,
         {
           x: 0,
           y: 1,

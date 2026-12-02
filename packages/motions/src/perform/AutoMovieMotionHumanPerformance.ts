@@ -71,7 +71,7 @@ export class AutoMovieMotionHumanPerformance
   public readonly schedule: IAutoMovieSchedule;
 
   /** Seconds from 0 to the last action's end. */
-  public readonly duration: number;
+  public readonly end: number;
 
   /** The people, as the performance was given them. */
   public readonly performers: readonly IAutoMovieMotionHumanPerformer[];
@@ -144,7 +144,7 @@ export class AutoMovieMotionHumanPerformance
     );
     this.input = input;
     this.schedule = this.resolved.schedule;
-    this.duration = this.resolved.duration;
+    this.duration = this.resolved.end;
     this.performers = this.resolved.performers;
   }
 
@@ -463,7 +463,7 @@ export class AutoMovieMotionHumanPerformance
    * @throws {AutoMovieMotionHumanRefusal} For an unknown anchor or cue track,
    *   or an absent event occurrence.
    */
-  public instant(at: AutoMovieMotionHumanScheduledInstant): number {
+  public time(at: AutoMovieMotionHumanScheduledInstant): number {
     return HumanPerformanceLayers.instant(this.resolved, at);
   }
 

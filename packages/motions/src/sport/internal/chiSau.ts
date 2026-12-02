@@ -93,8 +93,8 @@ export namespace chiSau {
     const duration: number = p.duration ?? (p.count ?? 4) * CYCLE;
     const blend: number = Math.min(BLEND, duration / 4);
     return motionClock(duration, [
-      { name: "joined", seconds: blend },
-      { name: "parted", seconds: duration - blend },
+      { name: "joined", time: blend },
+      { name: "parted", time: duration - blend },
     ]);
   }
   /*
@@ -118,7 +118,7 @@ export namespace chiSau {
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const clock: IAutoMovieMotionClock = timetable(p);
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
     const cycles: number = p.count ?? 4;
     const first: boolean = context.subject < p.partner;
 
@@ -143,7 +143,7 @@ export namespace chiSau {
       const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
         p.partner,
       );
-      const there: IAutoMovieVector3 = partner.root(context.start).position;
+      const there: IAutoMovieVector3 = partner.root(context.offset).position;
       const here: IAutoMovieVector3 = entry.root;
       const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
         x: there.x - here.x,
@@ -260,8 +260,8 @@ export namespace chiSau {
       );
       return {
         channels: [limb, `${side}Hand`],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -271,7 +271,7 @@ export namespace chiSau {
           const target: IAutoMovieHumanLimbGoal = goal(t, r);
           // The arms join the roll and end it on its own goals; the action
           // that follows takes them from there.
-          const w: number = clock.progress("start", "joined", t);
+          const w: number = clock.ratio("start", "joined", t);
           const placed: IAutoMovieHumanLimbGoal =
             w >= 1
               ? target
@@ -308,15 +308,15 @@ export namespace chiSau {
       {
         part: "leftFoot",
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
       {
         part: "rightFoot",
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
     ];

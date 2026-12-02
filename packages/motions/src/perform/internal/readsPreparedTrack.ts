@@ -18,8 +18,8 @@ export function prepareReadsPreparedTrack(
   channels: readonly AutoMovieMotionHumanChannel[] | undefined,
 ) => boolean {
   if (track.type === "prop") return (): boolean => false;
-  const start: number = track.from;
-  const end: number = track.to;
+  const start: number = track.start;
+  const end: number = track.end;
   if (
     track.type === "root" ||
     track.type === "posture" ||

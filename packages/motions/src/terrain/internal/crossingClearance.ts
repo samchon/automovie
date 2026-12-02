@@ -39,7 +39,7 @@ import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHuman
  * time.
  */
 export function prepareCrossingClearance(
-  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "start">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset">,
   subjects: readonly string[],
   options: crossingClearance.IOptions = {},
 ): (plan: IAutoMovieMotionHumanActionPlan) => void {
@@ -58,7 +58,7 @@ export function prepareCrossingClearance(
         reason: subject + " needs stationary collision shapes for a crossing",
         fix: "stage a fixed archetype with shaped geometry",
       });
-    const pose: IAutoMovieRigidTransform = fixture.frame(context.start);
+    const pose: IAutoMovieRigidTransform = fixture.frame(context.offset);
     return {
       subject,
       pose,
@@ -90,7 +90,7 @@ export function prepareCrossingClearance(
       t: number,
       before: ICollision | undefined,
     ): ICollision | undefined {
-      const ratio: number = t / plan.duration;
+      const ratio: number = t / plan.end;
       const posture: IAutoMovieMotionHumanPosture = plan.posture(t);
       const posed: IAutoMoviePose = HumanSegmentPlant.fit(
         body,
@@ -129,9 +129,9 @@ export function prepareCrossingClearance(
       return collision;
     }
     const collision: ICollision | undefined = [
-      ...AutoMovieMotionHumanSignature.times(0, plan.duration, options.rate),
+      ...AutoMovieMotionHumanSignature.times(0, plan.end, options.rate),
       ...(options.marks ?? []),
-      plan.duration,
+      plan.end,
     ]
       .filter(first)
       .reduce(
@@ -254,8 +254,8 @@ function prepareBearing(
       borne.some(
         (window): boolean =>
           window.part === part &&
-          window.from <= ratio &&
-          (ratio < window.to || window.to >= 1),
+          window.start <= ratio &&
+          (ratio < window.end || window.end >= 1),
       )
     );
   };

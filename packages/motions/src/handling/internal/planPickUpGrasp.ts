@@ -95,9 +95,9 @@ export namespace planPickUpGrasp {
       prop.mounted !== undefined ||
       prop.worn !== undefined ||
       prop.held !== undefined ||
-      reader.holderAt?.(context.start) !== undefined ||
-      reader.mountAt?.(context.start) !== undefined ||
-      reader.launchAt?.(context.start) !== undefined
+      reader.holderAt?.(context.offset) !== undefined ||
+      reader.mountAt?.(context.offset) !== undefined ||
+      reader.launchAt?.(context.offset) !== undefined
     )
       return undefined;
     const aperture = prop.affordances?.find(
@@ -107,7 +107,7 @@ export namespace planPickUpGrasp {
       return undefined;
     const target = pickUpAlong(
       context,
-      humanGraspAt(prop, params.handle, reader.frame(context.start)),
+      humanGraspAt(prop, params.handle, reader.frame(context.offset)),
     );
     if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
       return undefined;
@@ -432,9 +432,9 @@ function plan(
     if (s.part === "leftFoot") planted.leftFoot = s.support;
     else if (s.part === "rightFoot") planted.rightFoot = s.support;
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "gripClosed", share: reach / duration },
+      { name: "gripClosed", ratio: reach / duration },
       ...(preparedDigits === undefined
         ? []
         : [{ name: "grip", share: reach / duration }]),
@@ -443,7 +443,7 @@ function plan(
         : [{ name: "liftOff", share: liftOff / duration }]),
       {
         name: "lifted",
-        share:
+        ratio:
           (preparedDigits !== undefined && lift === 0 ? reach : end) / duration,
       },
       ...(preparedDigits === undefined && up === 0
@@ -471,15 +471,15 @@ function plan(
             s: IAutoMovieMotionHumanEntryState.ISupport,
           ): IAutoMovieMotionHumanContactWindow => ({
             ...s,
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
           }),
         ),
       {
         part: hand,
         kind: "grip",
-        from: reach / duration,
-        to: 1,
+        start: reach / duration,
+        end: 1,
         support: { kind: "prop", subject: context.params.prop },
       },
     ],
@@ -487,7 +487,7 @@ function plan(
       {
         side,
         prop: context.params.prop,
-        from: reach / duration,
+        start: reach / duration,
         fingers: closed,
         ...(context.params.use === undefined
           ? {}
@@ -708,7 +708,7 @@ function plan(
       if (frames === undefined) throw cannotGrip();
     },
     verifyDisplayed: (bones) => {
-      if (!fit.verifies((ratio) => bones(context.start + reach * ratio), peak))
+      if (!fit.verifies((ratio) => bones(context.offset + reach * ratio), peak))
         throw cannotGrip();
     },
   };

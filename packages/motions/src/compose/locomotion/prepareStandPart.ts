@@ -61,7 +61,7 @@ export function prepareStandPart(
   const frame: IAutoMovieRigidTransform | undefined =
     stand.on === undefined
       ? undefined
-      : context.prop(stand.on.prop).frame(context.start);
+      : context.prop(stand.on.prop).frame(context.offset);
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
     context.body,
     stand,
@@ -98,8 +98,8 @@ export function prepareStandPart(
     return {
       part,
       kind: "plant",
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       support:
         stand.on === undefined
           ? support

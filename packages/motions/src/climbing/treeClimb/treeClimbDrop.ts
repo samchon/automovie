@@ -44,7 +44,7 @@ export function treeClimbDrop(
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const release: number = plan.duration;
+  const release: number = plan.end;
   function capture(): IDrop {
     const frozen: ReturnType<typeof GymnasticsFlight.freeze> =
       GymnasticsFlight.freeze(body, plan.posture(release));
@@ -221,8 +221,8 @@ export function treeClimbDrop(
           window: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...window,
-          from: scale(window.from),
-          to: scale(window.to),
+          start: scale(window.start),
+          end: scale(window.end),
         }),
       ),
       ...SIDES.map(
@@ -231,24 +231,24 @@ export function treeClimbDrop(
           kind: "plant",
           socket: drop.feet[side].socket,
           support: { kind: "ground" },
-          from: (touchdown + drop.feet[side].after) / duration,
-          to: 1,
+          start: (touchdown + drop.feet[side].after) / duration,
+          end: 1,
         }),
       ),
     ];
   }
   let contacts: IAutoMovieMotionHumanContactWindow[] = windows();
   const result: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
       ...plan.events.map(
         (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
           ...event,
-          share: scale(event.share),
+          ratio: scale(event.ratio),
         }),
       ),
-      { name: "release", share: release / duration },
-      { name: "touchdown", share: touchdown / duration },
+      { name: "release", ratio: release / duration },
+      { name: "touchdown", ratio: touchdown / duration },
     ],
     get contacts(): IAutoMovieMotionHumanContactWindow[] {
       return contacts;

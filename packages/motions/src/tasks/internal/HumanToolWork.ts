@@ -29,7 +29,7 @@ export function HumanToolWork(
   work: IOfWork,
 ): HumanToolWork.IWork {
   if (work.kind !== "stir")
-    return { on: context.aim(work.on, context.start).point, radius: 0 };
+    return { on: context.aim(work.on, context.offset).point, radius: 0 };
   if (work.on.kind !== "prop" || work.on.point !== "inside")
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -67,7 +67,7 @@ export function HumanToolWork(
     subject,
     inside,
     rim,
-    frame: read.frame(context.start),
+    frame: read.frame(context.offset),
     forward: work.forward,
     length: work.length,
     forearm: context.body.measure.forearm,

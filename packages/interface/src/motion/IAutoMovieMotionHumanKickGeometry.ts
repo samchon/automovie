@@ -18,7 +18,7 @@ export interface IAutoMovieMotionHumanKickGeometry {
   /**
    * The whole posture.
    *
-   * @param seconds Seconds since the kick's start.
+   * @param t Seconds since the kick's start.
    * @param channels Optional observational demand; limb-only contact reads may
    *   omit unused guard goals while preserving the complete kicking leg/base.
    * @param projection Optional genuine same-body ROM metadata borrowed only
@@ -27,7 +27,7 @@ export interface IAutoMovieMotionHumanKickGeometry {
    *   demand is omitted.
    */
   posture(
-    seconds: number,
+    t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
   ): IAutoMovieMotionHumanPosture;
@@ -44,7 +44,7 @@ export interface IAutoMovieMotionHumanKickGeometry {
   /**
    * The body's posture without the kicking leg's goal, under a given carriage.
    *
-   * @param seconds Seconds since the start: the clock of the support foot's
+   * @param t Seconds since the start: the clock of the support foot's
    *   step.
    * @param carriage The carriage shown in full at contact.
    * @param turning The second the pelvis's turn, lean and travel over the
@@ -55,7 +55,7 @@ export interface IAutoMovieMotionHumanKickGeometry {
    * @returns The posture, both leg goals being the stance's.
    */
   base(
-    seconds: number,
+    t: number,
     carriage: IAutoMovieMotionHumanKickGeometry.ICarriage,
     turning?: number,
     projection?: (pose: IAutoMoviePose) => IAutoMoviePose,

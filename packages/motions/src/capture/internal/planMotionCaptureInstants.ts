@@ -19,10 +19,10 @@ export function planMotionCaptureInstants(
   for (const time of times) {
     const known: IPlanMotionCaptureInstantsInstant | undefined = instants.find(
       (instant: IPlanMotionCaptureInstantsInstant): boolean =>
-        instant.seconds.toFixed(3) === time.seconds.toFixed(3),
+        instant.seconds.toFixed(3) === time.time.toFixed(3),
     );
     if (known === undefined)
-      instants.push({ seconds: time.seconds, labels: [time.label] });
+      instants.push({ seconds: time.time, labels: [time.label] });
     else if (!known.labels.includes(time.label)) known.labels.push(time.label);
   }
   return instants.map(

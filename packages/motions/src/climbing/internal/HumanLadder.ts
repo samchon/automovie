@@ -38,7 +38,7 @@ export function HumanLadder(
       reason: `${subject} is not a fixture, so the hands that grip its rungs would carry it off`,
       fix: "place the ladder as a fixture (`fixed: true`)",
     });
-  const frame: IAutoMovieRigidTransform = read.frame(context.start);
+  const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   const rungs: IAutoMovieAffordance[] = (read.prop.affordances ?? [])
     .filter((a: IAutoMovieAffordance): boolean => /^rung\d+$/.test(a.id))
     .sort(

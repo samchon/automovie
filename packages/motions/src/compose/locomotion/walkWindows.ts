@@ -22,7 +22,7 @@ export function walkWindows(
     events,
     contacts: steps.stances.flatMap(
       (stance): IAutoMovieMotionHumanContactWindow[] =>
-        (stance.side === "left" ? left : right)(stance.from, stance.to),
+        (stance.side === "left" ? left : right)(stance.start, stance.end),
     ),
   };
 }
@@ -35,7 +35,7 @@ function prepareStance(
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
   side: AutoMovieHumanSide,
 ): ReadStance {
-  const duration: number = steps.duration;
+  const duration: number = steps.end;
   const part: "leftFoot" | "rightFoot" =
     side === "left" ? "leftFoot" : "rightFoot";
   function spins(t: number): boolean {
@@ -49,8 +49,8 @@ function prepareStance(
     return {
       part,
       kind: spinning ? "pivot" : "plant",
-      from: start / duration,
-      to: end / duration,
+      start: start / duration,
+      end: end / duration,
       support: { kind: "ground" },
     };
   }
@@ -117,7 +117,7 @@ export function walkWindowsEvents(
   return steps.events.map(
     (event): IAutoMovieMotionEvent => ({
       name: event.name,
-      share: event.seconds / steps.duration,
+      ratio: event.time / steps.end,
     }),
   );
 }

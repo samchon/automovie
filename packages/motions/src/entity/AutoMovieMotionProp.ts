@@ -150,7 +150,7 @@ export namespace AutoMovieMotionProp {
       if (track.launch !== undefined) {
         const seconds: number = launch(track.profile, plan, track.launch);
         if (seconds !== Infinity)
-          instants.push({ name: `launch:${track.link}`, seconds });
+          instants.push({ name: `launch:${track.link}`, time: seconds });
       }
     }
     const plans: IAutoMovieMotionProfile.IPlan[] = moved.flatMap(
@@ -240,10 +240,10 @@ export namespace AutoMovieMotionProp {
       success: true,
       plan: {
         entity: props.entity,
-        from: Math.min(
+        start: Math.min(
           ...plans.map((p: IAutoMovieMotionProfile.IPlan): number => p.start),
         ),
-        to: Math.max(
+        end: Math.max(
           ...plans.map((p: IAutoMovieMotionProfile.IPlan): number => p.end),
         ),
         pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
@@ -260,7 +260,7 @@ export namespace AutoMovieMotionProp {
           (
             a: IAutoMovieMotionEntityPlan.IInstant,
             b: IAutoMovieMotionEntityPlan.IInstant,
-          ): number => a.seconds - b.seconds,
+          ): number => a.time - b.time,
         ),
       },
     };

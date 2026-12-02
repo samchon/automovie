@@ -41,7 +41,7 @@ export function humanQueueAdvance(
   const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
     ensemble.members;
   humanQueueMarks(members, request);
-  const wait: number = request.wait ?? 0;
+  const wait: number = request.delay ?? 0;
 
   // The scheduler resolves each anchor after it fits the predecessor's walk.
   return HumanEnsemble.chains(

@@ -141,23 +141,23 @@ export namespace HumanFormationPath {
             "a mark's speed is nonnegative",
             "give a speed of at least 0",
           );
-        if (mark.at < t - 1e-9)
+        if (mark.time < t - 1e-9)
           refuse(
             "frame.speed.marks",
-            mark.at,
-            `the mark at ${mark.at} s comes before the change before it ends at ${t.toFixed(3)} s`,
+            mark.time,
+            `the mark at ${mark.time} s comes before the change before it ends at ${t.toFixed(3)} s`,
             "space the marks so each change ends before the next begins",
           );
-        if (mark.at > t + 1e-9) {
-          profiled.push({ kind: "seconds", seconds: mark.at - t, speed: v });
-          covered += v * (mark.at - t);
-          t = mark.at;
+        if (mark.time > t + 1e-9) {
+          profiled.push({ kind: "seconds", duration: mark.time - t, speed: v });
+          covered += v * (mark.time - t);
+          t = mark.time;
         }
         const change: number = Math.abs(mark.speed - v) / acceleration;
         if (change > 0) {
           profiled.push({
             kind: "seconds",
-            seconds: change,
+            duration: change,
             speed: mark.speed,
           });
           covered += ((v + mark.speed) * change) / 2;

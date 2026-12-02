@@ -26,7 +26,7 @@ export namespace pianoPedalStroke {
         "provide a duration and at least one stroke",
       );
     let previous: number = 0;
-    for (const { from, at, release, to } of presses) {
+    for (const { start: from, time: at, release, end: to } of presses) {
       if (
         0 >= from ||
         previous > from ||
@@ -55,19 +55,19 @@ export namespace pianoPedalStroke {
     const after: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         presses.length,
-        (index: number): number => presses[index]!.to,
+        (index: number): number => presses[index]!.end,
       );
     return (t: number): number => {
       const press: IAutoMovieMotionHumanPianoPedal.IPress | undefined =
         presses[after(t)];
-      if (press === undefined || t <= press.from) return 0;
-      if (t >= press.at && t <= press.release) return 1;
+      if (press === undefined || t <= press.start) return 0;
+      if (t >= press.time && t <= press.release) return 1;
       // Read the release from its remaining fraction to keep travel
       // nonnegative.
       const ratio: number =
-        t < press.at
-          ? (t - press.from) / (press.at - press.from)
-          : (press.to - t) / (press.to - press.release);
+        t < press.time
+          ? (t - press.start) / (press.time - press.start)
+          : (press.end - t) / (press.end - press.release);
       return Math.min(1, AutoMovieEngineMotionSampling.minimumJerkShare(ratio));
     };
   }

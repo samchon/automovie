@@ -180,7 +180,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     on,
     support,
     stance(0),
-    support.frame(context.start),
+    support.frame(context.offset),
     transition,
   );
   // The other hand takes the line at the change: the side its fingers close over and their closure are read where it takes it, not where the first hand took it.
@@ -192,7 +192,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
       : HumanRideHands(
           {
             ...context,
-            start: context.start + taking,
+            offset: context.offset + taking,
             params: {
               on,
               duration: duration - taking,
@@ -202,7 +202,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
           on,
           support,
           stance(taking),
-          support.frame(context.start + taking),
+          support.frame(context.offset + taking),
           transition,
         );
   function gripsAt(
@@ -232,8 +232,8 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   const onShare: number = transition / duration;
   const offShare: number = 1 - onShare;
   const events: IAutoMovieMotionEvent[] = [
-    { name: "lineOn", share: onShare },
-    { name: "lineOff", share: offShare },
+    { name: "lineOn", ratio: onShare },
+    { name: "lineOff", ratio: offShare },
     ...(change === undefined
       ? []
       : [
@@ -246,13 +246,13 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     ...schedule.steps.map(
       (pivot: HumanLungePivot.IStep, k: number): IAutoMovieMotionEvent => ({
         name: `pivot${k + 1}`,
-        share: pivot.start / duration,
+        ratio: pivot.start / duration,
       }),
     ),
   ];
   // The law's goals: each hand on the line or aiming the whip as the timeline has it, the fingers closing on the line and opening over the transitions.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events,
     contacts: [
       ...windows.contacts,
@@ -273,7 +273,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     posture(t, _channels): IAutoMovieMotionHumanPosture {
       const clamped: number = Math.max(0, Math.min(duration, t));
       const shown: IAutoMovieMotionHumanPosture = stance(clamped);
-      const time: number = context.start + clamped;
+      const time: number = context.offset + clamped;
       const horse: IAutoMovieRigidTransform = support.frame(time);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
         time,
@@ -364,7 +364,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
         projection,
       );
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const time: number = context.start + clamped;
+      const time: number = context.offset + clamped;
       const horse: IAutoMovieRigidTransform = support.frame(time);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
         time,

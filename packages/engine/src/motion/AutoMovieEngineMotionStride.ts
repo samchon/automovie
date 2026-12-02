@@ -109,17 +109,17 @@ export namespace AutoMovieEngineMotionStride {
       };
     if (props.lift < 0)
       return { success: false, reason: `the lift ${props.lift} m is negative` };
-    if (props.to < props.from)
+    if (props.end < props.start)
       return {
         success: false,
-        reason: `the window ends at ${props.to} s before it starts at ${props.from} s`,
+        reason: `the window ends at ${props.end} s before it starts at ${props.start} s`,
       };
     const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
 
     // The first stance is the one in progress or last left at `from`; the last
     // is the one in progress at `to`, or the next one when `to` is in a swing.
-    const first: number = Math.floor(props.cycle.turns(props.from) - touchdown);
-    const turns: number = props.cycle.turns(props.to) - touchdown;
+    const first: number = Math.floor(props.cycle.turns(props.start) - touchdown);
+    const turns: number = props.cycle.turns(props.end) - touchdown;
     const last: number =
       turns - Math.floor(turns) > duty
         ? Math.floor(turns) + 1
@@ -177,10 +177,10 @@ export namespace AutoMovieEngineMotionStride {
     }
     if (props.lift < 0)
       return { success: false, reason: `the lift ${props.lift} m is negative` };
-    if (props.to < props.from)
+    if (props.end < props.start)
       return {
         success: false,
-        reason: `the window ends at ${props.to} s before it starts at ${props.from} s`,
+        reason: `the window ends at ${props.end} s before it starts at ${props.start} s`,
       };
     const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
     return prepareFoot(
@@ -202,7 +202,7 @@ export namespace AutoMovieEngineMotionStride {
  */
 type IFrame = Pick<
   IAutoMovieMotionStride.IPlace,
-  "carrier" | "mount" | "lift" | "range" | "from" | "to"
+  "carrier" | "mount" | "lift" | "range" | "start" | "end"
 >;
 
 /*
@@ -237,7 +237,7 @@ function prepareFoot(
     props,
     stances,
   );
-  const { from: start, to: end }: IFrame = props;
+  const { start: start, end: end }: IFrame = props;
   return {
     success: true,
     value: {
@@ -284,7 +284,7 @@ function prepareRanged(
   return (window: IIndexed): IAutoMovieVector3 => {
     const own: IAutoMovieMotionStride.IStance = stance(window, props.mount);
     const finish: number =
-      own.end === Infinity ? Math.max(own.start, props.to) : own.end;
+      own.end === Infinity ? Math.max(own.start, props.end) : own.end;
     const nodes: number[] = [finish];
     for (let t: number = own.start; t < finish; t += NODE) nodes.push(t);
     const feet: IAutoMovieVector3[] = nodes.map(
@@ -357,7 +357,7 @@ function prepareStance(
     const { index, start, end }: IIndexed = window;
     const middle: number =
       end === Infinity
-        ? (start + Math.max(start, props.to)) / 2
+        ? (start + Math.max(start, props.end)) / 2
         : (start + end) / 2;
     const carrier: IAutoMovieTransform = props.carrier(middle);
     const point: IAutoMovieVector3 = spatialFrame.point(carrier, mount);

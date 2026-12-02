@@ -50,7 +50,7 @@ export function restorePhysicalSimulationCheckpoint(
     for (let index: number = 0; index < (control.ownershipCount ?? 0); index++)
       cache.ownership.push(previous.cache.ownership[index]!);
     for (const entry of previous.cache.supportWrenches)
-      if (entry.seconds <= start / input.rate)
+      if (entry.time <= start / input.rate)
         cache.supportWrenches.push(entry);
 
     for (const receipt of previous.cache.contacts.slice(
@@ -71,7 +71,7 @@ export function restorePhysicalSimulationCheckpoint(
       );
     }
     for (const entry of previous.tracking)
-      if (entry.seconds <= start / input.rate)
+      if (entry.time <= start / input.rate)
         diagnostics.push(structuredClone(entry));
 
     // Finish every fallible prefix copy before building the world.

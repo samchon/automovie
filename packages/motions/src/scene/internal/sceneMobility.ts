@@ -166,11 +166,11 @@ function admitDoorway(
   const chair: IAutoMovieMotionHumanPropReader = context.prop(stroke.on);
   const left: IAutoMovieRigidTransform | undefined = chair.site?.(
     stroke.rims.left,
-    context.start,
+    context.offset,
   );
   const right: IAutoMovieRigidTransform | undefined = chair.site?.(
     stroke.rims.right,
-    context.start,
+    context.offset,
   );
   if (left === undefined || right === undefined)
     throw new AutoMovieMotionHumanRefusal({

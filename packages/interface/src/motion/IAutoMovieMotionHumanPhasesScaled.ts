@@ -8,7 +8,7 @@ export interface IAutoMovieMotionHumanPhasesScaled {
   type: "scaled";
 
   /** The length at the reference size, seconds, 0 or more. */
-  seconds: number;
+  duration: number;
 
   /**
    * The body measure that scales it; `legLength` is the thigh and the shank,

@@ -65,10 +65,10 @@ export interface IAutoMovieMotionHumanPrimitive {
   follows?: boolean;
 
   /** Seconds since the action's start from which it writes. */
-  from: number;
+  start: number;
 
   /** Seconds since the action's start until which it writes; not before `from`. */
-  to: number;
+  end: number;
 
   /** Contact windows it makes, shares of the action's duration. */
   contacts?: readonly IAutoMovieMotionHumanContactWindow[];
@@ -80,7 +80,7 @@ export interface IAutoMovieMotionHumanPrimitive {
    * The posture with this primitive's channels written.
    *
    * @param posture The posture so far at this second.
-   * @param seconds Seconds since the action's start, in [`from`, `to`].
+   * @param t Seconds since the action's start, in [`from`, `to`].
    * @param before The posture so far at any second of the action: the base and
    *   earlier primitives, optionally restricted to explicitly requested
    *   channels. A movement planned once over its span reads it, so its plan is
@@ -94,7 +94,7 @@ export interface IAutoMovieMotionHumanPrimitive {
    */
   write(
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     before?: IAutoMovieMotionHumanPrimitive.Reader,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,

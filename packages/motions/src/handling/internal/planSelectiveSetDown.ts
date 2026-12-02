@@ -86,7 +86,7 @@ export function planSelectiveSetDown(
   context: IAutoMovieMotionHumanActionContext,
   stage: IAutoMovieMotionHumanSelectiveSetDown.IStage,
 ): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, start } = context;
+  const { body, entry, offset: start } = context;
   // The load phase between contact and lift-off (Johansson and Westling 1984).
   const loading: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.load",
@@ -1255,8 +1255,8 @@ export function planSelectiveSetDown(
       ): IAutoMovieMotionHumanContactWindow => ({
         part: support.part,
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: support.support,
       }),
     );
@@ -1406,20 +1406,20 @@ export function planSelectiveSetDown(
     };
   };
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "retainedGrip", share: retainedClosed / duration },
-      { name: "selectedGrip", share: selectedClosed / duration },
-      { name: "settled", share: settled / duration },
-      { name: "release", share: released / duration },
+      { name: "retainedGrip", ratio: retainedClosed / duration },
+      { name: "selectedGrip", ratio: selectedClosed / duration },
+      { name: "settled", ratio: settled / duration },
+      { name: "release", ratio: released / duration },
     ],
     contacts: [
       ...supports,
       {
         part: wristName,
         kind: "grip",
-        from: selectedClosed / duration,
-        to: settled / duration,
+        start: selectedClosed / duration,
+        end: settled / duration,
         support: {
           kind: "prop",
           subject: chosen.id,
@@ -1429,8 +1429,8 @@ export function planSelectiveSetDown(
       {
         part: wristName,
         kind: "grip",
-        from: retainedClosed / duration,
-        to: 1,
+        start: retainedClosed / duration,
+        end: 1,
         support: {
           kind: "prop",
           subject: keeper.id,
@@ -1446,7 +1446,7 @@ export function planSelectiveSetDown(
       {
         side: hand,
         prop: keeper.id,
-        from: retainedClosed / duration,
+        start: retainedClosed / duration,
         fingers: storedDigits,
       },
     ],
@@ -1457,14 +1457,14 @@ export function planSelectiveSetDown(
         prop: chosen.id,
         onto: stage.table.prop,
         point: stage.table.face,
-        from: settled / duration,
+        start: settled / duration,
       },
     ],
     posture,
     verifyDisplayed: (sample, span): void => {
       if (
         span !== undefined &&
-        (span.entryTime > start + retainedClosed || span.end < start + released)
+        (span.start > start + retainedClosed || span.end < start + released)
       )
         throw refusal(
           "clock",
@@ -1760,8 +1760,8 @@ function item(
     reader.prop.worn !== undefined ||
     reader.prop.motion !== undefined ||
     articulated(reader.prop) ||
-    reader.holderAt?.(context.start) !== undefined ||
-    reader.mountAt?.(context.start) !== undefined ||
+    reader.holderAt?.(context.offset) !== undefined ||
+    reader.mountAt?.(context.offset) !== undefined ||
     !reader.prop.affordances?.some(
       (affordance: IAutoMovieAffordance): boolean =>
         affordance.id === requested.grip &&
@@ -1773,7 +1773,7 @@ function item(
       requested.prop,
       "supply one loose rigid box with a named precision grip",
     );
-  return { id: requested.prop, shape, frame: reader.frame(context.start) };
+  return { id: requested.prop, shape, frame: reader.frame(context.offset) };
 }
 
 function articulated(prop: IAutoMovieMotionHumanProp): boolean {

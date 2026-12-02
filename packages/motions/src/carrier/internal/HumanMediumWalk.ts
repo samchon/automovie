@@ -127,11 +127,11 @@ export function HumanMediumWalk(
   const offs: number[] = (hold === 0 ? [] : [...leftPlants, ...rightPlants])
     .map(
       (window: IAutoMovieMotionHumanContactWindow): number =>
-        window.to * walked.duration,
+        window.end * walked.end,
     )
-    .filter((off: number): boolean => off < walked.duration - 1e-9)
+    .filter((off: number): boolean => off < walked.end - 1e-9)
     .sort((a: number, b: number): number => a - b);
-  const duration: number = walked.duration + offs.length * hold;
+  const duration: number = walked.end + offs.length * hold;
   const { walk: walkTime, film: filmTime } = prepareHeldClock(offs, hold);
   // The wind's lean as the trunk's pitch and roll take it, degrees.
   const windward: number = lean / AutoMovieEngineQuaternion.DEG2RAD;
@@ -176,8 +176,8 @@ export function HumanMediumWalk(
           (
             window: IAutoMovieMotionHumanContactWindow,
           ): AutoMovieEngineKeyframeSearch.IInterval => ({
-            start: window.from,
-            end: window.to,
+            start: window.start,
+            end: window.end,
           }),
         ),
       ),
@@ -191,11 +191,11 @@ export function HumanMediumWalk(
   ];
   return {
     ...walked,
-    duration,
+    end: duration,
     events: walked.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
-        share: filmTime(event.share * walked.duration, false) / duration,
+        ratio: filmTime(event.ratio * walked.end, false) / duration,
       }),
     ),
     contacts: walked.contacts.map(
@@ -203,14 +203,14 @@ export function HumanMediumWalk(
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...window,
-        from: filmTime(window.from * walked.duration, false) / duration,
-        to: filmTime(window.to * walked.duration, true) / duration,
+        start: filmTime(window.start * walked.end, false) / duration,
+        end: filmTime(window.end * walked.end, true) / duration,
       }),
     ),
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const walkT: number = walkTime(t);
       const posture: IAutoMovieMotionHumanPosture = walked.posture(walkT);
-      const ratio: number = walkT / walked.duration;
+      const ratio: number = walkT / walked.end;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.fromAxisAngle(
@@ -279,7 +279,7 @@ export function HumanMediumWalk(
           : unloaded(
               hip,
               lifted,
-              Math.min(1, (edge * walked.duration) / HumanMediumWalkData.EASE),
+              Math.min(1, (edge * walked.end) / HumanMediumWalkData.EASE),
             );
       }
       if (armsUp)
@@ -433,8 +433,8 @@ function prepareSwingShare(
 ): (ratio: number) => number {
   const swings: ISwing[] = [];
   for (let k: number = 0; k + 1 < windows.length; ++k) {
-    const start: number = windows[k]!.to;
-    const end: number = windows[k + 1]!.from;
+    const start: number = windows[k]!.end;
+    const end: number = windows[k + 1]!.start;
     swings.push({ start, end, length: end - start });
   }
   const swinging: (ratio: number) => ISwing | undefined =
@@ -457,7 +457,7 @@ function prepareNearestEdge(
     Math.min(
       ...windows.map(
         (window: IAutoMovieMotionHumanContactWindow): number =>
-          Math.min(Math.abs(ratio - window.from), Math.abs(ratio - window.to)),
+          Math.min(Math.abs(ratio - window.start), Math.abs(ratio - window.end)),
       ),
     );
 }

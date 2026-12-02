@@ -6,5 +6,5 @@ export interface IAutoMovieProjectileFirstContactSampledShapePose {
   type: "sampled";
 
   /** Read the parent pose at this launch-relative second. */
-  at(seconds: number): IAutoMovieRigidTransform;
+  at(t: number): IAutoMovieRigidTransform;
 }

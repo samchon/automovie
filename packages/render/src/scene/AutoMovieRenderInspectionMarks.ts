@@ -273,9 +273,9 @@ export namespace AutoMovieRenderInspectionMarks {
     let observedOutputFrames: number = 0;
     for (const packet of packets) {
       const { time } = packet;
-      if (time.filmSeconds < 0 || time.filmSeconds < filmSeconds)
+      if (time.filmTime < 0 || time.filmTime < filmSeconds)
         throw new Error("Inspection samples must be ordered by film seconds.");
-      filmSeconds = time.filmSeconds;
+      filmSeconds = time.filmTime;
 
       const frame: number | undefined = time.outputFrame;
       if (frame !== undefined) {
@@ -289,9 +289,9 @@ export namespace AutoMovieRenderInspectionMarks {
         if (
           frame < previousOutputFrame ||
           (frame === previousOutputFrame &&
-            time.filmSeconds !== previousOutputSeconds) ||
+            time.filmTime !== previousOutputSeconds) ||
           (frame > previousOutputFrame &&
-            time.filmSeconds === previousOutputSeconds)
+            time.filmTime === previousOutputSeconds)
         )
           throw new Error(
             "Inspection output indices must agree with the film clock.",
@@ -299,14 +299,14 @@ export namespace AutoMovieRenderInspectionMarks {
         if (frame !== previousOutputFrame) {
           ++observedOutputFrames;
           previousOutputFrame = frame;
-          previousOutputSeconds = time.filmSeconds;
+          previousOutputSeconds = time.filmTime;
         }
       }
 
       const previous: IOpenScope | undefined = scopes.get(packet.scope);
       const previousTime: IAutoMovieInspectionDiagnostics.ITime | undefined =
         previous?.packet.time;
-      if (previousTime?.filmSeconds === time.filmSeconds) {
+      if (previousTime?.filmTime === time.filmTime) {
         if (
           previous!.packet !== packet &&
           JSON.stringify(previous!.packet) !== JSON.stringify(packet)
@@ -381,8 +381,8 @@ function sharesSample(
   episode: IAutoMovieInspectionDiagnostics.IEpisode,
 ): boolean {
   return (
-    episode.first.time.filmSeconds <= range.last.filmSeconds &&
-    episode.last.filmSeconds >= range.first.filmSeconds
+    episode.first.time.filmTime <= range.last.filmTime &&
+    episode.last.filmTime >= range.first.filmTime
   );
 }
 

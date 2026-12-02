@@ -58,8 +58,8 @@ export namespace stretchHoldClock {
     clock: IAutoMovieMotionClock,
     step: number,
   ): ICompressed | undefined {
-    const from: number = Math.ceil(clock.at("reachEnd") / step);
-    const to: number = Math.floor(clock.at("release") / step);
+    const from: number = Math.ceil(clock.time("reachEnd") / step);
+    const to: number = Math.floor(clock.time("release") / step);
     if (from >= to) return undefined;
     const start: number = from * step;
     const end: number = to * step;
@@ -72,13 +72,13 @@ export namespace stretchHoldClock {
       end,
       collapse,
       clock: motionClock(
-        collapse(clock.duration),
+        collapse(clock.end),
         clock.instants.map(
           (
             instant: IAutoMovieMotionClockInstant,
           ): IAutoMovieMotionClockInstant => ({
             name: instant.name,
-            seconds: collapse(instant.seconds),
+            time: collapse(instant.time),
           }),
         ),
       ),
@@ -122,7 +122,7 @@ export namespace stretchHoldClock {
       phases: [
         {
           from: 0,
-          to: clock.duration,
+          to: clock.end,
           sample: (
             ...args: Parameters<Reader>
           ): IAutoMovieMotionHumanPlayback.ISample => ({

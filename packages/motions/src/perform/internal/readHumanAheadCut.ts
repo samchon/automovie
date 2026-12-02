@@ -28,7 +28,7 @@ export function readHumanAheadCut(
   return {
     ...(until.type === "event"
       ? { event: until.event }
-      : { share: until.share }),
+      : { ratio: until.ratio }),
     ...(plant === undefined ? {} : { plant }),
   };
 }

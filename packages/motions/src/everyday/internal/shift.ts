@@ -174,7 +174,7 @@ export namespace shift {
             sample: (t: number): readonly number[] => {
               const bearing:
                 | IAutoMovieMotionHumanContactWindow.IMaterial
-                | undefined = named.bearing(raw(t), context.start + t);
+                | undefined = named.bearing(raw(t), context.offset + t);
               if (bearing === undefined)
                 throw prepareSeatedMaterial.refusal(
                   "seat",
@@ -186,7 +186,7 @@ export namespace shift {
             step: 1 / 120,
           });
     const end: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-      named?.bearing(placed(slide), context.start + slide);
+      named?.bearing(placed(slide), context.offset + slide);
     if (
       named !== undefined &&
       (end === undefined || Math.abs(end.clearance) > HUMAN_FOOT_BEARING)
@@ -196,7 +196,7 @@ export namespace shift {
         support.kind === "prop" ? support.point : undefined,
       );
     const planned: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       // A shift slides along the seat it was entered on and stays seated on
       // it (a base transition declares the base it ends in).
       base:
@@ -204,29 +204,29 @@ export namespace shift {
           ? context.entry.base
           : { kind: "seated" },
       events: [
-        { name: "seatOff", share: lift / duration },
-        { name: "seatContact", share: set / duration },
+        { name: "seatOff", ratio: lift / duration },
+        { name: "seatContact", ratio: set / duration },
       ],
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: HumanSupportFrame.contact(context, "leftFoot"),
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: HumanSupportFrame.contact(context, "rightFoot"),
         },
         {
           part: "seat",
           kind: "seat",
-          from: 0,
-          to: end === undefined ? 1 : slide / duration,
+          start: 0,
+          end: end === undefined ? 1 : slide / duration,
           support,
         },
         ...(end === undefined

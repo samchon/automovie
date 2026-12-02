@@ -21,8 +21,8 @@ export function releaseHumanContacts(
   const closings: readonly IClosing[] = tracks
     .flatMap((track: IAutoMovieMotionHumanPreparedTrack): IClosing[] => {
       const span: IClosing["span"] = [
-        track.from / duration,
-        track.to / duration,
+        track.start / duration,
+        track.end / duration,
       ];
       return track.type === "limb"
         ? [{ channel: track.limb, span }]

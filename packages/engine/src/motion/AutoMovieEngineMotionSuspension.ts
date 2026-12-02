@@ -56,10 +56,10 @@ export namespace AutoMovieEngineMotionSuspension {
     props: IAutoMovieMotionSuspension.IProps,
   ): IAutoMovieMotionSuspension.ISuccess | IAutoMovieMotionSuspension.IFailure {
     const step: number = props.step ?? STEP;
-    if (props.to < props.from)
+    if (props.end < props.start)
       return {
         success: false,
-        reason: `the interval ends at ${props.to} s before it starts at ${props.from} s`,
+        reason: `the interval ends at ${props.end} s before it starts at ${props.start} s`,
       };
     if (step <= 0)
       return {
@@ -88,12 +88,12 @@ export namespace AutoMovieEngineMotionSuspension {
     ];
 
     // Knots: the grid from `from`, every break inside the interval, and `to`.
-    const knots: number[] = [props.from];
-    for (let k: number = 1; props.from + k * step < props.to; ++k)
-      knots.push(props.from + k * step);
+    const knots: number[] = [props.start];
+    for (let k: number = 1; props.start + k * step < props.end; ++k)
+      knots.push(props.start + k * step);
     for (const time of props.breaks ?? [])
-      if (time > props.from && time < props.to) knots.push(time);
-    if (props.to > props.from) knots.push(props.to);
+      if (time > props.start && time < props.end) knots.push(time);
+    if (props.end > props.start) knots.push(props.end);
     knots.sort((a: number, b: number): number => a - b);
     const times: number[] = knots.filter(
       (time: number, i: number): boolean => i === 0 || time !== knots[i - 1],
@@ -124,7 +124,7 @@ export namespace AutoMovieEngineMotionSuspension {
     if (opening !== undefined)
       first = opening.map((line: ILine): number => line.start);
     else {
-      const acceleration: IAutoMovieVector3 = props.acceleration(props.from);
+      const acceleration: IAutoMovieVector3 = props.acceleration(props.start);
       first = modes.map((m: IMode): number => m.drive(acceleration));
     }
     // The drive held after `to`: the last line's value at its end.
@@ -166,7 +166,7 @@ export namespace AutoMovieEngineMotionSuspension {
         "next",
       );
     const valuesAt = (t: number): number[] => {
-      if (t <= props.from)
+      if (t <= props.start)
         return start.map(({ value }: dampedOscillator.IState): number => value.x);
       if (t >= last)
         return settling.map(

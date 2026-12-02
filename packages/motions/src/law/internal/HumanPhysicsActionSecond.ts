@@ -40,14 +40,14 @@ export function HumanPhysicsActionSecond(
   if (index === 0 && bound.event === "start")
     return { kind: "second", value: delay };
   if (index === 0 && bound.event === "end")
-    return { kind: "second", value: timing.duration + delay };
+    return { kind: "second", value: timing.end + delay };
   return {
     kind: "events",
     read: (events: readonly IAutoMovieMotionEvent[]): number => {
       let occurrence: number = 0;
       for (const event of events)
         if (event.name === bound.event && occurrence++ === index)
-          return event.share * timing.duration + delay;
+          return event.ratio * timing.end + delay;
       throw HumanPhysicsInvalid(
         field,
         bound.event,
@@ -96,4 +96,4 @@ export namespace HumanPhysicsActionSecond {
 /*
  * The action clock's numeric extent.
  */
-type Timing = Pick<HumanPhysics.ITiming, "duration">;
+type Timing = Pick<HumanPhysics.ITiming, "end">;

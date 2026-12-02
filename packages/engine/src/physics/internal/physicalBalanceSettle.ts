@@ -29,7 +29,7 @@ export function preparePhysicalBalanceSettleImplementation(
       unrecoverable: input.state.last === "unrecoverable",
       lostSince: input.state.lostSince,
       failedLanding: input.state.failedLanding,
-      seconds: sense.seconds,
+      time: sense.seconds,
       duration,
     });
   const state: IAutoMoviePhysicalRecoveryState = {

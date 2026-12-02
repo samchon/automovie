@@ -52,7 +52,7 @@ export function treeClimbRouteExpand(
           target: { kind: "prop", subject: tree.subject, point: hold.key },
         }),
       ),
-      seconds: treeClimbRouteForms.BEAT,
+      duration: treeClimbRouteForms.BEAT,
       event,
       ...(prefer === undefined ? {} : { prefer }),
     };

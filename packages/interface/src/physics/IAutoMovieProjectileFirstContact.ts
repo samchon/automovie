@@ -19,7 +19,7 @@ export namespace IAutoMovieProjectileFirstContact {
   export type IShapePoseInput =
     | IAutoMovieProjectileFirstContactShapePose
     | IAutoMovieRigidTransform
-    | ((seconds: number) => IAutoMovieRigidTransform)
+    | ((t: number) => IAutoMovieRigidTransform)
     | IAutoMovieProjectileFirstContactContinuousPose;
 
   /**
@@ -86,7 +86,7 @@ export namespace IAutoMovieProjectileFirstContact {
     distance?(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      seconds: number,
+      t: number,
     ): number;
 
     /**
@@ -97,7 +97,7 @@ export namespace IAutoMovieProjectileFirstContact {
      * (conservative advancement); absent, every scan step reads it. A bound a
      * point exceeds lets a contact be missed, so state only a certified one.
      */
-    speed?(from: number, to: number): number | undefined;
+    speed?(start: number, end: number): number | undefined;
 
     /**
      * Optional synchronous certificate for an explicitly resolved initial
@@ -120,7 +120,7 @@ export namespace IAutoMovieProjectileFirstContact {
     nearest(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      seconds: number,
+      t: number,
     ): IAutoMovieProjectileFirstContact.INearest;
   }
 
@@ -170,10 +170,10 @@ export namespace IAutoMovieProjectileFirstContact {
    */
   export interface ISpan {
     /** Finite first second relative to this flight's launch. */
-    from: number;
+    start: number;
 
     /** Finite last second relative to launch, strictly greater than from. */
-    to: number;
+    end: number;
   }
 
   /**
@@ -190,7 +190,7 @@ export namespace IAutoMovieProjectileFirstContact {
      * Finite last launch-relative second, after the requested start and no
      * later than the requested end.
      */
-    to: number;
+    end: number;
 
     /**
      * Finite reference velocity of the shape's parent origin, world metres per

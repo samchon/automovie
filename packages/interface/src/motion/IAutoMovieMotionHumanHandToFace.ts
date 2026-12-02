@@ -56,10 +56,10 @@ export namespace IAutoMovieMotionHumanHandToFace {
   /** Numeric bounds for a face hold duration range, in seconds. */
   export interface ISecondsRange {
     /** Inclusive minimum duration. */
-    readonly minimumSeconds: number;
+    readonly minimumDuration: number;
 
     /** Inclusive maximum duration. */
-    readonly maximumSeconds: number;
+    readonly maximumDuration: number;
   }
 
   /** An evenly drawn hold duration bounded by its lower and upper seconds. */

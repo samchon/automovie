@@ -47,8 +47,8 @@ export function crawlWhole(
       "leftArm",
       "rightArm",
     ],
-    from: 0,
-    to: duration,
+    start: 0,
+    end: duration,
     write:
       down !== null
         ? (
@@ -66,7 +66,7 @@ export function crawlWhole(
             body,
             entered,
             CrawlData.DOWN,
-            (t: number): number => clock.progress("start", "down", t),
+            (t: number): number => clock.ratio("start", "down", t),
             crawling,
             standing,
           ),

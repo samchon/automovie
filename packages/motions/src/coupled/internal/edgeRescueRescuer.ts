@@ -193,7 +193,7 @@ export function edgeRescueRescuer(
   const placed: IPlacedStance[] = [
     {
       contacts: feet,
-      seconds: 0.3,
+      duration: 0.3,
       event: "stand",
       prefer: GET_UP_POSES_POSES.stood,
     },
@@ -203,12 +203,12 @@ export function edgeRescueRescuer(
         bear("leftHand", "handL", back(0.2, BRACE)),
         bear("rightHand", "handR", back(0.2, -BRACE)),
       ],
-      seconds: scene.release / 2 - 0.15,
+      duration: scene.release / 2 - 0.15,
       event: "down",
     },
     {
       contacts: prone,
-      seconds: scene.release / 2 - 0.15,
+      duration: scene.release / 2 - 0.15,
       event: "reach",
       prefer: REACHING,
       // Prone, the free hand lets go of the top and rests as the lying pose
@@ -217,7 +217,7 @@ export function edgeRescueRescuer(
     },
     {
       contacts: prone,
-      seconds: scene.haul - scene.release,
+      duration: scene.haul - scene.release,
       event: "catch",
       prefer: REACHING,
     },
@@ -231,7 +231,7 @@ export function edgeRescueRescuer(
           brace,
           grip("haulMid", scene.gripAt(scene.haul + half)),
         ],
-        seconds: half,
+        duration: half,
         event: "haul",
         // Hauling, the trunk rises off the top onto the knees.
         free: ["front"],
@@ -242,12 +242,12 @@ export function edgeRescueRescuer(
           brace,
           grip("haulTop", scene.gripAt(scene.kneel)),
         ],
-        seconds: half,
+        duration: half,
         event: "hauled",
       },
       {
         contacts: knees(kneelAt),
-        seconds: scene.end - scene.kneel,
+        duration: scene.end - scene.kneel,
         event: "kneel",
         prefer: GET_UP_POSES_POSES.halfKneel,
       },
@@ -286,7 +286,7 @@ export function edgeRescueRescuer(
   });
 
   // The shared grip: the right hand on the scene's grip path from the catch to the haul's end.
-  const span: number = plan.duration;
+  const span: number = plan.end;
   const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.scale(scene.out, -0.2),
     {
@@ -338,8 +338,8 @@ export function edgeRescueRescuer(
       part: "rightHand",
       kind: "grip",
       support: { kind: "person", subject: p.partner, bone: "rightHand" },
-      from: ratio(scene.caught),
-      to: ratio(scene.kneel),
+      start: ratio(scene.caught),
+      end: ratio(scene.kneel),
     });
   return { ...plan, posture, contacts, base: { kind: "kneeling" } };
 }

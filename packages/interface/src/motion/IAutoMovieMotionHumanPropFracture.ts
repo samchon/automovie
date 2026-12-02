@@ -65,7 +65,7 @@ export namespace IAutoMovieMotionHumanPropFracture {
     contact: IAutoMovieInteractionEvent;
 
     /** The visible pieces at a finite film second, or null before the contact. */
-    at(seconds: number): readonly IPlaced<Piece>[] | null;
+    at(t: number): readonly IPlaced<Piece>[] | null;
   }
 
   /** The `budget` of `IRequest`. */

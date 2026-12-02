@@ -341,7 +341,7 @@ export namespace IAutoMovieMotionHumanTouch {
      * The region at a second.
      *
      * @param posture The posture written so far in this frame.
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM metadata borrowed only
      *   during this invocation.
      * @returns The region's point in world metres and its unit normal, pointing
@@ -349,7 +349,7 @@ export namespace IAutoMovieMotionHumanTouch {
      */
     region(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 
@@ -512,14 +512,14 @@ export namespace IAutoMovieMotionHumanTouch {
      * (`IAutoMovieHumanLimbGoal.rests`); none when absent.
      *
      * @param posture The posture written so far in this frame.
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM metadata borrowed only
      *   during this invocation.
      * @returns The colliders, placed in the world, kept clear of and rested on.
      */
     others?(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieHumanLimbGoal, "clear" | "rests">;
   }

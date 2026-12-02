@@ -171,7 +171,7 @@ export namespace AutoMovieMotionHumanTrace {
   ): IAutoMovieMotionHumanPreparedPart {
     if (
       props.effector.type === "held" ||
-      props.shares !== undefined ||
+      props.ratios !== undefined ||
       props.elbow !== undefined
     )
       return pendingAuthoringMember(
@@ -181,8 +181,8 @@ export namespace AutoMovieMotionHumanTrace {
     const hand: IAutoMovieMotionHumanEffectorHand = handOf(props.effector);
     const side: AutoMovieHumanSide = hand.side;
     const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
-    const begins: number = props.phases.at(props.from);
-    const ends: number = props.phases.at(props.to);
+    const begins: number = props.phases.time(props.start);
+    const ends: number = props.phases.time(props.end);
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const traced: IHumanTraceTimed = humanTraceTimed(context, {
       path: props.path,
@@ -190,7 +190,7 @@ export namespace AutoMovieMotionHumanTrace {
       from: begins,
       to: ends,
       axis: "to",
-      label: String(props.to),
+      label: String(props.end),
       uses,
     });
     const size: IHumanTraceSize = traced.size;
@@ -289,7 +289,7 @@ export namespace AutoMovieMotionHumanTrace {
               props.frame,
               side === "left" ? "leftHand" : "rightHand",
               spans,
-              props.phases.duration,
+              props.phases.end,
             ),
       defaults: uses,
       variations: size.use === undefined ? [] : [size.use],

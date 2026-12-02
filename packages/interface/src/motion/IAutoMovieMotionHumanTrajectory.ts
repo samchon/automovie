@@ -35,7 +35,7 @@ export namespace IAutoMovieMotionHumanTrajectory {
      * metres.
      */
     posture: (
-      seconds: number,
+      t: number,
       along: number,
     ) => IAutoMovieMotionHumanPosture;
 
@@ -43,15 +43,15 @@ export namespace IAutoMovieMotionHumanTrajectory {
      * Where the extrapolated centre of mass is asked at a second, world metres
      * along the heading.
      */
-    target: (seconds: number) => number;
+    target: (t: number) => number;
 
     /** The span's first second. */
-    from: number;
+    start: number;
 
     /** The span's last second. */
-    to: number;
+    end: number;
 
     /** The hips' place at the span's first second, metres along the heading. */
-    start: number;
+    startPosition: number;
   }
 }

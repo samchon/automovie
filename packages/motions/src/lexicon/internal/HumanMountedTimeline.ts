@@ -51,7 +51,7 @@ export function prepareHumanMountedTimeline(
     const index: number = Math.max(0, find(t) - 1);
     return {
       index,
-      share: AutoMovieEngineMotionSampling.minimumJerkShare(
+      ratio: AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.max(0, Math.min(1, (t - starts[index]!) / spans[index]!)),
       ),
     };
@@ -79,7 +79,7 @@ export function prepareHumanMountedTimeline(
         side === "left" ? leftNamed : rightNamed;
       const entered: boolean = side === "left" ? leftEntered : rightEntered;
       return (t: number): number => {
-        const { index, share }: IAutoMovieMotionHumanMounted.IPhase = at(t);
+        const { index, ratio: share }: IAutoMovieMotionHumanMounted.IPhase = at(t);
         const now: boolean = named[index]!;
         const was: boolean = index > 0 ? named[index - 1]! : entered;
         return now ? (was ? 1 : share) : was ? 1 - share : 0;
@@ -125,8 +125,8 @@ export function prepareHumanMountedTimeline(
             } else
               out.push({
                 ...one.support.window,
-                from: one.from,
-                to: starts[i]! / duration,
+                start: one.from,
+                end: starts[i]! / duration,
               });
           open = kept;
           opened = stays;
@@ -159,8 +159,8 @@ export function prepareHumanMountedTimeline(
       for (const { id, from } of open)
         out.push({
           ...last[id]!.window,
-          from,
-          to: 1,
+          start: from,
+          end: 1,
         });
       return out;
     },

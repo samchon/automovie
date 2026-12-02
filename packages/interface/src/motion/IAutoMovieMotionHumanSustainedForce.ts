@@ -18,10 +18,10 @@ export interface IAutoMovieMotionHumanSustainedForce {
   at: IAutoMovieHumanForceSite;
 
   /** Film seconds, start. */
-  from: number;
+  start: number;
 
   /** Film seconds, end. */
-  to: number;
+  end: number;
 
   /** World newtons on the body, constant or a pure function of film seconds. */
   force: IAutoMovieMotionHumanSustainedForceValue;

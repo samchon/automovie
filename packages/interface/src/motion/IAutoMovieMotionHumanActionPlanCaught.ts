@@ -14,8 +14,8 @@ export interface IAutoMovieMotionHumanActionPlanCaught {
   /**
    * The object's centre at a second of the action.
    *
-   * @param seconds Seconds since the action's start.
+   * @param t Seconds since the action's start.
    * @returns World metres.
    */
-  object(seconds: number): IAutoMovieVector3;
+  object(t: number): IAutoMovieVector3;
 }

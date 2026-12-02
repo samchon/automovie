@@ -11,8 +11,8 @@ export function retimeHumanTrackBase(
   { offset, scale }: IHumanRetiming,
 ): IAutoMovieMotionHumanPreparedTrackBase {
   return {
-    from: offset + scale * track.from,
-    to: offset + scale * track.to,
+    start: offset + scale * track.start,
+    end: offset + scale * track.end,
     ...(track.weight === undefined
       ? {}
       : { weight: retimeHumanCurve(track.weight, offset, scale) }),

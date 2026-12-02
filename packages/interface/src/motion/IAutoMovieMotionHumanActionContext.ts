@@ -74,24 +74,24 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   entry: IAutoMovieMotionHumanEntryState;
 
   /** Film second of the action's time zero. */
-  start: number;
+  offset: number;
 
   /**
    * The film second of an earlier anchor or cue, when planning in a
    * performance.
    */
-  instant?: IAutoMovieMotionHumanActionContext.Instant;
+  time?: IAutoMovieMotionHumanActionContext.Instant;
 
   /**
    * A target's world point and outward unit normal at a film second.
    *
    * @param target The target.
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The aim.
    */
   aim(
     target: IAutoMovieMotionTarget,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPerformanceAim.IResult;
 
   /**
@@ -255,11 +255,11 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * reads them to size its response; none acts by itself. Absent on a context
    * built outside a performance.
    *
-   * @param from Seconds since the action's start.
-   * @param to Seconds since the action's start, at least `from`.
+   * @param start Seconds since the action's start.
+   * @param end Seconds since the action's start, at least `from`.
    * @returns The forces, in the order the performance was given them.
    */
-  forces?(from: number, to: number): readonly IAutoMovieMotionHumanForce[];
+  forces?(start: number, end: number): readonly IAutoMovieMotionHumanForce[];
 
   /**
    * What the performer's next action on a prop demands of a grasp this action
@@ -339,7 +339,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
 /** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
   /** Resolve an event of an earlier action or a cue track into film seconds. */
-  export type Instant = (at: AutoMovieMotionHumanScheduledInstant) => number;
+  export type Instant = (event: AutoMovieMotionHumanScheduledInstant) => number;
 
   /** The action an overlay is performed over. */
   export interface ICarrier {
@@ -350,10 +350,10 @@ export namespace IAutoMovieMotionHumanActionContext {
      * Its posture at a second of the overlay, held at its ends, with the goals
      * its motion leaves open.
      */
-    posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+    posture: (t: number) => IAutoMovieMotionHumanPosture;
 
     /** Its root's frame and motion at a second of the overlay. */
-    frame: (seconds: number) => IAutoMovieMotionFrameSample;
+    frame: (t: number) => IAutoMovieMotionFrameSample;
 
     /**
      * The first prop it plants a foot on, which carries an overlay that begins
@@ -435,7 +435,7 @@ export namespace IAutoMovieMotionHumanActionContext {
      * The share of this action's uncut duration the cut falls at, in [0, 1];
      * absent when the cut is at an event.
      */
-    share?: number;
+    ratio?: number;
 
     /**
      * What the next action plants on the floor ahead as it is entered

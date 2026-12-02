@@ -41,12 +41,12 @@ export function prepareDanceBeats(
           .filter(
             (c: IAutoMovieScheduleCue): boolean =>
               c.name === (lock.event ?? "beat") &&
-              c.seconds >= context.start - 1e-9,
+              c.time >= context.offset - 1e-9,
           )
           .slice(0, beats)
           // Cues rounded just below the boundary are on the start instant.
           .map((c: IAutoMovieScheduleCue): number =>
-            Math.max(0, c.seconds - context.start),
+            Math.max(0, c.time - context.offset),
           );
   if (
     lock !== undefined &&

@@ -132,9 +132,9 @@ export namespace HumanPerformanceHold {
         let primary: IAutoMovieMotionHumanSharedCarry.IPreparedRole | undefined;
         for (const role of episode.roles)
           if (
-            role.from <= t &&
-            t < role.to &&
-            (primary === undefined || primary.from <= role.from)
+            role.start <= t &&
+            t < role.end &&
+            (primary === undefined || primary.start <= role.start)
           )
             primary = role;
         return primary === undefined || flying(t, since) !== undefined
@@ -171,7 +171,7 @@ export namespace HumanPerformanceHold {
       prop: subject,
       grips,
       grip: w,
-      time: w.from,
+      time: w.start,
       path: [],
     });
   }
@@ -218,13 +218,13 @@ export namespace HumanPerformanceHold {
           "name two performers, different handles and separate played anchors",
         );
       if (
-        episode.from < 0 ||
-        episode.from !== Math.min(first.from, second.from) ||
-        episode.to !== Math.max(first.to, second.to) ||
+        episode.start < 0 ||
+        episode.start !== Math.min(first.start, second.start) ||
+        episode.end !== Math.max(first.end, second.end) ||
         episode.roles.some(
-          (role) => role.from > episode.settled || role.to < episode.settled,
+          (role) => role.start > episode.settled || role.end < episode.settled,
         ) ||
-        Math.max(first.from, second.from) >= Math.min(first.to, second.to)
+        Math.max(first.start, second.start) >= Math.min(first.end, second.end)
       )
         refuseHumanSharedCarry(
           episode,
@@ -246,9 +246,9 @@ export namespace HumanPerformanceHold {
       state.sharedCarry.push(prepared);
     }
     for (const { sharedCarry: episodes } of carried) {
-      episodes.sort((a, b) => a.from - b.from);
+      episodes.sort((a, b) => a.start - b.start);
       for (let i: number = 1; i < episodes.length; ++i)
-        if (episodes[i - 1]!.to >= episodes[i]!.from)
+        if (episodes[i - 1]!.end >= episodes[i]!.start)
           refuseHumanSharedCarry(
             episodes[i]!,
             "place nonoverlapping episodes on separate intervals",
@@ -316,9 +316,9 @@ export namespace HumanPerformanceHold {
       const window: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
         active ?? released;
       if (window === undefined) return prop.frame;
-      const time: number = Math.min(t, window.to);
+      const time: number = Math.min(t, window.end);
       const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] =
-        [...path, { subject, seconds: t }];
+        [...path, { subject, time: t }];
       function moved(
         w: IAutoMovieMotionHumanPerformanceState.IGrip,
       ): IAutoMovieRigidTransform {
@@ -367,7 +367,7 @@ export namespace HumanPerformanceHold {
       if (
         steady !== undefined &&
         window === active &&
-        Math.abs(steady.from - active.from) <= 1e-6
+        Math.abs(steady.start - active.start) <= 1e-6
       )
         return HumanPropHold.fit(hold(window), hold(steady));
 
@@ -380,9 +380,9 @@ export namespace HumanPerformanceHold {
       ) {
         const ending: IHumanCustody = selectHumanCustody(grips, time, false);
         if (
-          ending.active?.to === time &&
-          ending.steady?.to === time &&
-          Math.abs(ending.active.from - ending.steady.from) <= 1e-6
+          ending.active?.end === time &&
+          ending.steady?.end === time &&
+          Math.abs(ending.active.start - ending.steady.start) <= 1e-6
         )
           return HumanPropHold.fit(hold(ending.active), hold(ending.steady));
       }

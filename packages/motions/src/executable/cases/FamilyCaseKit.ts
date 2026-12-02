@@ -146,7 +146,7 @@ export namespace FamilyCaseKit {
    * Returns: The instants.
    */
   export function times(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "duration">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "end">,
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
@@ -154,9 +154,9 @@ export namespace FamilyCaseKit {
       seconds,
       label,
     }));
-    const count: number = Math.ceil(performance.duration / step - 1e-9);
+    const count: number = Math.ceil(performance.end / step - 1e-9);
     for (let i: number = 0; i <= count; i++) {
-      const seconds: number = Math.min(performance.duration, i * step);
+      const seconds: number = Math.min(performance.end, i * step);
       if (out.every((t) => Math.abs(t.seconds - seconds) > step / 4))
         out.push({ seconds, label: `${seconds.toFixed(2)} s` });
     }
@@ -279,7 +279,7 @@ export namespace FamilyCaseKit {
     let worst: IStabilityWorst = { value: Infinity, at: from };
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
       const at: number = Math.min(
-        performance.duration - 1 / 120,
+        performance.end - 1 / 120,
         Math.max(1 / 120, t),
       );
       const value: number = everydayVerdicts.stability(
@@ -371,7 +371,7 @@ interface IEventSegment {
   /*
    * Film seconds it starts.
    */
-  start: IAutoMovieMotionHumanSegment["start"];
+  start: IAutoMovieMotionHumanSegment["offset"];
 
   /*
    * Its plan's events and duration.

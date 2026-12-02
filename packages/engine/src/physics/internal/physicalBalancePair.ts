@@ -193,7 +193,7 @@ export namespace physicalBalancePair {
           },
           ...(timing
             ? {
-                seconds: planned.seconds,
+                duration: planned.seconds,
                 viable: planned.viable,
                 violation: planned.violation,
               }

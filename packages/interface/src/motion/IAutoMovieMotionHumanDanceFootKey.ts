@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
  */
 export interface IAutoMovieMotionHumanDanceFootKey {
   /** Action seconds the foot arrives. */
-  at: number;
+  time: number;
 
   /** Action seconds it leaves for the next key, at or after `at`. */
   leave: number;
@@ -28,8 +28,8 @@ export interface IAutoMovieMotionHumanDanceFootKey {
    * The placement while it dwells, for a foot that turns as it bears (a
    * pirouette's supporting foot); `place` throughout when absent.
    *
-   * @param seconds Action seconds within the dwell.
+   * @param t Action seconds within the dwell.
    * @returns The placement.
    */
-  hold?(seconds: number): IAutoMovieMotionHumanFoot.IPlacement;
+  hold?(t: number): IAutoMovieMotionHumanFoot.IPlacement;
 }

@@ -94,11 +94,11 @@ export namespace ProjectileContinueImplementation {
           deceleration > 0 ? speed / deceleration : speed > 0 ? Infinity : 0;
         return {
           kind: "roll",
-          from: hit.time,
+          start: hit.time,
           origin: state.position,
           velocity,
           deceleration,
-          until: hit.time + lasting,
+          end: hit.time + lasting,
           ...held,
         };
       }
@@ -108,7 +108,7 @@ export namespace ProjectileContinueImplementation {
           const speed: number = AutoMovieEngineVector3.length(state.velocity);
           return {
             kind: "rest",
-            from: hit.time,
+            start: hit.time,
             position:
               speed > 0
                 ? AutoMovieEngineVector3.add(
@@ -221,7 +221,7 @@ export namespace ProjectileContinueImplementation {
             );
           return {
             kind: "flight",
-            from: hit.time,
+            start: hit.time,
             ...(ball === undefined
               ? {}
               : {
@@ -260,7 +260,7 @@ export namespace ProjectileContinueImplementation {
           admit("speed loss", outcome.loss, 1);
           return {
             kind: "flight",
-            from: hit.time,
+            start: hit.time,
             projectile: relaunched(projectile, {
               origin: state.position,
               velocity: AutoMovieEngineVector3.scale(

@@ -42,7 +42,7 @@ export function HumanRoundaboutPush(
     arrivalFacing: "path",
     ...(via === undefined ? {} : { via: via.map(world) }),
   };
-  const { seconds } = AutoMovieMotionHumanBase.route(context, route);
+  const { duration: seconds } = AutoMovieMotionHumanBase.route(context, route);
   // The hand takes the bar early in the walk, within its first half on a walk
   // shorter than twice `REACH`, so both phases last.
   const reach: number = Math.min(REACH, seconds / 2);
@@ -58,16 +58,16 @@ export function HumanRoundaboutPush(
     base: AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
     }),
     parts: [
       AutoMovieMotionHumanGrip.on(context, {
         phases,
         target: { type: "site", entity: on, site: bar },
         side: hand,
-        from: "start",
-        at: "push",
+        start: "start",
+        time: "push",
         take: false,
       }),
     ],

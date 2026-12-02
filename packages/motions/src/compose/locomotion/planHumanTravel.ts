@@ -39,23 +39,23 @@ export function planHumanTravel<Instant extends string>(
   props: IAutoMovieMotionHumanBase.ITravel<Instant>,
 ): IHumanPlan {
   if (props.pass !== undefined) return passing(context, props, props.pass);
-  const start: number = props.phases.at(props.from);
-  const end: number = props.phases.at(props.to);
+  const start: number = props.phases.time(props.start);
+  const end: number = props.phases.time(props.end);
   const walked: IHumanPlan = prepareRouted(context, props)(start);
   const seconds: number = walked.duration;
   if (end - start < seconds - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "from",
-      value: props.from,
+      value: props.start,
       feasible:
         end - seconds >= 0
           ? { kind: "range", minimum: 0, maximum: end - seconds, unit: "s" }
           : null,
-      reason: `the route takes ${seconds.toFixed(3)} s, but "${String(props.to)}" falls ${(end - start).toFixed(3)} s after "${String(props.from)}"`,
+      reason: `the route takes ${seconds.toFixed(3)} s, but "${String(props.end)}" falls ${(end - start).toFixed(3)} s after "${String(props.start)}"`,
       fix: "open the travel earlier, or size its phase by AutoMovieMotionHumanBase.route",
     });
-  const duration: number = props.phases.duration;
+  const duration: number = props.phases.end;
   // A walk ratio as a ratio of the act: the walk runs from `start`, and a
   // window open at the walk's start or end stays open to the act's.
   function shifted(ratio: number): number {
@@ -83,7 +83,7 @@ export function planHumanTravel<Instant extends string>(
     events: walked.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
-        share: shifted(event.share),
+        ratio: shifted(event.ratio),
       }),
     ),
     contacts: walked.contacts.map(
@@ -91,8 +91,8 @@ export function planHumanTravel<Instant extends string>(
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...window,
-        from: window.from <= 0 ? 0 : shifted(window.from),
-        to: window.to >= 1 ? 1 : shifted(window.to),
+        start: window.start <= 0 ? 0 : shifted(window.start),
+        end: window.end >= 1 ? 1 : shifted(window.end),
       }),
     ),
     base: walked.base ?? { kind: "standing" },
@@ -310,9 +310,9 @@ function passing<Instant extends string>(
   props: IAutoMovieMotionHumanBase.ITravel<Instant>,
   pass: IAutoMovieMotionHumanBase.IPass<Instant>,
 ): IHumanPlan {
-  const start: number = props.phases.at(props.from);
-  const at: number = props.phases.at(pass.at);
-  const end: number = props.phases.at(props.to);
+  const start: number = props.phases.time(props.start);
+  const at: number = props.phases.time(pass.time);
+  const end: number = props.phases.time(props.end);
   const walks: IHumanPlan[] = preparePlanHumanRoute(context, {
     ...props,
     pass: pass.target,
@@ -325,21 +325,21 @@ function passing<Instant extends string>(
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "pass.at",
-      value: pass.at,
+      value: pass.time,
       feasible: null,
-      reason: `the walk to the passed frame takes ${one.toFixed(3)} s, but "${String(pass.at)}" falls ${(at - start).toFixed(3)} s after "${String(props.from)}"`,
+      reason: `the walk to the passed frame takes ${one.toFixed(3)} s, but "${String(pass.time)}" falls ${(at - start).toFixed(3)} s after "${String(props.start)}"`,
       fix: "pass the frame later, or size its phase by AutoMovieMotionHumanBase.route with pass (its first leg)",
     });
   if (end - at < two - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",
-      value: props.to,
+      value: props.end,
       feasible: null,
-      reason: `the walk on from the passed frame takes ${two.toFixed(3)} s, but "${String(props.to)}" falls ${(end - at).toFixed(3)} s after "${String(pass.at)}"`,
+      reason: `the walk on from the passed frame takes ${two.toFixed(3)} s, but "${String(props.end)}" falls ${(end - at).toFixed(3)} s after "${String(pass.time)}"`,
       fix: "arrive later, or size its phase by AutoMovieMotionHumanBase.route with pass (its second leg)",
     });
-  const duration: number = props.phases.duration;
+  const duration: number = props.phases.end;
   const arrival: number = at + two;
   const rest: number = duration - arrival;
   const held: IAutoMovieMotionHumanPosture = first.posture(one);
@@ -393,7 +393,7 @@ function passing<Instant extends string>(
         .map(
           (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
             ...event,
-            share: early(event.share),
+            ratio: early(event.ratio),
           }),
         ),
       ...second.events.map(
@@ -405,7 +405,7 @@ function passing<Instant extends string>(
               numbered === null
                 ? event.name
                 : `${numbered[1]}${Number(numbered[2]) + counted(numbered[1]!)}`,
-            share: late(event.share),
+            ratio: late(event.ratio),
           };
         },
       ),
@@ -416,8 +416,8 @@ function passing<Instant extends string>(
           window: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...window,
-          from: window.from <= 0 ? 0 : early(window.from),
-          to: window.to >= 1 ? at / duration : early(window.to),
+          start: window.start <= 0 ? 0 : early(window.start),
+          end: window.end >= 1 ? at / duration : early(window.end),
         }),
       ),
       ...second.contacts.map(
@@ -425,8 +425,8 @@ function passing<Instant extends string>(
           window: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...window,
-          from: window.from <= 0 ? at / duration : late(window.from),
-          to: window.to >= 1 ? 1 : late(window.to),
+          start: window.start <= 0 ? at / duration : late(window.start),
+          end: window.end >= 1 ? 1 : late(window.end),
         }),
       ),
     ],

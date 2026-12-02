@@ -32,7 +32,7 @@ export function prepareHumanRegripTwist(
 ): (ratio: number) => IAutoMovieHumanLimbGoal {
   const { hand, goal } = humanRegripStill(context, side);
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
-  const frame: IAutoMovieRigidTransform = read.frame(context.start);
+  const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   const found: IHumanRegripLine = prepareHumanRegripLine(read.prop, axis)(frame);
   // The goal turns about a world line: the preceding grasp's elbow choice
   // and joint reference would compete with the rotation that keeps it.

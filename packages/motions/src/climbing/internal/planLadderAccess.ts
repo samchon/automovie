@@ -79,7 +79,7 @@ export function planLadderAccess(
       "the named landing needs a fixed surface with width and depth",
     );
 
-  const model: IAutoMovieRigidTransform = landing.frame(context.start);
+  const model: IAutoMovieRigidTransform = landing.frame(context.offset);
   const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     model.position,
     AutoMovieEngineQuaternion.rotateVector(
@@ -184,7 +184,7 @@ export function planLadderAccess(
   )
     return refuse("the ladder must remain fixed through the transfer");
   const readRails: ladderAccessRails.IPair | undefined =
-    ladderAccessRails.prepareRead(ladderProp, frame)(context.start);
+    ladderAccessRails.prepareRead(ladderProp, frame)(context.offset);
   if (readRails === undefined)
     return refuse("the top transfer needs two fixed side rails on the ladder");
   // Bound after narrowing: the hoisted `hand` below reads it.
@@ -436,7 +436,7 @@ export function planLadderAccess(
               placing.contact,
           ),
           event: "landingEntry",
-          seconds: planLadderAccessBounds.SETTLE,
+          duration: planLadderAccessBounds.SETTLE,
           prefer: GET_UP_POSES_POSES.stood,
         },
         {
@@ -445,7 +445,7 @@ export function planLadderAccess(
               placing.contact,
           ),
           event: "leftEdge",
-          seconds: planLadderAccessBounds.BEAT,
+          duration: planLadderAccessBounds.BEAT,
           prefer: GET_UP_POSES_POSES.stood,
         },
         // Each key is solved from the one before; a descent that starts on
@@ -641,7 +641,7 @@ function ladderStances(
           contact !== undefined,
       ),
       event: step.event,
-      seconds: step.seconds ?? planLadderAccessBounds.BEAT,
+      duration: step.seconds ?? planLadderAccessBounds.BEAT,
       ...(step.stood === true ? { prefer: GET_UP_POSES_POSES.stood } : {}),
     });
   }

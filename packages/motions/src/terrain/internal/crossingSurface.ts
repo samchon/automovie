@@ -81,7 +81,7 @@ export namespace crossingSurface {
         ref.point,
         "the crossing needs a fixed level and dimensioned surface",
       );
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       world.rotation,
       surface.frame.rotation,

@@ -173,20 +173,20 @@ export function manipulatePlan(
     (part: ManipulatePlanContactsPart): IAutoMovieMotionHumanContactWindow => ({
       part,
       kind: "plant",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "ground" },
     }),
   );
   return {
-    duration,
+    end: duration,
     events: presses.map(
       (
         press: IAutoMovieMotionHumanManipulate.IPress,
         index: number,
       ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
         name: `press${index + 1}`,
-        share: press.time / duration,
+        ratio: press.time / duration,
       }),
     ),
     contacts,

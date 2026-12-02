@@ -57,7 +57,7 @@ export function ballStrikeCases(
       AutoMovieEngineBoneIndex.rightToes
     ]!.worldPosition;
     let under: number = Infinity;
-    for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
+    for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
       for (const s of humanFootSockets(
         who.body,
         performance.bones("a", t),

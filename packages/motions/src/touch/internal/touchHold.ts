@@ -72,8 +72,8 @@ export namespace touchHold {
   export function prepareHolding(
     clock: IAutoMovieMotionClock,
   ): (t: number) => boolean {
-    const ready: number = clock.at("ready");
-    const relax: number = clock.at("relax");
+    const ready: number = clock.time("ready");
+    const relax: number = clock.time("relax");
     return (t: number): boolean => ready <= t && t < relax;
   }
 
@@ -160,7 +160,7 @@ export namespace touchHold {
     const holding: (t: number) => boolean = prepareHolding(clock);
     return (_: IAutoMovieMotionHumanPosture, t: number): IPerceivedResult2 => {
       const bones: ReturnType<typeof partner.bones> = partner.bones(
-        context.start +
+        context.offset +
           t -
           (holding(t) ? HumanPerception.HELD : HumanPerception.REACTION),
         requested,
@@ -197,7 +197,7 @@ export namespace touchHold {
     clock: IAutoMovieMotionClock,
     perceived: IAutoMovieMotionHumanTouch.ITouch["region"],
   ): IPerceivedResult {
-    const start: number = clock.at("start");
+    const start: number = clock.time("start");
     const colliders: ReturnType<typeof prepareOthers> = prepareOthers(
       context,
       target,

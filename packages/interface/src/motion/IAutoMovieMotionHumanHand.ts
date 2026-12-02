@@ -91,9 +91,9 @@ export namespace IAutoMovieMotionHumanHand {
      */
     curl?: number;
     /** The instant the shape starts forming. */
-    from: Instant;
+    start: Instant;
     /** The instant it is gone; held to the action's end when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /** A closure's inputs. */
@@ -168,9 +168,9 @@ export namespace IAutoMovieMotionHumanHand {
     /** The grip kind; the affordance's own when absent. */
     grip?: AutoMovieGripKind;
     /** The instant the digits are closed. */
-    at: Instant;
+    start: Instant;
     /** The instant they open; held to the action's end when absent. */
-    until?: Instant;
+    end?: Instant;
     /**
      * The hand opens before it closes: from `open.from` the digits leave their
      * angles for `open.shape`'s, peaking at the defaults key `grip.preshapePeak`'s
@@ -188,7 +188,7 @@ export namespace IAutoMovieMotionHumanHand {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The instant the digits start opening; before the closing instant. */
-    from: Instant;
+    start: Instant;
     /** The shape they open to; `flat` when absent. */
     shape?: Shape;
   }
@@ -222,19 +222,19 @@ export namespace IAutoMovieMotionHumanHand {
     /** How far the tip goes down, metres. */
     travel: number;
     /** The instant the tip, resting on the target, starts down. */
-    from: Instant;
+    start: Instant;
     /** The instant the tip is fully down. */
-    at: Instant;
+    time: Instant;
     /**
      * The instant it starts to lift; held down for the defaults key `press.hold`
      * after `at` when absent.
      */
-    until?: Instant;
+    holdEnd?: Instant;
     /**
      * The instant it is back up on the target; as long after the lift starts as the
      * descent took when absent.
      */
-    to?: Instant;
+    end?: Instant;
     /**
      * The articulation of the target's prop the straight press moves with the tip,
      * from its entry value to the declared `travel` and back. The target must be a
@@ -257,13 +257,13 @@ export namespace IAutoMovieMotionHumanHand {
     /** The digit and its contact site, which rides a hinge or slider. */
     by: IAutoMovieMotionHumanHeldWork.IDigit;
     /** The instant the joint begins moving from its entry travel. */
-    from: Instant;
+    start: Instant;
     /** The instant the joint reaches its full declared travel. */
-    at: Instant;
+    time: Instant;
     /** The instant the joint starts to return. May coincide with `at`. */
-    until: Instant;
+    holdEnd: Instant;
     /** The instant the joint returns to its entry travel. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -282,19 +282,19 @@ export namespace IAutoMovieMotionHumanHand {
     /** The keys, at least one, each pressed by a different digit. */
     keys: readonly IChordKey[];
     /** The instant the tips, resting on their keys, start down. */
-    from: Instant;
+    start: Instant;
     /** The instant the tips are fully down. */
-    at: Instant;
+    time: Instant;
     /**
      * The instant they start to lift; held down for the defaults key `press.hold`
      * after `at` when absent.
      */
-    until?: Instant;
+    holdEnd?: Instant;
     /**
      * The instant they are back up on their keys; as long after the lift starts as
      * the descent took when absent.
      */
-    to?: Instant;
+    end?: Instant;
   }
 
   /** One key of a chord and the digit that presses it. */
@@ -315,7 +315,7 @@ export namespace IAutoMovieMotionHumanHand {
     /** The key's or string's contact frame. */
     target: IAutoMovieMotionFrameTarget;
     /** The second the note sounds, since the action's start. */
-    seconds: number;
+    time: number;
     /**
      * The note's pitch on a piano keyboard, a MIDI note number (60 is middle C);
      * its pitch class tells a black key (C#, D#, F#, G#, A#) from a white one.
@@ -362,7 +362,7 @@ export namespace IAutoMovieMotionHumanHand {
      */
     key: string;
     /** The instant the key is struck. */
-    at: Instant;
+    time: Instant;
   }
 
   /** One note's or keystroke's assigned digit. */
@@ -432,18 +432,18 @@ export namespace IAutoMovieMotionHumanHand {
     curl?: number;
 
     /** Seconds since the action's start from which the hand is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the hand is written. */
-    to: number;
+    end: number;
 
     /**
      * How far the hand is from the relaxed cascade to the shape.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns A value in [0, 1].
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
   }
 
   /** A surface on a digit's distal phalanx: its tip or its pad. */
@@ -667,7 +667,7 @@ export namespace IAutoMovieMotionHumanHand {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The typing starts. */
-    from: Instant;
+    start: Instant;
 
     /** The keyboard prop's subject. */
     keyboard: string;
@@ -688,10 +688,10 @@ export namespace IAutoMovieMotionHumanHand {
   /** How long typing takes. */
   export interface ITypeMeasure {
     /** Each keystroke's second since the typing starts. */
-    strokes: readonly number[];
+    times: readonly number[];
 
     /** The whole typing, seconds. */
-    seconds: number;
+    duration: number;
   }
 
   /**
@@ -701,10 +701,10 @@ export namespace IAutoMovieMotionHumanHand {
    */
   export interface IAperture {
     /** The second the digits start opening, since the action's start. */
-    from: number;
+    start: number;
 
     /** The share of the way from `from` to the closure at which they peak, 0 to 1. */
-    peak: number;
+    peakRatio: number;
 
     /** The open digits' angles, clinical degrees by bone. */
     joints: IAutoMovieMotionHumanPosture["joints"];
@@ -728,7 +728,7 @@ export namespace IAutoMovieMotionHumanHand {
     keys: readonly ISequenceKey<Instant>[];
 
     /** The digits leave their entry angles; the act's start when absent. */
-    from?: Instant;
+    start?: Instant;
 
     /** The digits are back at their entry angles; they stay when absent. */
     back?: Instant;
@@ -746,7 +746,7 @@ export namespace IAutoMovieMotionHumanHand {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The instant of the key. */
-    at: Instant;
+    time: Instant;
 
     /** The digits the key states, each once; the others keep their last. */
     digits: readonly ISequenceDigit[];
@@ -787,16 +787,16 @@ export namespace IAutoMovieMotionHumanHand {
     steady?: IAutoMovieMotionFrameTargetSite;
 
     /** The hand leaves for the fastener. */
-    from: Instant;
+    start: Instant;
 
     /** The pinch closes. */
-    at: Instant;
+    time: Instant;
 
     /** The fastener is through or drawn. */
-    until: Instant;
+    holdEnd: Instant;
 
     /** The hands are back; they stay when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /** What `fasten` works. */
@@ -828,13 +828,13 @@ export namespace IAutoMovieMotionHumanHand {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The hands leave for the instrument. */
-    from: Instant;
+    start: Instant;
 
     /** The second every note's onset counts from. */
-    at: Instant;
+    time: Instant;
 
     /** The hands are back; they stay when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /** What `voice` plays. */
@@ -849,7 +849,7 @@ export namespace IAutoMovieMotionHumanHand {
     pitch: number;
 
     /** Its onset, seconds since the passage starts, 0 or more. */
-    onset: number;
+    time: number;
 
     /** How long it sounds, seconds, positive. */
     duration: number;

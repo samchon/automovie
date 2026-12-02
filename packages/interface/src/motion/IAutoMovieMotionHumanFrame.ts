@@ -31,7 +31,7 @@ export namespace IAutoMovieMotionHumanFrame {
     target: IAutoMovieMotionFrameTarget;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
 
     /**
      * Seconds earlier another performer's pose is read: a reaction delay. None
@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanFrame {
     in: IAutoMovieMotionFrameTarget;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -77,7 +77,7 @@ export namespace IAutoMovieMotionHumanFrame {
     links?: readonly AutoMovieHumanoidBone[];
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
 
     /** A reaction delay for another performer, as {@link IAt.delay}. */
     delay?: number;
@@ -133,7 +133,7 @@ export namespace IAutoMovieMotionHumanFrame {
     to: IAutoMovieMotionFrameTarget;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /** `level`'s inputs. */
@@ -142,7 +142,7 @@ export namespace IAutoMovieMotionHumanFrame {
     target: IAutoMovieMotionFrameTarget;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -179,7 +179,7 @@ export namespace IAutoMovieMotionHumanFrame {
     articulations?: readonly IAutoMovieMotionHumanFrame.IArticulationRange[];
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /** A range an articulation's travel must lie in. */
@@ -206,7 +206,7 @@ export namespace IAutoMovieMotionHumanFrame {
     entity?: string;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -220,7 +220,7 @@ export namespace IAutoMovieMotionHumanFrame {
     site: string;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -299,7 +299,7 @@ export namespace IAutoMovieMotionHumanFrame {
     board: string;
 
     /** The second read, from the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /** A point on a prop's bar. */
@@ -311,7 +311,7 @@ export namespace IAutoMovieMotionHumanFrame {
     height?: number;
 
     /** The second read, from the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /** A point on a wall in front of a foot. */
@@ -329,7 +329,7 @@ export namespace IAutoMovieMotionHumanFrame {
     along?: number;
 
     /** The second read, from the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /** A landing beyond a gap or an obstacle. */

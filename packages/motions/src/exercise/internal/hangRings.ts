@@ -55,7 +55,7 @@ export function hangRings(
   const on: IAutoMovieMotionHumanWorkout.IParams["on"] = context.params.on;
   if (on?.other === undefined) return write;
   const read: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
-  const placed: IAutoMovieRigidTransform = read.frame(context.start);
+  const placed: IAutoMovieRigidTransform = read.frame(context.offset);
   function point(id: string): IAutoMovieVector3 {
     const found: IAutoMovieAffordance = (read.prop.affordances ?? []).find(
       (a: IAutoMovieAffordance): boolean => a.id === id,
@@ -101,8 +101,8 @@ export function hangRings(
       side === "left" ? "leftLowerArm" : "rightLowerArm";
     const spans: { start: number; end: number }[] = windows.map(
       (c: IAutoMovieMotionHumanContactWindow): { start: number; end: number } => ({
-        start: c.from * duration,
-        end: c.to * duration,
+        start: c.start * duration,
+        end: c.end * duration,
       }),
     );
     fists.push({

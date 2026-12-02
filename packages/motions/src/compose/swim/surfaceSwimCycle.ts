@@ -96,17 +96,17 @@ export function surfaceSwimCycleInstants(
   for (let i: number = 0; i < cycles; i++)
     if (prone)
       instants.push(
-        { name: `entryRight${i + 1}`, seconds: i * period },
-        { name: `entryLeft${i + 1}`, seconds: (i + lag) * period },
+        { name: `entryRight${i + 1}`, time: i * period },
+        { name: `entryLeft${i + 1}`, time: (i + lag) * period },
         {
           name: `breath${i + 1}`,
-          seconds:
+          time:
             (i + SURFACE_SWIM_CYCLE_PULL + (1 - SURFACE_SWIM_CYCLE_PULL) / 2) *
             period,
         },
       );
-    else instants.push({ name: `cycle${i + 1}`, seconds: i * period });
-  return [...instants, { name: "relax", seconds: cycles * period }];
+    else instants.push({ name: `cycle${i + 1}`, time: i * period });
+  return [...instants, { name: "relax", time: cycles * period }];
 }
 
 export function planSurfaceSwimCycle(
@@ -150,8 +150,8 @@ export function planSurfaceSwimCycle(
     {
       channels: ["root", "trunk"],
       reads: ["root", "trunk"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: prone
         ? prepareProne(body, entry, water, modifiers.tempo, period)
         : prepareUpright(body, entry, water),
@@ -163,8 +163,8 @@ export function planSurfaceSwimCycle(
           humanArmPhraseSwing("left", 0, duration, prepareCrawl(period, -lag)),
           humanJointsAdd({
             channels: ["head"],
-            from: 0,
-            to: duration,
+            start: 0,
+            end: duration,
             delta: prepareBreath(period),
           }),
         ]
@@ -189,7 +189,7 @@ export function planSurfaceSwimCycle(
         events: surfaceSwimCycleInstants(prone, cycles, period, lag).map(
           (instant: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
             name: instant.name,
-            share: instant.seconds / duration,
+            ratio: instant.time / duration,
           }),
         ),
         ...(coordination === undefined
@@ -371,8 +371,8 @@ function prepareKicks(
     {
       channels: ["leftLeg"],
       reads: ["leftLeg"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -394,8 +394,8 @@ function prepareKicks(
     {
       channels: ["rightLeg"],
       reads: ["rightLeg"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,

@@ -25,7 +25,7 @@ export function admitHumanLimits(
         .slice(0, i)
         .filter(
           (other: IAutoMovieMotionHumanAuthoring.ILimit): boolean =>
-            other.from < limit.to && limit.from < other.to,
+            other.start < limit.end && limit.start < other.end,
         )
         .forEach((other: IAutoMovieMotionHumanAuthoring.ILimit): void =>
           (Object.keys(limit.joints) as AutoMovieHumanoidBone[]).forEach(

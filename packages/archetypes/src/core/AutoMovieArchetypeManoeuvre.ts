@@ -371,7 +371,7 @@ function sampled(
   const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
   function push(seconds: number): void {
     const point: IAutoMovieVector3 = at((seconds - from) / (to - from));
-    samples.push({ seconds, x: point.x, y: point.y, z: point.z });
+    samples.push({ time: seconds, x: point.x, y: point.y, z: point.z });
   }
   for (let k: number = 0; from + k * step < to; ++k) push(from + k * step);
   push(to);

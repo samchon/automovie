@@ -555,7 +555,7 @@ export namespace AutoMovieMotionHumanObject {
   ):
     | IAutoMovieMotionHumanObjectChecked
     | IAutoMovieMotionHumanMeasureFailure {
-    const t: number = context.start + (props.seconds ?? 0);
+    const t: number = context.offset + (props.time ?? 0);
     let reader: IAutoMovieMotionHumanPropReader;
     try {
       reader = context.prop(props.prop);
@@ -703,7 +703,7 @@ export namespace AutoMovieMotionHumanObject {
       AutoMovieMotionHumanFrame.face(context, {
         prop: props.prop,
         site: props.site,
-        seconds: props.seconds,
+        seconds: props.time,
       });
     if (face === null)
       return failure({
@@ -717,7 +717,7 @@ export namespace AutoMovieMotionHumanObject {
       face.frame,
       AutoMovieMotionHumanFrame.at(context, {
         target: props.target,
-        seconds: props.seconds,
+        seconds: props.time,
       }).position,
     );
     const flat: IAutoMovieVector3 = { x: local.x, y: 0, z: local.z };

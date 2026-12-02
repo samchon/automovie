@@ -93,7 +93,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
       .find((x) => x.name === "handshake")!;
     function at(event: string): number {
       return (
-        segment.start +
+        segment.offset +
         segment.plan.events.find((e) => e.name === event)!.share *
           segment.plan.duration
       );

@@ -49,7 +49,7 @@ export function prepareHumanPostureCorrection(
   posture: IAutoMovieMotionHumanPosture,
   t: number,
 ) => IAutoMovieMotionHumanPosture {
-  const { from: start, to: end } = window;
+  const { start: start, end: end } = window;
   const { root, angle } = requirement;
   const marks: number[] = prepareHumanPostureCorrectionMarks(window, events);
   function solve(time: number): IPair {
@@ -168,11 +168,11 @@ export function prepareHumanPostureCorrectionMarks(
   window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   events: readonly number[],
 ): number[] {
-  const { from: start, to: end } = window;
+  const { start: start, end: end } = window;
   return [
     start + window.ramp.in,
     end - window.ramp.out,
-    ...(window.phase === undefined ? [] : [window.phase.from, window.phase.to]),
+    ...(window.phase === undefined ? [] : [window.phase.start, window.phase.end]),
     ...events,
   ]
     .filter((t: number): boolean => t > start && t < end)

@@ -112,8 +112,8 @@ function planTurn(
   // A span must end: its glances are drawn until its end.
   AutoMovieMotionHumanRefusal.Bound.within(
     "turns.to",
-    turn.to,
-    turn.from,
+    turn.end,
+    turn.start,
     Infinity,
     "s",
     "both",
@@ -126,8 +126,8 @@ function planTurn(
     region: "face",
   };
   const layers: IAutoMovieMotionHumanGaze.ILayer[] = [];
-  const end: number = turn.to;
-  let start: number = turn.from;
+  const end: number = turn.end;
+  let start: number = turn.start;
   let drawn: number = before;
   for (let index: number = 0; start < end; ++index) {
     const on: boolean = index % 2 === 0;
@@ -153,9 +153,9 @@ function planTurn(
     const last: boolean = next >= end || next <= start;
     layers.push({
       target,
-      from: start,
+      start: start,
       with: "head",
-      ...(props.release === true && last ? { to: end } : {}),
+      ...(props.release === true && last ? { end: end } : {}),
     });
     if (last) break;
     start = next;

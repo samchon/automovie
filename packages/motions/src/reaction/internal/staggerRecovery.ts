@@ -42,7 +42,7 @@ export function staggerRecovery(
         context,
         p.target,
         HUMAN_TARGET_DEFAULTS.ahead,
-      )(context.start - StrikingTarget.LOOK, entry),
+      )(context.offset - StrikingTarget.LOOK, entry),
       entry.root,
       entry.yaw,
     ),

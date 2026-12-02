@@ -141,7 +141,7 @@ function planHumanHandrimStroke(
   const chairSeat: ReturnType<typeof AutoMovieMotionHumanObject.seat> =
     AutoMovieMotionHumanObject.seat(
       { affordances: chair.prop.affordances ?? [] },
-      chair.frame(context.start),
+      chair.frame(context.offset),
     );
   const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
     context.entry.supports.find(
@@ -183,7 +183,7 @@ function planHumanHandrimStroke(
     });
 
   function frameAt(t: number): IAutoMovieRigidTransform {
-    return chair.frame(context.start + t);
+    return chair.frame(context.offset + t);
   }
   const {
     posture: catchPosture,
@@ -229,8 +229,8 @@ function planHumanHandrimStroke(
       const hit: ReturnType<NonNullable<typeof chair.prop.point>> =
         chair.prop.point?.(
           rim,
-          context.start + t,
-          chair.state?.(context.start + t) ?? {},
+          context.offset + t,
+          chair.state?.(context.offset + t) ?? {},
         );
       if (hit === undefined) return HumanHandrimStrokeRefuseRim(on, rim, side);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -319,8 +319,8 @@ function planHumanHandrimStroke(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
       part: `${side}Hand`,
       kind: "grip",
-      from: approach / duration,
-      to: release / duration,
+      start: approach / duration,
+      end: release / duration,
       support: { kind: "prop", subject: on },
     }),
   );

@@ -78,10 +78,10 @@ function plan(
     );
   if (params.notes.length === 0)
     refuse("notes", 0, "provide at least one scored key");
-  if (params.notes[0]!.from < PianoScoreData.READY)
+  if (params.notes[0]!.start < PianoScoreData.READY)
     refuse(
       "notes.from",
-      params.notes[0]!.from,
+      params.notes[0]!.start,
       "allow 0.25 s for the seated entry to settle before the first key contact",
     );
 
@@ -96,8 +96,8 @@ function plan(
   const latest: (IStruck | undefined)[] = [];
   const sites: readonly IAutoMovieAffordance[] = piano.prop.affordances ?? [];
   const state: Readonly<Record<string, number>> =
-    piano.state?.(context.start) ?? {};
-  const frame: IAutoMovieRigidTransform = piano.frame(context.start);
+    piano.state?.(context.offset) ?? {};
+  const frame: IAutoMovieRigidTransform = piano.frame(context.offset);
   const bends: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: AutoMovieMotionHumanBend.hang(
       context.body,
@@ -134,11 +134,11 @@ function plan(
       refuse("notes.digit", score.digit, "name one of the hand's five digits");
     const previous: IStruck | undefined = notes.at(-1);
     if (
-      0 >= score.from ||
-      score.from >= score.at ||
-      score.at > score.release ||
-      score.release >= score.to ||
-      (previous !== undefined && previous.score.from > score.from)
+      0 >= score.start ||
+      score.start >= score.time ||
+      score.time > score.release ||
+      score.release >= score.end ||
+      (previous !== undefined && previous.score.start > score.start)
     )
       refuse(
         "notes",
@@ -149,14 +149,14 @@ function plan(
     const chord: IChord | undefined = own.at(-1);
     const prior: IAutoMovieMotionHumanPianoScore.INote | undefined =
       chord?.keys[0]?.score;
-    const simultaneous: boolean = prior?.from === score.from;
+    const simultaneous: boolean = prior?.start === score.start;
     const bit: number = digitBit(score.digit);
-    if (prior !== undefined && prior.to >= score.from) {
+    if (prior !== undefined && prior.end >= score.start) {
       if (
         !simultaneous ||
-        prior.at !== score.at ||
+        prior.time !== score.time ||
         prior.release !== score.release ||
-        prior.to !== score.to
+        prior.end !== score.end
       )
         refuse(
           "notes.side",
@@ -174,7 +174,7 @@ function plan(
     const index: number = sites.findIndex(
       (site: IAutoMovieAffordance): boolean => site.id === score.key,
     );
-    if ((until[index] ?? 0) >= score.from)
+    if ((until[index] ?? 0) >= score.start)
       refuse(
         "notes.key",
         score.key,
@@ -208,8 +208,8 @@ function plan(
     const struck: IStruck | undefined = latest[index];
     if (struck !== undefined) struck.after = note;
     latest[index] = note;
-    until[index] = score.to;
-    duration = Math.max(duration, score.to);
+    until[index] = score.end;
+    duration = Math.max(duration, score.end);
   }
 
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
@@ -231,10 +231,10 @@ function plan(
   // Reuse the final key return's duration for withdrawal, shortened by the
   // end of the score or the next strike on one of those keys.
   function returnAt(chord: IChord): number {
-    const { release, to } = chord.keys[0]!.score;
+    const { release, end: to } = chord.keys[0]!.score;
     let end: number = Math.min(duration, to + (to - release));
     for (const { after } of chord.keys)
-      if (after !== undefined) end = Math.min(end, after.score.from);
+      if (after !== undefined) end = Math.min(end, after.score.start);
     return end;
   }
   // One hand's samples of the score and its arm's goal, left before right.
@@ -273,7 +273,7 @@ function plan(
   const touches: ITouch[] = [];
   for (const play of plays)
     for (const voicing of play.voicings) {
-      const { from, at, release, to } = voicing.score;
+      const { start: from, time: at, release, end: to } = voicing.score;
       const fit: ReturnType<typeof prepareFitPianoScoreContact> =
         prepareFitPianoScoreContact(context.body, voicing);
       const checked: Array<IPlanCheckedItem> = [
@@ -329,7 +329,7 @@ function plan(
     }
   }
   return {
-    duration,
+    end: duration,
     contacts: base.contacts,
     events: pianoScoreEvents(
       notes.map(
@@ -349,8 +349,8 @@ function plan(
         return {
           prop: params.prop,
           articulation: score.key,
-          from: score.from / duration,
-          to: score.to / duration,
+          start: score.start / duration,
+          end: score.end / duration,
           travel: (t: number): number => key.travel! * depress(t),
         };
       },
@@ -392,14 +392,14 @@ function prepareDepression(
   score: IAutoMovieMotionHumanPianoScore.INote,
 ): (t: number) => number {
   return (t: number): number => {
-    if (t <= score.from || t >= score.to) return 0;
-    if (t >= score.at && t <= score.release) return 1;
+    if (t <= score.start || t >= score.end) return 0;
+    if (t >= score.time && t <= score.release) return 1;
     // The symmetric polynomial read keeps a nearly released key nonnegative.
     // Near full depression, floating-point evaluation can exceed one by an ulp.
     const ratio: number =
-      t < score.at
-        ? (t - score.from) / (score.at - score.from)
-        : (score.to - t) / (score.to - score.release);
+      t < score.time
+        ? (t - score.start) / (score.time - score.start)
+        : (score.end - t) / (score.end - score.release);
     return Math.min(1, AutoMovieEngineMotionSampling.minimumJerkShare(ratio));
   };
 }
@@ -471,8 +471,8 @@ function prepareFingers(
     const digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
     for (const digit of Object.keys(posture.digits!) as AutoMovieHumanDigit[])
       if (!digit.startsWith(note.score.hand)) digits[digit] = posture.digits![digit];
-    const retracting: boolean = t > note.score.to;
-    if (retracting || t < note.score.from) {
+    const retracting: boolean = t > note.score.end;
+    if (retracting || t < note.score.start) {
       // Transport uses the fitted release and attack shapes. After the last
       // release the fitted fingers travel back toward the entry shape.
       const joints: IAutoMovieMotionHumanPosture["joints"] = {

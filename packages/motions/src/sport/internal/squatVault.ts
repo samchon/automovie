@@ -217,7 +217,7 @@ export namespace squatVault {
         ],
       },
     });
-    const push: number = held.duration;
+    const push: number = held.end;
     const tucked: IAutoMovieMotionHumanPosture = held.posture(push);
 
     // The landing: the quiet stance with the heels a foot's length past the
@@ -273,7 +273,7 @@ export namespace squatVault {
       return ratio * pushRatio;
     }
     return {
-      duration,
+      end: duration,
       prepare: (): void => held.prepare?.(),
       base: { kind: "standing" },
       events: [
@@ -283,7 +283,7 @@ export namespace squatVault {
             share: share(e.share),
           }),
         ),
-        { name: "touchdown", share: touchdown / duration },
+        { name: "touchdown", ratio: touchdown / duration },
       ],
       contacts: [
         ...held.contacts.map(
@@ -291,23 +291,23 @@ export namespace squatVault {
             w: IAutoMovieMotionHumanContactWindow,
           ): IAutoMovieMotionHumanContactWindow => ({
             ...w,
-            from: share(w.from),
-            to: share(w.to),
+            start: share(w.start),
+            end: share(w.end),
           }),
         ),
         ...(["leftFoot", "rightFoot"] as const).map(
           (part: PlanPart): IAutoMovieMotionHumanContactWindow => ({
             part,
             kind: "plant",
-            from: touchdown / duration,
-            to: 1,
+            start: touchdown / duration,
+            end: 1,
             support: { kind: "ground" },
           }),
         ),
       ],
       flight: {
-        from: push / duration,
-        to: touchdown / duration,
+        start: push / duration,
+        end: touchdown / duration,
         momentum: { kind: "turns", somersault: 0, twist: 0 },
       },
       posture: (

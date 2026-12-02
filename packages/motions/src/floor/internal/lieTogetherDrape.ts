@@ -272,7 +272,7 @@ export namespace lieTogetherDrape {
   export function trajectory(
     props: ITrajectory,
   ): IAutoMovieMotionHumanActionPlan {
-    const duration: number = props.plan.duration;
+    const duration: number = props.plan.end;
     const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context: props.context,
       plan: props.plan,
@@ -292,8 +292,8 @@ export namespace lieTogetherDrape {
           part: props.drape.part,
           kind: "bear",
           region: props.drape.palm,
-          from: props.settle / duration,
-          to: 1,
+          start: props.settle / duration,
+          end: 1,
           support: {
             kind: "person",
             subject: props.partner,

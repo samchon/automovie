@@ -88,7 +88,7 @@ export namespace instance {
         fix: "give a positive span and a whole, nonnegative shift",
       });
     return {
-      duration: p.duration,
+      end: p.duration,
       events: [],
       contacts: [],
       posture: prepareInstancePosture({
@@ -96,7 +96,7 @@ export namespace instance {
         template: context.performer(p.of),
         body: context.body,
         entered: context.entry.posture,
-        start: context.start,
+        start: context.offset,
         duration: p.duration,
         lag: shift / RATE,
         turnLimit: TURN,

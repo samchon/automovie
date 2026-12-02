@@ -100,7 +100,7 @@ function planHumanLanceCouch(
   );
   const local: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
     context.entry.posture,
-    carrier(context.start),
+    carrier(context.offset),
     HumanMountedFrame.LOCAL,
   );
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
@@ -139,7 +139,7 @@ function planHumanLanceCouch(
   );
   // The hand the rider enters with, in the seat frame: the carry turns from it as little as it can.
   const holding: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(carrier(context.start).rotation),
+    AutoMovieEngineQuaternion.inverse(carrier(context.offset).rotation),
     poseBones(context.body, context.entry.pose, ["rightHand"])[
       AutoMovieEngineBoneIndex.rightHand
     ]!.worldRotation,
@@ -169,7 +169,7 @@ function planHumanLanceCouch(
 
   // The target's point in the seat frame at an act second.
   function seen(t: number): IAutoMovieVector3 {
-    const time: number = context.start + t;
+    const time: number = context.offset + t;
     const seat: IAutoMovieRigidTransform = carrier(time);
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(seat.rotation),
@@ -230,7 +230,7 @@ function planHumanLanceCouch(
         maximum: tool.length + armReach,
         unit: "m",
       },
-      reason: `between film seconds ${context.start.toFixed(2)} and ${(context.start + params.duration).toFixed(2)} no carriage of the lance lays its point on ${params.target.prop}'s ${params.target.point}: it comes no nearer than ${(nearest + tool.length + armReach).toFixed(2)} m from the shoulder, at ${(context.start + closest).toFixed(2)} s, against the arm's and the lance's ${(tool.length + armReach).toFixed(2)} m`,
+      reason: `between film seconds ${context.offset.toFixed(2)} and ${(context.offset + params.duration).toFixed(2)} no carriage of the lance lays its point on ${params.target.prop}'s ${params.target.point}: it comes no nearer than ${(nearest + tool.length + armReach).toFixed(2)} m from the shoulder, at ${(context.offset + closest).toFixed(2)} s, against the arm's and the lance's ${(tool.length + armReach).toFixed(2)} m`,
       fix: "ride the horse's line past the target within the lance's reach, or lengthen the act",
     });
   if (strike < params.lower)
@@ -265,19 +265,19 @@ function planHumanLanceCouch(
     {
       part: "leftHand",
       kind: "grip",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "prop", subject: params.on },
     },
   ];
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "lowering", share: (strike - params.lower) / duration },
-      { name: "strike", share: strike / duration },
+      { name: "lowering", ratio: (strike - params.lower) / duration },
+      { name: "strike", ratio: strike / duration },
       {
         name: "raised",
-        share: Math.min(1, (strike + params.lower) / duration),
+        ratio: Math.min(1, (strike + params.lower) / duration),
       },
     ],
     contact: "strike",
@@ -289,12 +289,12 @@ function planHumanLanceCouch(
         prop: params.target.prop,
         onto: params.prop,
         point: "tip",
-        from: strike / duration,
+        start: strike / duration,
       },
     ],
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const time: number = context.start + clamped;
+      const time: number = context.offset + clamped;
       // Down onto the target's line before the strike, back to the couch after it.
       const down: number =
         clamped < strike

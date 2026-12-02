@@ -67,7 +67,7 @@ export namespace HumanPerformanceJoint {
         const timing: IJointTimingRecord | undefined = latest();
         return timing?.agreed !== undefined &&
           timing.by !== subject &&
-          (timing.agreed.phases.at(-1)?.to ?? -Infinity) > start
+          (timing.agreed.phases.at(-1)?.end ?? -Infinity) > start
           ? timing.agreed
           : undefined;
       }
@@ -83,7 +83,7 @@ export namespace HumanPerformanceJoint {
                 n.name === phase.name,
             );
           if (need === undefined) continue;
-          const given: number = phase.to - Math.max(phase.from, start);
+          const given: number = phase.end - Math.max(phase.start, start);
           if (need.least > given + 1e-9)
             throw new AutoMovieMotionHumanRefusal({
               kind: "participant",
@@ -95,7 +95,7 @@ export namespace HumanPerformanceJoint {
                 maximum: given,
                 unit: "s",
               },
-              reason: `${subject} needs ${need.least.toFixed(3)} s for the ${act}'s phase "${phase.name}", and the timing its partner agreed gives it ${given.toFixed(3)} s, to ${phase.to.toFixed(3)} s`,
+              reason: `${subject} needs ${need.least.toFixed(3)} s for the ${act}'s phase "${phase.name}", and the timing its partner agreed gives it ${given.toFixed(3)} s, to ${phase.end.toFixed(3)} s`,
               fix: "place this performer's earlier actions before the partner's part of the act, so its needs are agreed, or shorten what it does in that phase",
             });
         }

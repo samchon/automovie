@@ -58,5 +58,5 @@ export interface IAutoMoviePhysicalSimulation {
    * Invalid time or incomplete cache throws in cache.at. Recovery targets may
    * intentionally differ from the original authored goal.
    */
-  trackingAt(seconds: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[];
+  trackingAt(t: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[];
 }

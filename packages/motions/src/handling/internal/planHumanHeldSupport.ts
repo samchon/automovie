@@ -407,11 +407,11 @@ export function planHumanHeldSupport(
     { origin: at.root, yaw: at.yaw },
     bend,
   );
-  const gesture: IAutoMovieMotionClock = motionClock(clock.duration, [
-    { name: "supportStart", seconds: span.start },
-    { name: "supportReady", seconds: span.ready },
-    { name: "supportRelax", seconds: span.relax },
-    { name: "supportEnd", seconds: span.end },
+  const gesture: IAutoMovieMotionClock = motionClock(clock.end, [
+    { name: "supportStart", time: span.start },
+    { name: "supportReady", time: span.ready },
+    { name: "supportRelax", time: span.relax },
+    { name: "supportEnd", time: span.end },
   ]);
   function weight(t: number): number {
     return gesture.envelope(
@@ -423,8 +423,8 @@ export function planHumanHeldSupport(
   const digits: IAutoMovieMotionHumanPrimitive = {
     channels: [`${other}Hand`],
     reads: [`${other}Hand`],
-    from: span.start,
-    to: span.end,
+    start: span.start,
+    end: span.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       time: number,
@@ -438,8 +438,8 @@ export function planHumanHeldSupport(
   const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side: other,
-    from: span.start,
-    to: span.end,
+    start: span.start,
+    end: span.end,
     rest: humanArmAnglesAngles(context.entry.pose, other),
     weight,
     span,
@@ -488,8 +488,8 @@ export function planHumanHeldSupport(
         {
           part: `${other}Hand`,
           kind: "grip",
-          from: span.ready / clock.duration,
-          to: span.relax / clock.duration,
+          start: span.ready / clock.end,
+          end: span.relax / clock.end,
           support: { kind: "prop", subject: props.prop },
         },
       ],

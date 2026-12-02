@@ -53,12 +53,12 @@ export namespace IAutoMovieMotionHumanRopeSkipPresentation {
      * A person's world bones at a film second.
      *
      * @param subject The person.
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns Resolved bones by rig bone.
      */
     bones(
       subject: string,
-      seconds: number,
+      t: number,
     ): IAutoMovieResolvedBones;
   }
 

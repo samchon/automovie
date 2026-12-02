@@ -154,13 +154,13 @@ export namespace AutoMovieEnginePhysicalSupportCollector {
             index >= 0;
             index--
           )
-            if (receipt.samples![index]!.seconds <= t) {
+            if (receipt.samples![index]!.start <= t) {
               sample = receipt.samples![index];
               break;
             }
           if (
             !sample ||
-            t - sample.seconds > sample.duration + input.dt ||
+            t - sample.start > sample.duration + input.dt ||
             sample.impulse <= 0 ||
             (sample.appliedImpulse?.[first ? "a" : "b"] ?? 0) <= 0 ||
             sample.separation > 0 ||

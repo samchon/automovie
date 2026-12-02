@@ -22,7 +22,7 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
   clock: IAutoMovieMotionClock;
 
   /** The action's duration, seconds. */
-  duration: number;
+  end: number;
 
   /**
    * The second an instant falls at.
@@ -30,28 +30,28 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
    * @param instant The instant.
    * @returns Seconds since the action's start.
    */
-  at(instant: Instant): number;
+  time(instant: Instant): number;
 
   /**
    * Minimum-jerk progress between two instants (Flash and Hogan 1985): a
    * point-to-point movement at rest at both ends.
    *
-   * @param from The opening instant.
-   * @param to The closing instant.
-   * @param seconds Seconds since the action's start.
+   * @param start The opening instant.
+   * @param end The closing instant.
+   * @param t Seconds since the action's start.
    * @returns 0 until `from`, 1 from `to`.
    */
-  share(from: Instant, to: Instant, seconds: number): number;
+  ratio(start: Instant, end: Instant, t: number): number;
 
   /**
    * Uniform progress between two instants.
    *
-   * @param from The opening instant.
-   * @param to The closing instant.
-   * @param seconds Seconds since the action's start.
+   * @param start The opening instant.
+   * @param end The closing instant.
+   * @param t Seconds since the action's start.
    * @returns 0 until `from`, 1 from `to`, linear between.
    */
-  linear(from: Instant, to: Instant, seconds: number): number;
+  linear(start: Instant, end: Instant, t: number): number;
 
   /**
    * The instants as plan events, each at its share of the duration; `start`,
@@ -89,7 +89,7 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
    * @throws When there is no key, or a key falls before the one listed
    *   before it.
    */
-  shape(props: IAutoMovieMotionPhases.IShape<Instant>): (seconds: number) => number;
+  shape(props: IAutoMovieMotionPhases.IShape<Instant>): (t: number) => number;
 }
 
 /** The phases' lengths and specifications. */
@@ -156,7 +156,7 @@ export namespace IAutoMovieMotionPhases {
    */
   export interface IKey<Instant extends string = string> {
     /** The instant the value is reached at. */
-    at: Instant;
+    time: Instant;
 
     /** The value, in the scalar's own unit (degrees for an angle). */
     value: number;
@@ -175,10 +175,10 @@ export namespace IAutoMovieMotionPhases {
    */
   export interface IInfluence<Instant extends string = string> {
     /** The instant at which the weight leaves 0. */
-    from: Instant;
+    start: Instant;
 
     /** The instant at which the weight is back at 0. */
-    to: Instant;
+    end: Instant;
 
     /** Seconds the weight takes to reach the peak; 0.1 of the window when absent. */
     rise?: number;

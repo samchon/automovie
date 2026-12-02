@@ -217,12 +217,12 @@ export namespace stagger {
     // The first step's landing, the instant the clock names the catch by.
     const swing: number = recovery.steps[0]!.land;
     const clock: IAutoMovieMotionClock = motionClock(recovery.settled, [
-      { name: "tipped", seconds: 0.5 * swing },
-      { name: "caught", seconds: swing },
-      { name: "stroke", seconds: swing },
-      { name: "relax", seconds: swing },
+      { name: "tipped", time: 0.5 * swing },
+      { name: "caught", time: swing },
+      { name: "stroke", time: swing },
+      { name: "relax", time: swing },
     ]);
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
     const prepareFeet: ReturnType<typeof StaggerFeet.prepare> =
       StaggerFeet.prepare(body, context.entry, recovery, fixed.bend);
     const unshifted: StaggerFeet = prepareFeet();
@@ -243,8 +243,8 @@ export namespace stagger {
         prepareStaggerRocking(body, context.entry, recovery, landing);
       const legs: IAutoMovieMotionHumanPrimitive = {
         channels: ["root", "trunk", "leftLeg", "rightLeg"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -434,7 +434,7 @@ export namespace stagger {
     return {
       ...composed,
       contacts,
-      physicalWindow: { from: 0, to: recovery.settled },
+      physicalWindow: { start: 0, end: recovery.settled },
     };
   }
 }

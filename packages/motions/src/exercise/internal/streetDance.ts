@@ -185,8 +185,8 @@ export namespace streetDance {
     );
     const instants: IAutoMovieMotionClockInstant[] = [];
     for (let k: number = 1; k <= beats.count; k++)
-      instants.push({ name: `beat${k}`, seconds: beats.at(k) });
-    instants.push({ name: "relax", seconds: beats.at(beats.count) });
+      instants.push({ name: `beat${k}`, time: beats.at(k) });
+    instants.push({ name: "relax", time: beats.at(beats.count) });
     function compose(
       trajectory: IAutoMovieMotionHumanDanceTrajectory,
     ): IAutoMovieMotionHumanActionPlan {
@@ -208,7 +208,7 @@ export namespace streetDance {
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanDanceFootKey {
       return {
-        at: 0,
+        time: 0,
         leave: end,
         place: {
           ankle: context.entry.feet[side].ankle,
@@ -240,7 +240,7 @@ export namespace streetDance {
         ...peaks.map(
           (hit: IRockHit, n: number): IAutoMovieMotionClockInstant => ({
             name: `hit${n + 1}`,
-            seconds: hit.time,
+            time: hit.time,
           }),
         ),
       );
@@ -279,7 +279,7 @@ export namespace streetDance {
       const mixed: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
         prepareBlend(loose, hit);
       return compose({
-        duration: end,
+        end: end,
         left: [stood("left")],
         right: [stood("right")],
         hips: (t: number): IAutoMovieVector3 => ({
@@ -355,7 +355,7 @@ export namespace streetDance {
     const firstKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       { ...stood(first), leave: 0.1 * lead },
       {
-        at: 0.5 * lead,
+        time: 0.5 * lead,
         leave: lead,
         place: ball(first, ground[first]),
         bears: true,
@@ -365,7 +365,7 @@ export namespace streetDance {
     const secondKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       { ...stood(second), leave: 0.6 * lead },
       {
-        at: 0.9 * lead,
+        time: 0.9 * lead,
         leave: Infinity,
         place: ball(second, ground[second]),
         bears: true,
@@ -425,7 +425,7 @@ export namespace streetDance {
         ],
       };
       ground[slider] = behind;
-      instants.push({ name: `slide${k}`, seconds: start + roll });
+      instants.push({ name: `slide${k}`, time: start + roll });
     }
     // The last standing foot lowers its heel.
     const standingLast: AutoMovieHumanSide =
@@ -461,7 +461,7 @@ export namespace streetDance {
       body,
     )({}, { shoulder: 10, raise: 15, elbow: 50 }).joints;
     return compose({
-      duration: end,
+      end: end,
       left: keys.left,
       right: keys.right,
       hips: (t: number): IAutoMovieVector3 => {

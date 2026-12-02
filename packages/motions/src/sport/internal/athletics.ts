@@ -196,15 +196,15 @@ export namespace athletics {
       p.drive,
       modifiers,
     );
-    const gun: number = clock.at("gun");
-    const end: number = clock.duration;
+    const gun: number = clock.time("gun");
+    const end: number = clock.end;
     const rearOff: number = gun + (end - gun) / 2;
     const drive: (t: number) => number =
       p.drive === undefined
         ? (): number => 0
         : (t: number): number =>
             Math.max(0, Math.min(1, (t - gun) / (end - gun)));
-    const ready: number = clock.at("ready");
+    const ready: number = clock.time("ready");
     const into: (t: number) => number = prepareMotionClock(
       clock,
       "start",
@@ -212,10 +212,10 @@ export namespace athletics {
     ).progress;
     // The hands release the track at the gun and open into the drive.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
       relax: p.drive === undefined ? end : gun,
-      end: clock.at("end"),
+      end: clock.time("end"),
     };
     const hipsRest: IAutoMovieVector3 =
       body.rest[AutoMovieEngineBoneIndex.hips]!;
@@ -319,8 +319,8 @@ export namespace athletics {
       const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
         body,
         side,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         placement: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -406,7 +406,7 @@ export namespace athletics {
           body,
           side,
           from: 0,
-          to: clock.duration,
+          to: clock.end,
           rest: humanArmAnglesAngles(context.entry.pose, side),
           weight: (t: number): number => into(t) * (1 - drive(t)),
           span,
@@ -426,33 +426,33 @@ export namespace athletics {
     const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
       p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
     return composeMotionHumanAction({
-      base: humanBaseStill(clock.duration, entry, [
+      base: humanBaseStill(clock.end, entry, [
         {
           part: "leftFoot",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive !== undefined && rear === "left" ? rearOff / end : 1,
+          start: clock.time("ready") / clock.end,
+          end: p.drive !== undefined && rear === "left" ? rearOff / end : 1,
           support: footSupport,
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive !== undefined && rear === "right" ? rearOff / end : 1,
+          start: clock.time("ready") / clock.end,
+          end: p.drive !== undefined && rear === "right" ? rearOff / end : 1,
           support: footSupport,
         },
         {
           part: "leftHand",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive === undefined ? 1 : gun / end,
+          start: clock.time("ready") / clock.end,
+          end: p.drive === undefined ? 1 : gun / end,
           support: { kind: "ground" },
         },
         {
           part: "rightHand",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive === undefined ? 1 : gun / end,
+          start: clock.time("ready") / clock.end,
+          end: p.drive === undefined ? 1 : gun / end,
           support: { kind: "ground" },
         },
       ]),

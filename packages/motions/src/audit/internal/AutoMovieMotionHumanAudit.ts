@@ -159,8 +159,8 @@ export namespace AutoMovieMotionHumanAudit {
     return report.findings
       .map((f: IAutoMovieMotionHumanAudit.IFinding): string =>
         f.check === "speed"
-          ? `speed ${f.value.toFixed(2)} m/s > ${f.limit} at ${f.seconds.toFixed(3)} s (${f.where})`
-          : `${f.check} ${(f.value * 1000).toFixed(1)} mm > ${(f.limit * 1000).toFixed(1)} at ${f.seconds.toFixed(3)} s (${f.where})`,
+          ? `speed ${f.value.toFixed(2)} m/s > ${f.limit} at ${f.time.toFixed(3)} s (${f.where})`
+          : `${f.check} ${(f.value * 1000).toFixed(1)} mm > ${(f.limit * 1000).toFixed(1)} at ${f.time.toFixed(3)} s (${f.where})`,
       )
       .join("; ");
   }
@@ -178,14 +178,14 @@ function prepareFrames(
 ): IAutoMovieMotionHumanAuditMotion {
   const times: readonly number[] = AutoMovieMotionHumanAuditMotion.grid(
     0,
-    source.duration,
+    source.end,
     rate,
   );
   const frames: readonly IAutoMovieResolvedBones[] = times.map(
     (t: number): IAutoMovieResolvedBones => source.bones(subject, t),
   );
   return {
-    duration: source.duration,
+    end: source.end,
     segments: source.segments.bind(source),
     ...(source.support === undefined
       ? {}

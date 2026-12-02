@@ -23,7 +23,7 @@ export namespace IAutoMovieSamplePhysicalAuthoredTargets {
     /** Bound start-transform reference, with scalar invalidation. */ before: IAutoMovieRigidTransform;
     /** Bound end-transform reference, with scalar invalidation. */ after: IAutoMovieRigidTransform;
     /** Per-bone prepared interpolation and twist. */ sample: (
-      fraction: number,
+      ratio: number,
     ) => IAutoMovieSamplePhysicalTarget.IResult;
   }
 }

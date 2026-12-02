@@ -215,7 +215,7 @@ export function affectionCases(
         "right",
         { subject: "b", body },
         0,
-        performance.duration,
+        performance.end,
       );
       verdicts.push({
         name: "a's right forearm inside b",
@@ -345,7 +345,7 @@ export function affectionCases(
         );
         out.push({
           name,
-          times: TouchVerdicts.times(performance.duration, 0.1, [
+          times: TouchVerdicts.times(performance.end, 0.1, [
             [meet, "meet"],
           ]),
           performers: [

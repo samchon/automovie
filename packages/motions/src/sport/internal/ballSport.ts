@@ -243,13 +243,13 @@ export namespace ballSport {
     }
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     };
     function stroke(t: number): number {
-      return clock.progress("strokeStart", "stroke", t);
+      return clock.ratio("strokeStart", "stroke", t);
     }
     const arm: number = m.upperArm + m.forearm;
     function local(
@@ -305,7 +305,7 @@ export namespace ballSport {
             body,
             side,
             from: 0,
-            to: clock.duration,
+            to: clock.end,
             rest: rest(side),
             weight: into,
             span,
@@ -355,7 +355,7 @@ export namespace ballSport {
               body,
               side,
               from: 0,
-              to: clock.duration,
+              to: clock.end,
               rest: rest(side),
               weight: into,
               span,
@@ -408,7 +408,7 @@ export namespace ballSport {
               body,
               side,
               from: 0,
-              to: clock.duration,
+              to: clock.end,
               rest: rest(side),
               weight: into,
               span,
@@ -447,7 +447,7 @@ export namespace ballSport {
               body,
               side,
               from: 0,
-              to: clock.duration,
+              to: clock.end,
               rest: rest(side),
               weight: into,
               span,
@@ -474,8 +474,8 @@ export namespace ballSport {
         primitives.push(
           humanTrunkPoseSway({
             body,
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             angles: (t: number) => ({
               pitch: into(t) * (-ARCH + (ARCH + FLEX) * stroke(t)),
               roll: 0,
@@ -544,7 +544,7 @@ export namespace ballSport {
               body,
               side,
               from: 0,
-              to: clock.duration,
+              to: clock.end,
               rest: rest(side),
               weight: into,
               span,
@@ -567,7 +567,7 @@ export namespace ballSport {
     const planned: IAutoMovieMotionHumanActionPlan = {
       ...composeMotionHumanAction({
         base: humanBaseStill(
-          clock.duration,
+          clock.end,
           entry,
           humanBasePlants(),
         ),

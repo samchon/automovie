@@ -25,7 +25,7 @@ export namespace coverWall {
    */
   export type IContext = Pick<
     IAutoMovieMotionHumanActionContext,
-    "prop" | "start"
+    "prop" | "offset"
   >;
 
   /*
@@ -83,7 +83,7 @@ export namespace coverWall {
         face,
         `${subject} has no fixed face ${face} with a width`,
       );
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
     }

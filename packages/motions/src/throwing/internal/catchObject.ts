@@ -135,11 +135,11 @@ export namespace catchObject {
     const secured: number = contact + GIVE_TIME * tempo;
     const held: number = secured + 0.4 * tempo;
     return motionClock(held + 0.6, [
-      { name: "reach", seconds: reach },
-      { name: "prepare", seconds: Math.max(reach, precontact) },
-      { name: "contact", seconds: contact },
-      { name: "secured", seconds: secured },
-      { name: "held", seconds: held },
+      { name: "reach", time: reach },
+      { name: "prepare", time: Math.max(reach, precontact) },
+      { name: "contact", time: contact },
+      { name: "secured", time: secured },
+      { name: "held", time: held },
     ]);
   }
 
@@ -268,7 +268,7 @@ export namespace catchObject {
       context,
       context.params.ball,
       "ball",
-    )(context.start).radius;
+    )(context.offset).radius;
     const neutral: IAutoMovieMotionHumanPosture = planStand({
       ...context,
       params: { hold: 1 },
@@ -354,9 +354,9 @@ export namespace catchObject {
       context.tempo ?? 1,
       context.params.partner,
     );
-    const reach: number = clock.at("reach");
-    const secured: number = clock.at("secured");
-    const duration: number = clock.duration;
+    const reach: number = clock.time("reach");
+    const secured: number = clock.time("secured");
+    const duration: number = clock.end;
 
     // The object: on its path before contact, given with after it, then
     // carried to before the sternum. The give comes to rest on the body, which
@@ -711,8 +711,8 @@ export namespace catchObject {
           ...(spherical ? { shaped: shaping } : {}),
           body,
           side,
-          from: reach,
-          to: duration,
+          start: reach,
+          end: duration,
           origin,
           target: (
             posture: IAutoMovieMotionHumanPosture,
@@ -940,7 +940,7 @@ export namespace catchObject {
     // trajectory's grid (`ISpan.knots`), so the hand is played there as stated,
     // not between two frames.
     const knots: number[] = (["prepare", "secured", "held"] as const)
-      .map((name: "prepare" | "secured" | "held"): number => clock.at(name))
+      .map((name: "prepare" | "secured" | "held"): number => clock.time(name))
       .filter((t: number): boolean => t > reach && t < duration);
     const composed: IAutoMovieMotionHumanActionPlan = sides.reduce(
       (

@@ -19,8 +19,8 @@ export namespace IAutoMoviePhysicalJointEffort {
     /**
      * Seconds until which the joint's child stays softened; absent when it
      * never was.
-     */ softenedUntil?: number;
-    /** Current native tick time, seconds. */ seconds: number;
+     */ softenedEnd?: number;
+    /** Current native tick time, seconds. */ time: number;
     /** Tracking fraction while compliant, in [0, 1]. */ compliance: number;
   }
 }

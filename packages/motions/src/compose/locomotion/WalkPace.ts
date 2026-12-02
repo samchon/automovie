@@ -172,10 +172,10 @@ export class WalkPace {
     // stance began, `stride` seconds before the start.
     function opening(period: number): number {
       return props.firstPlant !== undefined
-        ? props.firstPlant - period * props.share
+        ? props.firstPlant - period * props.ratio
         : props.stride === undefined
           ? WalkPace.FIRST
-          : period * (1 - props.share) - props.stride;
+          : period * (1 - props.ratio) - props.stride;
     }
     const n: number = props.steps;
     const floor: number = WalkPace.FLOOR;
@@ -183,18 +183,18 @@ export class WalkPace {
       Math.max(props.longest, floor) / props.speed,
     );
     const front: number =
-      props.share > 1
+      props.ratio > 1
         ? Math.max(
             floor,
             1 -
-              props.share / 2 -
+              props.ratio / 2 -
               (props.lead ?? 0) / Math.max(props.distance / n, floor),
           )
-        : Math.min(0.5, 1 - props.share / 2);
+        : Math.min(0.5, 1 - props.ratio / 2);
 
     // The time a cruising stance carries the pelvis past its footprint, in
     // periods: from `front` periods after the heel strike to the toe-off.
-    const trail: number = Math.max(floor, 2 - props.share - front);
+    const trail: number = Math.max(floor, 2 - props.ratio - front);
 
     // The ramp up and the period depend on each other: the period lengthens
     // by the ramp's excess over its formula, shared over the 2n half-ramps
@@ -215,7 +215,7 @@ export class WalkPace {
       const first: number = opening(T);
       const formula: number = Math.max(
         WalkPace.SHORTEST_RAMP,
-        2 * (first + props.share * T - (1 - front) * T),
+        2 * (first + props.ratio * T - (1 - front) * T),
       );
 
       // The pelvis's way by the second toe-off, in seconds of cruising.
@@ -255,7 +255,7 @@ export class WalkPace {
     }
     this.steps = n;
     this.period = T;
-    this.swing = props.share * T;
+    this.swing = props.ratio * T;
     this.front = front;
     this.first = opening(T);
     this.last = this.first + this.swing + n * T;
@@ -266,7 +266,7 @@ export class WalkPace {
     // with v = step/T, respecting the opening leg's existing reach bound.
     if (
       props.travel === undefined &&
-      props.share < 1 &&
+      props.ratio < 1 &&
       props.distance > floor &&
       n > 2
     )
@@ -392,7 +392,7 @@ export class WalkPace {
     }
     const steps: number = Math.max(
       2,
-      Math.ceil((high - WalkPace.FIRST - props.share * T) / T - 1e-9),
+      Math.ceil((high - WalkPace.FIRST - props.ratio * T) / T - 1e-9),
     );
     return new WalkPace({ ...props, steps, longest });
   }

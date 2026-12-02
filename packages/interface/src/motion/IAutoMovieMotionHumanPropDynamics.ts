@@ -48,10 +48,10 @@ export namespace IAutoMovieMotionHumanPropDynamics {
     /**
      * Pure applied torque in finite N m, positive along the hinge's local axis.
      *
-     * @param seconds Elapsed seconds since the drive started.
+     * @param t Elapsed seconds since the drive started.
      * @returns Signed torque about the hinge axis.
      */
-    torque(seconds: number): number;
+    torque(t: number): number;
 
     /**
      * The seconds since the drive started at which the torque jumps (switched
@@ -84,10 +84,10 @@ export namespace IAutoMovieMotionHumanPropDynamics {
     breaks?: readonly number[];
 
     /** First film second of the slide, when the prop is at rest. */
-    from: number;
+    start: number;
 
     /** Last film second of the slide, after which its final placement holds. */
-    to: number;
+    end: number;
   }
 
   /** A prop pushed or pulled across the floor. */
@@ -105,7 +105,7 @@ export namespace IAutoMovieMotionHumanPropDynamics {
      * The horizontal force along the push at a second, newtons, positive along
      * it. Pure.
      */
-    force: (seconds: number) => number;
+    force: (t: number) => number;
 
     /**
      * The seconds at which the force jumps (a push let go): the integration
@@ -115,9 +115,9 @@ export namespace IAutoMovieMotionHumanPropDynamics {
     breaks?: readonly number[];
 
     /** Start, seconds. */
-    from: number;
+    start: number;
 
     /** End, seconds. */
-    to: number;
+    end: number;
   }
 }

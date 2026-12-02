@@ -131,7 +131,7 @@ export namespace legTouch {
       resolveHumanTarget(
         context,
         p.target,
-        context.start,
+        context.offset,
         entry,
         HUMAN_TARGET_DEFAULTS.ahead,
       );
@@ -320,24 +320,24 @@ export namespace legTouch {
       hold,
       fixed: true,
     });
-    const reach: number = clock.at("ready");
-    const relax: number = clock.at("relax");
-    const duration: number = clock.duration;
+    const reach: number = clock.time("ready");
+    const relax: number = clock.time("relax");
+    const duration: number = clock.end;
     const base: IAutoMovieMotionHumanActionPlan =
       humanBaseUnder(context, duration);
     const lift: number = 0.05;
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "ready", share: reach / duration },
-      { name: "strokeStart", share: reach / duration },
-      { name: "strokeEnd", share: relax / duration },
-      { name: "relax", share: relax / duration },
+      { name: "ready", ratio: reach / duration },
+      { name: "strokeStart", ratio: reach / duration },
+      { name: "strokeEnd", ratio: relax / duration },
+      { name: "relax", ratio: relax / duration },
     ];
     const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       p,
       {},
-      context.start,
-      { duration, events },
-      context.instant,
+      context.offset,
+      { end: duration, events },
+      context.time,
     );
     const contacts: IAutoMovieMotionHumanContactWindow[] = base.contacts.filter(
       (c: IAutoMovieMotionHumanContactWindow): boolean =>
@@ -345,7 +345,7 @@ export namespace legTouch {
     );
     const adjust: ReturnType<typeof prepareGroundedBalance> =
       window?.by === "hips" && part === "knee"
-        ? prepareSupportCorrection(body, window, { duration, contacts }, [
+        ? prepareSupportCorrection(body, window, { end: duration, contacts }, [
             `${side}LowerLeg`,
           ])
         : prepareGroundedBalance(body, window, () => [standing]);
@@ -409,7 +409,7 @@ export namespace legTouch {
             },
           );
     return {
-      duration,
+      end: duration,
       events,
       ...HumanPhysics.declared(context.params, window),
       contacts,

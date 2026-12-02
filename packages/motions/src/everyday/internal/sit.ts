@@ -395,8 +395,8 @@ export namespace sit {
       {
         part: "leftFoot",
         kind: "plant",
-        from: 0,
-        to: crossed ? descent / duration : 1,
+        start: 0,
+        end: crossed ? descent / duration : 1,
         support: HumanSupportFrame.contact(context, "leftFoot"),
       },
       ...(crossed
@@ -413,15 +413,15 @@ export namespace sit {
       {
         part: "rightFoot",
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: HumanSupportFrame.contact(context, "rightFoot"),
       },
       {
         part: "seat",
         kind: "seat",
-        from: contact / duration,
-        to: 1,
+        start: contact / duration,
+        end: 1,
         support: named?.support ?? HumanSupportFrame.entered(context),
         ...(material === undefined ? {} : { material }),
       },
@@ -431,8 +431,8 @@ export namespace sit {
         part: "back",
         kind: "bear",
         region: "upperBack",
-        from: descent / duration,
-        to: 1,
+        start: descent / duration,
+        end: 1,
         support: named.back.support,
         material: backMaterial,
         load: 0,
@@ -444,8 +444,8 @@ export namespace sit {
         contacts.push({
           part: `${side}Hand`,
           kind: "plant",
-          from: contact / duration,
-          to: 1,
+          start: contact / duration,
+          end: 1,
           support: HumanSupportFrame.entered(context),
         });
     // The body lowered over its feet and onto the seat, its arms hanging and
@@ -469,11 +469,11 @@ export namespace sit {
     }
     function lowering(hanging: boolean): IAutoMovieMotionHumanActionPlan {
       return {
-        duration,
+        end: duration,
         events: [
-          { name: "commit", share: contact / duration },
-          { name: "seatContact", share: contact / duration },
-          { name: "seated", share: descent / duration },
+          { name: "commit", ratio: contact / duration },
+          { name: "seatContact", ratio: contact / duration },
+          { name: "seated", ratio: descent / duration },
         ],
         contacts,
         contact: "seatContact",
@@ -534,8 +534,8 @@ export namespace sit {
       return humanArmCarryCarried({
         body,
         side,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         rest: humanArmAnglesAngles(context.entry.pose, side),
         weight: (t: number): number => sitHandSpans.progress(span, t),
         goal: (
@@ -588,7 +588,7 @@ export namespace sit {
         contact,
         descent,
         duration,
-        prefix: adjusted?.prefix.duration ?? 0,
+        prefix: adjusted?.prefix.end ?? 0,
         lowered,
       });
 

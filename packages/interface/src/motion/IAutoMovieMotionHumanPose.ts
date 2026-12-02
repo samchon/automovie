@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanPose {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The instant the posture is held at. */
-    at: Instant;
+    time: Instant;
 
     /**
      * The posture: its root, heading, tips, joints and limb goals, in the world. A
@@ -174,7 +174,7 @@ export namespace IAutoMovieMotionHumanPose {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The instant the placement is held at. */
-    at: Instant;
+    time: Instant;
 
     /**
      * The root's placement in the command's frame: the rig origin's position, metres,
@@ -330,17 +330,17 @@ export namespace IAutoMovieMotionHumanPose {
   /** `trajectory`'s inputs. */
   export interface ITrajectory {
     /** The window's first second. */
-    from: number;
+    start: number;
 
     /** The window's last second. */
-    to: number;
+    end: number;
 
     /**
      * The value at a second of the window, one number per component; the
      * trajectory passes through it at every knot and misses it by at most
      * `tolerance` between them.
      */
-    sample: (seconds: number) => readonly number[];
+    sample: (t: number) => readonly number[];
 
     /**
      * The largest miss accepted, in the value's unit; the film's refinement (1 mm) when

@@ -154,10 +154,10 @@ function act(
       AutoMovieMotionHumanTrunk.head(context, {
         phases,
         goal,
-        from: "start",
-        at: "contact",
-        until: "part",
-        to: "end",
+        start: "start",
+        time: "contact",
+        holdEnd: "part",
+        end: "end",
         lean: true,
         ...(turn === 0 ? {} : { turn }),
       }),
@@ -215,14 +215,14 @@ function shared(
   const phases: IAutoMovieMotionHumanPhases<KissInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "approach", length: meeting.at, fixed: true, event: false },
+        { name: "approach", length: meeting.time, fixed: true, event: false },
         {
           name: "contact",
           length: meeting.meeting.instants.relax - meeting.meeting.instants.stroke,
           still: true,
           fixed: true,
         },
-        { name: "part", length: meeting.at, fixed: true },
+        { name: "part", length: meeting.time, fixed: true },
       ],
       names: { contact: "ready", part: "relax" },
     });
@@ -239,10 +239,10 @@ function shared(
               target,
               align: "contact",
             },
-            from: "start",
-            at: "contact",
-            until: "part",
-            to: "end",
+            start: "start",
+            time: "contact",
+            holdEnd: "part",
+            end: "end",
             lean: true,
             ...(turn === 0 ? {} : { turn }),
           })
@@ -257,8 +257,8 @@ function shared(
                   target,
                   align: "frame",
                 },
-                at: "contact",
-                until: "part",
+                start: "contact",
+                end: "part",
                 touch: true,
               },
             ],

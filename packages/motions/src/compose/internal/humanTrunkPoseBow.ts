@@ -25,7 +25,7 @@ export function humanTrunkPoseBow(
     props,
     { balance: { by: "hips" } },
     0,
-    { duration: props.to, events: [] },
+    { end: props.end, events: [] },
   ),
 ): IAutoMovieMotionHumanPrimitive {
   if (props.peak <= 0) throw new Error("A bow's peak pitch is positive");
@@ -56,8 +56,8 @@ export function humanTrunkPoseBow(
   return {
     channels: ["root", "trunk"],
     reads: ["root", "trunk"],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

@@ -129,31 +129,31 @@ export function MartialArtStancePhrase(
     "strokeEnd",
   );
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-    start: clock.at("start"),
-    ready: clock.at("ready"),
-    relax: clock.at("relax"),
-    end: clock.at("end"),
+    start: clock.time("start"),
+    ready: clock.time("ready"),
+    relax: clock.time("relax"),
+    end: clock.time("end"),
   };
   const contact: IAutoMovieMotionHumanContactWindow[] = [
     {
       part: `${rear}Foot`,
       kind: "plant",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "ground" },
     },
     {
       part: `${lead}Foot`,
       kind: "plant",
-      from: span.ready / clock.duration,
-      to: span.relax / clock.duration,
+      start: span.ready / clock.end,
+      end: span.relax / clock.end,
       support: { kind: "ground" },
     },
   ];
   const legs: IAutoMovieMotionHumanPrimitive = {
     channels: ["root", "trunk", "leftLeg", "rightLeg"],
-    from: 0,
-    to: clock.duration,
+    start: 0,
+    end: clock.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -265,7 +265,7 @@ export function MartialArtStancePhrase(
         body,
         side,
         from: 0,
-        to: clock.duration,
+        to: clock.end,
         span,
         // The clock is the law's own, lengthened by a slower tempo.
         together: humanArmPlannedTogether(
@@ -337,7 +337,7 @@ export function MartialArtStancePhrase(
     );
   }
   return composeMotionHumanAction({
-    base: humanBaseStill(clock.duration, start, contact),
+    base: humanBaseStill(clock.end, start, contact),
     clock,
     primitives,
   });

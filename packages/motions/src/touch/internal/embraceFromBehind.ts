@@ -136,7 +136,7 @@ function planEmbraceFromBehind(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: IAutoMovieResolvedBones = partner.bones(context.start);
+  const bones: IAutoMovieResolvedBones = partner.bones(context.offset);
 
   // Bind the partner's entry colliders once for the stance residuals. Godot's
   // GodotConvexPolygonShape3D::_setup similarly prepares the fixed geometry
@@ -333,18 +333,18 @@ function planEmbraceFromBehind(
     ["start", "ready"],
     ["relax", "end"],
   );
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
 
   // The lean and the chin are solved against the partner as the partner
   // stands at every frame of the hold, where the audit reads the two.
   const held: number[] = [];
   for (
-    let t: number = clock.at("ready");
-    t < clock.at("relax");
+    let t: number = clock.time("ready");
+    t < clock.time("relax");
     t += HUMAN_ARM_FRAME_STEP
   )
-    held.push(context.start + t);
-  held.push(context.start + clock.at("relax"));
+    held.push(context.offset + t);
+  held.push(context.offset + clock.time("relax"));
   const solved: embraceFromBehindSolve.IPlaced = embraceFromBehindSolve.solve(
     body,
     entry,
@@ -392,8 +392,8 @@ function planEmbraceFromBehind(
     primitives: [
       {
         channels: ["root", "trunk"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -412,8 +412,8 @@ function planEmbraceFromBehind(
         : []),
       {
         channels: ["head"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -462,7 +462,7 @@ function planEmbraceFromBehind(
       if (limbs.leftArm === undefined && limbs.rightArm === undefined)
         return shown;
       const now: IAutoMovieResolvedBones = partner.bones(
-        context.start + t,
+        context.offset + t,
         around,
       );
       const placed: IAutoMovieMotionHumanColliders.IPlaced[] = placing(now);
@@ -492,8 +492,8 @@ function planEmbraceFromBehind(
     side: "left",
     span: {
       start: 0,
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
       end: duration,
     },
     with: [
@@ -502,8 +502,8 @@ function planEmbraceFromBehind(
       },
     ],
   });
-  const from: number = clock.at("ready") / duration;
-  const to: number = clock.at("relax") / duration;
+  const from: number = clock.time("ready") / duration;
+  const to: number = clock.time("relax") / duration;
   return {
     ...traced,
     contacts: [
@@ -513,8 +513,8 @@ function planEmbraceFromBehind(
         kind: "bear",
         region: "sternum",
         load: EmbraceFromBehindData.LEAN,
-        from,
-        to,
+        start: from,
+        end: to,
         support: {
           kind: "person",
           subject: p.partner,
@@ -525,8 +525,8 @@ function planEmbraceFromBehind(
         part: "head",
         kind: "bear",
         region: "chin",
-        from,
-        to,
+        start: from,
+        end: to,
         support: { kind: "person", subject: p.partner, region: shoulder },
       },
       ...(["left", "right"] as const).map(
@@ -534,8 +534,8 @@ function planEmbraceFromBehind(
           part: side === "left" ? "leftHand" : "rightHand",
           kind: "bear",
           region: side === "left" ? "palmLeft" : "palmRight",
-          from,
-          to,
+          start: from,
+          end: to,
           support: {
             kind: "person",
             subject: p.partner,

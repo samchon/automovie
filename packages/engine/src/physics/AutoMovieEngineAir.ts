@@ -248,7 +248,7 @@ export namespace AutoMovieEngineAir {
             AutoMovieEngineVector3.normalize(delta),
             speed,
           ),
-          hitTime: range / speed,
+          time: range / speed,
         };
       };
 
@@ -296,9 +296,9 @@ export namespace AutoMovieEngineAir {
             if (t <= 1e-9) continue;
             if (
               best === null ||
-              (high ? t > best.hitTime : t < best.hitTime)
+              (high ? t > best.time : t < best.time)
             )
-              best = { velocity: muzzle.velocity, hitTime: t };
+              best = { velocity: muzzle.velocity, time: t };
           }
         }
         return best;
@@ -320,7 +320,7 @@ export namespace AutoMovieEngineAir {
         AutoMovieEngineVector3.scale(horizontalDir, speed * cosTheta),
         AutoMovieEngineVector3.scale(up, speed * sinTheta),
       );
-      return { velocity, hitTime: d / (speed * cosTheta) };
+      return { velocity, time: d / (speed * cosTheta) };
     };
   }
 
@@ -391,13 +391,13 @@ export namespace AutoMovieEngineAir {
     for (let i: number = 0; i < iterations; ++i) {
       const solution: IAutoMovieBallisticSolution | null = solve(targetAt(t));
       if (solution === null) return null; // out of range at this iterate
-      const residual: number = Math.abs(solution.hitTime - t);
+      const residual: number = Math.abs(solution.time - t);
       if (residual < bestResidual) {
         bestResidual = residual;
         best = solution;
       }
       if (residual < 1e-6) return best; // settled onto the meeting point
-      t = solution.hitTime;
+      t = solution.time;
     }
     return best; // capped without settling: the closest lead found
   }

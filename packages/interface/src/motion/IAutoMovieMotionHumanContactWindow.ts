@@ -54,10 +54,10 @@ export interface IAutoMovieMotionHumanContactWindow {
   kind: "plant" | "pivot" | "grip" | "seat" | "lie" | "strike" | "bear";
 
   /** Start share. */
-  from: number;
+  start: number;
 
   /** End share. */
-  to: number;
+  end: number;
 
   /** The frame the contact bears on. */
   support: IAutoMovieMotionHumanContactWindow.ISupport;
@@ -71,7 +71,7 @@ export interface IAutoMovieMotionHumanContactWindow {
    * it. It must be a pure function of the share. Absent, the object keeps the
    * offset it had at closure.
    *
-   * @param share The share of the window, in [0, 1].
+   * @param ratio The share of the window, in [0, 1].
    * @param grip The displayed grip at that share, when available in the prop's
    *   read.
    * @param readGrip The same prepared grip trajectory in film seconds, when
@@ -80,9 +80,9 @@ export interface IAutoMovieMotionHumanContactWindow {
    * @returns The object's displacement in the hand's frame.
    */
   inHand?(
-    share: number,
+    ratio: number,
     grip?: IAutoMovieRigidTransform,
-    readGrip?: (seconds: number) => IAutoMovieRigidTransform,
+    readGrip?: (t: number) => IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanContactWindow.IInHandResult;
 
   /**

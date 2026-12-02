@@ -225,9 +225,9 @@ export namespace kneel {
     const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
       kneel,
-      context.start,
-      { duration: display.duration, events: display.events() },
-      context.instant,
+      context.offset,
+      { end: display.end, events: display.events() },
+      context.time,
     );
     if (window !== null && window.by !== "hips")
       throw new AutoMovieMotionHumanRefusal({
@@ -237,7 +237,7 @@ export namespace kneel {
         reason: "kneeling moves the hips along the supporting legs",
         fix: "give hips for balance.by",
       });
-    const settled: number = display.at("settled");
+    const settled: number = display.time("settled");
     const next: kneelPhaseTable.IPhase | undefined =
       phases[
         phases.findIndex(
@@ -245,9 +245,9 @@ export namespace kneel {
         ) + 1
       ];
     const release: number =
-      next === undefined ? display.duration : display.at(next.name);
+      next === undefined ? display.end : display.time(next.name);
     const stationary: number = release - settled;
-    const duration: number = display.duration - stationary;
+    const duration: number = display.end - stationary;
     function movingSecond(t: number): number {
       return Math.min(settled, t) + Math.max(0, t - release);
     }
@@ -263,7 +263,7 @@ export namespace kneel {
                 phase: kneelPhaseTable.IPhase,
               ): IAutoMovieMotionClockInstant => ({
                 name: phase.name,
-                seconds: movingSecond(display.at(phase.name)),
+                time: movingSecond(display.time(phase.name)),
               }),
             ),
           );
@@ -316,7 +316,7 @@ export namespace kneel {
     // With it, the extrapolated centre of mass goes from where it stands to
     // the middle between the feet (`AutoMovieMotionHumanTrajectory`); the
     // landing height is read from the step's own trajectory first.
-    const landing: number = clock.at(phases[1]!.name);
+    const landing: number = clock.time(phases[1]!.name);
     const off: kneelPhaseTable.IPhase | undefined = phases.find(
       (p: kneelPhaseTable.IPhase): boolean => p.from === 2 && p.to === 1,
     );
@@ -345,15 +345,15 @@ export namespace kneel {
       { key: landedKey, balanced: undefined },
       stepTrajectories,
     );
-    const downEnd: number = display.at(phases[2]!.name);
-    const upStart: number = off === undefined ? Infinity : display.at(off.name);
+    const downEnd: number = display.time(phases[2]!.name);
+    const upStart: number = off === undefined ? Infinity : display.time(off.name);
     // The balance option bends them toward the balance trajectory by its
     // weight, and reads the landing's height on that trajectory too.
     function balancing(
       window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
     ): kneelWrite.Write {
       const landedBalance: number | undefined =
-        window.to > landing
+        window.end > landing
           ? stepWrite(
               standing,
               landing,
@@ -390,25 +390,25 @@ export namespace kneel {
           return weight === 0 ? key : key + weight * (balanced(t) - key);
         };
       return writeFor(landed, [
-        window.from < downEnd
+        window.start < downEnd
           ? blend(
               keyed,
               trajectory(
                 0,
-                clock.at(phases[2]!.name),
+                clock.time(phases[2]!.name),
                 0,
-                movingSecond(window.to),
+                movingSecond(window.end),
               ),
             )
           : keyed,
-        off !== undefined && window.to > upStart
+        off !== undefined && window.end > upStart
           ? blend(
               keyed,
               trajectory(
-                clock.at(off.name),
+                clock.time(off.name),
                 duration,
                 kneeling,
-                movingSecond(window.to),
+                movingSecond(window.end),
               ),
             )
           : off === undefined
@@ -417,14 +417,14 @@ export namespace kneel {
       ]);
     }
     const write: kneelWrite.Write =
-      window !== null && (window.from < downEnd || window.to > upStart)
+      window !== null && (window.start < downEnd || window.end > upStart)
         ? balancing(window)
         : stepWrite;
     const kneelBody: IAutoMovieMotionHumanPrimitive = {
       channels: ["root", "trunk", "leftLeg", "rightLeg"],
       reads: ["root", "trunk", "leftLeg", "rightLeg"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -482,7 +482,7 @@ export namespace kneel {
     return prepareDryKneeSupport(context, {
       ...trajectory,
       ...HumanPhysics.declared(context.params, window),
-      duration: display.duration,
+      end: display.end,
       events: display.events(),
       posture,
       base: { kind: rise ? "standing" : "kneeling" },

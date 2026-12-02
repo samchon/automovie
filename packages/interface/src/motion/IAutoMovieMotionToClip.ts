@@ -72,7 +72,7 @@ export namespace IAutoMovieMotionToClip {
     /** The plan's film-second bounds, named instants and pose reader. */
     plan: Pick<
       IAutoMovieMotionEntityPlan<Link>,
-      "from" | "to" | "instants" | "pose"
+      "start" | "end" | "instants" | "pose"
     >;
 
     /**
@@ -80,7 +80,7 @@ export namespace IAutoMovieMotionToClip {
      * first key at the later of the shot start and the plan start. The default
      * is the plan's span. Supply a window for an unbounded plan.
      */
-    window?: Pick<IAutoMovieMotionEntityPlan, "from" | "to">;
+    window?: Pick<IAutoMovieMotionEntityPlan, "start" | "end">;
 
     /**
      * Finite positive samples per second, default 24. Use `null` to bake only

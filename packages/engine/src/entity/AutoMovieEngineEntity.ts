@@ -555,9 +555,9 @@ export namespace AutoMovieEngineEntity {
         plan.instants.find(
           (candidate: IAutoMovieMotionEntityPlan.IInstant): boolean =>
             candidate.name === name,
-        )?.seconds,
+        )?.time,
       claims: (): readonly IAutoMovieMotionSlot.IClaim[] => [],
-      restsThrough: (t: number): boolean => t <= plan.from,
+      restsThrough: (t: number): boolean => t <= plan.start,
     };
   }
 }

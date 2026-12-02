@@ -35,13 +35,13 @@ export function humanBaseUnder(
         context.entry.supports.map(
           (s): IAutoMovieMotionHumanContactWindow => ({
             ...s,
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
           }),
         ),
     );
   return {
-    duration,
+    end: duration,
     events: [],
     contacts: [],
     posture: carrier.posture,

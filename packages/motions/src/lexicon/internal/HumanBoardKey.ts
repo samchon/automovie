@@ -84,7 +84,7 @@ export function HumanBoardKey(
     if (partner === undefined) return { x: 0, y: 0, z: 0 };
     const other: IAutoMovieMotionHumanPerformerReader =
       context.performer(partner);
-    const landing: IAutoMovieRigidTransform = carrier(context.start + flight);
+    const landing: IAutoMovieRigidTransform = carrier(context.offset + flight);
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       other.body.surfaces.regions.seat;
     const back: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -92,7 +92,7 @@ export function HumanBoardKey(
       AutoMovieEngineVector3.subtract(
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          other.bones(context.start + flight, [frame.bone])[
+          other.bones(context.offset + flight, [frame.bone])[
             AutoMovieEngineBoneIndex[frame.bone]
           ]!,
         ).point,

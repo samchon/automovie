@@ -30,7 +30,7 @@ export function AquaticEdge(
       fix: "give the pool edge's subject id in support",
     });
   const edge: IAutoMovieMotionHumanPropReader = context.prop(id);
-  const frame: IAutoMovieRigidTransform = edge.frame(context.start);
+  const frame: IAutoMovieRigidTransform = edge.frame(context.offset);
   const contact: IAutoMovieAffordance | undefined = (
     edge.prop.affordances ?? []
   ).find((a: IAutoMovieAffordance): boolean => a.id === "edge");
@@ -69,8 +69,8 @@ export namespace AquaticEdge {
   ): IHumanMaterialContactSite | undefined {
     const prop: IAutoMovieMotionHumanPropReader = context.prop(edge.id);
     return (
-      humanMaterialContactPrepare(prop, "deckFace", context.start) ??
-      humanMaterialContactPrepare(prop, "deck", context.start)
+      humanMaterialContactPrepare(prop, "deckFace", context.offset) ??
+      humanMaterialContactPrepare(prop, "deck", context.offset)
     );
   }
 

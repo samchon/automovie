@@ -45,8 +45,8 @@ export function prepareJumpAirborneTurning(
     somersault === 0 && twist === 0
       ? undefined
       : {
-          from: takeoff / duration,
-          to: touchdown / duration,
+          start: takeoff / duration,
+          end: touchdown / duration,
           momentum: {
             kind: "turns",
             somersault,
@@ -67,8 +67,8 @@ export function prepareJumpAirborneTurning(
   // Every reader reconstructs seconds from the public shares. Use those
   // same representable boundaries for both phase selection and handback.
   const start: number =
-    flight === undefined ? takeoff : flight.from * duration;
-  const end: number = flight === undefined ? touchdown : flight.to * duration;
+    flight === undefined ? takeoff : flight.start * duration;
+  const end: number = flight === undefined ? touchdown : flight.end * duration;
   // Turned footprints already place the body in the admitted terminal stance.
   const settles: boolean =
     touchdownRequirement?.turnedLanding !== true && settled > end;

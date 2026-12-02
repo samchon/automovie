@@ -21,7 +21,7 @@ export function typeTextTiming(
   if (pause !== undefined) {
     AutoMovieMotionHumanRefusal.Bound.integer("pauseAfter.key", pause.key);
     AutoMovieMotionHumanRefusal.Bound.within("pauseAfter.key", pause.key, 1, count - 1);
-    AutoMovieMotionHumanRefusal.Bound.least("pauseAfter.seconds", pause.seconds, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("pauseAfter.seconds", pause.duration, 0, "s");
   }
   const { value: interval, use } = AutoMovieMotionHumanVariation.quantity(
     context,
@@ -34,7 +34,7 @@ export function typeTextTiming(
       // The occurrence's existing key stream keeps an unpaused take stable.
       length:
         HumanSkill.jitter(context.skill, context.random(`key${i}`), interval) +
-        (pause?.key === i + 1 ? pause.seconds : 0),
+        (pause?.key === i + 1 ? pause.duration : 0),
       fixed: true,
     }),
   );
@@ -46,10 +46,10 @@ export function typeTextTiming(
       ],
     });
   return {
-    duration: phases.duration,
+    duration: phases.end,
     events: phases.events(),
     interval,
-    times: strokes.map((stroke): number => phases.at(stroke.name)),
+    times: strokes.map((stroke): number => phases.time(stroke.name)),
     use,
   };
 }

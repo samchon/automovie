@@ -167,7 +167,7 @@ export namespace HumanMountedBank {
         seat === "descent" ? -GIVE : 0,
     );
     return (phase: Phase): number =>
-      shortened(phase.index, phase.share) + slipped(phase);
+      shortened(phase.index, phase.ratio) + slipped(phase);
   }
 
   /*
@@ -185,7 +185,7 @@ export namespace HumanMountedBank {
     const at = (i: number): number => (i < 0 ? 0 : picked[i]!);
     return (phase: Phase): number =>
       at(phase.index - 1) +
-      (at(phase.index) - at(phase.index - 1)) * phase.share;
+      (at(phase.index) - at(phase.index - 1)) * phase.ratio;
   }
 }
 

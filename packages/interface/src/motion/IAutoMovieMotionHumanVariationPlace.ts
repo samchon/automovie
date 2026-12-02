@@ -15,7 +15,7 @@ export namespace IAutoMovieMotionHumanVariationPlace {
     distance: number;
 
     /** The length of the arriving phase, seconds; positive. */
-    seconds: number;
+    duration: number;
 
     /**
      * The direction of arrival in the nudge frame (`out`, `up`, `forward`);

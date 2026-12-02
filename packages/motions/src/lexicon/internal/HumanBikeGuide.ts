@@ -98,7 +98,7 @@ export const HumanBikeGuide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
 function planHumanBikeGuide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBikeGuide>,
 ): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, params, start }: typeof context = context;
+  const { body, entry, params, offset: start }: typeof context = context;
   const duration: number = params.duration;
   if (duration <= HumanBikeGuideData.REACH)
     throw new AutoMovieMotionHumanRefusal({
@@ -272,7 +272,7 @@ function planHumanBikeGuide(
     ],
   };
   const events: IAutoMovieMotionEvent[] = [
-    { name: "take", share: HumanBikeGuideData.REACH / duration },
+    { name: "take", ratio: HumanBikeGuideData.REACH / duration },
   ];
   let previous: number = 0;
   const indexAt: (distance: number) => number =
@@ -306,13 +306,13 @@ function planHumanBikeGuide(
         AutoMovieEngineQuaternion.multiply(turn, entry.feet[foot].rotation),
       ),
     );
-    events.push({ name: `step${k + 1}`, share: land / duration });
+    events.push({ name: `step${k + 1}`, ratio: land / duration });
     previous = land;
   }
-  events.push({ name: "release", share: 1 });
+  events.push({ name: "release", ratio: 1 });
   events.sort(
     (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-      a.share - b.share,
+      a.ratio - b.ratio,
   );
 
   // The near hand grips from the take; each print bears from its landing to
@@ -321,8 +321,8 @@ function planHumanBikeGuide(
     {
       part: `${other}Hand`,
       kind: "grip",
-      from: HumanBikeGuideData.REACH / duration,
-      to: 1,
+      start: HumanBikeGuideData.REACH / duration,
+      end: 1,
       support: { kind: "prop", subject: params.on, carries: false },
     },
   ];
@@ -331,8 +331,8 @@ function planHumanBikeGuide(
       contacts.push({
         part: `${foot}Foot`,
         kind: "plant",
-        from: one.land / duration,
-        to: one.lift / duration,
+        start: one.land / duration,
+        end: one.lift / duration,
         support: { kind: "ground" },
       });
 
@@ -525,7 +525,7 @@ function planHumanBikeGuide(
     return posture;
   }
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events,
     contacts,
     defaults: [margin.use],

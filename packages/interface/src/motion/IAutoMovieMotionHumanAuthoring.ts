@@ -148,10 +148,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
     >;
 
     /** Seconds since the action's start the narrowing begins. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start it ends; at or after `from`. */
-    to: number;
+    end: number;
   }
 
   /**
@@ -166,7 +166,7 @@ export namespace IAutoMovieMotionHumanAuthoring {
     name: string;
 
     /** Seconds since the action's start at which the cue is given. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -232,13 +232,13 @@ export namespace IAutoMovieMotionHumanAuthoring {
     side?: AutoMovieHumanSide;
 
     /** The second the lean leaves 0, as the reach toward the goal opens. */
-    from: number;
+    start: number;
 
     /** The second the goal must be within reach. */
-    at: number;
+    time: number;
 
     /** The last second the goal is held within reach; `to` when absent. */
-    until?: number;
+    holdEnd?: number;
 
     /**
      * The last second whose goal the lean reads. From it to `until` the lean keeps the
@@ -246,10 +246,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
      * pose: a handle gripped at `at` and held past the action is read at `at` alone.
      * `until` when absent.
      */
-    read?: number;
+    readEnd?: number;
 
     /** The second the lean is back at 0. */
-    to: number;
+    end: number;
   }
 
   /** What a prepared motion is composed of. */

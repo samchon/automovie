@@ -10,7 +10,7 @@ import type {
  */
 export function prepareReadHumanSupports(
   segment:
-    | Pick<IAutoMovieMotionHumanSegment, "start" | "motion">
+    | Pick<IAutoMovieMotionHumanSegment, "offset" | "motion">
     | undefined,
 ): (t: number) => IAutoMovieMotionHumanEntryState.ISupport[] {
   if (segment === undefined)
@@ -18,8 +18,8 @@ export function prepareReadHumanSupports(
       { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
       { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
     ];
-  const { start }: Pick<IAutoMovieMotionHumanSegment, "start"> = segment;
-  const { duration } = segment.motion;
+  const { offset: start }: Pick<IAutoMovieMotionHumanSegment, "offset"> = segment;
+  const { end: duration } = segment.motion;
   const windows: readonly IWindow[] = segment.motion.contacts
     .filter(
       ({ kind }: IAutoMovieMotionHumanPreparedContact): boolean =>
@@ -27,8 +27,8 @@ export function prepareReadHumanSupports(
     )
     .map(
       ({
-        from,
-        to,
+        start: from,
+        end: to,
         ...contact
       }: IAutoMovieMotionHumanPreparedContact): IWindow => ({
         start: from,

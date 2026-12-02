@@ -12,5 +12,5 @@ export interface IAutoMoviePhysicalImpulseEvent {
   body: string;
 
   /** Local film seconds of the cached interval's start the impulse acted at. */
-  seconds: number;
+  time: number;
 }

@@ -77,7 +77,7 @@ export namespace IAutoMovieMeasureSchedule {
     lateralShare: number;
 
     /** Seconds of presence without a non-idle entry. */
-    idleSeconds: number;
+    idleDuration: number;
   }
 
   /** The measurements. */

@@ -68,15 +68,15 @@ export namespace AutoMovieMotionHumanAuditSpin {
   ): IAutoMovieMotionHumanAuditSpin.IResult {
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      motion.duration,
+      motion.end,
       rate,
     );
     const frames: IBones[] = times.map(
       (t: number): IBones => motion.bones(subject, t),
     );
     const result: IAutoMovieMotionHumanAuditSpin.IResult = {
-      turn: { value: 0, seconds: 0, where: "none" },
-      spin: { value: 0, seconds: 0, where: "none" },
+      turn: { value: 0, time: 0, where: "none" },
+      spin: { value: 0, time: 0, where: "none" },
     };
     const between: readonly ((a: IBones, b: IBones) => number)[] =
       AutoMovieEngineBoneNames.map(prepareBetween);
@@ -88,7 +88,7 @@ export namespace AutoMovieMotionHumanAuditSpin {
         const turn: number = turned(frames[i]!, frames[i + 1]!);
         const spin: number = turn / (times[i + 1]! - times[i]!);
         if (spin > result.spin.value)
-          result.spin = { value: spin, seconds: times[i]!, where: bone };
+          result.spin = { value: spin, time: times[i]!, where: bone };
         const around: number[] = [];
         if (i > 0) around.push(turned(frames[i - 1]!, frames[i]!));
         if (i + 2 < times.length)
@@ -142,7 +142,7 @@ export namespace AutoMovieMotionHumanAuditSpin {
         if (smooth) continue;
         const left: number = turned(first, last);
         if (left > limit && left > result.turn.value)
-          result.turn = { value: left, seconds: start, where: bone };
+          result.turn = { value: left, time: start, where: bone };
       }
     }
     return result;

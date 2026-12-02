@@ -37,7 +37,7 @@ import { WALK_TEMPO_HOLD } from "./walkTempo";
  */
 export type IWalkCadenceContext = Pick<
   IAutoMovieMotionHumanActionContext,
-  "attributes" | "cue" | "random" | "skill" | "start"
+  "attributes" | "cue" | "random" | "skill" | "offset"
 >;
 
 /*
@@ -79,7 +79,7 @@ export function walkCadenceStrikes(
   // feasible cadences run from 60 / ((1 + HOLD) own) to 60 / ((1 - HOLD) own).
   const C: number = walkCadencePeriod(beats);
   const own: number =
-    (strikes[strikes.length - 1]!.seconds - strikes[0]!.seconds) /
+    (strikes[strikes.length - 1]!.time - strikes[0]!.time) /
     (strikes.length - 1);
   if (Math.abs(C / own - 1) > WALK_TEMPO_HOLD)
     throw new AutoMovieMotionHumanRefusal({
@@ -98,10 +98,10 @@ export function walkCadenceStrikes(
 
   // The beat the named foot's first strike answers, the one nearest it when
   // no index is given; the strikes before that one answer the beats before.
-  const first: number = context.start + strikes[0]!.seconds;
+  const first: number = context.offset + strikes[0]!.time;
   const foot: AutoMovieHumanSide = cadence.foot ?? "left";
   const anchor: number = strikes[0]!.side === foot ? 0 : 1;
-  const anchored: number = context.start + strikes[anchor]!.seconds;
+  const anchored: number = context.offset + strikes[anchor]!.time;
   const b0: number =
     (cadence.index ??
       beats.reduce(
@@ -124,7 +124,7 @@ export function walkCadenceStrikes(
   const out: number[] = [first];
   let A: number = first - (beats[b0] ?? beats[0]! + b0 * C);
   for (let k: number = 1; k < strikes.length; ++k) {
-    const planned: number = strikes[k]!.seconds - strikes[k - 1]!.seconds;
+    const planned: number = strikes[k]!.time - strikes[k - 1]!.time;
     const beat: number | undefined = beats[b0 + k];
     if (beat === undefined || b0 + k < 0) {
       out.push(out[k - 1]! + planned);
@@ -170,7 +170,7 @@ export function walkCadenceBeats(
     (c: IAutoMovieScheduleCue): boolean => c.name === "beat",
   );
   return (named.length === 0 ? track : named).map(
-    (c: IAutoMovieScheduleCue): number => c.seconds,
+    (c: IAutoMovieScheduleCue): number => c.time,
   );
 }
 

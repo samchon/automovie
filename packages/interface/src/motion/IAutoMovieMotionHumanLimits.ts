@@ -59,9 +59,9 @@ export namespace IAutoMovieMotionHumanLimits {
     joints: Readonly<Partial<Record<AutoMovieHumanoidBone, IJoint>>>;
 
     /** The instant the narrowing begins. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it ends. */
-    to: Instant;
+    end: Instant;
   }
 }

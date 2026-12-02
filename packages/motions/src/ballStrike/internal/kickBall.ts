@@ -178,9 +178,9 @@ export namespace kickBall {
       AutoMovieMotionHumanRefusal.Bound.least("speed", speed, 0, "m/s");
       AutoMovieMotionHumanRefusal.Bound.least("lift", lift, 0, "m/s");
     }
-    const strikeAt: number = clock.at("stroke");
+    const strikeAt: number = clock.time("stroke");
     const sampleAt: number =
-      context.start + (speed === undefined ? 0 : strikeAt);
+      context.offset + (speed === undefined ? 0 : strikeAt);
     const ballReader: IAutoMovieMotionHumanPropReader = context.prop(
       context.params.ball,
     );
@@ -287,7 +287,7 @@ export namespace kickBall {
       ) *
         180) /
       Math.PI;
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
     const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const stance: IAutoMovieHumanLimbGoal = (side === "left"
       ? standing.limbs.leftLeg
@@ -320,16 +320,16 @@ export namespace kickBall {
         {
           part: support === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         ...[0, 1].map(
           (at: number): IAutoMovieMotionHumanContactWindow => ({
             part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
-            from: at,
-            to: at,
+            start: at,
+            end: at,
             support: { kind: "ground" },
           }),
         ),
@@ -394,7 +394,7 @@ export namespace kickBall {
     if (speed === undefined) return plan;
     const launch: IAutoMovieMotionPropLaunch = {
       prop: context.params.ball,
-      seconds: strikeAt,
+      time: strikeAt,
       point: ballFrame.position,
       rotation: ballFrame.rotation,
       sphere: {

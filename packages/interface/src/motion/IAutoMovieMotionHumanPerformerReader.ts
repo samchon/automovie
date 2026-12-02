@@ -16,14 +16,14 @@ export interface IAutoMovieMotionHumanPerformerReader {
   /**
    * Their displayed world bones at a film second.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @param requested Optional observed bone names; omission requests the
    *   complete displayed hierarchy.
    * @returns Fresh resolved bones by rig bone, containing only requested
    *   reachable bones when supplied.
    */
   bones(
-    seconds: number,
+    t: number,
     requested?: readonly AutoMovieHumanoidBone[],
   ): IAutoMovieResolvedBones;
 
@@ -44,13 +44,13 @@ export interface IAutoMovieMotionHumanPerformerReader {
    * group part by part), so the person read is composed before the one who
    * reads.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns Their root.
    * @throws {AutoMovieMotionHumanRefusal} A `participant` refusal when the second lies after
    *   their last placed action while later actions of theirs are still to be
    *   placed.
    */
-  root(seconds: number): IAutoMovieMotionHumanActionContext.IRoot;
+  root(t: number): IAutoMovieMotionHumanActionContext.IRoot;
 
   /**
    * Their placed posture at a film second, read under the same rule as `root`:
@@ -58,9 +58,9 @@ export interface IAutoMovieMotionHumanPerformerReader {
    * offset of a cut. An instanced member displays it moved (`instance`). Absent
    * where the context reads no placed path.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns Their posture.
    * @throws {AutoMovieMotionHumanRefusal} As `root` does.
    */
-  posture?(seconds: number): IAutoMovieMotionHumanPosture;
+  posture?(t: number): IAutoMovieMotionHumanPosture;
 }

@@ -218,7 +218,7 @@ export function motionHumanMeetingKind(
               ),
         target: entry.timing.width,
         ...(role.skill === undefined ? {} : { skill: role.skill }),
-      }).seconds;
+      }).duration;
       const dwell: number =
         props.hold ??
         AutoMovieMotionHumanVariation.quantity(context, {

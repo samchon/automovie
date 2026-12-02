@@ -76,7 +76,7 @@ export function prepareClimbStairsRail(
     bar.length <= 0
   )
     return refuse(subject + " has no stationary bar " + rail.point);
-  const model: IAutoMovieRigidTransform = reader.frame(context.start);
+  const model: IAutoMovieRigidTransform = reader.frame(context.offset);
   const line: IClimbStairsRailLineLine | null = prepareClimbStairsRailLine(
     model,
     { frame: bar.frame, aperture: bar.aperture, length: bar.length },
@@ -110,7 +110,7 @@ export function prepareClimbStairsRail(
     : { right: angles };
   const sides: readonly AutoMovieHumanSide[] = [side];
 
-  const duration: number = stairs.duration;
+  const duration: number = stairs.end;
   const transit: number = Math.min(TRANSIT, duration * TRANSIT_SHARE);
   const release: number = duration - transit;
   const ease: (u: number) => number =
@@ -225,15 +225,15 @@ export function prepareClimbStairsRail(
       ...stairs.events,
       { name: "railContact", share: transit / duration },
       { name: "railRelease", share: release / duration },
-    ].sort((a, b) => a.share - b.share),
+    ].sort((a, b) => a.ratio - b.ratio),
     contacts: [
       ...stairs.contacts,
       {
         part: hand,
         kind: "grip",
         support: { kind: "prop", subject, carries: false },
-        from: transit / duration,
-        to: release / duration,
+        start: transit / duration,
+        end: release / duration,
         load: LOAD,
       },
     ],

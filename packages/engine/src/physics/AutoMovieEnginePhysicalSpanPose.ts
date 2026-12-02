@@ -167,7 +167,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
       | undefined => {
       const recorded: IAutoMoviePhysicalRecoveryState["span"] = state?.span;
-      if (!recorded || t <= recorded.seconds) return undefined;
+      if (!recorded || t <= recorded.time) return undefined;
       let held = bound.spans[at];
       if (held?.input !== recorded) {
         held = {

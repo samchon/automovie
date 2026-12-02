@@ -106,7 +106,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
           AutoMovieEnginePhysics.recordPhysicalContact({
             a: collider,
             b: floor,
-            seconds: input.completed,
+            time: input.completed,
             dt: 1 / settings.rate,
             point,
             normal: { x: 0, y: -1, z: 0 },
@@ -120,7 +120,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
         if (Math.round(input.t * settings.rate * substeps) % substeps === 0)
           bound.supportWrenches.push({
             body: id,
-            seconds: input.step / settings.rate,
+            time: input.step / settings.rate,
             origin: sample.center,
             requested: {
               force: sample.reaction.force,

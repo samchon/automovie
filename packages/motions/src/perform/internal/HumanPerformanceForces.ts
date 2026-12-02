@@ -113,23 +113,23 @@ function film(
   force: IAutoMovieMotionHumanForceSustainedInput,
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanSustainedForce | null {
-  const start: number = Math.max(segment.entryTime, segment.start + force.from);
-  const end: number = Math.min(segment.end, segment.start + force.to);
+  const start: number = Math.max(segment.entryTime, segment.offset + force.start);
+  const end: number = Math.min(segment.end, segment.offset + force.end);
   if (end < start) return null;
   const prepared: IAutoMovieMotionHumanForce = HumanForce.prepare(force);
   if (prepared.kind !== "sustained") return null;
   const value: IAutoMovieMotionHumanSustainedForceValue = prepared.force;
   return {
     ...prepared,
-    from: start,
-    to: end,
+    start: start,
+    end: end,
     force:
       value.type === "constant"
         ? value
         : {
             type: "rule",
             read: (t: number): IAutoMovieVector3 =>
-              value.read(t - segment.start),
+              value.read(t - segment.offset),
           },
   };
 }
@@ -147,11 +147,11 @@ function signature(
       return [
         f.subject,
         f.at,
-        f.from,
-        f.to,
+        f.start,
+        f.end,
         // The last second of the window is read at its own end.
         force.type === "rule"
-          ? [f.from, (f.from + f.to) / 2, f.to].map(
+          ? [f.start, (f.start + f.end) / 2, f.end].map(
               (t: number): IAutoMovieVector3 => force.read(t),
             )
           : [force.value, force.value, force.value],

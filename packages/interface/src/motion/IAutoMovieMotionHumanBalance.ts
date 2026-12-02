@@ -163,9 +163,9 @@ export namespace IAutoMovieMotionHumanBalance {
     /** What shifts to keep it: the hips or the trunk; the hips when absent. */
     by?: Part;
     /** The instant the balance is first kept. */
-    from: Instant;
+    start: Instant;
     /** The instant it is last kept. */
-    to: Instant;
+    end: Instant;
     /** Never present: an instant window names no declared window. */
     window?: never;
   }
@@ -199,9 +199,9 @@ export namespace IAutoMovieMotionHumanBalance {
     /** The force. */
     force: IForce;
     /** The instant the lean starts. */
-    from: Instant;
+    start: Instant;
     /** The instant it ends. */
-    to: Instant;
+    end: Instant;
     /**
      * What leans: the whole body over the ankles (`root`, the hips carried
      * along the floor), or the trunk tipped about the hips (`trunk`, the
@@ -214,9 +214,9 @@ export namespace IAutoMovieMotionHumanBalance {
   /** A closed interval in seconds on the prepared action clock. */
   export interface IInterval {
     /** First action second. */
-    from: number;
+    start: number;
     /** Last action second. */
-    to: number;
+    end: number;
   }
 
   /** A placed balance window or null where the action applies none. */

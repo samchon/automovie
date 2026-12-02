@@ -7,7 +7,7 @@ export interface IAutoMovieMotionHumanBallPlayContact {
   kind: "contact";
 
   /** Film second of the contact. */
-  seconds: number;
+  time: number;
 
   /** What the ball struck. */
   struck: IAutoMovieMotionHumanPropFlight.IStruck;

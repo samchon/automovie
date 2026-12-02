@@ -80,7 +80,7 @@ export namespace StrikingAdvance {
     const leadFoot: BasePlantPart = lead === "left" ? "leftFoot" : "rightFoot";
     const rearFoot: BasePlantPart = lead === "left" ? "rightFoot" : "leftFoot";
     function share(name: string): number {
-      return clock.at(name) / clock.duration;
+      return clock.time(name) / clock.end;
     }
     function plant(
       part: BasePlantPart,
@@ -90,8 +90,8 @@ export namespace StrikingAdvance {
       return {
         part,
         kind: "plant",
-        from,
-        to,
+        start: from,
+        end: to,
         support: { kind: "ground" },
       };
     }
@@ -111,7 +111,7 @@ export namespace StrikingAdvance {
     stroke: IAutoMovieMotionHumanStrikingAdvance.IBaseStroke,
   ): IAutoMovieMotionHumanActionPlan {
     const clock: IAutoMovieMotionClock = stroke.clock;
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
     if (stroke.advance === "none")
       return humanBaseUnder(context, duration);
     const length: number = stroke.travel ?? travel(context, stroke.advance);
@@ -131,7 +131,7 @@ export namespace StrikingAdvance {
       stroke.line,
     );
     return {
-      duration,
+      end: duration,
       events: [],
       contacts: plants(lead, clock, stroke.stay),
       posture: (

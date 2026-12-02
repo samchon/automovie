@@ -81,10 +81,10 @@ export namespace IAutoMovieMotionModifier {
      * The pose so far (the exclusive writers and the earlier modifiers) at
      * any second.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns The pose so far.
      */
-    before(seconds: number): Pose;
+    before(t: number): Pose;
   }
 
   /**
@@ -97,15 +97,15 @@ export namespace IAutoMovieMotionModifier {
     posture: Pose;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
 
     /**
      * The pose so far at any second.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns The pose so far.
      */
-    before(seconds: number): Pose;
+    before(t: number): Pose;
   }
 
   /**
@@ -128,7 +128,7 @@ export namespace IAutoMovieMotionModifier {
     posture: Pose;
 
     /** Seconds since the action's start. */
-    seconds: number;
+    time: number;
 
     /** How many of the modifiers run, from the first; all when absent. */
     count?: number;

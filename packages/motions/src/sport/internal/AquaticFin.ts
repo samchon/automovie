@@ -152,12 +152,12 @@ export namespace AquaticFin {
               hips.y)
           : water - depth;
       return {
-        duration,
+        end: duration,
         contacts: [],
         yields: ["leftArm", "leftHand", "rightArm", "rightHand"],
         events: [
-          { name: "trim", share: 0 },
-          { name: "relax", share: 1 },
+          { name: "trim", ratio: 0 },
+          { name: "relax", ratio: 1 },
         ],
         posture: (t: number): IAutoMovieMotionHumanPosture => {
           t = Math.max(0, Math.min(duration, t));
@@ -248,14 +248,14 @@ export namespace AquaticFin {
     const upHips: IAutoMovieVector3 =
       hipsAt(headUp)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     return {
-      duration,
+      end: duration,
       contacts: [],
       events: [
-        { name: "pike", share: 0 },
-        { name: "legsUp", share: (PIKE + LIFT) / duration },
-        { name: "bottom", share: tBottom / duration },
-        { name: "ascend", share: tAscend / duration },
-        { name: "surface", share: 1 },
+        { name: "pike", ratio: 0 },
+        { name: "legsUp", ratio: (PIKE + LIFT) / duration },
+        { name: "bottom", ratio: tBottom / duration },
+        { name: "ascend", ratio: tAscend / duration },
+        { name: "surface", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, Math.min(duration, t));

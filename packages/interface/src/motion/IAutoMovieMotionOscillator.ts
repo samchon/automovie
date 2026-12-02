@@ -36,7 +36,7 @@ export namespace IAutoMovieMotionOscillator {
     state: IState;
 
     /** Seconds since the start; non-negative. */
-    seconds: number;
+    time: number;
   }
 
   /** A settling time asked of a spring. */
@@ -54,7 +54,7 @@ export namespace IAutoMovieMotionOscillator {
    */
   export interface IPeak {
     /** Seconds from the release to the excursion's turning point; positive. */
-    seconds: number;
+    time: number;
 
     /**
      * The displacement there per unit of initial rate, seconds (metres per

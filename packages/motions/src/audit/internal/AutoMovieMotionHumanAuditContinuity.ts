@@ -84,16 +84,16 @@ export namespace AutoMovieMotionHumanAuditContinuity {
   ): IAutoMovieMotionHumanAuditContinuity.IResult {
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      motion.duration,
+      motion.end,
       rate,
     );
     const points: (t: number) => IPoints = preparePoints(motion, subject);
     const quarter: Quarter = prepareQuarter(points, limit);
     const frames: IPoints[] = times.map(points);
     const result: IAutoMovieMotionHumanAuditContinuity.IResult = {
-      jump: { value: 0, seconds: 0, where: "none" },
-      reversal: { value: 0, seconds: 0, where: "none" },
-      speed: { value: 0, seconds: 0, where: "none" },
+      jump: { value: 0, time: 0, where: "none" },
+      reversal: { value: 0, time: 0, where: "none" },
+      speed: { value: 0, time: 0, where: "none" },
     };
     // The reversal's own instants across two grid intervals: the grid's
     // own three when it is as fine as the reversal's, else as many equal
@@ -165,7 +165,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         const speed: number =
           Math.hypot(nx - hx, ny - hy, nz - hz) / (times[i + 1]! - times[i]!);
         if (speed > result.speed.value)
-          result.speed = { value: speed, seconds: times[i]!, where: bone };
+          result.speed = { value: speed, time: times[i]!, where: bone };
         const coarse: number =
           i + 2 < times.length
             ? -(nx * ax + ny * ay + nz * az) /
@@ -174,7 +174,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         if (coarse > result.reversal.value && coarse <= floor)
           result.reversal = {
             value: coarse,
-            seconds: times[i + 1]!,
+            time: times[i + 1]!,
             where: bone,
           };
         else if (coarse > result.reversal.value) {
@@ -201,7 +201,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
             if (reversal > result.reversal.value)
               result.reversal = {
                 value: reversal,
-                seconds: read.times[k + 1]!,
+                time: read.times[k + 1]!,
                 where: bone,
               };
           }
@@ -360,7 +360,7 @@ function prepareQuarter(
   ): IAutoMovieMotionHumanAuditMeasure {
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
-      seconds: start,
+      time: start,
       where: "none",
     };
     if (level === AutoMovieMotionHumanAuditContinuity.LEVELS) {
@@ -371,7 +371,7 @@ function prepareQuarter(
         if (value > worst.value)
           worst = {
             value,
-            seconds: start,
+            time: start,
             where: AutoMovieEngineBoneNames[b]!,
           };
       }

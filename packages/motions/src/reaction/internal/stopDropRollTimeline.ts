@@ -30,10 +30,10 @@ export function stopDropRollTimeline(
     rolls: count,
     duration,
     events: [
-      { name: "stop", share: 0 },
-      { name: "drop", share: stop / duration },
-      { name: "down", share: (stop + down) / duration },
-      { name: "end", share: 1 },
+      { name: "stop", ratio: 0 },
+      { name: "drop", ratio: stop / duration },
+      { name: "down", ratio: (stop + down) / duration },
+      { name: "end", ratio: 1 },
     ],
   };
 }

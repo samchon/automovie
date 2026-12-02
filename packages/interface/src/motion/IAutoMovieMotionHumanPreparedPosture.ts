@@ -56,7 +56,7 @@ export interface IAutoMovieMotionHumanPreparedPosture
    * index and arithmetic over what its preparation solved, the same in any
    * reading order.
    */
-  read: (seconds: number) => IAutoMovieMotionHumanPosture;
+  read: (t: number) => IAutoMovieMotionHumanPosture;
 
   /**
    * The action seconds over which its posture is one and the same; none when

@@ -36,8 +36,8 @@ export function prepareSeatedFlatHand(
     const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
       side,
       shape: "flat",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       weight: (): number => ratio,
     });
     const shown: IAutoMovieMotionHumanPosture = flat.write(posture, 0);

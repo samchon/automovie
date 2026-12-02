@@ -9,10 +9,10 @@
  */
 export interface IAutoMovieMotionInfluence {
   /** Seconds since the action's start at which the weight leaves 0. */
-  from: number;
+  start: number;
 
   /** Seconds since the action's start at which the weight is back at 0. */
-  to: number;
+  end: number;
 
   /** Seconds the weight takes to reach the peak; 0 steps it at `from`. */
   rise: number;

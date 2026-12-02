@@ -208,8 +208,8 @@ export function wardrobeFootPassage(
         contact: IAutoMovieMotionHumanEntryState.ISupport,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...contact,
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
       }),
     );
   const plant: IAutoMovieMotionHumanEntryState.ISupport | undefined =
@@ -218,7 +218,7 @@ export function wardrobeFootPassage(
         contact.part === part,
     );
   if (plant !== undefined)
-    contacts.push({ ...plant, from: 0, to: 0 }, { ...plant, from: 1, to: 1 });
+    contacts.push({ ...plant, start: 0, end: 0 }, { ...plant, start: 1, end: 1 });
 
   // The posture with the spine inclined by a share of the pitch, the pelvis
   // and the seat socket kept on the seat, and the working foot where it is.
@@ -488,11 +488,11 @@ export function wardrobeFootPassage(
     return {
       plan: {
         base: entry.base,
-        duration: total,
+        end: total,
         events: [
-          { name: "footRaised", share: up / total },
-          { name: "footLowering", share: (up + wait) / total },
-          { name: "footDown", share: 1 },
+          { name: "footRaised", ratio: up / total },
+          { name: "footLowering", ratio: (up + wait) / total },
+          { name: "footDown", ratio: 1 },
         ],
         contacts,
         posture,

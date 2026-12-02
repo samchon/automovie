@@ -19,7 +19,7 @@ export function prepareRefuseHumanMountCycle(
     if (
       path.some(
         (visit: IAutoMovieMotionHumanPerformanceState.IMountVisit): boolean =>
-          visit.subject === subject && visit.seconds === t,
+          visit.subject === subject && visit.time === t,
       )
     )
       throw new AutoMovieMotionHumanRefusal({

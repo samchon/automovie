@@ -87,7 +87,7 @@ export namespace IAutoMovieMotionHumanReach {
      * The instant the arm leaves the entry posture; the action's start when
      * absent.
      */
-    from?: Instant;
+    start?: Instant;
     /**
      * The instant the arm is back at rest; it stays at the last stage when
      * absent.
@@ -146,9 +146,9 @@ export namespace IAutoMovieMotionHumanReach {
     /** The braced effector, an elbow or a forearm, and its goal. */
     goal: IAutoMovieMotionHumanEffectorGoal;
     /** The brace starts. */
-    from: Instant;
+    start: Instant;
     /** The brace ends. */
-    until: Instant;
+    end: Instant;
   }
 
   /**
@@ -193,7 +193,7 @@ export namespace IAutoMovieMotionHumanReach {
      * The instant the leg leaves the entry posture; the action's start when
      * absent.
      */
-    from?: Instant;
+    start?: Instant;
     /** The instant the leg is back; it stays at the last stage when absent. */
     back?: Instant;
     /** The knee's bend; the side the entry pose bends to when absent. */
@@ -256,11 +256,11 @@ export namespace IAutoMovieMotionHumanReach {
      */
     windup?: IWindup;
     /** The instant the strike starts. */
-    from: Instant;
+    start: Instant;
     /** The instant of contact. */
-    at: Instant;
+    time: Instant;
     /** The instant the limb is back. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A strike's limb at its wind-up. */
@@ -294,12 +294,12 @@ export namespace IAutoMovieMotionHumanReach {
     /** The new target. */
     target: IAutoMovieMotionFrameTarget;
     /** The instant the correction starts. */
-    at: Instant;
+    time: Instant;
     /**
      * The correction's duration, seconds; the aimed time over the change when
      * absent.
      */
-    time?: number;
+    duration?: number;
   }
 
   /** What to measure: a limb's reach to a target at a second. */
@@ -311,7 +311,7 @@ export namespace IAutoMovieMotionHumanReach {
     /** The target. */
     target: IAutoMovieMotionFrameTarget;
     /** The second, since the action's start. */
-    seconds: number;
+    time: number;
     /**
      * The effector whose travel is measured; the hand's palm (or the foot's
      * sole) when absent.
@@ -376,7 +376,7 @@ export namespace IAutoMovieMotionHumanReach {
      * The second the target is read at, since the action's start; 0 when
      * absent.
      */
-    seconds?: number;
+    time?: number;
   }
 
   /**
@@ -462,7 +462,7 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The act's instants. */
-    at: IMeetAt<Instant>;
+    times: IMeetAt<Instant>;
 
     /** Where the hands meet, in front of the body. */
     site: IAutoMovieMotionFrameTarget;
@@ -490,7 +490,7 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The hand arrives. */
-    at: Instant;
+    start: Instant;
 
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -502,7 +502,7 @@ export namespace IAutoMovieMotionHumanReach {
     contact: "touch" | "cover" | "wipe" | "drink" | "phone";
 
     /** The hand leaves the region; held to the end when absent. */
-    until?: Instant;
+    end?: Instant;
 
     /** A prop the hand holds and brings to the region; none when absent. */
     prop?: string;
@@ -516,7 +516,7 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The act's instants. */
-    at: IThreadAt<Instant>;
+    times: IThreadAt<Instant>;
 
     /** What threads through: a limb, or the head through a collar. */
     limb: "leftArm" | "rightArm" | "leftLeg" | "rightLeg" | "head";
@@ -562,7 +562,7 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The act's instants. */
-    at: IOverHeadAt<Instant>;
+    times: IOverHeadAt<Instant>;
 
     /** The worn prop's subject. */
     prop: string;
@@ -599,10 +599,10 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The arms are round the partner. */
-    at: Instant;
+    time: Instant;
 
     /** The arms let go; held to the end when absent. */
-    until?: Instant;
+    end?: Instant;
 
     /** The wrapping arms. */
     sides: readonly AutoMovieHumanSide[];
@@ -637,7 +637,7 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The act's instants. */
-    at: IPointAt<Instant>;
+    times: IPointAt<Instant>;
 
     /** The pointing hand. */
     side: AutoMovieHumanSide;

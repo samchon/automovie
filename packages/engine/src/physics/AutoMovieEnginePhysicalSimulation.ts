@@ -472,14 +472,14 @@ export class AutoMovieEnginePhysicalSimulation {
       substeps: given.substeps ?? 16,
       contactTolerance,
       contactFrequency: given.contactFrequency ?? 240,
-      settleSeconds: given.settleSeconds ?? 0.5,
+      settleDuration: given.settleDuration ?? 0.5,
       bodies: given.bodies.map(
         (
           body: IAutoMoviePhysicalSimulationInput.IBody,
         ): IAutoMoviePhysicalSimulationInput.IBody => ({
           ...body,
           maximumBindings: body.maximumBindings ?? 16,
-          handoffSeconds: body.handoffSeconds ?? 0.2,
+          handoffDuration: body.handoffDuration ?? 0.2,
           handoffLimits: body.handoffLimits ?? {
             maximumLinearError: contactTolerance,
             // Post-stabilization at return entry projects each joint exactly,
@@ -538,7 +538,7 @@ export class AutoMovieEnginePhysicalSimulation {
       )
         cache.impulses.push({
           body: impulse.body,
-          seconds: (impulse.step - 1) / owned.rate,
+          time: (impulse.step - 1) / owned.rate,
         });
     const diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
 
@@ -737,7 +737,7 @@ export class AutoMovieEnginePhysicalSimulation {
               body.mode.kind === "exaggerated" ? body.mode.impulse : 1,
             ),
             softens: AutoMovieEngineVector3.length(impulse.impulse) > 0,
-            complianceSeconds: body.complianceSeconds,
+            complianceSeconds: body.complianceDuration,
           };
         },
       );
@@ -856,7 +856,7 @@ export class AutoMovieEnginePhysicalSimulation {
           for (const measured of compliant(t)) {
             AutoMovieEnginePhysics.recordPhysicalContact({
               ...measured,
-              seconds: time,
+              time: time,
               a: bound.colliders[measured.handle]!,
               b: bound.colliders[measured.other]!,
               dt: 1 / owned.rate,
@@ -884,7 +884,7 @@ export class AutoMovieEnginePhysicalSimulation {
                 owned.bodies[at]!;
               const segment: number = bound.bones[at]!.indexOf(side.bone);
               bound.segments[at]![segment]!.softened =
-                t + body.complianceSeconds;
+                t + body.complianceDuration;
             }
           }
         }

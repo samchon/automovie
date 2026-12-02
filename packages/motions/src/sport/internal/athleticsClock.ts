@@ -33,13 +33,13 @@ export function athleticsClock(
     }),
     modifiers,
   );
-  const gun: number = timed.at("relax");
-  const end: number = timed.duration;
-  return motionClock(timed.duration, [
+  const gun: number = timed.time("relax");
+  const end: number = timed.end;
+  return motionClock(timed.end, [
     ...timed.instants,
-    { name: "onYourMarks", seconds: 0 },
-    { name: "set", seconds: timed.at("ready") },
-    { name: "gun", seconds: gun },
+    { name: "onYourMarks", time: 0 },
+    { name: "set", time: timed.time("ready") },
+    { name: "gun", time: gun },
     ...(drive === undefined
       ? []
       : [

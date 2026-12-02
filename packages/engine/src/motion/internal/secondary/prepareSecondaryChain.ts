@@ -47,7 +47,7 @@ export function prepareSecondaryChain(
   props: IAutoMovieSecondaryChain.IProps,
   step: number,
 ): IAutoMovieSecondaryChain.ISuccess | IAutoMovieSecondaryChain.IFailure {
-  if (props.to <= props.from)
+  if (props.end <= props.start)
     return refuse("the interval must end after it starts");
   if (step <= 0) return refuse("the knot step must be positive");
   let previous: IAutoMovieVector3 = props.root;
@@ -64,13 +64,13 @@ export function prepareSecondaryChain(
 
   const count: number = Math.max(
     INTERVALS,
-    Math.ceil((props.to - props.from) / step),
+    Math.ceil((props.end - props.start) / step),
   );
-  const spacing: number = (props.to - props.from) / count;
+  const spacing: number = (props.end - props.start) / count;
   const times: readonly number[] = Array.from(
     { length: count + 1 },
     (_: unknown, knot: number): number =>
-      knot === count ? props.to : props.from + knot * spacing,
+      knot === count ? props.end : props.start + knot * spacing,
   );
   const centreAt: (t: number) => IAutoMovieTransform = props.centre ?? world;
   const anchors: IAutoMovieTransform[] = [];

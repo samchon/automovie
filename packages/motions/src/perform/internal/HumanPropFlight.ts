@@ -115,13 +115,13 @@ export namespace HumanPropFlight {
       // flights before it.
       if (state.flying !== undefined) return state.flying;
       const launches: ILaunched[] = [];
-      let filmEnd: number = self.resolving ? 0 : self.schedule.duration;
+      let filmEnd: number = self.resolving ? 0 : self.schedule.end;
       for (const person of self.people)
         for (const segment of [...person.segments, ...person.overlays]) {
           if (self.resolving) filmEnd = Math.max(filmEnd, segment.end);
           for (const launch of segment.motion.launches) {
             if (launch.prop !== subject) continue;
-            const time: number = segment.start + launch.seconds;
+            const time: number = segment.offset + launch.time;
             if (
               time < segment.entryTime - 1e-9 ||
               time > segment.end + 1e-9 ||
@@ -270,16 +270,16 @@ export namespace HumanPropFlight {
 
         // Both lists are in film order. The latest launch owns a tie, and
         // an earlier launch cannot regain custody after a later launch.
-        while (next < flights.length && flights[next]!.launch <= grip.from)
+        while (next < flights.length && flights[next]!.launch <= grip.start)
           ++next;
         const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
           flights[next - 1];
         if (
           flight?.published === caught.launch &&
-          grip.from <= (flight.supersededAt ?? Infinity) &&
-          flight.capturedAt === grip.from
+          grip.start <= (flight.supersededAt ?? Infinity) &&
+          flight.capturedAt === grip.start
         ) {
-          const displayed: IAutoMovieRigidTransform = flight.frame(grip.from);
+          const displayed: IAutoMovieRigidTransform = flight.frame(grip.start);
           if (
             caught.matches(displayed) &&
             HumanPropCatchHands.prepareCloses(self, grip)(displayed)
@@ -291,7 +291,7 @@ export namespace HumanPropFlight {
         const held: IAutoMovieMotionHumanSegment.IHeld =
           HumanPerformanceRead.person(self, grip.subject).holds.find(
             (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
-              h.prop === subject && h.from === grip.from && h.caught === caught,
+              h.prop === subject && h.start === grip.start && h.caught === caught,
           )!;
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -299,7 +299,7 @@ export namespace HumanPropFlight {
           act: held.source?.name ?? "the film's start",
           axis: "ball",
           value: subject,
-          reason: `the final flight misses the staged interception at ${grip.from} s`,
+          reason: `the final flight misses the staged interception at ${grip.start} s`,
           fix: "align the published launch and fit the receiving hand on an unobstructed path",
         });
       }
@@ -418,15 +418,15 @@ export namespace HumanPropFlight {
     let capture: number | undefined;
     let superseded: number | undefined = next?.time;
     for (const grip of grips) {
-      if (grip.from < time && grip.to >= time - 1e-6) held = true;
-      if (grip.from <= time) continue;
+      if (grip.start < time && grip.end >= time - 1e-6) held = true;
+      if (grip.start <= time) continue;
       if (
-        grip.from >= (next?.time ?? Infinity) ||
-        grip.from > (superseded ?? Infinity)
+        grip.start >= (next?.time ?? Infinity) ||
+        grip.start > (superseded ?? Infinity)
       )
         break;
-      superseded = grip.from;
-      if (grip.caught?.launch === launch) capture = grip.from;
+      superseded = grip.start;
+      if (grip.caught?.launch === launch) capture = grip.start;
     }
     const shown: IAutoMovieRigidTransform = HumanPerformanceRead.prop(
       self,
@@ -471,7 +471,7 @@ export namespace HumanPropFlight {
         ? {
             subject: next.source.subject,
             time: next.time,
-            start: next.source.start,
+            start: next.source.offset,
             hands: next.launch.touching ?? [],
           }
         : undefined;

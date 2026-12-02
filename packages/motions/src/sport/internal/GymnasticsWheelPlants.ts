@@ -83,7 +83,7 @@ export function GymnasticsWheelPlants(
         ? "left"
         : "right";
       const hand: boolean = c.part.endsWith("Hand");
-      const from: number = c.from * duration;
+      const from: number = c.start * duration;
       const down: IAutoMovieResolvedBone = end(carried(from), bone);
       const along: IAutoMovieVector3 =
         index === firstHand ? fingers.first : fingers.second;
@@ -97,9 +97,9 @@ export function GymnasticsWheelPlants(
         side,
         hand,
         from,
-        to: c.to * duration,
-        opens: c.from <= 0,
-        closes: c.to >= 1,
+        to: c.end * duration,
+        opens: c.start <= 0,
+        closes: c.end >= 1,
         fingers: along,
         ...(edge === undefined ? {} : { edge }),
       };

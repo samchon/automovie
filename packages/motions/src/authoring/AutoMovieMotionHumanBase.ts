@@ -180,7 +180,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
     if (context.carrier !== undefined) return prepareHumanPart({});
-    const duration: number = props.phases.duration;
+    const duration: number = props.phases.end;
     const pose: IAutoMoviePose = context.entry.pose;
     // A displayed pose with no root stands at the entry posture's root and
     // heading, the frame the evaluator places a posture in.
@@ -225,8 +225,8 @@ export namespace AutoMovieMotionHumanBase {
           support: IAutoMovieMotionHumanEntryState.ISupport,
         ): IAutoMovieMotionHumanPreparedContact => ({
           ...support,
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
         }),
       ),
     });
@@ -714,7 +714,7 @@ export namespace AutoMovieMotionHumanBase {
     // stands; the stance refuses a drop it would land faster than gravity.
     if (context.entry.base.kind !== "airborne") expect(context, "standing");
     return prepareStandPart(context, {
-      duration: props.phases.duration,
+      duration: props.phases.end,
       ...(props.side === undefined ? {} : { side: props.side }),
       ...(props.sway === undefined ? {} : { sway: props.sway }),
       ...(props.on === undefined ? {} : { on: props.on }),
@@ -951,13 +951,13 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISettle<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start,
@@ -968,7 +968,7 @@ export namespace AutoMovieMotionHumanBase {
         reason: `the window closes at ${end.toFixed(3)} s, not after it opens at ${start.toFixed(3)} s`,
         fix: "name a closing instant later than the opening one",
       });
-    const duration: number = props.phases.duration;
+    const duration: number = props.phases.end;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     // The entry's root in the frame as the frame stands at `from`, and each
     // via point in the frame as it stands at the via point's own second.
@@ -1201,9 +1201,9 @@ export namespace AutoMovieMotionHumanBase {
     const footfall: number | undefined = last.events.find(
       (event: IAutoMovieMotionEvent): boolean =>
         event.name === "lastFootfall",
-    )?.share;
+    )?.ratio;
     return {
-      seconds: before + last.duration,
+      duration: before + last.duration,
       steps: walks.reduce(
         (sum: number, walk: IHumanPlan): number =>
           sum +

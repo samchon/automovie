@@ -17,8 +17,8 @@ export function HumanPhysicsAdmitWindow(
   if (ramp.in + ramp.out <= span)
     return {
       by: active.by,
-      from: start,
-      to: end,
+      start: start,
+      end: end,
       weight: active.weight,
       ramp,
     };
@@ -29,8 +29,8 @@ export function HumanPhysicsAdmitWindow(
   const unit: number = span / (incoming + outgoing);
   return {
     by: active.by,
-    from: start,
-    to: end,
+    start: start,
+    end: end,
     weight: active.weight,
     ramp: { in: incoming * unit, out: outgoing * unit },
   };

@@ -152,7 +152,7 @@ export function prepareTrackPhysicalCoupledTargets(
       bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.plan({
         step,
         revision: member.revision,
-        seconds: t,
+        time: t,
         rate: input.rate,
         nativeRate,
         previous: bound.contactTargets[at],

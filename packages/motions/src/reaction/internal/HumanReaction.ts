@@ -27,7 +27,7 @@ export namespace HumanReaction {
     listener: IAutoMovieVector3,
   ): number {
     return (
-      shot.seconds +
+      shot.time +
       AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(listener, shot.point)) /
         AutoMovieEngineAir.SOUND
     );

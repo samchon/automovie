@@ -179,8 +179,8 @@ export function solveHumanLeanInto(
       clock: IAutoMovieMotionClock,
     ): IAutoMovieMotionHumanPrimitive => ({
       channels: ["root", "trunk"],
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -189,7 +189,7 @@ export function solveHumanLeanInto(
         const leaned: IAutoMovieMotionHumanPosture = tip(
           posture,
           clock.envelope(["start", "ready"], ["relax", "end"], t) *
-            pitch(posture, clock.progress("strokeStart", "strokeEnd", t)),
+            pitch(posture, clock.ratio("strokeStart", "strokeEnd", t)),
         );
         return {
           ...leaned,

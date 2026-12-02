@@ -434,7 +434,7 @@ function preparePlacedBody(
   );
   if (reader === undefined)
     throw new Error(`The context has no performer ${entity} to place`);
-  const offset: number = context.start;
+  const offset: number = context.offset;
   const delay: number = props.delay ?? 0;
   return {
     body: reader.body,
@@ -467,7 +467,7 @@ function acting(
   before: ((t: number) => IAutoMovieMotionHumanPosture) | undefined,
 ): IAutoMovieMotionEntityReader {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const offset: number = context.start;
+  const offset: number = context.offset;
   const read: (t: number) => IAutoMovieMotionHumanPosture =
     before ?? prepareReadHumanCarrier(context);
   const rests: boolean = before === undefined && context.carrier === undefined;

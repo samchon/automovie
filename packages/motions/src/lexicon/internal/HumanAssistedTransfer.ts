@@ -107,7 +107,7 @@ function act(
     context.params;
   const seconds: number = AutoMovieMotionHumanRefusal.Bound.above(
     "seconds",
-    params.seconds ?? PHASE,
+    params.duration ?? PHASE,
     0,
     "s",
   );
@@ -136,7 +136,7 @@ function act(
             type: "slab",
             normal: context.body.surfaces.sockets[palm].normal,
           },
-          at: "stand",
+          time: "stand",
           release: "release",
           back: "end",
         }),
@@ -212,7 +212,7 @@ function act(
   const sit: IAutoMovieMotionHumanBase.IHangStance<TransferInstant>["prefer"] =
     GET_UP_POSES_POSES.sit;
   const turn: number = to.turn;
-  const duration: number = phases.duration;
+  const duration: number = phases.end;
   // The clasp rides the helped trunk once it is made: held at the front of
   // the body through the stand, the step and pivot and the sit, as the
   // caregiver grasps the resident's hand "palm to palm" with "the front of
@@ -246,13 +246,13 @@ function act(
     base: AutoMovieMotionHumanBase.hang(context, {
       phases,
       stances: [
-        { at: "clasp", holds: [source, ...feet] },
-        { at: "stand", holds: [source, ...feet] },
-        { at: "lead", holds: [...feet], prefer: stood },
-        { at: "follow", holds: [landed[0]!, feet[1]!], turn, prefer: stood },
-        { at: "sit", holds: [...landed], turn, prefer: stood },
-        { at: "release", holds: [destination, ...landed], turn, prefer: sit },
-        { at: "end", holds: [destination, ...landed], turn, prefer: sit },
+        { time: "clasp", holds: [source, ...feet] },
+        { time: "stand", holds: [source, ...feet] },
+        { time: "lead", holds: [...feet], prefer: stood },
+        { time: "follow", holds: [landed[0]!, feet[1]!], turn, prefer: stood },
+        { time: "sit", holds: [...landed], turn, prefer: stood },
+        { time: "release", holds: [destination, ...landed], turn, prefer: sit },
+        { time: "end", holds: [destination, ...landed], turn, prefer: sit },
       ],
     }),
     parts: [
@@ -268,8 +268,8 @@ function act(
                 target: clasp,
                 track: "live",
               },
-              at: "stand",
-              until: "release",
+              start: "stand",
+              end: "release",
             },
           ],
           back: "end",
@@ -281,8 +281,8 @@ function act(
           {
             part: `${side}Hand`,
             kind: "grip",
-            from: phases.at("stand") / duration,
-            to: phases.at("release") / duration,
+            from: phases.time("stand") / duration,
+            to: phases.time("release") / duration,
             support: {
               kind: "person",
               subject: params.partner,
@@ -365,7 +365,7 @@ function seated(
     refuse(end, along, "the requested seated station lies beyond the edge");
   const placed: IAutoMovieRigidTransform = context
     .prop(ref.prop)
-    .frame(context.start);
+    .frame(context.offset);
   const record: IAutoMovieMotionHumanSeated.ISeat =
     AutoMovieMotionHumanObject.seat({ affordances }, placed, ref.point);
   const edge: IAutoMovieVector3 = at(

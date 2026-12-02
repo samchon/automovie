@@ -96,7 +96,7 @@ export function arrestHumanStrikes(
         segment: strike.segment,
         weapon: strike.weapon,
         against: event.against,
-        seconds: event.seconds,
+        time: event.time,
       };
     },
   );
@@ -187,7 +187,7 @@ function stopped(
             ): IAutoMovieMotionWeaponContact => ({
               weapon: struck(strikes, each).weapon.id,
               against: each.against,
-              seconds: each.seconds,
+              time: each.time,
             }),
           ),
       );
@@ -217,9 +217,9 @@ function stopped(
               {
                 weapon: weapon.id,
                 against: event.against,
-                seconds: event.seconds,
+                time: event.time,
                 limb,
-                goal: goal(person, segments, limb, event.seconds),
+                goal: goal(person, segments, limb, event.time),
               },
             ],
           };
@@ -437,7 +437,7 @@ function prepareStill(
       end:
         segment.motion.inputs.length === 0 &&
         humanMotionChannels(segment.composed.motion).length === 0
-          ? segment.start + segment.motion.duration
+          ? segment.offset + segment.motion.end
           : Infinity,
     }),
   );

@@ -42,7 +42,7 @@ export function highJumpBar(
       fix:
         "give the high jump's crossbar the id bar, as AutoMovieArchetypeHighJump.create does",
     });
-  const frame: IAutoMovieRigidTransform = read.frame(context.start);
+  const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   return {
     point: AutoMovieEngineVector3.add(
       frame.position,

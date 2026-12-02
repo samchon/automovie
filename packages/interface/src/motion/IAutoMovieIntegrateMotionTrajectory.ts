@@ -30,10 +30,10 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     q0?: IAutoMovieQuaternion;
 
     /** The first second. */
-    t0: number;
+    start: number;
 
     /** The last second, after `t0`. */
-    t1: number;
+    end: number;
 
     /**
      * The step, seconds, positive; `STEP` when absent. Under a `tolerance`, the
@@ -61,7 +61,7 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * numeric records must not be mutated or retained for mutation.
      */
     rotationDefect?: (
-      seconds: number,
+      t: number,
       q: IAutoMovieQuaternion,
       w: IAutoMovieVector3,
     ) => number;
@@ -159,10 +159,10 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
   /** An integrated trajectory. */
   export interface ITrajectory {
     /** The first second. */
-    t0: number;
+    start: number;
 
     /** The last second. */
-    t1: number;
+    end: number;
 
     /** The step; under a tolerance, the first step tried. */
     h: number;
@@ -180,25 +180,25 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * Read adjacent actual fixed-step Hermite data; absent for adaptive
      * continuous extensions.
      *
-     * @param time Finite query second; outside the interval selects the nearest
+     * @param t Finite query second; outside the interval selects the nearest
      *   end interval.
      * @returns Fresh copies of actual states and derivatives with their
      *   adjacent knot times.
      */
-    interval?: (time: number) => IAutoMovieMotionTrajectoryInterval;
+    interval?: (t: number) => IAutoMovieMotionTrajectoryInterval;
 
     /**
      * The state at a time, held at the ends outside `[t0, t1]`. Each call owns
      * its mutable vector and quaternion, including repeated reads.
      */
-    at: (time: number) => IAutoMovieIntegrateMotionTrajectory.IState;
+    at: (t: number) => IAutoMovieIntegrateMotionTrajectory.IState;
 
     /**
      * Optional orientation-only projection of the same solved curve. Each read
      * returns a fresh quaternion or null, without evaluating or copying the
      * vector block.
      */
-    orientation?: (time: number) => IAutoMovieQuaternion | null;
+    orientation?: (t: number) => IAutoMovieQuaternion | null;
 
     /**
      * The event that ended the trajectory at `t1`, by its index in the

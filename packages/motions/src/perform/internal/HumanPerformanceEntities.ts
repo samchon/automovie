@@ -385,13 +385,13 @@ function given(
                   performer: person.performer.subject,
                   act: segment.name,
                 });
-              const time: number = segment.start + cue.seconds;
+              const time: number = segment.offset + cue.time;
               return time < segment.entryTime || time > segment.end
                 ? []
                 : [
                     {
                       subject: cue.entity,
-                      cue: { name: cue.name, seconds: time },
+                      cue: { name: cue.name, time: time },
                     },
                   ];
             },
@@ -424,7 +424,7 @@ function track(
     .map(({ cue }: IGiven): IAutoMovieScheduleCue => cue)
     .sort(
       (a: IAutoMovieScheduleCue, b: IAutoMovieScheduleCue): number =>
-        a.seconds - b.seconds ||
+        a.time - b.time ||
         (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
     );
 }

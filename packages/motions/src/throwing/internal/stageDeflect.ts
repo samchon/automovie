@@ -81,14 +81,14 @@ function planStageDeflect(
     source.plan.launches?.find(
       (launch: IAutoMovieMotionPropLaunch): boolean => launch.prop === ball,
     )?.sphere;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start + contact);
+  const frame: IAutoMovieRigidTransform = reader.frame(context.offset + contact);
   const hands: readonly AutoMovieHumanSide[] =
     context.params.hands === "one"
       ? [context.params.hand ?? "right"]
       : ["left", "right"];
   const launch: IAutoMovieMotionPropLaunch = {
     prop: ball,
-    seconds: contact,
+    time: contact,
     point: frame.position,
     rotation: frame.rotation,
     velocity,
@@ -98,7 +98,7 @@ function planStageDeflect(
 
   // The hands meet the ball and let it go at once: no hold, and no
   // support window on the ball from the touch on.
-  const share: number = contact / caught.duration;
+  const share: number = contact / caught.end;
   return {
     ...caught,
     holds: (caught.holds ?? []).filter((hold): boolean => hold.prop !== ball),
@@ -106,7 +106,7 @@ function planStageDeflect(
       (window: IAutoMovieMotionHumanContactWindow): boolean =>
         window.support.kind !== "prop" ||
         window.support.subject !== ball ||
-        window.from < share - 1e-9,
+        window.start < share - 1e-9,
     ),
     launches: [...(caught.launches ?? []), launch],
   };

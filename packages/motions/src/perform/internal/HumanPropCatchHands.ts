@@ -65,8 +65,8 @@ export namespace HumanPropCatchHands {
     if (capturedAt === undefined || launch.sphere === undefined) return [];
     return grips.flatMap(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IApproach[] => {
-        const start: number | undefined = grip.caught?.handContactFrom;
-        return grip.from === capturedAt &&
+        const start: number | undefined = grip.caught?.handContactStart;
+        return grip.start === capturedAt &&
           grip.caught?.launch === launch &&
           start !== undefined
           ? [{ subject: grip.subject, side: grip.side, start, end: capturedAt }]
@@ -122,10 +122,10 @@ export namespace HumanPropCatchHands {
       caught,
       subject,
       side,
-      from: time,
+      start: time,
     }: IAutoMovieMotionHumanPerformanceState.IGrip = grip;
     const sphere: IAutoMovieMotionPropLaunch["sphere"] = caught?.launch.sphere;
-    if (sphere === undefined || caught?.handContactFrom === undefined)
+    if (sphere === undefined || caught?.handContactStart === undefined)
       return (): boolean => true;
     if (caught.reception !== "palms") {
       const touch: ReturnType<typeof prepareTouches> = prepareTouches(

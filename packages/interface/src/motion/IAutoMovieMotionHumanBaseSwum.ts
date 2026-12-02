@@ -7,5 +7,5 @@ export interface IAutoMovieMotionHumanBaseSwum {
   cycles: number;
 
   /** Seconds from the first stroke's start to the last stroke's end. */
-  seconds: number;
+  duration: number;
 }

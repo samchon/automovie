@@ -7,5 +7,5 @@ export interface IAutoMovieMotionHumanBaseClimbed {
   moves: number;
 
   /** Seconds from the first limb's leaving to the last limb's landing. */
-  seconds: number;
+  duration: number;
 }

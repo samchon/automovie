@@ -37,7 +37,7 @@ export function prepareHumanTransition(
     row?.kind ?? "inertialize";
   const blend: number = row?.blend ?? BLEND;
   const cut: number = segment.entryTime;
-  if (kind === "redirect") return { kind, blend, source, cut };
+  if (kind === "redirect") return { kind, duration: blend, source, cut };
   const rig: IAutoMoviePoseRig = humanRig(person.performer.body);
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     preparePosedHumanFrame(person.performer.body);
@@ -57,17 +57,17 @@ export function prepareHumanTransition(
     "after",
     rig,
   )(cut, blend).state;
-  const start: number = (cut - segment.start) / segment.motion.duration;
+  const start: number = (cut - segment.offset) / segment.motion.end;
   return {
     kind,
-    blend,
+    duration: blend,
     source,
     cut,
     offset: carrySeatTransition(
       segment.context.entry,
       {
         start,
-        end: start + blend / segment.motion.duration,
+        end: start + blend / segment.motion.end,
         contacts: segment.motion.contacts,
         sourceRoot: left.pose.root?.translation,
         targetRoot: entered.pose.root?.translation,
@@ -111,8 +111,8 @@ function carrySeatTransition(
         contact.part !== "seat" ||
         contact.kind !== "seat" ||
         contact.support.kind !== "prop" ||
-        contact.from > window.start ||
-        contact.to < window.end
+        contact.start > window.start ||
+        contact.end < window.end
       )
         return false;
       if (previous.kind === "ground")

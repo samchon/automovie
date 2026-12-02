@@ -267,7 +267,7 @@ export namespace HumanPerformanceSchedule {
               );
         const earliest: number = same.findIndex(
           (cue: IAutoMovieScheduleCue): boolean =>
-            cue.seconds + anchor.offset >= floor + lead - 1e-9,
+            cue.time + anchor.offset >= floor + lead - 1e-9,
         );
         throw new AutoMovieMotionHumanRefusal({
           kind: "cut",
@@ -289,7 +289,7 @@ export namespace HumanPerformanceSchedule {
               ? "sync it to an instant no earlier than the feasible minimum, or shorten what its performer does before it"
               : earliest < 0
                 ? `none of the ${same.length} ${anchor.event} instants of ${anchor.of} is late enough: sync it to another anchor or track, or shorten what its performer does before it`
-                : `sync it to ${anchor.event} index ${earliest} of ${anchor.of} (${same[earliest]!.seconds.toFixed(3)} s), the earliest it can meet, or shorten what its performer does before it`,
+                : `sync it to ${anchor.event} index ${earliest} of ${anchor.of} (${same[earliest]!.time.toFixed(3)} s), the earliest it can meet, or shorten what its performer does before it`,
         });
       }
       return planned;
@@ -322,7 +322,7 @@ export namespace HumanPerformanceSchedule {
       const share: number | undefined =
         (timing.events ?? []).find(
           (e: IAutoMovieMotionEvent): boolean => e.name === instant,
-        )?.share ??
+        )?.ratio ??
         (instant === "start" ? 0 : instant === "end" ? 1 : undefined);
       if (share === undefined)
         throw new AutoMovieMotionHumanRefusal({

@@ -130,7 +130,7 @@ export namespace ropeHolds {
     steps: readonly IStep[],
     manner: IAutoMovieMotionManner | undefined,
   ): IClock {
-    const names: string[] = steps.map((step: IStep): string => step.stance.at);
+    const names: string[] = steps.map((step: IStep): string => step.stance.time);
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: steps.map(
@@ -148,7 +148,7 @@ export namespace ropeHolds {
       phases,
       stances: steps.map(
         (step: IStep, i: number): IAutoMovieMotionHumanBase.IHangStance<string> =>
-          i === steps.length - 1 ? { ...step.stance, at: "end" } : step.stance,
+          i === steps.length - 1 ? { ...step.stance, time: "end" } : step.stance,
       ),
     };
   }
@@ -201,7 +201,7 @@ export namespace ropeHolds {
           ...step,
           stance: {
             ...step.stance,
-            at: `${step.stance.at}Left`,
+            time: `${step.stance.time}Left`,
             holds: [
               ...step.stance.holds.filter(
                 (hold: IAutoMovieMotionHumanBase.IHold): boolean =>

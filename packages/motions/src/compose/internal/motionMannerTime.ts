@@ -22,7 +22,7 @@ export function motionMannerTime(
   spans: IAutoMovieMotionManner.ISpans = {},
 ): IAutoMovieMotionClock {
   const fixed: readonly string[] = spans.fixed ?? [];
-  for (const name of [...(spans.holds ?? []), ...fixed]) clock.at(name);
+  for (const name of [...(spans.holds ?? []), ...fixed]) clock.time(name);
   if (modifiers.tempo === 1 && modifiers.hold === 1) return clock;
 
   // Each span's factor in time order, a fixed span before a hold.

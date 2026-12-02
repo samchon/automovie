@@ -110,7 +110,7 @@ export namespace IAutoMovieMotionHumanAquatic {
      * Start offset as a fraction of a stroke or figure for crew contrast, in
      * [0, 1]. Defaults to 0.
      */
-    phase?: number;
+    ratio?: number;
 
     /** Bow or stroke station on an articulated racing shell for double scull. */
     station?: Station;

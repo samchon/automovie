@@ -156,24 +156,24 @@ function planCrossAnkleOverKnee(
     (item) => item.part === lifted,
   )!;
   contacts.push(
-    { ...foot, from: 0, to: 0 },
+    { ...foot, start: 0, end: 0 },
     {
       part: lifted,
       kind: "bear",
       load: 0,
-      from: travel / duration,
-      to: release / duration,
+      start: travel / duration,
+      end: release / duration,
       support: { kind: "person", subject: context.subject, bone: knee },
     },
-    { ...foot, from: 1, to: 1 },
+    { ...foot, start: 1, end: 1 },
   );
   return {
     base: entry.base,
-    duration,
+    end: duration,
     events: [
-      { name: "ankleContact", share: travel / duration },
-      { name: "ankleRelease", share: release / duration },
-      { name: "footDown", share: 1 },
+      { name: "ankleContact", ratio: travel / duration },
+      { name: "ankleRelease", ratio: release / duration },
+      { name: "footDown", ratio: 1 },
     ],
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {

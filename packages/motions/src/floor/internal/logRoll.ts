@@ -148,7 +148,7 @@ function act(
   const keys: IAutoMovieMotionHumanPose.IKey<string>[] = Array.from(
     { length: halves + 1 },
     (_: unknown, k: number): IAutoMovieMotionHumanPose.IKey<string> => ({
-      at: k === 0 ? "rolling" : k === halves ? "rolled" : instants[k - 1]!,
+      time: k === 0 ? "rolling" : k === halves ? "rolled" : instants[k - 1]!,
       lying: { yaw: from.yaw, turn: from.turn + sign * 180 * k },
       posture: {
         ...entry,

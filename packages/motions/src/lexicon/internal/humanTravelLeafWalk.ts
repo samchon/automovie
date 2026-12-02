@@ -287,7 +287,7 @@ export namespace humanTravelLeafWalk {
         walked.posture(t, ["root"]).root);
     const went: number[] = [0];
     let before: WalkStationHorizontalPoint = root(0);
-    for (let i: number = 1; i * TICK <= walked.duration + 1e-9; ++i) {
+    for (let i: number = 1; i * TICK <= walked.end + 1e-9; ++i) {
       const now: WalkStationHorizontalPoint = root(i * TICK);
       went.push(went[i - 1]! + Math.hypot(now.x - before.x, now.z - before.z));
       before = now;
@@ -306,7 +306,7 @@ export namespace humanTravelLeafWalk {
       const step: number =
         (low + 1 < went.length ? went[low + 1]! : went[low]!) - went[low]!;
       return Math.min(
-        walked.duration,
+        walked.end,
         (low + (step > 1e-12 ? (length - went[low]!) / step : 0)) * TICK,
       );
     }
@@ -329,7 +329,7 @@ export namespace humanTravelLeafWalk {
         cruise,
         (went[i + strideTicks]! - went[i]!) / (strideTicks * TICK),
       );
-    if (strideTicks >= went.length) cruise = total / walked.duration;
+    if (strideTicks >= went.length) cruise = total / walked.end;
     const fastest: number = hurry * cruise;
     for (let i: number = 1; i <= rests; ++i) {
       const asked: number =
@@ -369,7 +369,7 @@ export namespace humanTravelLeafWalk {
     function wanted(t: number): number {
       const ticks: number = t / TICK;
       if (ticks >= rests)
-        return Math.min(walked.duration, ideal[rests]! + (t - rests * TICK));
+        return Math.min(walked.end, ideal[rests]! + (t - rests * TICK));
       const i: number = Math.floor(ticks);
       return ideal[i]! + (ideal[i + 1]! - ideal[i]!) * (ticks - i);
     }
@@ -381,7 +381,7 @@ export namespace humanTravelLeafWalk {
     const swings: readonly ISwing[] = swingsOf(walked);
     const clock: number[] = [0];
     const limit: number =
-      rests + 2 * Math.ceil(walked.duration / TICK) + rests + 1;
+      rests + 2 * Math.ceil(walked.end / TICK) + rests + 1;
     // The first swing that has not landed by a second: the swings are joined,
     // so their landings rise, and the clock never runs back.
     const upcoming: (t: number) => number =
@@ -389,17 +389,17 @@ export namespace humanTravelLeafWalk {
         swings.length,
         (k: number): number => swings[k]!.on,
       );
-    for (let i: number = 1; clock[i - 1]! < walked.duration; ++i) {
+    for (let i: number = 1; clock[i - 1]! < walked.end; ++i) {
       const was: number = clock[i - 1]!;
       if (i > limit) {
-        clock.push(walked.duration);
+        clock.push(walked.end);
         break;
       }
       const k: number = upcoming(was);
       const inside: boolean = k < swings.length && was >= swings[k]!.off;
       clock.push(
         Math.min(
-          walked.duration,
+          walked.end,
           Math.max(
             inside ? was + TICK : was,
             Math.min(
@@ -531,8 +531,8 @@ export namespace humanTravelLeafWalk {
     const right: [number, number][] = [];
     for (const window of plan.contacts) {
       const held: [number, number] = [
-        window.from * plan.duration,
-        window.to * plan.duration,
+        window.start * plan.end,
+        window.end * plan.end,
       ];
       if (window.part === "leftFoot") left.push(held);
       else if (window.part === "rightFoot") right.push(held);
@@ -546,8 +546,8 @@ export namespace humanTravelLeafWalk {
         if (from > end + GAP_SECONDS) all.push({ off: end, on: from });
         end = Math.max(end, to);
       }
-      if (held.length > 0 && end < plan.duration - GAP_SECONDS)
-        all.push({ off: end, on: plan.duration });
+      if (held.length > 0 && end < plan.end - GAP_SECONDS)
+        all.push({ off: end, on: plan.end });
     }
     all.sort((a: ISwing, b: ISwing): number => a.off - b.off);
     const joined: ISwing[] = [];
@@ -605,37 +605,37 @@ function over(
 ): IAutoMovieMotionHumanActionPlan {
   // The horizontal root reads the walk's own clock, which the act does not.
   const { horizontalRoot: _, ...paced }: IWalkStationPlan = walked;
-  const scale: number = paced.duration / duration;
+  const scale: number = paced.end / duration;
   const share = (was: number): number => Math.min(1, was * scale);
   return {
     ...paced,
-    duration,
+    end: duration,
     base: paced.base ?? { kind: "standing" },
     events: paced.events
       .filter(
         (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
-          event.share * scale <= 1 + 1e-9,
+          event.ratio * scale <= 1 + 1e-9,
       )
       .map(
         (
           event: IAutoMovieMotionHumanActionPlan["events"][number],
         ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
           ...event,
-          share: share(event.share),
+          ratio: share(event.ratio),
         }),
       ),
     contacts: paced.contacts
       .filter(
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
-          window.from * scale < 1,
+          window.start * scale < 1,
       )
       .map(
         (
           window: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...window,
-          from: share(window.from),
-          to: window.to >= 1 ? 1 : share(window.to),
+          start: share(window.start),
+          end: window.end >= 1 ? 1 : share(window.end),
         }),
       ),
     posture: (
@@ -643,7 +643,7 @@ function over(
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      paced.posture(Math.min(t, paced.duration), channels, projection),
+      paced.posture(Math.min(t, paced.end), channels, projection),
   };
 }
 

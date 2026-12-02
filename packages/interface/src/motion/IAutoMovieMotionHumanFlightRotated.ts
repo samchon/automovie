@@ -4,7 +4,7 @@ export interface IAutoMovieMotionHumanFlightRotated {
   success: true;
 
   /** Seconds in the air. */
-  seconds: number;
+  duration: number;
 
   /** The take-off's angular momentum about the centre of mass, kg m²/s. */
   momentum: number;

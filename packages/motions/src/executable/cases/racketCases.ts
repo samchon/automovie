@@ -142,7 +142,7 @@ export function racketCases(
             detail: `${(low * 1000).toFixed(1)} mm`,
           });
           let deepest: number = Infinity;
-          for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 96)
+          for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
             deepest = Math.min(
               deepest,
               humanCollidersLowest(body, performance.bones("a", t)),
@@ -225,7 +225,7 @@ export function racketCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, "ready"],
           [stroke, "stroke"],
         ]),

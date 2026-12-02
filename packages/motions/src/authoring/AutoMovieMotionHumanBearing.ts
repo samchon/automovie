@@ -177,15 +177,15 @@ export namespace AutoMovieMotionHumanBearing {
         "AutoMovieMotionHumanBearing.bear load",
         [context, props],
       );
-    const duration: number = props.phases.duration;
-    const start: number = props.phases.at(props.from);
+    const duration: number = props.phases.end;
+    const start: number = props.phases.time(props.start);
     const end: number =
-      props.to === undefined ? duration : props.phases.at(props.to);
+      props.end === undefined ? duration : props.phases.time(props.end);
     const part: IAutoMovieMotionHumanContactWindow["part"] = windowPart(
       context,
       props.effector,
     );
-    if (props.to !== undefined && props.replaces !== undefined) {
+    if (props.end !== undefined && props.replaces !== undefined) {
       const released: readonly IAutoMovieMotionHumanContactWindow["part"][] =
         props.replaces.map(
           (
@@ -255,12 +255,12 @@ export namespace AutoMovieMotionHumanBearing {
                 {
                   type: "goal",
                   goal,
-                  at: props.from,
-                  ...(props.to === undefined ? {} : { until: props.to }),
+                  start: props.start,
+                  ...(props.end === undefined ? {} : { end: props.end }),
                 },
               ],
               // A hand that lets go goes back to where the act holds it.
-              ...(props.to === undefined ? {} : { back: "end" as Instant }),
+              ...(props.end === undefined ? {} : { back: "end" as Instant }),
             }),
           ]
         : props.effector.type === "foot"
@@ -272,8 +272,8 @@ export namespace AutoMovieMotionHumanBearing {
                   {
                     type: "goal",
                     goal,
-                    at: props.from,
-                    ...(props.to === undefined ? {} : { until: props.to }),
+                    start: props.start,
+                    ...(props.end === undefined ? {} : { end: props.end }),
                   },
                 ],
               }),
@@ -289,8 +289,8 @@ export namespace AutoMovieMotionHumanBearing {
           {
             part,
             kind: windowKind(props.effector),
-            from: start / duration,
-            to: end / duration,
+            start: start / duration,
+            end: end / duration,
             support: supportOf(context, props.target),
           },
         ],
@@ -306,8 +306,8 @@ export namespace AutoMovieMotionHumanBearing {
                     entity: context.subject,
                     effector: part === "seat" ? "pelvis" : part,
                   },
-                  from: start,
-                  to: props.to === undefined ? Infinity : end,
+                  start: start,
+                  end: props.end === undefined ? Infinity : end,
                 },
               ],
       }),

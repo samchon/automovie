@@ -156,7 +156,7 @@ export function throwCases(
         throw new Error("The catch's plan offers no object path");
       const catching: IAutoMovieMotionHumanActionPlanCaught = offer;
       function object(seconds: number): IAutoMovieVector3 {
-        return catching.object(seconds - caught.start);
+        return catching.object(seconds - caught.offset);
       }
       function palmGap(seconds: number): number {
         return Math.max(

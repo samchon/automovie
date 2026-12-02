@@ -72,8 +72,8 @@ function plan(
       phases,
       prop,
       sides: [side],
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
     });
   admit(context, prop);
   const center: IAutoMovieMotionFrameTarget = {
@@ -103,8 +103,8 @@ function plan(
               vary: context.params.span === undefined,
             },
             count,
-            at: "strokeStart",
-            until: "strokeEnd",
+            start: "strokeStart",
+            end: "strokeEnd",
           },
         ],
         back: "end",
@@ -114,10 +114,10 @@ function plan(
         prop,
         side,
         by: { digit: "index", site: "leverTip" },
-        from: "squeeze",
-        at: "strokeStart",
-        until: "strokeEnd",
-        to: "released",
+        start: "squeeze",
+        time: "strokeStart",
+        holdEnd: "strokeEnd",
+        end: "released",
       }),
       carry,
     ],
@@ -149,7 +149,7 @@ function admit(
   site("lever");
   site("nozzle");
   const travel: number = pin.travel ?? 0;
-  const pulled: number = read.state?.(context.start)?.["pin"] ?? 0;
+  const pulled: number = read.state?.(context.offset)?.["pin"] ?? 0;
   if (pulled < travel - 1e-6)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

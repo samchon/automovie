@@ -69,7 +69,7 @@ export namespace AutoMovieMotionHumanAuditGround {
   ): IAutoMovieMotionHumanAuditMeasure {
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
-      seconds: 0,
+      time: 0,
       where: "none",
     };
     const windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[] =
@@ -85,7 +85,7 @@ export namespace AutoMovieMotionHumanAuditGround {
       AutoMovieMotionHumanAuditMotion.prepareFeet(motion, "right", windows);
     for (const t of AutoMovieMotionHumanAuditMotion.grid(
       0,
-      motion.duration,
+      motion.end,
       rate,
     )) {
       const floor: number | null = under(t);
@@ -106,7 +106,7 @@ export namespace AutoMovieMotionHumanAuditGround {
             level -
             AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y;
           if (depth > worst.value)
-            worst = { value: depth, seconds: t, where: bone };
+            worst = { value: depth, time: t, where: bone };
         }
     }
     return worst;
@@ -268,12 +268,12 @@ function plants(
 ): IAutoMovieMotionHumanAuditMeasure {
   let worst: IAutoMovieMotionHumanAuditMeasure = {
     value: 0,
-    seconds: 0,
+    time: 0,
     where: "none",
   };
   const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
     0,
-    motion.duration,
+    motion.end,
     rate,
   );
   for (const window of AutoMovieMotionHumanAuditMotion.windows(
@@ -309,11 +309,11 @@ function plants(
         ? null
         : (t: number): IAutoMovieRigidTransform => motion.support!(surface, t);
     for (const t of [
-      window.from,
+      window.start,
       ...times.filter(
-        (time: number): boolean => time > window.from && time < window.to,
+        (time: number): boolean => time > window.start && time < window.end,
       ),
-      ...(window.to > window.from ? [window.to] : []),
+      ...(window.end > window.start ? [window.end] : []),
     ]) {
       const bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
         motion.bones(subject, t);
@@ -364,7 +364,7 @@ function plants(
         );
       }
       if (value > worst.value)
-        worst = { value, seconds: t, where: `${window.action} ${part}` };
+        worst = { value, time: t, where: `${window.action} ${part}` };
     }
   }
   return worst;

@@ -216,7 +216,7 @@ function planPickUp(
             target: { type: "world", transform: taken },
             align: "frame",
           },
-          at: "liftOff",
+          start: "liftOff",
         },
         {
           type: "goal",
@@ -229,7 +229,7 @@ function planPickUp(
             },
             align: "frame",
           },
-          at: "lifted",
+          start: "lifted",
         },
         {
           type: "goal",
@@ -263,7 +263,7 @@ function planPickUp(
               },
             },
           },
-          at: "end",
+          start: "end",
         },
       ];
   return {
@@ -274,7 +274,7 @@ function planPickUp(
         phases,
         target: grip,
         side,
-        at: "gripClosed",
+        time: "gripClosed",
         ...(params.along === undefined ? {} : { along: params.along }),
         ...(params.use === undefined ? {} : { use: params.use }),
         stages,

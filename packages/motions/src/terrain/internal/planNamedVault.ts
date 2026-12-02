@@ -190,7 +190,7 @@ export function preparePlanNamedVault(
   // The palm already touches the top as it settles before its support
   // window and still touches it while it peels off after, so its published
   // contact spans both.
-  const peel: number = PlanNamedVaultData.PALM_PEEL / supported.duration;
+  const peel: number = PlanNamedVaultData.PALM_PEEL / supported.end;
   const bears = prepareBears(hand, ref.prop);
   const layer = prepareVaultLayer(body, frame, yaw, deck, hand, palm, bears);
   // The layer reads the support plan as placed, which its `prepare` places.
@@ -204,8 +204,8 @@ export function preparePlanNamedVault(
         bears(window)
           ? {
               ...window,
-              from: Math.max(0, window.from - peel),
-              to: Math.min(1, window.to + peel),
+              start: Math.max(0, window.start - peel),
+              end: Math.min(1, window.end + peel),
             }
           : window,
     ),
@@ -303,11 +303,11 @@ function prepareVaultLayer(
   const around: number = 0.7 * forearm;
   const lifted: number = 0.16 * forearm;
   return (supported: IAutoMovieMotionHumanActionPlan) => {
-  const duration: number = supported.duration;
+  const duration: number = supported.end;
   const palmWindows: IAutoMovieMotionHumanContactWindow[] =
     supported.contacts.filter(bears);
   const landing: number =
-    palmWindows.length === 0 ? 0 : palmWindows[0]!.from * duration;
+    palmWindows.length === 0 ? 0 : palmWindows[0]!.start * duration;
   const landed: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     resolve(supported.posture(landing)).pose,
   );
@@ -322,7 +322,7 @@ function prepareVaultLayer(
       : AutoMovieEngineVector3.normalize(level);
   const merged: readonly IPrepareVaultLayerSpan[] = palmWindows
     .map(
-      ({ from, to }): IPrepareVaultLayerSpan => ({
+      ({ start: from, end: to }): IPrepareVaultLayerSpan => ({
         start: from * duration,
         end: to * duration,
       }),

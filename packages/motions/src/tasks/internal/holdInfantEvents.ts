@@ -17,11 +17,11 @@ export function holdInfantEvents(
   pats: boolean,
 ): IAutoMovieMotionEvent[] {
   const events: IAutoMovieMotionEvent[] = [
-    { name: "held", share: settle / duration },
+    { name: "held", ratio: settle / duration },
   ];
   if (pats)
     for (let k: number = 1; settle + k / rate <= duration; k++)
-      events.push({ name: `pat${k}`, share: (settle + k / rate) / duration });
-  events.push({ name: "relax", share: 1 });
+      events.push({ name: `pat${k}`, ratio: (settle + k / rate) / duration });
+  events.push({ name: "relax", ratio: 1 });
   return events;
 }

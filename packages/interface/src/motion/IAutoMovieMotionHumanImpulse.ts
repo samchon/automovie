@@ -17,7 +17,7 @@ export interface IAutoMovieMotionHumanImpulse {
   at: IAutoMovieHumanForceSite;
 
   /** Film seconds. */
-  seconds: number;
+  time: number;
 
   /** World newton seconds, on the body. */
   impulse: IAutoMovieVector3;

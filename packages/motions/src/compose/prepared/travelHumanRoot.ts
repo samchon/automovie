@@ -26,15 +26,15 @@ export function prepareTravelHumanRoot(
         (track.type === "root" &&
           (track.weight !== undefined || track.mask !== undefined))
       )
-        return [{ start: track.from, end: track.to, bound: undefined }];
+        return [{ start: track.start, end: track.end, bound: undefined }];
       if (track.type !== "root") return [];
       const read: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
         track.position,
       );
       return [
         {
-          start: track.from,
-          end: track.to,
+          start: track.start,
+          end: track.end,
           bound: {
             input: prepareTravelHumanInput(speeds, track.input),
             position: prepareTravelHumanCurve(track.position),

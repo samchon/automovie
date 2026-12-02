@@ -142,9 +142,9 @@ export namespace AutoMovieMotionHumanIntercept {
       (side: AutoMovieHumanSide): IArm =>
         prepareArm(context, side, flight, margin),
     );
-    return props.at === undefined
+    return props.time === undefined
       ? earliest(props, flight, arms, defaults)
-      : pinned(props.at, flight, arms, defaults);
+      : pinned(props.time, flight, arms, defaults);
   }
 
   /**
@@ -214,20 +214,20 @@ export namespace AutoMovieMotionHumanIntercept {
     );
     const turn: IAutoMovieMotionOscillator.IPeak =
       AutoMovieEngineMotionOscillator.peak(spring);
-    const start: number = props.intercept.seconds;
+    const start: number = props.intercept.time;
     const end: number =
-      props.until === undefined
-        ? props.phases.duration
-        : props.phases.at(props.until);
+      props.end === undefined
+        ? props.phases.end
+        : props.phases.time(props.end);
     if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "until",
-        value: props.until,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start,
-          maximum: props.phases.duration,
+          maximum: props.phases.end,
           unit: "s",
           open: "minimum",
         },
@@ -255,7 +255,7 @@ export namespace AutoMovieMotionHumanIntercept {
     // zero there) and where it has settled, those inside the window.
     const times: number[] = [
       start,
-      start + turn.seconds,
+      start + turn.time,
       start + settled,
     ].filter(
       (time: number, i: number, all: number[]): boolean =>
@@ -320,7 +320,7 @@ export namespace AutoMovieMotionHumanIntercept {
       events: [
         {
           name: "secured",
-          share: Math.min(1, (start + turn.seconds) / props.phases.duration),
+          ratio: Math.min(1, (start + turn.time) / props.phases.end),
         },
       ],
       // The meeting's own reads travel with the give that follows it.
@@ -535,10 +535,10 @@ function read(
       fix: "intercept the prop inside a performance that places its launches",
     });
   function film(t: number): number {
-    return context.start + t;
+    return context.offset + t;
   }
-  const lo: number = Math.min(props.from, props.at ?? props.from);
-  const hi: number = Math.max(props.to, props.at ?? props.to);
+  const lo: number = Math.min(props.start, props.time ?? props.start);
+  const hi: number = Math.max(props.end, props.time ?? props.end);
   const launch: IAutoMovieMotionPropLaunch = launched(context, props);
   const owner: NonNullable<IAutoMovieMotionHumanPropReader["launchAt"]> =
     launchAt;
@@ -559,7 +559,7 @@ function read(
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "from",
-      value: props.from,
+      value: props.start,
       reason: `the launch read never carries ${props.prop} between ${lo.toFixed(3)} and ${hi.toFixed(3)} s`,
       fix: "place the window over the prop's flight from the partner's release",
     });
@@ -680,7 +680,7 @@ function prepareArm(
       return {
         slack: measured.slack + half,
         travel,
-        needed: accurate.seconds,
+        needed: accurate.duration,
         uses: accurate.uses,
       };
     },
@@ -735,8 +735,8 @@ function earliest(
   arms: readonly IArm[],
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): IAutoMovieMotionHumanIntercept.IIntercept {
-  const lo: number = Math.max(props.from, flight.start);
-  const hi: number = Math.min(props.to, flight.end);
+  const lo: number = Math.max(props.start, flight.start);
+  const hi: number = Math.min(props.end, flight.end);
   const candidates: readonly (ICandidate | undefined)[] =
     lo <= hi
       ? arms.map((hand: IArm): ICandidate | undefined => first(hand, lo, hi))
@@ -760,9 +760,9 @@ function earliest(
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "from",
-      value: props.from,
+      value: props.start,
       feasible: span(flight, arms),
-      reason: `${props.prop}'s path never comes within reach of ${arms.map((hand: IArm): string => `the ${hand.side} hand`).join(" or ")} in time between ${props.from.toFixed(3)} and ${props.to.toFixed(3)} s`,
+      reason: `${props.prop}'s path never comes within reach of ${arms.map((hand: IArm): string => `the ${hand.side} hand`).join(" or ")} in time between ${props.start.toFixed(3)} and ${props.end.toFixed(3)} s`,
       fix: "widen the window to the seconds a reach could meet it, or stand on the prop's path",
     });
   return meeting(flight, chosen, defaults);
@@ -834,7 +834,7 @@ function meeting(
   const before: number = Math.max(flight.start, met.time - VELOCITY_STEP);
   const after: number = Math.min(flight.end, met.time + VELOCITY_STEP);
   return {
-    seconds: met.time,
+    time: met.time,
     point: flight.point(met.time),
     side: met.arm.side,
     velocity:

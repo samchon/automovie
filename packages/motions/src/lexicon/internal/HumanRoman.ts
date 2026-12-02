@@ -57,7 +57,7 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
   const [narrowest, widest] = humanRomanStance.span(m);
   const duration: number = step + params.hold;
   for (let k: number = 0; k <= 16; ++k) {
-    const film: number = context.start + step + (params.hold * k) / 16;
+    const film: number = context.offset + step + (params.hold * k) / 16;
     const span: number = AutoMovieEngineVector3.distance(
       left(film).position,
       right(film).position,
@@ -83,28 +83,28 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
   const stand = (t: number): IAutoMovieMotionHumanPosture =>
     humanRomanStance(m, entry, left(t), right(t));
   return {
-    duration,
-    events: [{ name: "standing", share: step / duration }],
+    end: duration,
+    events: [{ name: "standing", ratio: step / duration }],
     contacts: [
       {
         part: "leftFoot",
         kind: "plant",
-        from: step / duration,
-        to: 1,
+        start: step / duration,
+        end: 1,
         support: { kind: "prop", subject: params.left },
       },
       {
         part: "rightFoot",
         kind: "plant",
-        from: step / duration,
-        to: 1,
+        start: step / duration,
+        end: 1,
         support: { kind: "prop", subject: params.right },
       },
     ],
     base: { kind: "standing" },
     posture: (requested: number): IAutoMovieMotionHumanPosture => {
       const t: number = Math.max(0, Math.min(duration, requested));
-      const film: number = context.start + t;
+      const film: number = context.offset + t;
       return immediate || t >= step
         ? stand(film)
         : mixHumanPosture(

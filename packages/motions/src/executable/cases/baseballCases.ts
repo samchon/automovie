@@ -162,7 +162,7 @@ export function baseballCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, "ready"],
           [relax, "relax"],
         ]),

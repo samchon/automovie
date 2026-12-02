@@ -191,8 +191,8 @@ export namespace firstContactImpact {
     weapon: IAutoMovieResolveContactEvents.IWeapon,
     input: IScanInput,
   ): IScanReader {
-    const live: number = weapon.from ?? -Infinity;
-    const gone: number = weapon.to ?? Infinity;
+    const live: number = weapon.start ?? -Infinity;
+    const gone: number = weapon.end ?? Infinity;
     const sample: IContactWeaponReader = prepareSampleContactWeapon(weapon);
     const others: readonly IOther[] = input.bodies.flatMap(
       (body: IAutoMovieResolveContactEvents.IBody, place: number): IOther[] =>
@@ -226,8 +226,8 @@ export namespace firstContactImpact {
       // The bounds each side closes at on this search's grid: every body's that
       // states one, then the weapon's, where both sides of a pair do.
       const grid: IAutoMovieResolveContactEvents.IGrid = {
-        from: start,
-        to: end,
+        start: start,
+        end: end,
         step: input.step,
       };
       const bounds: readonly (
@@ -334,8 +334,8 @@ export namespace firstContactImpact {
             const proof: IAutoMovieResolveContactEvents.IDeparture | undefined =
               body.departure({
                 weapon,
-                from: start,
-                to: until,
+                start: start,
+                end: until,
                 stops,
                 gap: d,
                 at: (time: number): number =>
@@ -346,20 +346,20 @@ export namespace firstContactImpact {
                 departures[at] = null;
                 return;
               }
-              if (proof.seconds <= start || proof.seconds > until)
+              if (proof.time <= start || proof.time > until)
                 throw new RangeError(
                   "Contact departure clearance is outside its search",
                 );
               const clearance: number = distance(
-                proof.seconds,
-                sample(proof.seconds, stops),
+                proof.time,
+                sample(proof.time, stops),
                 stops,
               );
               if (clearance <= 0)
                 throw new RangeError(
                   "Contact departure has no positive clearance",
                 );
-              departures[at] = proof.seconds;
+              departures[at] = proof.time;
               return;
             }
           }

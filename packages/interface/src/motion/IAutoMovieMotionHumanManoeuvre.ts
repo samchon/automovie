@@ -35,7 +35,7 @@ export interface IAutoMovieMotionHumanManoeuvre {
    * The film second of the word, for the plan's own checks of the ways in time;
    * the sync places the parts.
    */
-  at: number;
+  time: number;
 
   /**
    * The travel: the drill's march or quick time, double time, a walk or a run;

@@ -122,7 +122,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     params.on,
     params.frame ?? "seat",
   );
-  const origin: IAutoMovieRigidTransform = carrier(context.start);
+  const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const local: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
     context.entry.posture,
     origin,
@@ -162,7 +162,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     // The earliest cue instant inside the act, read once where the cue track enters.
     let charge: number | undefined;
     for (const c of context.cue(params.cue)) {
-      const time: number = c.seconds - context.start;
+      const time: number = c.time - context.offset;
       if (time >= 0 && time <= params.duration && (charge === undefined || time < charge))
         charge = time;
     }
@@ -175,11 +175,11 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
         reason: `the cue track ${params.cue} has no instant inside the act`,
         fix: "cue the charge inside the act",
       });
-    const film: number = context.start + charge;
+    const film: number = context.offset + charge;
     // The horse's gait at the charge: the latest change on the ride's own gait track at or before it.
     let latest: { seconds: number; name: string } | undefined;
     for (const c of params.gaits === undefined ? [] : context.cue(params.gaits))
-      if (c.seconds <= film && (latest === undefined || c.seconds >= latest.seconds))
+      if (c.time <= film && (latest === undefined || c.time >= latest.seconds))
         latest = c;
     const gait: string | undefined = latest?.name.split("-").at(-1);
     if (gait !== "gallop")
@@ -210,7 +210,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
             Math.min(1, Math.max(0, (t - from) / params.transition)),
           );
   // The engage: a station toward the target when one is named, read where it is as the engage completes and moved into the seat frame; straight ahead along the seat's forward otherwise.
-  const engagedAt: number = context.start + (from ?? 0) + params.transition;
+  const engagedAt: number = context.offset + (from ?? 0) + params.transition;
   const aimed: IAutoMovieRigidTransform = carrier(engagedAt);
   const ahead: IAutoMovieVector3 =
     params.target === undefined
@@ -382,8 +382,8 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     {
       part: "leftHand",
       kind: "grip",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "prop", subject: params.on },
     },
   ];
@@ -391,7 +391,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   const rightRein = HumanMountedFrame.prepareContact(support, "rightRein");
   const reachLeft = HumanUnseatPose.prepareReach("left");
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: humanSabreCharge.events(params, from),
 
     contacts: windows,
@@ -399,7 +399,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     holds: StrikingHeld.holds(context, tool),
     posture: (time: number): IAutoMovieMotionHumanPosture => {
       const t: number = Math.max(0, Math.min(duration, time));
-      const film: number = context.start + t;
+      const film: number = context.offset + t;
       const s: number = ratio(t);
       const grip: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
         stations.slope.grip,
@@ -485,7 +485,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   return HumanMountedFrame.traced(
     goals,
     carrier,
-    context.start,
+    context.offset,
     (local: IAutoMovieMotionHumanActionPlan) =>
       trajectoryArmGoal({
         context,

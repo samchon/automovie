@@ -26,13 +26,13 @@ import { humanMaterialContactPreparePosture } from "../../posture/internal/human
  * Bind an ordinary seat's actual receiving face and proximal body geometry.
  */
 export function prepareSeatedMaterial(
-  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "start">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset">,
   seat: IAutoMovieMotionHumanSeated.ISeat,
 ): prepareSeatedMaterial.ISeat | undefined {
   if (seat.carrier === undefined || seat.point === undefined) return undefined;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
   const site: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, seat.point, context.start);
+    humanMaterialContactPrepare(reader, seat.point, context.offset);
   if (site === undefined) return undefined;
   const back: IHumanMaterialContactSite | undefined =
     seat.back === undefined
@@ -40,7 +40,7 @@ export function prepareSeatedMaterial(
       : humanMaterialContactPrepare(
           reader,
           seat.backrest ?? "back",
-          context.start,
+          context.offset,
         );
   const placed: IHumanPoseBones = preparePoseBones(
     context.body,
@@ -62,8 +62,8 @@ export function prepareSeatedMaterial(
           ["spine", "chest"],
         );
   const backFace: IHumanMaterialContactFace | undefined =
-    back === undefined ? undefined : back.at(context.start);
-  const first: IHumanMaterialContactFace = site.at(context.start);
+    back === undefined ? undefined : back.at(context.offset);
+  const first: IHumanMaterialContactFace = site.at(context.offset);
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     first.frame.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
@@ -74,13 +74,13 @@ export function prepareSeatedMaterial(
     vertical,
     bearing: (
       posture: IAutoMovieMotionHumanPosture,
-      t: number = context.start,
+      t: number = context.offset,
     ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
       const bones: IAutoMovieResolvedBones = placed(
         resolveHumanPosture(context.body, posture).pose,
       );
       const face: IHumanMaterialContactFace =
-        t === context.start ? first : site.at(t);
+        t === context.offset ? first : site.at(t);
       const a: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = left(
         bones,
         face,

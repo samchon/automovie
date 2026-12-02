@@ -504,7 +504,7 @@ export namespace AutoMovieMotionHumanVariation {
                   track.weight === undefined
                     ? prepareHumanCurve({
                         type: "scalar",
-                        keys: [{ type: "stop", time: track.from, value: weight }],
+                        keys: [{ type: "stop", time: track.start, value: weight }],
                       })
                     : {
                         ...track.weight,
@@ -561,7 +561,7 @@ export namespace AutoMovieMotionHumanVariation {
   ): IAutoMovieMotionHumanVariation.IMovement {
     nonNegative("distance", props.distance, "m");
     nonNegative("target", props.target, "m");
-    positive("seconds", props.seconds);
+    positive("seconds", props.duration);
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
     const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
       mechanisms(context, props.discipline);
@@ -578,7 +578,7 @@ export namespace AutoMovieMotionHumanVariation {
       ...fitts.uses,
     ];
     if (props.distance === 0)
-      return movement([{ amplitude: 0, duration: props.seconds }], uses);
+      return movement([{ amplitude: 0, duration: props.duration }], uses);
     // Each submovement aims at the error left, short by the undershoot and
     // scattered by impulse variability, in the performer's own aimed time for
     // that error, the primary as every correction (Meyer et al. 1988). Timed
@@ -662,7 +662,7 @@ export namespace AutoMovieMotionHumanVariation {
         reason: `a chain of ${props.segments} segments`,
         fix: "give the chain one or more whole segments",
       });
-    positive("seconds", props.seconds);
+    positive("seconds", props.duration);
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
     const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
       mechanisms(context, props.discipline);
@@ -681,9 +681,9 @@ export namespace AutoMovieMotionHumanVariation {
         { length: props.segments },
         (_: unknown, i: number): number => 1 - (frozen * i) / last,
       ),
-      onsets: Array.from(
+      delays: Array.from(
         { length: props.segments },
-        (_: unknown, i: number): number => i * lag * props.seconds,
+        (_: unknown, i: number): number => i * lag * props.duration,
       ),
       coupling,
       uses: [
@@ -729,7 +729,7 @@ export namespace AutoMovieMotionHumanVariation {
       props.distance,
     );
     return {
-      seconds: duration,
+      duration: duration,
       scatter: (k * props.distance) / duration,
       uses: [{ key: impulse.key, value: k, source: impulse.source }, ...fitts.uses],
     };
@@ -760,7 +760,7 @@ export namespace AutoMovieMotionHumanVariation {
       skill,
     );
     return {
-      seconds: fitts.prepareDuration(FREE)(props.distance),
+      duration: fitts.prepareDuration(FREE)(props.distance),
       scatter: 0,
       uses: fitts.uses,
     };
@@ -865,7 +865,7 @@ export namespace AutoMovieMotionHumanVariation {
       )(props.repeat ?? 0),
     );
     return {
-      seconds: duration,
+      delay: duration,
       uses: [{ key: range.key, value: duration, source: range.source }],
     };
   }
@@ -1086,8 +1086,8 @@ function movement(
   );
   const strokes: IAutoMovieMotionHumanVariation.IStroke[] = parts.map(
     (p: ISpan, i: number): IAutoMovieMotionHumanVariation.IStroke => ({
-      from: i === 0 ? 0 : ends[i - 1]!,
-      to: i === last ? 1 : ends[i]!,
+      start: i === 0 ? 0 : ends[i - 1]!,
+      end: i === last ? 1 : ends[i]!,
       amplitude: p.amplitude,
     }),
   );
@@ -1100,11 +1100,11 @@ function movement(
     [0],
   );
   function startAt(index: number): number {
-    return strokes[index]!.from;
+    return strokes[index]!.start;
   }
   return {
     strokes,
-    progress: (ratio: number): number => {
+    ratio: (ratio: number): number => {
       const i: number = Math.max(
         0,
         AutoMovieEngineKeyframeSearch.firstAfter(
@@ -1113,7 +1113,7 @@ function movement(
           ratio,
         ) - 1,
       );
-      const { from: start, to: end, amplitude } = strokes[i]!;
+      const { start: start, end: end, amplitude } = strokes[i]!;
       return (
         before[i]! +
         amplitude *

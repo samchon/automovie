@@ -125,7 +125,7 @@ export function handlingCases(
       const surface: number = elbow - 0.1;
       const place: IAutoMovieVector3 = front(shoulderAt(0.4), desk);
       const target: IAutoMovieVector3 = front(
-        shoulderAt(rehearsal.duration),
+        shoulderAt(rehearsal.end),
         surface,
       );
 
@@ -191,7 +191,7 @@ export function handlingCases(
       const down = performance.segments("a").find((s) => s.name === "putDown")!;
       function at(segment: typeof up, event: string): number {
         return (
-          segment.start +
+          segment.offset +
           segment.plan.events.find((e) => e.name === event)!.share *
             segment.plan.duration
         );
@@ -309,7 +309,7 @@ export function handlingCases(
         );
 
       // Put down, slip during the handling, range of motion.
-      const rest = performance.prop("bottle", performance.duration);
+      const rest = performance.prop("bottle", performance.end);
       const tilt: number =
         (Math.acos(
           Math.min(
@@ -341,7 +341,7 @@ export function handlingCases(
             );
         }
       let overshoot: number = 0;
-      for (let t: number = 0; t <= performance.duration; t += 1 / 24)
+      for (let t: number = 0; t <= performance.end; t += 1 / 24)
         for (const j of performance.pose("a", t).joints) {
           const c = AutoMovieEngineDefaultHumanoidRom[j.bone];
           if (c !== undefined)
@@ -354,7 +354,7 @@ export function handlingCases(
       const path: IAutoMovieVector3[] = [];
       for (
         let t: number = up.entryTime;
-        t <= performance.duration;
+        t <= performance.end;
         t += 1 / 48
       ) {
         trail.push(
@@ -379,7 +379,7 @@ export function handlingCases(
           { seconds: at(up, "lifted"), label: "lifted" },
           { seconds: (up.end + down.entryTime) / 2, label: "carry" },
           { seconds: placed, label: "placed" },
-          { seconds: performance.duration, label: "end" },
+          { seconds: performance.end, label: "end" },
         ],
         performers: [
           {
@@ -409,7 +409,7 @@ export function handlingCases(
             color: 0x4a8a5a,
           },
           {
-            centre: centre(performance.duration),
+            centre: centre(performance.end),
             half: { x: 0.035, y: 0.095, z: 0.035 },
             color: 0x8a6a4a,
           },

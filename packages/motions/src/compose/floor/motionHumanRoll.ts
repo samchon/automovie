@@ -127,11 +127,11 @@ export function planHumanRoll<Instant extends string>(
 ): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const sign: number = props.direction === "backward" ? -1 : 1;
-  const duration: number = props.phases.duration;
-  const fromAt: number = props.phases.at(props.from);
-  const tuckAt: number = props.phases.at(props.tucked);
-  const rollAt: number = props.phases.at(props.rolled);
-  const riseAt: number = props.phases.at(props.risen);
+  const duration: number = props.phases.end;
+  const fromAt: number = props.phases.time(props.start);
+  const tuckAt: number = props.phases.time(props.tucked);
+  const rollAt: number = props.phases.time(props.rolled);
+  const riseAt: number = props.phases.time(props.risen);
   if (!(fromAt < tuckAt && tuckAt < rollAt && rollAt < riseAt))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -141,13 +141,13 @@ export function planHumanRoll<Instant extends string>(
       fix: "place the three arrival instants after the opening in increasing time order",
     });
   const turnSpan: number = rollAt - tuckAt;
-  const { from, tucked, rolled: over, risen, phases } = props;
+  const { start: from, tucked, rolled: over, risen, phases } = props;
   const crouchRatio: (t: number) => number = (t: number): number =>
-    phases.share(from, tucked, t);
+    phases.ratio(from, tucked, t);
   const turnRatio: (t: number) => number = (t: number): number =>
-    phases.share(tucked, over, t);
+    phases.ratio(tucked, over, t);
   const riseRatio: (t: number) => number = (t: number): number =>
-    phases.share(over, risen, t);
+    phases.ratio(over, risen, t);
   const feet = context.entry.feet;
   prepareFloorEntryBothFeet(
     "a roll crouches from both feet on the floor",
@@ -258,15 +258,15 @@ export function planHumanRoll<Instant extends string>(
         {
           part,
           kind: "plant",
-          from: 0,
-          to: tuckAt / duration,
+          start: 0,
+          end: tuckAt / duration,
           support: { kind: "ground" },
         },
         {
           part,
           kind: "plant",
-          from: rollAt / duration,
-          to: 1,
+          start: rollAt / duration,
+          end: 1,
           support: { kind: "ground" },
         },
       ],
@@ -274,15 +274,15 @@ export function planHumanRoll<Instant extends string>(
     {
       part: "back",
       kind: "lie",
-      from: (tuckAt + 0.3 * turnSpan) / duration,
-      to: (tuckAt + 0.7 * turnSpan) / duration,
+      start: (tuckAt + 0.3 * turnSpan) / duration,
+      end: (tuckAt + 0.7 * turnSpan) / duration,
       support: { kind: "ground" },
     },
     {
       part: "seat",
       kind: "lie",
-      from: (tuckAt + (sign > 0 ? 0.7 : 0.1) * turnSpan) / duration,
-      to: (tuckAt + (sign > 0 ? 0.9 : 0.3) * turnSpan) / duration,
+      start: (tuckAt + (sign > 0 ? 0.7 : 0.1) * turnSpan) / duration,
+      end: (tuckAt + (sign > 0 ? 0.9 : 0.3) * turnSpan) / duration,
       support: { kind: "ground" },
     },
   ];

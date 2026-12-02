@@ -119,7 +119,7 @@ export namespace relayPass {
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const side: AutoMovieHumanSide = p.hand ?? "right";
     const sign: number = side === "left" ? 1 : -1;
-    const at: number = p.at - context.start;
+    const at: number = p.time - context.offset;
     AutoMovieMotionHumanRefusal.Bound.least("at", at, REACH, "s");
     const relax: number = at + HOLD;
     const duration: number = relax + REACH;
@@ -146,7 +146,7 @@ export namespace relayPass {
           axis: "zone",
           value: along,
           feasible: { kind: "range", minimum: 0, maximum: length, unit: "m" },
-          reason: `at ${p.at.toFixed(2)} s the ${p.role} runner is ${along.toFixed(2)} m along the takeover zone, outside its ${length.toFixed(2)} m`,
+          reason: `at ${p.time.toFixed(2)} s the ${p.role} runner is ${along.toFixed(2)} m along the takeover zone, outside its ${length.toFixed(2)} m`,
           fix: "pass at an instant both runners are inside the takeover zone",
         });
     }
@@ -284,7 +284,7 @@ export namespace relayPass {
         side,
         "palm",
         "flat",
-      )(partner.bones(context.start + t, palmBones));
+      )(partner.bones(context.offset + t, palmBones));
       const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
         fingers: dir(0, 0, 1),
         palm: dir(-sign, 0, 0),
@@ -340,7 +340,7 @@ export namespace relayPass {
           axis: "at",
           value: apart,
           feasible: { kind: "range", minimum: 0, maximum: arm, unit: "m" },
-          reason: `at ${p.at.toFixed(2)} s the ${side} wrist's place on the outgoing palm lies ${apart.toFixed(3)} m from its shoulder, beyond the ${arm.toFixed(3)} m arm, so the hands do not meet`,
+          reason: `at ${p.time.toFixed(2)} s the ${side} wrist's place on the outgoing palm lies ${apart.toFixed(3)} m from its shoulder, beyond the ${arm.toFixed(3)} m arm, so the hands do not meet`,
           fix: "pass at an instant the runners are within an arm of each other, or close the gap in the runs",
         });
     }
@@ -350,11 +350,11 @@ export namespace relayPass {
     const carrier: IHumanArmJointTrajectoryCarrier =
       humanArmJointTrajectoryCarrier(body);
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: [
-        { name: "ready", share: Math.max(0, at - REACH) / duration },
-        { name: "pass", share: at / duration },
-        { name: "relax", share: relax / duration },
+        { name: "ready", ratio: Math.max(0, at - REACH) / duration },
+        { name: "pass", ratio: at / duration },
+        { name: "relax", ratio: relax / duration },
       ],
       contacts: base.contacts,
       prepare: (): void => {
@@ -379,7 +379,7 @@ export namespace relayPass {
               {
                 prop: p.baton,
                 bone: `${side}Hand` as const,
-                from: at / duration,
+                start: at / duration,
               },
             ],
           }

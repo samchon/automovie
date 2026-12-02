@@ -171,8 +171,8 @@ function windows(
         part,
         kind,
         support: hold.support,
-        from: Math.min(1, reached / duration),
-        to: Math.min(1, leaves / duration),
+        start: Math.min(1, reached / duration),
+        end: Math.min(1, leaves / duration),
       });
       start = next === undefined ? duration : next.time;
     }
@@ -254,7 +254,7 @@ export function planHangBraced(
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
   const leg: number = body.measure.thigh + body.measure.shank;
   const clearance: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "hang.clearance" });

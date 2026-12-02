@@ -40,7 +40,7 @@ export function composeHumanBladeExchange(
     throw new Error("Give each performer a distinct stage prop");
   if (exchange.cue.trim() === "")
     throw new Error("Name the staged blade exchange with a nonblank cue");
-  if (exchange.blockLeadSeconds < 0)
+  if (exchange.blockLeadDuration < 0)
     throw new Error("Give the staged block a nonnegative lead in seconds");
 
   const openingCue: string = `${exchange.cue}.opening`;
@@ -68,7 +68,7 @@ export function composeHumanBladeExchange(
       blocked,
       blockCue,
     )
-    .sync({ of: openingCue, offset: -exchange.blockLeadSeconds });
+    .sync({ of: openingCue, offset: -exchange.blockLeadDuration });
   if (exchange.replyMark === undefined) return lead.with(answer);
 
   // Answered, the block is a bind that takes the opening's blade and carries

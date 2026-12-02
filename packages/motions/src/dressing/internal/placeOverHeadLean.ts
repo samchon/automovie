@@ -56,7 +56,7 @@ export function placeOverHeadLean(
   }: placeOverHeadLean.IScope = scope;
   // The stroke's progress and the step's envelope on the clock, read at a
   // second; the second hand lets go of the loop at `assisted` of its path.
-  const stroke: (t: number) => number = clock.progress(
+  const stroke: (t: number) => number = clock.ratio(
     "strokeStart",
     "strokeEnd",
   );
@@ -71,15 +71,15 @@ export function placeOverHeadLean(
   const stride: pickUpPosture.IStance | null = stance.stride;
   const base: IAutoMovieMotionHumanActionPlan =
     stride === null
-      ? humanBaseUnder(context, clock.duration)
+      ? humanBaseUnder(context, clock.end)
       : {
-          duration: clock.duration,
+          end: clock.end,
           events: [],
           contacts: pickUpAdjust.plants(
             stride,
-            clock.at("ready"),
-            clock.at("relax"),
-            clock.duration - clock.at("relax"),
+            clock.time("ready"),
+            clock.time("relax"),
+            clock.end - clock.time("relax"),
             1,
           ),
           posture: (
@@ -116,9 +116,9 @@ export function placeOverHeadLean(
   });
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
-    ready: clock.at("ready"),
-    relax: clock.at("relax"),
-    end: clock.duration,
+    ready: clock.time("ready"),
+    relax: clock.time("relax"),
+    end: clock.end,
   };
   // Past the crown the loop comes down over the head to a seated
   // partner's nape and chest, below and beyond the standing arms: the

@@ -94,10 +94,10 @@ export namespace touchCrossedSupport {
 
     function event(name: string): number {
       return (
-        first.duration *
+        first.end *
         first.events.find(
           (e: IAutoMovieMotionEvent): boolean => e.name === name,
-        )!.share
+        )!.ratio
       );
     }
     const ready: number = event("ready");
@@ -134,7 +134,7 @@ export namespace touchCrossedSupport {
       return Math.max(...arcs);
     }
     const reach: number = humanTimingTransport(
-      Math.max(longest(0, ready), longest(relax, first.duration)),
+      Math.max(longest(0, ready), longest(relax, first.end)),
     );
     return reach * motionManner(context, p.manner).tempo > ready
       ? build(context, { assist, reach })

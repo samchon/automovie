@@ -99,25 +99,25 @@ export function drawFromCarrierOver(
       : prepareGoal(retreat, pulled.bend);
   const travelled: number = AutoMovieEngineVector3.length(line);
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "unseated", share: 0 },
-      { name: "drawn", share: 1 },
+      { name: "unseated", ratio: 0 },
+      { name: "drawn", ratio: 1 },
     ],
     contacts: [
       ...base.contacts,
       {
         part,
         kind: "grip",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "prop", subject: prop, carries: false },
       },
       {
         part,
         kind: "grip",
-        from: 1,
-        to: 1,
+        start: 1,
+        end: 1,
         support: { kind: "prop", subject: prop },
       },
       ...(pulled === null
@@ -139,16 +139,16 @@ export function drawFromCarrierOver(
         ? []
         : ([`${pulled.side}Arm`, `${pulled.side}Hand`] as const)),
     ],
-    mounts: [{ prop, onto: from.prop, point: from.slide, from: 0 }],
+    mounts: [{ prop, onto: from.prop, point: from.slide, start: 0 }],
     ...(pulled === null
       ? {}
-      : { wears: [{ prop: from.prop, bone: pulled.bone, from: 1 }] }),
+      : { wears: [{ prop: from.prop, bone: pulled.bone, start: 1 }] }),
     drives: [
       {
         prop: from.prop,
         articulation: from.slider,
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         travel: (t: number): number =>
           travelled *
           AutoMovieEngineMotionSampling.minimumJerk(
@@ -160,7 +160,7 @@ export function drawFromCarrierOver(
       {
         side,
         prop,
-        from: 1,
+        start: 1,
         fingers: humanGripFingers(context.entry.pose, side),
         ...(use === undefined ? {} : { use }),
       },

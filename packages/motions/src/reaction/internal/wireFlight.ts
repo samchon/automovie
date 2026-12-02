@@ -339,8 +339,8 @@ export namespace wireFlight {
         { name: "release", seconds: release },
         ...steps.flatMap(
           (step: IStep, k: number): IAutoMovieMotionClockInstant[] => [
-            { name: `step${k + 1}`, seconds: step.begin },
-            { name: `step${k + 1}End`, seconds: step.end },
+            { name: `step${k + 1}`, time: step.begin },
+            { name: `step${k + 1}End`, time: step.end },
           ],
         ),
         ...(lands ? [{ name: "land", seconds: arrival }] : []),
@@ -349,7 +349,7 @@ export namespace wireFlight {
         (
           a: IAutoMovieMotionClockInstant,
           b: IAutoMovieMotionClockInstant,
-        ): number => a.seconds - b.seconds,
+        ): number => a.time - b.time,
       ),
     );
 
@@ -371,8 +371,8 @@ export namespace wireFlight {
         {
           channels: ["root"],
           reads: ["root"],
-          from: 0,
-          to: seconds,
+          start: 0,
+          end: seconds,
           write: (
             posture: IAutoMovieMotionHumanPosture,
             t: number,
@@ -403,8 +403,8 @@ export namespace wireFlight {
           },
         },
         humanTrunkPoseTilt({
-          from: 0,
-          to: seconds,
+          start: 0,
+          end: seconds,
           angles: (t: number): IAutoMovieMotionHumanLean.IAngles => ({
             pitch: shape.pitch * weight(t),
             roll: 0,
@@ -412,8 +412,8 @@ export namespace wireFlight {
         }),
         humanJointsAdd({
           channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
-          from: 0,
-          to: seconds,
+          start: 0,
+          end: seconds,
           delta: (t: number): IAutoMovieMotionHumanJoints.Angles => {
             // The part of the way from the quiet angle to the shape's, and a
             // stepping leg straightened under the body toward its push.
@@ -448,8 +448,8 @@ export namespace wireFlight {
                 ): IAutoMovieMotionHumanContactWindow => ({
                   part,
                   kind: "plant",
-                  from: 0,
-                  to: LIFT,
+                  start: 0,
+                  end: LIFT,
                   support: HumanSupportFrame.contact(context, part),
                 }),
               ),
@@ -475,8 +475,8 @@ export namespace wireFlight {
                 ): IAutoMovieMotionHumanContactWindow => ({
                   part,
                   kind: "plant",
-                  from: arrival / seconds,
-                  to: 1,
+                  start: arrival / seconds,
+                  end: 1,
                   support: { kind: "ground" },
                 }),
               ),
@@ -588,11 +588,11 @@ export namespace wireFlight {
     let free: number = from;
     for (let k: number = 0; k < steps.length; ++k) {
       const step: IAutoMovieMotionHumanWireFlight.IAirStep = steps[k]!;
-      const begin: number = step.at * seconds;
+      const begin: number = step.ratio * seconds;
       const end: number = begin + AIR_STEP;
       if (
-        step.at <= 0 ||
-        step.at >= 1 ||
+        step.ratio <= 0 ||
+        step.ratio >= 1 ||
         step.rise <= 0 ||
         begin - AIR_STEP / 4 < free ||
         end > until

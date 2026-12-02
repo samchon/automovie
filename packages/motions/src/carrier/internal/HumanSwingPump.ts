@@ -83,7 +83,7 @@ export function HumanSwingPump(
     point: seat,
   };
   const seatAt = (t: number): IAutoMovieVector3 =>
-    context.aim(target, context.start + t).point;
+    context.aim(target, context.offset + t).point;
   const forward = (t: number): number =>
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(
@@ -98,7 +98,7 @@ export function HumanSwingPump(
   let previous: number = forward(0);
   for (
     let t: number = HumanSwingPumpData.STEP;
-    t <= ride.duration;
+    t <= ride.end;
     t += HumanSwingPumpData.STEP
   ) {
     const now: number = forward(t);
@@ -144,7 +144,7 @@ export function HumanSwingPump(
   // straightened arm reaches is refused, never left to slip. The shoulder
   // is read off the posture and the wrist off the grip's own goal, so no
   // stretch the arm's fit gives can hide the reach.
-  const middles: number[] = [0, ...turns, ride.duration]
+  const middles: number[] = [0, ...turns, ride.end]
     .slice(1)
     .map((turn: number, index: number, ends: number[]): number =>
       index === 0 ? turn / 2 : (ends[index - 1]! + turn) / 2,

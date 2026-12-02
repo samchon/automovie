@@ -11,15 +11,15 @@ import type {
 export function prepareHumanPlacedTiming(
   motion: Pick<
     IAutoMovieMotionHumanPrepared,
-    "duration" | "decisive" | "events"
+    "end" | "decisive" | "events"
   >,
 ): (ratio: number) => IAutoMovieIntentTiming {
-  const { duration, decisive } = motion;
+  const { end: duration, decisive } = motion;
 
   // The decisive event's last share; none where the motion has no such event.
   const last: number = motion.events.reduce(
     (latest: number, event: IAutoMovieMotionEvent): number =>
-      event.name === decisive ? Math.max(latest, event.share) : latest,
+      event.name === decisive ? Math.max(latest, event.ratio) : latest,
     -Infinity,
   );
   return (ratio: number): IAutoMovieIntentTiming => {
@@ -28,11 +28,11 @@ export function prepareHumanPlacedTiming(
       duration: active,
       ...(last >= ratio ? { contact: decisive } : {}),
       events: motion.events
-        .filter((event: IAutoMovieMotionEvent): boolean => event.share >= ratio)
+        .filter((event: IAutoMovieMotionEvent): boolean => event.ratio >= ratio)
         .map(
           (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
             name: event.name,
-            share: active === 0 ? 0 : (event.share - ratio) / (1 - ratio),
+            ratio: active === 0 ? 0 : (event.ratio - ratio) / (1 - ratio),
           }),
         ),
     };

@@ -45,7 +45,7 @@ export function pickUpIntercept(
   if (
     closeAt <= 0 ||
     closeAt > maximumTime ||
-    context.start + closeAt <= context.start
+    context.offset + closeAt <= context.offset
   )
     return refuse(
       `the closure must be in (0, ${maximumTime}] s after the pickup starts`,
@@ -109,8 +109,8 @@ export function pickUpIntercept(
       mount.offset.rotation,
     );
 
-  const from: IAutoMovieRigidTransform = prop.frame(context.start);
-  const to: IAutoMovieRigidTransform = prop.frame(context.start + closeAt);
+  const from: IAutoMovieRigidTransform = prop.frame(context.offset);
+  const to: IAutoMovieRigidTransform = prop.frame(context.offset + closeAt);
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     to.position,
     from.position,
@@ -136,7 +136,7 @@ export function pickUpIntercept(
   // line; the velocity retains its signed world direction so either
   // direction along the belt is supported.
   for (const ratio of [0, 0.5, 1]) {
-    const t: number = context.start + closeAt * ratio;
+    const t: number = context.offset + closeAt * ratio;
     const sample: IAutoMovieRigidTransform =
       ratio === 0 ? from : ratio === 1 ? to : prop.frame(t);
     const carrier: IAutoMovieRigidTransform = support.frame(t);

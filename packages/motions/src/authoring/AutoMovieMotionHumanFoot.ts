@@ -256,9 +256,9 @@ export namespace AutoMovieMotionHumanFoot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IPlant<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
-    forward(props.to, start, end);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
+    forward(props.end, start, end);
     const offset: IAutoMovieVector3 = humanFootOffset(
       context.body,
       props.side,
@@ -283,7 +283,7 @@ export namespace AutoMovieMotionHumanFoot {
       true,
     );
     const live: boolean = props.track === "live";
-    const input: string = `foot.plant ${props.side} ${props.from}-${props.to}`;
+    const input: string = `foot.plant ${props.side} ${props.start}-${props.end}`;
     // A live goal is the same goal read in the target's frame at `from`: the
     // ankle at minus the bearing offset, the foot turned as the frame.
     const held: IHumanLimbKey["goal"] = live
@@ -301,7 +301,7 @@ export namespace AutoMovieMotionHumanFoot {
           limb: `${props.side}Leg`,
           ...(live ? { input } : {}),
           ...humanInfluenceKeys(
-            props.phases.influence({ from: props.from, to: props.to }),
+            props.phases.influence({ start: props.start, end: props.end }),
           ),
           command: "AutoMovieMotionHumanFoot.plant",
           ...(context.work === undefined ? {} : { work: context.work }),
@@ -322,8 +322,8 @@ export namespace AutoMovieMotionHumanFoot {
           part: `${props.side}Foot`,
           kind: "plant",
           support: support(context, props.target),
-          from: start / props.phases.duration,
-          to: end / props.phases.duration,
+          start: start / props.phases.end,
+          end: end / props.phases.end,
         },
       ],
     });
@@ -353,9 +353,9 @@ export namespace AutoMovieMotionHumanFoot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IKeep<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at("start");
-    const end: number = props.phases.at(props.to);
-    forward(props.to, start, end);
+    const start: number = props.phases.time("start");
+    const end: number = props.phases.time(props.end);
+    forward(props.end, start, end);
     const foot: IAutoMovieMotionHumanEntryState.IFoot =
       props.side === "left"
         ? context.entry.feet.left
@@ -397,8 +397,8 @@ export namespace AutoMovieMotionHumanFoot {
       contacts: [
         {
           ...support,
-          from: start / props.phases.duration,
-          to: end / props.phases.duration,
+          start: start / props.phases.end,
+          end: end / props.phases.end,
         },
       ],
     });
@@ -476,17 +476,17 @@ export namespace AutoMovieMotionHumanFoot {
     // Toes up is positive pitch: the heel raised over the ball pitches the
     // toes down, the toes raised over the heel pitch them up.
     const sign: number = props.point === "ball" ? -1 : 1;
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     const peak: number =
-      props.peak === undefined ? (start + end) / 2 : props.phases.at(props.peak);
+      props.peak === undefined ? (start + end) / 2 : props.phases.time(props.peak);
     const fall: number =
-      props.until === undefined ? peak : props.phases.at(props.until);
+      props.holdEnd === undefined ? peak : props.phases.time(props.holdEnd);
     if (!(start <= peak && peak <= fall && fall <= end && start < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: props.until === undefined ? "peak" : "until",
-        value: props.until ?? props.peak ?? null,
+        axis: props.holdEnd === undefined ? "peak" : "until",
+        value: props.holdEnd ?? props.peak ?? null,
         reason: `the rock's instants must run from, peak, until, to in order over a window that runs forward`,
         fix: "name a peak and an until inside the window, in order",
       });
@@ -560,18 +560,18 @@ export namespace AutoMovieMotionHumanFoot {
         reason: `a ${props.yaw} degree pivot is beyond the hip's rotation range`,
         fix: "turn the pelvis with the foot (Trunk.turn) or ask for less",
       });
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
-    forward(props.to, start, end);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
+    forward(props.end, start, end);
     // +X is the body's left, so a left foot turns outward with +yaw about +Y
     // and a right foot with -yaw.
     const outward: number = props.side === "left" ? 1 : -1;
     return turned(context, props, {
       command: "AutoMovieMotionHumanFoot.pivot",
       axis: "heading",
-      stops: [start, end, props.phases.duration],
+      stops: [start, end, props.phases.end],
       turn: (t: number): number =>
-        outward * props.yaw * props.phases.share(props.from, props.to, t),
+        outward * props.yaw * props.phases.ratio(props.start, props.end, t),
     });
   }
 }

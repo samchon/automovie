@@ -456,7 +456,7 @@ function addThreshold(
           ),
       ),
       height: { kind: "constant", value: world.translation.y },
-      ...(availableFrom === undefined ? {} : { availableFrom }),
+      ...(availableFrom === undefined ? {} : { availableStart: availableFrom }),
     },
   });
   assembly.environment.walkable.push(id);

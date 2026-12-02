@@ -24,7 +24,7 @@ export namespace IAutoMovieMotionHumanAuditTiming {
     name: string;
 
     /** Where the action's own clock starts, film seconds. */
-    start: number;
+    offset: number;
 
     /** Where the action takes the body over, film seconds. */
     entryTime: number;
@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanAuditTiming {
   /** The plan object of {@link ISpan}. */
   export interface ISpanPlan {
     /** The action's own length, seconds. */
-    duration: number;
+    end: number;
 
     /** The named instants, shares of the duration. */
     events: readonly IAutoMovieMotionEvent[];

@@ -397,9 +397,9 @@ export namespace AutoMovieMotionHumanFrame {
         const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
         return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
           const site: IHumanMaterialContactSite | undefined =
-            humanMaterialContactPrepare(prop, props.site, context.start + t);
+            humanMaterialContactPrepare(prop, props.site, context.offset + t);
           if (site === undefined) return null;
-          const read: IHumanMaterialContactFace = site.at(context.start + t);
+          const read: IHumanMaterialContactFace = site.at(context.offset + t);
           return {
             frame: {
               position: { ...read.frame.position },
@@ -561,7 +561,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     ray: Pick<
       IAutoMovieMotionHumanFrame.IHit,
-      "from" | "direction" | "seconds"
+      "from" | "direction" | "time"
     >,
   ) => IAutoMovieRigidTransform {
     const distance: number = props.distance ?? 1;
@@ -569,7 +569,7 @@ export namespace AutoMovieMotionHumanFrame {
     return (
       ray: Pick<
         IAutoMovieMotionHumanFrame.IHit,
-        "from" | "direction" | "seconds"
+        "from" | "direction" | "time"
       >,
     ): IAutoMovieRigidTransform => {
       if (AutoMovieEngineVector3.length(ray.direction) === 0)
@@ -592,7 +592,7 @@ export namespace AutoMovieMotionHumanFrame {
         ...props,
         from: ray.from,
         direction: ray.direction,
-        seconds: ray.seconds,
+        seconds: ray.time,
         reach: distance,
       });
       if (found === undefined)

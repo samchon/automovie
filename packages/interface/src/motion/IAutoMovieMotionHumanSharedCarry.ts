@@ -32,7 +32,7 @@ export namespace IAutoMovieMotionHumanSharedCarry {
      * Pure base posture track at film seconds, including an authored elbow
      * direction at the start.
      */
-    posture: (seconds: number) => IAutoMovieMotionHumanPosture;
+    posture: (t: number) => IAutoMovieMotionHumanPosture;
   }
 
   /**
@@ -54,16 +54,16 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     carriers: readonly [ICarrier, ICarrier];
 
     /** First film second at which both hands grip. */
-    from: number;
+    start: number;
 
     /** Last film second at which both hands grip, up to 5 seconds after from. */
-    to: number;
+    end: number;
 
     /**
      * Pure prop world-frame track at film seconds in [from, to]. At from it
      * starts at prop.frame.
      */
-    path: (seconds: number) => IAutoMovieRigidTransform;
+    path: (t: number) => IAutoMovieRigidTransform;
   }
 
   /** One prop and the two prepared posture readers in input order. */
@@ -119,7 +119,7 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     handle: string;
 
     /** Seconds standing before the pickup starts. The default is zero. */
-    wait?: number;
+    delay?: number;
 
     /**
      * Seconds to continue holding after the carton settles. Defaults to 0.08.
@@ -171,16 +171,16 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     readonly prop: string;
 
     /** Film second of the first played grip. */
-    readonly from: number;
+    readonly start: number;
 
     /** Film second when the material receiving face supports the prop. */
     readonly settled: number;
 
     /** Film second when the last role releases its grip. */
-    readonly to: number;
+    readonly end: number;
 
     /** World frame at a film second, independent of live performer reads. */
-    readonly frame: (seconds: number) => IAutoMovieRigidTransform;
+    readonly frame: (t: number) => IAutoMovieRigidTransform;
 
     /** The two authored grip intervals. */
     readonly roles: readonly [IPreparedRole, IPreparedRole];
@@ -201,9 +201,9 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     readonly anchor: string;
 
     /** Film second of this hand's closure. */
-    readonly from: number;
+    readonly start: number;
 
     /** Film second when this hand opens. */
-    readonly to: number;
+    readonly end: number;
   }
 }

@@ -46,10 +46,10 @@ export function kneelContacts(
     let open: number | undefined;
     phases.forEach((phase: IKneelContactsSpanPhase, i: number): void => {
       const on: boolean = bears(phase);
-      const t: number = clock.at(phase.name) / clock.duration;
+      const t: number = clock.time(phase.name) / clock.end;
       const next: number =
         i + 1 < phases.length
-          ? clock.at(phases[i + 1]!.name) / clock.duration
+          ? clock.time(phases[i + 1]!.name) / clock.end
           : 1;
       if (on && open === undefined) open = t;
       // A foot that leaves on its toe pads bears until it lifts.
@@ -57,8 +57,8 @@ export function kneelContacts(
         contacts.push({
           part,
           kind,
-          from: open,
-          to: t + (leaves?.(phase) ?? 0) * (next - t),
+          start: open,
+          end: t + (leaves?.(phase) ?? 0) * (next - t),
           support,
         });
         open = undefined;
@@ -68,7 +68,7 @@ export function kneelContacts(
       if (!on && strike < 1) open = t + strike * (next - t);
     });
     if (open !== undefined)
-      contacts.push({ part, kind, from: open, to: 1, support });
+      contacts.push({ part, kind, start: open, end: 1, support });
     return contacts;
   }
   return (["left", "right"] as const).flatMap(

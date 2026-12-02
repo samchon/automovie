@@ -86,10 +86,10 @@ export namespace IAutoMovieMotionHumanCatchObject {
     /**
      * The object's centre at a second of the action.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns World metres.
      */
-    object(seconds: number): IAutoMovieVector3;
+    object(t: number): IAutoMovieVector3;
 
     /** The same path, offered by the catch's family. */
     offers: IAutoMovieMotionHumanActionPlanCaught;

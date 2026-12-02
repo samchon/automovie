@@ -60,8 +60,8 @@ import { humanContactShare } from "./humanContactShare";
 export function composeMotionHumanAction(
   props: IAutoMovieMotionHumanComposeAutoMovieMotionHumanAction.IProps,
 ): IAutoMovieMotionHumanActionPlan {
-  const duration: number = props.clock.duration;
-  if (Math.abs(props.base.duration - duration) > 1e-6)
+  const duration: number = props.clock.end;
+  if (Math.abs(props.base.end - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
   const lean: IAutoMovieMotionHumanModifier | undefined = props.lean;
   const claims: readonly IClaim[] = props.primitives
@@ -90,7 +90,7 @@ export function composeMotionHumanAction(
     .sort(
       (a: IClaim, b: IClaim): number =>
         a.rank - b.rank ||
-        a.primitive.from - b.primitive.from ||
+        a.primitive.start - b.primitive.start ||
         a.place - b.place,
     );
   const primitives: readonly IAutoMovieMotionHumanPrimitive[] = claims.map(
@@ -104,7 +104,7 @@ export function composeMotionHumanAction(
   for (const p of primitives) {
     if (p.channels.length === 0)
       throw new Error("A primitive claims at least one channel");
-    if (p.from < -1e-9 || p.to < p.from || p.to > duration + 1e-9)
+    if (p.start < -1e-9 || p.end < p.start || p.end > duration + 1e-9)
       throw new Error(
         `A primitive on ${p.channels.join(", ")} has a window outside its action`,
       );
@@ -113,7 +113,7 @@ export function composeMotionHumanAction(
     for (const { primitive: b, claim: other } of claims.slice(i + 1))
       if (
         (claim & other) !== 0 &&
-        Math.min(a.to, b.to) - Math.max(a.from, b.from) > 1e-9
+        Math.min(a.end, b.end) - Math.max(a.start, b.start) > 1e-9
       ) {
         const shared: AutoMovieMotionHumanChannel = a.channels.find(
           (c: AutoMovieMotionHumanChannel): boolean => (bitOf(c) & other) !== 0,
@@ -274,8 +274,8 @@ export function composeMotionHumanAction(
                 channel: AutoMovieMotionHumanChannel,
               ): IAutoMovieMotionHumanFollow => ({
                 channel,
-                from: p.from,
-                to: p.to,
+                start: p.start,
+                end: p.end,
               }),
             )
           : [],
@@ -286,7 +286,7 @@ export function composeMotionHumanAction(
   if (props.contact !== undefined)
     humanContactShare({ contact: props.contact, events });
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events,
     contacts,
     ...(follows.length === 0 ? {} : { follows }),
@@ -489,7 +489,7 @@ export function composeMotionHumanAction(
   ): Prefix {
     const holds: (t: number) => boolean = prepareHolds(primitive, duration);
     const reads: (t: number) => number = prepareReads(primitive.reads);
-    const { from: start, to: end }: IAutoMovieMotionHumanPrimitive = primitive;
+    const { start: start, end: end }: IAutoMovieMotionHumanPrimitive = primitive;
     return (
       t: number,
       current: Evaluation,
@@ -534,7 +534,7 @@ export function composeMotionHumanAction(
       const posture: IAutoMovieMotionHumanPosture = read(t, current, ALL);
       const written: IAutoMovieMotionHumanPosture = modifier.write({
         posture,
-        seconds: t,
+        time: t,
         before,
         ...(current.evaluation === undefined
           ? {}
@@ -569,11 +569,11 @@ interface IClaim {
  * its instant.
  */
 function prepareHolds(
-  window: Pick<IAutoMovieMotionHumanPrimitive, "from" | "to">,
+  window: Pick<IAutoMovieMotionHumanPrimitive, "start" | "end">,
   duration: number,
 ): (t: number) => boolean {
-  const start: number = window.from <= 1e-9 ? 0 : window.from;
-  const end: number = window.to;
+  const start: number = window.start <= 1e-9 ? 0 : window.start;
+  const end: number = window.end;
   if (end >= duration - 1e-9) return (t: number): boolean => start <= t;
   if (end <= start) return (t: number): boolean => t === start;
   return (t: number): boolean => start <= t && t < end;

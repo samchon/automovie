@@ -237,7 +237,7 @@ export function planWalkSteps(
     {
       ...input,
       distance: D,
-      share: input.swing ?? 0.8,
+      ratio: input.swing ?? 0.8,
       ...(input.gait?.called === true ? { called: true } : {}),
       lead: rolled,
       entrySpeed,
@@ -513,7 +513,7 @@ export function planWalkSteps(
     faced$,
   });
   return {
-    duration,
+    end: duration,
     opening: { lead, turning, seconds: lag },
     events,
     stances,

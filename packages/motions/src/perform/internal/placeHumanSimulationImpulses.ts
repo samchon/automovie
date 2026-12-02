@@ -59,8 +59,8 @@ export function placeHumanSimulationImpulses(
     ): IAutoMoviePhysicalSimulationInput.IInput["impulses"] => {
       if (
         force.kind !== "impulse" ||
-        !(start <= force.seconds) ||
-        !(force.seconds < end)
+        !(start <= force.time) ||
+        !(force.time < end)
       )
         return [];
       const place: number = members.findIndex(
@@ -74,7 +74,7 @@ export function placeHumanSimulationImpulses(
               force,
               members[place]!,
               carriers[place]!,
-              Math.min(count, Math.round((force.seconds - start) * rate) + 1),
+              Math.min(count, Math.round((force.time - start) * rate) + 1),
             ),
           ];
     },

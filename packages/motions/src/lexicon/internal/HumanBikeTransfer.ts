@@ -58,7 +58,7 @@ export const HumanBikeTransfer: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionH
 function planHumanBikeTransfer(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBikeTransfer>,
 ): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, params, start }: typeof context = context;
+  const { body, entry, params, offset: start }: typeof context = context;
   const { line, mode, on }: typeof params = params;
   const mount: boolean = mode === "mount";
 
@@ -145,7 +145,7 @@ function planHumanBikeTransfer(
     ++index
   ) {
     const t: number =
-      start + (plan.duration * index) / HumanBikeTransferData.INTERVALS;
+      start + (plan.end * index) / HumanBikeTransferData.INTERVALS;
     const frame: IAutoMovieRigidTransform = bicycle.frame(t);
     const now: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
       pedalsAt(t);
@@ -215,16 +215,16 @@ function planHumanBikeTransfer(
           window.part === part &&
           window.kind === "plant" &&
           window.support.kind === "ground" &&
-          window.to === 1,
+          window.end === 1,
       );
     if (landing === undefined) continue;
     const achieved: IAutoMovieResolvedBones = poseBones(
       body,
-      resolveHumanPosture(body, plan.posture(landing.from * plan.duration))
+      resolveHumanPosture(body, plan.posture(landing.start * plan.end))
         .pose,
     );
     if (qualifies(side, achieved[AutoMovieEngineBoneIndex[part]]!))
-      plants.push(landing.from);
+      plants.push(landing.start);
   }
   const plant: number = Math.min(...plants);
   if (plant === Infinity)
@@ -247,14 +247,14 @@ function planHumanBikeTransfer(
         name: mount ? "mountLinePlant" : "dismountLinePlant",
         share: plant,
       },
-    ].sort((a, b): number => a.share - b.share),
+    ].sort((a, b): number => a.ratio - b.ratio),
     contacts: plan.contacts.map(
       (
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow =>
         window.part === "seat" ||
         ((window.part === "leftFoot" || window.part === "rightFoot") &&
-          (mount ? window.to === 1 : window.from === 0))
+          (mount ? window.end === 1 : window.start === 0))
           ? { ...window, support: { kind: "prop", subject: on } }
           : window,
     ),

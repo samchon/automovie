@@ -69,7 +69,7 @@ export namespace HumanCarried {
         const index: number = AutoMovieEngineBoneIndex[bone];
         function frame(t: number): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
           const resolved: IAutoMovieResolvedBone | undefined = carrier.bones(
-            context.start + t,
+            context.offset + t,
           )[index];
           if (resolved === undefined)
             throw new AutoMovieMotionHumanRefusal({
@@ -89,14 +89,14 @@ export namespace HumanCarried {
         // read places the carrier first in the schedule's demand order.
         const origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame = frame(0);
         return {
-          duration,
+          end: duration,
           events: [],
           contacts: [
             {
               part: "seat",
               kind: "seat",
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "person", subject: by, region: "upperBack" },
             },
           ],

@@ -201,7 +201,7 @@ export function operateLongInsert(
         )
       : undefined;
   let ended: IAutoMovieMotionHumanPosture | undefined = opening?.posture(
-    opening.duration,
+    opening.end,
   );
   // One record per segment: its walk and its length, and where its walk ends.
   const planned: IPlanned[] = [];
@@ -228,8 +228,8 @@ export function operateLongInsert(
       segment.to.x,
       ended,
     );
-    ended = walk.posture(walk.duration);
-    planned.push({ segment, length: walk.duration, walk, ended });
+    ended = walk.posture(walk.end);
+    planned.push({ segment, length: walk.end, walk, ended });
   }
   const held: IAutoMovieResolvedBone =
     bones[
@@ -249,8 +249,8 @@ export function operateLongInsert(
     props.width,
   );
   const clock: IAutoMovieMotionClock = motionClockPhrase({
-    prepare: (opening?.duration ?? 0) + reaching,
-    wait: HUMAN_TIMING_PAUSES.brief,
+    prepare: (opening?.end ?? 0) + reaching,
+    delay: HUMAN_TIMING_PAUSES.brief,
     attack: planned.reduce(
       (sum: number, one: IPlanned): number => sum + one.length,
       0,
@@ -258,10 +258,10 @@ export function operateLongInsert(
     hold: HUMAN_TIMING_PAUSES.brief,
     retract: reaching,
   });
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
   // One record per segment, timed, with the differences its easing carries.
   const timed: ITimed[] = [];
-  let cursor: number = clock.at("strokeStart");
+  let cursor: number = clock.time("strokeStart");
   for (const one of planned) {
     const { from, to } = one.segment;
     timed.push({
@@ -310,14 +310,14 @@ export function operateLongInsert(
       : [
           {
             from: 0,
-            end: opening.duration,
+            end: opening.end,
             plan: opening,
             to: trajectory.presented.x,
             stood: operateLongInsertStep.standing(
               context.entry.posture,
               toward,
               trajectory.presented.x,
-              opening.posture(opening.duration),
+              opening.posture(opening.end),
             ),
           },
         ]),
@@ -327,7 +327,7 @@ export function operateLongInsert(
         : [
             {
               from: one.start,
-              end: one.start + one.walk.duration,
+              end: one.start + one.walk.end,
               plan: one.walk,
               to: one.segment.to.x,
               stood: operateLongInsertStep.standing(
@@ -372,8 +372,8 @@ export function operateLongInsert(
       ? context.entry.supports.map(
           (s: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow => ({
             ...s,
-            from: from / duration,
-            to: to / duration,
+            start: from / duration,
+            end: to / duration,
           }),
         )
       : [];
@@ -385,8 +385,8 @@ export function operateLongInsert(
     for (const c of w.plan.contacts)
       stands.push({
         ...c,
-        from: (w.from + c.from * w.plan.duration) / duration,
-        to: (w.from + c.to * w.plan.duration) / duration,
+        start: (w.from + c.start * w.plan.end) / duration,
+        end: (w.from + c.end * w.plan.end) / duration,
       });
     open = w.end;
   }
@@ -395,7 +395,7 @@ export function operateLongInsert(
   const gripping: IAutoMovieMotionHumanPosture["joints"] =
     operateLongInsertStep.grips(context.entry.posture);
   const base: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [],
     contacts: stands,
     posture: (
@@ -418,8 +418,8 @@ export function operateLongInsert(
   };
 
   // The two arms, each translating along the axis with its fixed attitude.
-  const ready: number = clock.at("ready");
-  const relax: number = clock.at("relax");
+  const ready: number = clock.time("ready");
+  const relax: number = clock.time("relax");
   const weight: (t: number) => number = clock.envelope(
     ["start", "ready"],
     ["relax", "end"],
@@ -435,8 +435,8 @@ export function operateLongInsert(
     return humanArmCarryCarried({
       body,
       side,
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       span: { start: 0, ready, relax, end: duration },
       rest: humanArmAnglesAngles(context.entry.pose, side),
       // The hands carry the rigid staff, so a hand off its site moves the
@@ -482,8 +482,8 @@ export function operateLongInsert(
     return {
       part: `${B}Hand`,
       kind: "grip",
-      from,
-      to,
+      start: from,
+      end: to,
       support: { kind: "prop", subject: mechanism.prop, carries: false },
     };
   }
@@ -514,8 +514,8 @@ export function operateLongInsert(
       {
         part: `${A}Hand`,
         kind: "grip",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "prop", subject: mechanism.prop },
         inHand: (ratio: number): IAutoMovieRigidTransform => ({
           position: AutoMovieEngineVector3.scale(

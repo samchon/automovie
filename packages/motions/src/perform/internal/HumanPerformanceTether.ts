@@ -256,7 +256,7 @@ function prepareCarried(
   return (t: number): boolean =>
     grips().some(
       (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-        g.mount === undefined && g.from <= t && t < g.to,
+        g.mount === undefined && g.start <= t && t < g.end,
     );
 }
 
@@ -307,7 +307,7 @@ function preparePaid(
   const { point }: IAutoMovieMotionHumanTetherDriven["articulation"] =
     length.articulation;
   return (t: number): number =>
-    (tied?.begins ?? beginHumanTether(self, tether)) > t
+    (tied?.start ?? beginHumanTether(self, tether)) > t
       ? 0
       : (HumanPerformanceObject.state(self, owner, t)[point] ?? 0);
 }
@@ -338,7 +338,7 @@ export function beginHumanTether(
           drive.prop === owner.subject &&
           drive.articulation === articulation
         )
-          first = Math.min(first, segment.start + drive.travel.times[0]!);
+          first = Math.min(first, segment.offset + drive.travel.times[0]!);
   return first;
 }
 

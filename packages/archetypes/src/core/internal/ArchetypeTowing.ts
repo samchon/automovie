@@ -556,7 +556,7 @@ export namespace ArchetypeTowing {
       let most: number = 0;
       for (let k: number = 0; k < heading.knots; k++) {
         const x: readonly number[] = heading.at(
-          Math.min(heading.t0 + k * heading.h, heading.t1),
+          Math.min(heading.start + k * heading.h, heading.end),
         ).x;
         most = Math.max(
           most,

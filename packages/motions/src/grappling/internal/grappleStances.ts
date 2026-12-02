@@ -496,7 +496,7 @@ export namespace grappleStances {
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
     let before: number = 0;
     for (const { key, share } of keys) {
-      stances.push({ ...key, seconds: duration * (share - before) });
+      stances.push({ ...key, duration: duration * (share - before) });
       before = share;
     }
     return stances;

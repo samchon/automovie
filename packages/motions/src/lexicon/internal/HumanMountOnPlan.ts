@@ -536,8 +536,8 @@ export function HumanMountOnPlan(
     {
       part: "seat",
       kind: "seat",
-      from: touch / duration,
-      to: 1,
+      start: touch / duration,
+      end: 1,
       support: carried(material?.seat.affordance.id ?? seat.point) ?? {
         kind: "ground",
       },
@@ -549,8 +549,8 @@ export function HumanMountOnPlan(
       const plant: IAutoMovieMotionHumanContactWindow = {
         part,
         kind: "plant",
-        from: 0,
-        to: flight[side][0] / duration,
+        start: 0,
+        end: flight[side][0] / duration,
         support: { kind: "ground", height: under },
       };
       if (side === push && pushGround !== undefined) plant.socket = "ball";
@@ -560,8 +560,8 @@ export function HumanMountOnPlan(
       contacts.push({
         part,
         kind: "plant",
-        from: bearing[side] / duration,
-        to: 1,
+        start: bearing[side] / duration,
+        end: 1,
         // A foot rest bears at its own height, a stirrup's above the floor, under the ball the foot is placed on it by, on the carrier it hangs from when there is one.
         support: (places[side].tread
           ? carried(
@@ -879,7 +879,7 @@ export function HumanMountOnPlan(
     const posture = carry(held!, t);
     const site: IAutoMovieRigidTransform | undefined = materialReader?.site?.(
       material!.seat.affordance.id,
-      context.start + t,
+      context.offset + t,
     );
     if (site === undefined || localHeld === undefined) return posture;
     const carried: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
@@ -908,11 +908,11 @@ export function HumanMountOnPlan(
           placed((crossingSwing[0] + crossingSwing[1]) / 2, lead),
         );
   const mounted: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "commit", share: commit / duration },
-      { name: "seatContact", share: touch / duration },
-      { name: "seated", share: climb / duration },
+      { name: "commit", ratio: commit / duration },
+      { name: "seatContact", ratio: touch / duration },
+      { name: "seated", ratio: climb / duration },
     ],
     contacts,
     contact: "seatContact",

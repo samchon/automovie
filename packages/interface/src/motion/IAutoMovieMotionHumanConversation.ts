@@ -6,10 +6,10 @@ export namespace IAutoMovieMotionHumanConversation {
     speaker: string;
 
     /** Film second the turn starts. */
-    from: number;
+    start: number;
 
     /** Film second the turn ends. */
-    to: number;
+    end: number;
 
     /**
      * Nonempty id unique among these turns. With an anchor, the participant's

@@ -211,7 +211,7 @@ export namespace handshake {
     const mine: IAutoMovieVector3 = entered[upperArm]!.worldPosition;
     const otherBones: ReturnType<
       IAutoMovieMotionHumanPerformerReader["bones"]
-    > = other.bones(context.start, observed);
+    > = other.bones(context.offset, observed);
     const theirs: IAutoMovieVector3 = otherBones[upperArm]!.worldPosition;
     const shake: number = pumps / FREQUENCY;
     const { meeting, lean }: handshakeMeeting.IRead = handshakeMeeting.read(
@@ -244,15 +244,15 @@ export namespace handshake {
     // The pair's one clock, published by every outcome: the hands meet, or
     // would, at `ready`, and start back at `relax`.
     const clock: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "ready", share: reach / duration },
-      { name: "relax", share: (reach + shake) / duration },
+      { name: "ready", ratio: reach / duration },
+      { name: "relax", ratio: (reach + shake) / duration },
     ];
     // A refusing partner does not reach: it stands, or holds its seat, over
     // the pair's clock, its trunk unleaned, and signals no clasp.
     if (outcome === "refuse")
       return {
         ...standing,
-        duration,
+        end: duration,
         events: [...standing.events, ...clock],
       };
     const base: IAutoMovieMotionHumanActionPlan = handshakeMeeting.leaned(
@@ -378,8 +378,8 @@ export namespace handshake {
     const gripped: IAutoMovieMotionHumanContactWindow = {
       part: side === "left" ? "leftHand" : "rightHand",
       kind: "grip",
-      from: reach / duration,
-      to: release / duration,
+      start: reach / duration,
+      end: release / duration,
       support: {
         kind: "person",
         subject: context.params.partner,
@@ -387,7 +387,7 @@ export namespace handshake {
       },
     };
     const goals: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: [
         ...clock,
         ...(shakes

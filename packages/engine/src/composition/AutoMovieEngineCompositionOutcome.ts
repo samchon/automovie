@@ -28,8 +28,8 @@ export namespace AutoMovieEngineCompositionOutcome {
     ): IAutoMovieAuditOutcome.IContact[] {
       return contacts.filter(
         (c: IAutoMovieAuditOutcome.IContact): boolean =>
-          expectation.window.start <= c.seconds &&
-          c.seconds < expectation.window.end &&
+          expectation.window.start <= c.time &&
+          c.time < expectation.window.end &&
           [
             [c.a, c.b],
             [c.b, c.a],

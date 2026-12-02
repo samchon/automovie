@@ -11,8 +11,8 @@ export function humanHeldGrip(
   return {
     part: `${held.side}Hand`,
     kind: "grip",
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     support: { kind: "prop", subject: held.prop },
   };
 }

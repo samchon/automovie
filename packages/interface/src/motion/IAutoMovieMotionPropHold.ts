@@ -17,7 +17,7 @@ export interface IAutoMovieMotionPropHold {
   prop: string;
 
   /** Share of this action from which the prop is held. */
-  from: number;
+  start: number;
 
   /** The staged interception this grip requires. Absent for ordinary holds. */
   capture?: IAutoMovieMotionPropHold.ICapture;
@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionPropHold {
      * receiving hand and fingers belong to that grip through closure and must
      * physically meet the sphere at closure.
      */
-    handContactFrom?: number;
+    handContactStart?: number;
 
     /**
      * How the hand must meet the sphere at `handContactFrom`. `palms` fits the

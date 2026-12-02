@@ -143,21 +143,21 @@ export namespace stretch {
       }),
       modifiers,
     );
-    const clock: IAutoMovieMotionClock = motionClock(timed.duration, [
+    const clock: IAutoMovieMotionClock = motionClock(timed.end, [
       ...timed.instants,
-      { name: "enter", seconds: 0 },
-      { name: "reachEnd", seconds: timed.at("ready") },
-      { name: "release", seconds: timed.at("relax") },
+      { name: "enter", time: 0 },
+      { name: "reachEnd", time: timed.time("ready") },
+      { name: "release", time: timed.time("relax") },
 
       // A one-leg pose takes its weight onto the standing foot before the
       // other foot leaves the floor, and sets that foot down before it
       // takes the weight back (a support is released only after the next
       // one bears): the hips shift over the first half of the entry and
       // the foot lifts over the second, and the release runs the other way.
-      { name: "shifted", seconds: timed.at("ready") / 2 },
+      { name: "shifted", time: timed.time("ready") / 2 },
       {
         name: "lowered",
-        seconds: (timed.at("relax") + timed.duration) / 2,
+        time: (timed.time("relax") + timed.end) / 2,
       },
     ]);
     return clock;
@@ -278,8 +278,8 @@ export namespace stretch {
       return {
         channels: ["root"],
         reads: ["root"],
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -303,8 +303,8 @@ export namespace stretch {
       return placeHumanLeg({
         body,
         side,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
@@ -323,22 +323,22 @@ export namespace stretch {
         {
           part: standing === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: side === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
-          from: 0,
-          to: clock.at("shifted") / clock.duration,
+          start: 0,
+          end: clock.time("shifted") / clock.end,
           support: { kind: "ground" },
         },
         {
           part: side === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
-          from: clock.at("lowered") / clock.duration,
-          to: 1,
+          start: clock.time("lowered") / clock.end,
+          end: 1,
           support: { kind: "ground" },
         },
       ];
@@ -374,7 +374,7 @@ export namespace stretch {
           ...stretchCrossBody.arms({
             body,
             side,
-            duration: clock.duration,
+            duration: clock.end,
             rest,
             weight,
             forward,
@@ -408,7 +408,7 @@ export namespace stretch {
               body,
               side: s,
               from: 0,
-              to: clock.duration,
+              to: clock.end,
               rest: rest(s),
               weight,
               place: place(s),
@@ -444,7 +444,7 @@ export namespace stretch {
             body,
             side,
             from: 0,
-            to: clock.duration,
+            to: clock.end,
             rest: rest(side),
             weight,
             surface: "grip",
@@ -492,7 +492,7 @@ export namespace stretch {
               body,
               side: s,
               from: 0,
-              to: clock.duration,
+              to: clock.end,
               rest: rest(s),
               weight,
               place: (posture: IAutoMovieMotionHumanPosture) => ({
@@ -524,7 +524,7 @@ export namespace stretch {
       }
     }
     return composeMotionHumanAction({
-      base: humanBaseStill(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.end, entry, contacts),
       clock,
       primitives,
       contact: "reachEnd",

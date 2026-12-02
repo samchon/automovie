@@ -53,19 +53,19 @@ export function pourLipTrajectory(
   { phases, side, lip, outward, receiving }: ILipTrajectory,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const { source, target, gap, tilt } = context.params;
-  const ready: number = phases.at("tipStart");
-  const flowStart: number = phases.at("flowStart");
-  const flowEnd: number = phases.at("flowEnd");
-  const relax: number = phases.at("retreatStart");
+  const ready: number = phases.time("tipStart");
+  const flowStart: number = phases.time("flowStart");
+  const flowEnd: number = phases.time("flowEnd");
+  const relax: number = phases.time("retreatStart");
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready,
     relax,
-    end: phases.duration,
+    end: phases.end,
     knots: [flowStart, flowEnd],
   };
   const resting: boolean =
-    receiving.reader.restsThrough?.(context.start + phases.duration) === true;
+    receiving.reader.restsThrough?.(context.offset + phases.end) === true;
   const above = (t: number): IAutoMovieVector3 => {
     const { position } = resting
       ? receiving.opening
@@ -203,8 +203,8 @@ export function pourLipTrajectory(
       humanArmCarryCarried({
         body: context.body,
         side,
-        from: span.start,
-        to: span.end,
+        start: span.start,
+        end: span.end,
         rest: humanArmAnglesAngles(context.entry.pose, side),
         span,
         goal,

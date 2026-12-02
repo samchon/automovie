@@ -47,7 +47,7 @@ export function fitHumanSegment(
           fits: prepareHumanFits({
             body: person.performer.body,
             entry: segment.context.entry.pose,
-            duration: motion.duration,
+            duration: motion.end,
             events: motion.events,
             contacts: motion.contacts,
             posture: prepareOpened(person, segment, posture),
@@ -71,7 +71,7 @@ function prepareOpened(
   posture: IAutoMovieMotionHumanPreparedPosture,
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const { body } = person.performer;
-  const { start }: IAutoMovieMotionHumanSegment = segment;
+  const { offset: start }: IAutoMovieMotionHumanSegment = segment;
   const trunk: composeHumanSegment.ISegment = {
     ...segment,
     entryTime: -Infinity,
@@ -141,9 +141,9 @@ function prepareClosed(
       ({ channel }: IAutoMovieMotionHumanFollow): boolean => channel === limb,
     ),
   ].map(
-    ({ from, to }: Pick<IAutoMovieMotionHumanFollow, "from" | "to">): IWindow => ({
+    ({ start: from, end: to }: Pick<IAutoMovieMotionHumanFollow, "start" | "end">): IWindow => ({
       start: from,
-      end: to >= motion.duration ? Infinity : to,
+      end: to >= motion.end ? Infinity : to,
     }),
   );
   return (t: number): boolean =>

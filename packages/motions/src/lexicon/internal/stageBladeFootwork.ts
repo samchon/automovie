@@ -82,7 +82,7 @@ function plan(
     lift,
   );
   return {
-    duration,
+    end: duration,
     events: clock.events(),
     contacts: schedule.contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {

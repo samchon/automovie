@@ -21,12 +21,12 @@ export function pianoScoreEvents(
         score: IAutoMovieMotionHumanPianoScore.INote,
         i: number,
       ): IAutoMovieMotionEvent[] => [
-        { name: `keyDown${i + 1}`, share: score.at / duration },
-        { name: `keyUp${i + 1}`, share: score.to / duration },
+        { name: `keyDown${i + 1}`, ratio: score.time / duration },
+        { name: `keyUp${i + 1}`, ratio: score.end / duration },
       ],
     )
     .sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.share - b.share,
+        a.ratio - b.ratio,
     );
 }

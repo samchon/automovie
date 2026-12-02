@@ -69,11 +69,11 @@ export namespace motionTrajectoryTimed {
       );
     samples.forEach(
       (sample: IAutoMovieMotionTrajectory.ISample, i: number): void => {
-        if (i > 0 && sample.seconds <= samples[i - 1]!.seconds)
+        if (i > 0 && sample.time <= samples[i - 1]!.time)
           refuseTrajectory(
             `samples[${i}].seconds`,
-            sample.seconds,
-            `a sample's second must come after ${samples[i - 1]!.seconds}`,
+            sample.time,
+            `a sample's second must come after ${samples[i - 1]!.time}`,
             FIX,
           );
       },
@@ -82,7 +82,7 @@ export namespace motionTrajectoryTimed {
     // Each sample's point and the tangent of the parabola through it and its neighbours.
     const n: number = samples.length;
     const times: number[] = samples.map(
-      (s: IAutoMovieMotionTrajectory.ISample): number => s.seconds,
+      (s: IAutoMovieMotionTrajectory.ISample): number => s.time,
     );
     const points: IAutoMovieVector3[] = samples.map(
       (s: IAutoMovieMotionTrajectory.ISample): IAutoMovieVector3 => ({
@@ -489,7 +489,7 @@ export namespace motionTrajectoryTimed {
             speedField: `samples[${i}]`,
             radius: 1 / Math.abs(worst.curvature),
             speed: worst.speed,
-            seconds: time,
+            time: time,
           });
       };
       addBend(sharpest!, sharpestTime);
@@ -508,7 +508,7 @@ export namespace motionTrajectoryTimed {
         steps.push({
           field: `samples[${i}]`,
           distance: arcs[i * PIECES]!,
-          seconds: times[i]!,
+          time: times[i]!,
           before,
           after,
           speed: AutoMovieEngineVector3.length(right.velocity),
@@ -551,11 +551,11 @@ export namespace motionTrajectoryTimed {
       kind: "plan",
       trajectory: { kind: "timed", samples },
       length: total,
-      duration: last,
+      end: last,
       peak,
       instants: [
-        { seconds: first, label: "depart" },
-        { seconds: last, label: "stop" },
+        { time: first, label: "depart" },
+        { time: last, label: "stop" },
       ],
       bends,
 

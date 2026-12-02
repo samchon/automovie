@@ -199,7 +199,7 @@ export namespace stiltWalk {
       const at: number = (k - 1) * PERIOD + SWING * PERIOD;
       const from: IAutoMovieMotionHumanFoot.IPlacement = asked[side][0]!.place;
       asked[side].push({
-        at,
+        time: at,
         leave: Infinity,
         place: {
           ankle: AutoMovieEngineVector3.add(
@@ -211,7 +211,7 @@ export namespace stiltWalk {
         bears: true,
         clearance: LIFT,
       });
-      instants.push({ name: `step${k}`, seconds: at });
+      instants.push({ name: `step${k}`, time: at });
     }
     function sealed(
       list: readonly IAutoMovieMotionHumanDanceFootKey[],
@@ -224,7 +224,7 @@ export namespace stiltWalk {
           ...key,
           leave:
             i + 1 < list.length
-              ? Math.max(key.at, list[i + 1]!.at - SWING * PERIOD)
+              ? Math.max(key.time, list[i + 1]!.time - SWING * PERIOD)
               : duration,
         }),
       );
@@ -233,13 +233,13 @@ export namespace stiltWalk {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
     > = { left: sealed(asked.left), right: sealed(asked.right) };
-    instants.push({ name: "relax", seconds: duration - PERIOD / 2 });
+    instants.push({ name: "relax", time: duration - PERIOD / 2 });
 
     const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
     )({}, { shoulder: 15, raise: 35, elbow: 30 }).joints;
     const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
-      duration,
+      end: duration,
       left: keys.left,
       right: keys.right,
       hips: (): IAutoMovieVector3 => entry.root,
@@ -262,7 +262,7 @@ export namespace stiltWalk {
       (side: AutoMovieHumanSide): IAutoMovieMotionPropWear => ({
         prop: p.stilts[side],
         bone: side === "left" ? "leftFoot" : "rightFoot",
-        from: 0,
+        start: 0,
       }),
     );
     return { ...plan, wears };
@@ -276,7 +276,7 @@ export namespace stiltWalk {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanDanceFootKey {
     return {
-      at: 0,
+      time: 0,
       leave: Infinity,
       place: {
         ankle: context.entry.feet[side].ankle,
@@ -297,7 +297,7 @@ export namespace stiltWalk {
     ankle: number,
   ): number {
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
     function find(id: string): IAutoMovieVector3 {
       const found: IAutoMovieAffordance | undefined = (
         read.prop.affordances ?? []

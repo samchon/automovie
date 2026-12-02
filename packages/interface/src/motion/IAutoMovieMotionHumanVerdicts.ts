@@ -85,7 +85,7 @@ export namespace IAutoMovieMotionHumanVerdicts {
     limit: number;
 
     /** The film second of the reading. */
-    seconds: number;
+    time: number;
 
     /** What the reading is of: a bone, a pair of parts, or the fault's text. */
     where: string;
@@ -121,9 +121,9 @@ export namespace IAutoMovieMotionHumanVerdicts {
    */
   export interface IOfSpan {
     /** Beginning of the judged interval, in performance seconds. */
-    from: number;
+    start: number;
     /** End of the judged interval, in performance seconds. */
-    to: number;
+    end: number;
   }
 
   /**

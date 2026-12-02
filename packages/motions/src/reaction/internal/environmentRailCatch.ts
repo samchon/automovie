@@ -60,7 +60,7 @@ export function environmentRailCatch(
     bar?.length === undefined
   )
     throw refuse(rail.point, "the authored rail must be a fixed bar");
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(world.rotation, bar.frame.rotation),
     { x: 1, y: 0, z: 0 },
@@ -155,15 +155,15 @@ export function environmentRailCatch(
     ...context,
     params: {
       stances: [
-        { contacts: [anchor, mark], seconds: CATCH, event: "railCaught" },
+        { contacts: [anchor, mark], duration: CATCH, event: "railCaught" },
         {
           contacts: [anchor, recovered, mark],
-          seconds: RECOVER,
+          duration: RECOVER,
           event: "footRecovered",
         },
         {
           contacts: [anchor, recovered],
-          seconds: LET_GO,
+          duration: LET_GO,
           event: "railReleased",
           prefer: GET_UP_POSES_POSES.stood,
         },

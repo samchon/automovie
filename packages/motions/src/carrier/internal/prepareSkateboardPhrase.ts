@@ -416,7 +416,7 @@ export function prepareSkateboardPhrase(
     const planted = (part: "leftFoot" | "rightFoot"): boolean =>
       contacts.some(
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
-          window.part === part && window.from <= ratio && ratio < window.to,
+          window.part === part && window.start <= ratio && ratio < window.end,
       );
     limbs.leftLeg = {
       ...limbs.leftLeg!,
@@ -431,11 +431,11 @@ export function prepareSkateboardPhrase(
     return { ...moving, root, limbs: { ...moving.limbs, ...limbs } };
   }
   return {
-    duration: end,
+    end: end,
     events: Object.entries(phases).map(
       ([name, share]: [string, number]): IAutoMovieMotionEvent => ({
         name,
-        share,
+        ratio: share,
       }),
     ),
     contacts,

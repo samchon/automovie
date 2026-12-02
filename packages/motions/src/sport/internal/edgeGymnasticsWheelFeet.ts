@@ -60,8 +60,8 @@ export function edgeGymnasticsWheelFeet(
           [bone, toes],
         );
       }
-      const a: IAutoMovieResolvedBones = shown(c.from);
-      const b: IAutoMovieResolvedBones = shown(c.to);
+      const a: IAutoMovieResolvedBones = shown(c.start);
+      const b: IAutoMovieResolvedBones = shown(c.end);
       const rollA: number = humanFootRoll(
         a[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
       );

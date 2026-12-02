@@ -491,7 +491,7 @@ export namespace AutoMovieRenderInspection {
   export function selectPlacedChecks(
     props: IAutoMovieRenderSelectPlacedChecksProps,
   ): IAutoMovieRenderObservePlacedSceneCheck[] {
-    const seconds: number = props.time.filmSeconds;
+    const seconds: number = props.time.filmTime;
     const checks: IAutoMovieRenderObservePlacedSceneCheck[] = [];
     for (const support of props.supports ?? []) {
       const index: number = support.phases.findIndex(
@@ -653,7 +653,7 @@ export namespace AutoMovieRenderInspection {
       if (observed.violations.length === 0) continue;
       const located: IAutoMovieInspectionDiagnostics.IWitness =
         time !== undefined &&
-        observed.witness.time?.filmSeconds === time.filmSeconds
+        observed.witness.time?.filmTime === time.filmTime
           ? { ...observed.witness, time }
           : observed.witness;
       appendViolations(
@@ -738,7 +738,7 @@ export namespace AutoMovieRenderInspection {
   ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
     const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-    const to: number = props.time.filmSeconds;
+    const to: number = props.time.filmTime;
     const from: number = props.fromSeconds;
     const required: Map<string, boolean> = new Map();
     for (const layer of props.layers(to))
@@ -865,8 +865,8 @@ export namespace AutoMovieRenderInspection {
               0,
               outcome.point,
               {
-                time: { filmSeconds: outcome.seconds },
-                interval: { from: outcome.from, to: outcome.to },
+                time: { filmTime: outcome.seconds },
+                interval: { start: outcome.from, end: outcome.to },
               },
             ),
           );
@@ -1855,7 +1855,7 @@ function trackChecks(
   continuity: IAutoMovieRenderSelectPlacedChecksContinuity,
   track: IAutoMovieRenderSelectPlacedChecksTrack,
 ): IAutoMovieRenderObservePlacedSceneCheck[] {
-  const after: number = props.time.filmSeconds;
+  const after: number = props.time.filmTime;
   const frame: number | undefined = props.time.outputFrame;
   const before: number =
     frame === undefined ? after - 1 / props.fps : (frame - 1) / props.fps;
@@ -2006,7 +2006,7 @@ function receivedCoverage(
 ): IAutoMovieInspectionDiagnostics.ICoverage | undefined {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmSeconds)
+  if (touch === undefined || touch.seconds !== time?.filmTime)
     return undefined;
   const identity: IIdentity = {
     check: RECEIVED_CHECK,
@@ -2031,7 +2031,7 @@ function withReceivedContact(
 ): IAutoMovieInspectionDiagnostics.IWitness {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmSeconds)
+  if (touch === undefined || touch.seconds !== time?.filmTime)
     return witness;
   if (touch.success && touch.type === "absent")
     return {
@@ -2268,11 +2268,11 @@ function observeLayer(
           point,
           {
             time: {
-              filmSeconds: props.time.filmSeconds,
+              filmTime: props.time.filmTime,
               outputFrame: props.time.outputFrame,
               ...(shotPath === undefined
                 ? {}
-                : { shot: { path: shotPath, seconds: layer.localSeconds } }),
+                : { shot: { path: shotPath, time: layer.localSeconds } }),
             },
           },
         ),

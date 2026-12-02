@@ -289,7 +289,7 @@ export namespace IAutoMovieMotionHumanActionLaw {
      * it reads the props and the targets too, since its own end is not known
      * before its grasp is chosen.
      */
-    start: number;
+    time: number;
 
     /** The grip weighed. */
     grip: IAutoMovieMotionHumanActionLaw.IGrip;

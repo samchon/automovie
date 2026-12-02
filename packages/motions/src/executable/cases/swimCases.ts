@@ -101,7 +101,7 @@ export function swimCases(
       const named: [number, string][] = [];
       if (kind === "treadWater") {
         let low: number = Infinity;
-        for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
+        for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
           low = Math.min(low, mouth(t) - water);
         verdicts.push({
           name: "mouth above the plane throughout",
@@ -173,7 +173,7 @@ export function swimCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, named),
+        times: TouchVerdicts.times(performance.end, 0.1, named),
         performers: [TouchVerdicts.figure(performance, "a", man)],
         boxes: [
           {

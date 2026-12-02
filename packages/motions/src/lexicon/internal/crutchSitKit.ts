@@ -65,7 +65,7 @@ export function prepareCrutchSitKit(
     subject,
     affordances,
     start: (side: AutoMovieHumanSide): IAutoMovieRigidTransform =>
-      context.prop(subject(side)).frame(context.start),
+      context.prop(subject(side)).frame(context.offset),
     goal: (
       hand: AutoMovieHumanSide,
     ): ((
@@ -122,9 +122,9 @@ export function prepareCrutchSitKit(
       };
     },
     at: (plan: IAutoMovieMotionHumanActionPlan, name: string): number =>
-      plan.duration *
+      plan.end *
       (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)
-        ?.share ?? 1),
+        ?.ratio ?? 1),
   };
 }
 

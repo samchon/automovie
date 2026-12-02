@@ -143,7 +143,7 @@ function planHookSet(
       AutoMovieMotionHumanCustody.move(context, {
         phases,
         prop: params.rod,
-        path: [{ at: "set", pose: set }],
+        path: [{ time: "set", pose: set }],
         frame,
         lead: hand,
       }),

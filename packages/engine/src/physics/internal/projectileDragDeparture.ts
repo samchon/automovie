@@ -31,23 +31,23 @@ export function prepareProjectileDragDeparture(
     // A launch no flight reads is refused where its contact is judged.
     if (prepared.flight === undefined) throw prepared.refusal;
     const { flight } = prepared;
-    let t: number = contact.from;
-    while (t < contact.to) {
+    let t: number = contact.start;
+    while (t < contact.end) {
       const interval: IAutoMovieProjectileDragInterval = flight.interval(t);
-      const width: number = interval.to - interval.from;
-      const end: number = Math.min(contact.to, interval.to);
+      const width: number = interval.end - interval.start;
+      const end: number = Math.min(contact.end, interval.end);
       if (width === Infinity || width <= 0 || end <= t) return undefined;
       const first: number[][] = [];
       const middle: number[][] = [];
       const last: number[][] = [];
       for (const axis of ["x", "y", "z"] as const) {
-        first.push([normal[axis], interval.start.velocity[axis]]);
-        last.push([normal[axis], interval.end.velocity[axis]]);
+        first.push([normal[axis], interval.startState.velocity[axis]]);
+        last.push([normal[axis], interval.endState.velocity[axis]]);
         middle.push(
-          [3, normal[axis], interval.end.position[axis]],
-          [-3, normal[axis], interval.start.position[axis]],
-          [-width, normal[axis], interval.start.velocity[axis]],
-          [-width, normal[axis], interval.end.velocity[axis]],
+          [3, normal[axis], interval.endState.position[axis]],
+          [-3, normal[axis], interval.startState.position[axis]],
+          [-width, normal[axis], interval.startState.velocity[axis]],
+          [-width, normal[axis], interval.endState.velocity[axis]],
         );
       }
       for (const terms of [first, middle, last]) {
@@ -55,7 +55,7 @@ export function prepareProjectileDragDeparture(
         if (sign === undefined || sign < 0) return undefined;
       }
       const gap: number = contact.at(end);
-      if (gap > 0) return { kind: "clearance", seconds: end };
+      if (gap > 0) return { kind: "clearance", time: end };
       t = end;
     }
     return undefined;

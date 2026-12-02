@@ -31,8 +31,8 @@ export function humanArmPhraseOscillate(
     ...prepareHumanArmMoveMove({
       body: props.body,
       side: props.side,
-      from: 0,
-      to: props.clock.duration,
+      start: 0,
+      end: props.clock.end,
       origin: props.origin,
       target: (
         posture: IAutoMovieMotionHumanPosture,

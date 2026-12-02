@@ -45,7 +45,7 @@ export namespace IAutoMovieMotionSuspension {
      * car on a trajectory has `z` the path's tangential acceleration and `x` its
      * speed squared times its signed curvature.
      */
-    acceleration: (seconds: number) => IAutoMovieVector3;
+    acceleration: (t: number) => IAutoMovieVector3;
 
     /** The pitch mode, about the chassis's `+X`. */
     pitch: IRotation;
@@ -60,13 +60,13 @@ export namespace IAutoMovieMotionSuspension {
      * The first film second the body responds from, settled at the
      * quasi-static value of the acceleration there, as if held before.
      */
-    from: number;
+    start: number;
 
     /**
      * The last film second whose acceleration is read; after it the body
      * settles under the acceleration held at `to`.
      */
-    to: number;
+    end: number;
 
     /**
      * Film seconds where the acceleration may jump or kink, such as a speed
@@ -113,7 +113,7 @@ export namespace IAutoMovieMotionSuspension {
      * The body's offset at a film second; the same for repeated and shuffled
      * reads and for any read rate.
      */
-    sample: (seconds: number) => ISample;
+    sample: (t: number) => ISample;
   }
 
   /** A prepared sprung body. */

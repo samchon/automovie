@@ -38,10 +38,10 @@ export namespace IAutoMovieMotionHumanArmCarry {
     side: AutoMovieHumanSide;
 
     /** Seconds since the action's start from which the arm is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the arm is written. */
-    to: number;
+    end: number;
 
     /** The angles the arm holds at weight 0. */
     rest: IAutoMovieMotionHumanArmAngles.IAngles;
@@ -67,24 +67,24 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The goal the arm solves to at weight 1.
      *
      * @param posture The posture so far at this second.
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM projector borrowed only
      *   during this invocation.
      * @returns The goal.
      */
     goal(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieHumanLimbGoal;
 
     /**
      * How far the arm is from its held angles to its goal.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns A value in [0, 1].
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
 
     /**
      * The action's instants the arm's whole action is planned over as one
@@ -102,14 +102,14 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * ahead of the second it is made at; `goal` when absent.
      *
      * @param posture The posture so far at the second.
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM projector borrowed only
      *   during this invocation.
      * @returns The goal.
      */
     perceived?(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieHumanLimbGoal;
 
@@ -129,10 +129,10 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * trajectory against in place of the pace it reads off a daily reach. Absent,
      * that reach pace.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns Metres per second, positive.
      */
-    pace?(seconds: number): number;
+    pace?(t: number): number;
 
     /**
      * The arms planned over the same span as one problem; this arm alone when
@@ -195,7 +195,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * and the goal's at 1, or the hand steps as the carry leaves or joins.
      *
      * @param posture The posture so far at this second.
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @param hand The hand's world rotation the blend gives.
      * @param start The hand's world rotation the held end (weight 0) shows at
      *   this second.
@@ -207,7 +207,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      */
     attitude?(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       hand: IAutoMovieQuaternion,
       start: IAutoMovieQuaternion,
       end: IAutoMovieQuaternion,

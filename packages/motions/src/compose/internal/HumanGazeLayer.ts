@@ -35,11 +35,11 @@ export function prepareHumanGazeLayer(
   const readers: readonly IRequest[] = requests.map(
     (request: IAutoMovieMotionHumanGaze.ILayer): IRequest => ({
       request,
-      start: request.from,
-      end: request.to,
+      start: request.start,
+      end: request.end,
       recruit: request.with ?? "auto",
       split: prepareSplitHumanGaze(request.with ?? "auto"),
-      turned: prepareTransition(request.from, request.to),
+      turned: prepareTransition(request.start, request.end),
     }),
   );
   // The largest eye movement a gaze shift times as a saccade, degrees: twice

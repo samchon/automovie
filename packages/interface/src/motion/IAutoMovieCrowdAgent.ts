@@ -96,7 +96,7 @@ export namespace IAutoMovieCrowdAgent {
      * mutate the obstacle. Exceptions abort the pass. Completed trajectory readers
      * sample stored integration data without calling motion.
      */
-    motion?: (seconds: number) => IObstaclePlacement;
+    motion?: (t: number) => IObstaclePlacement;
   }
 
   /** One agent's planned trajectory. */
@@ -107,7 +107,7 @@ export namespace IAutoMovieCrowdAgent {
      * planned trajectory and slot mapping until the trajectory is released; each
      * call returns new position and velocity records.
      */
-    at: (seconds: number) => ITrajectorySample;
+    at: (t: number) => ITrajectorySample;
 
     /**
      * The first second it stands within its radius of its destination, or null
@@ -131,7 +131,7 @@ export namespace IAutoMovieCrowdAgent {
      * Film time of the first observed overlapping knot, rather than an
      * interpolated exact collision onset.
      */
-    seconds: number;
+    time: number;
 
     /** How deep they overlapped there, metres. */
     depth: number;

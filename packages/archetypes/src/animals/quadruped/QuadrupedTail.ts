@@ -301,8 +301,8 @@ export namespace QuadrupedTail {
             },
           ];
         },
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
       });
     // A ride without duration has no motion for its tail to follow.
     if (!prepared.success) return undefined;

@@ -55,7 +55,7 @@ export namespace AutoMovieEngineEffect {
     time: number,
     cameraDistance: number = 0,
   ): IAutoMovieEffectSample {
-    const step: number = effect.fixedStepSeconds;
+    const step: number = effect.fixedStepDuration;
     const stepTime: number = Math.floor(Math.max(0, time) / step + 1e-9) * step;
     if (time < effect.start || time >= effect.end)
       return { time: stepTime, active: false, intensity: 0, particles: [] };
@@ -358,7 +358,7 @@ export namespace AutoMovieEngineEffect {
           end: cue.end,
           intensity: structuredClone(cue.intensity),
           ...(cue.event === undefined ? {} : { event: cue.event }),
-          fixedStepSeconds: props.fixedStepSeconds,
+          fixedStepDuration: props.fixedStepSeconds,
         };
         return [
           {
@@ -850,7 +850,7 @@ export namespace AutoMovieEngineEffect {
           frame: runtime.endFrame,
           frameRate,
         }) ||
-      runtime.effect.fixedStepSeconds !==
+      runtime.effect.fixedStepDuration !==
         frameRate.denominator / frameRate.numerator
     )
       throw new AutoMovieEngineFilmEffectRuntimeError(

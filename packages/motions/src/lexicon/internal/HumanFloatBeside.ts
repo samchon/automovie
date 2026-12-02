@@ -105,7 +105,7 @@ function planHumanFloatBeside(
   const near: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const sign: number = side === "left" ? 1 : -1;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const first: IAutoMovieRigidTransform = support.frame(context.start);
+  const first: IAutoMovieRigidTransform = support.frame(context.offset);
   const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
@@ -194,7 +194,7 @@ function planHumanFloatBeside(
   );
   const reach: number = HumanFloatBesideForm.REACH_SHARE * length;
   const rise: number =
-    gripsAt(context.start, first)[near]!.point.y - (height + shoulder.y);
+    gripsAt(context.offset, first)[near]!.point.y - (height + shoulder.y);
   if (Math.abs(rise) >= reach)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -287,21 +287,21 @@ function planHumanFloatBeside(
   // The law's goal: the near hand on the held part where the horse has it
   // at every second.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     hands: [near],
     events,
     contacts: [
       {
         part: `${near}Hand`,
         kind: "grip",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "prop", subject: on },
       },
     ],
     posture(t, _channels): IAutoMovieMotionHumanPosture {
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const time: number = context.start + clamped;
+      const time: number = context.offset + clamped;
       const frame: IAutoMovieRigidTransform = support.frame(time);
       const grip: HumanRideHands.IMaterialGrip = gripsAt(time, frame)[near]!;
       let torso: IAutoMovieMotionHumanPosture;

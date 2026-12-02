@@ -72,9 +72,9 @@ export namespace IAutoMovieMotionJointTiming {
      * it, or for the first phase the earliest role's set-out second (each role
      * starts its own first phase at its own `starts` entry).
      */
-    from: number;
+    start: number;
 
     /** The film second the phase ends, seconds; at least `from`. */
-    to: number;
+    end: number;
   }
 }

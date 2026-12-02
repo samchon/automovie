@@ -89,7 +89,7 @@ export function strikingScenarios(
   }
   function redirect(share: number): AutoMovieMotionHumanChain {
     return middle()
-      .until({ type: "share", share })
+      .until({ type: "share", ratio: share })
       .act(
         "kick",
         {

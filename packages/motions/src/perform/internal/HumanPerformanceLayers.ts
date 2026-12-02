@@ -32,7 +32,7 @@ export namespace HumanPerformanceLayers {
   export function clock(
     at: AutoMovieMotionHumanScheduledInstant,
   ): IAutoMovieMotionHumanScheduledInstantSource {
-    if (typeof at === "number") return { type: "film", seconds: at };
+    if (typeof at === "number") return { type: "film", time: at };
     if (at.type === undefined) return { ...at, type: "reference" };
     return at;
   }
@@ -53,7 +53,7 @@ export namespace HumanPerformanceLayers {
     entries?: readonly IAutoMovieScheduleEntry[],
   ): number {
     const at: IAutoMovieMotionHumanScheduledInstantSource = clock(input);
-    if (at.type === "film") return at.seconds;
+    if (at.type === "film") return at.time;
     const placed = findHumanAnchor(self, at.of);
     // A layer's instants are known once its window is placed; a layer later
     // in a person's list, or one that waits for an action, is not placed
@@ -109,9 +109,9 @@ export namespace HumanPerformanceLayers {
         );
       }
       events = [
-        { name: "start", seconds: start },
+        { name: "start", time: start },
         ...HumanPerformanceActionEvents.played(placed, end, entry?.events),
-        { name: "end", seconds: end },
+        { name: "end", time: end },
       ];
       stopped = end;
       lost = HumanPerformanceActionEvents.abandoned(
@@ -151,7 +151,7 @@ export namespace HumanPerformanceLayers {
             ? "name one of its events, or a lower index of a repeated one"
             : HumanPerformanceActionEvents.REPLAY,
       });
-    return found.seconds + (at.offset ?? 0);
+    return found.time + (at.offset ?? 0);
   }
 
   /*
@@ -170,10 +170,10 @@ export namespace HumanPerformanceLayers {
       Math.min(fade ?? HumanSegmentClock.FADE, (end - start) / 2),
     );
     return [
-      { name: "onset", seconds: start },
-      { name: "full", seconds: start + ramp },
-      { name: "offset", seconds: end - ramp },
-      { name: "end", seconds: end },
+      { name: "onset", time: start },
+      { name: "full", time: start + ramp },
+      { name: "offset", time: end - ramp },
+      { name: "end", time: end },
     ];
   }
 
@@ -187,18 +187,18 @@ export namespace HumanPerformanceLayers {
     scheduled: IAutoMovieMotionHumanLayer.IScheduled,
   ): IAutoMovieMotionHumanSegment.ILayered {
     const start: number =
-      scheduled.from === undefined
+      scheduled.start === undefined
         ? 0
-        : HumanPerformanceLayers.instant(self, scheduled.from);
+        : HumanPerformanceLayers.instant(self, scheduled.start);
     const end: number =
-      scheduled.to === undefined
-        ? self.schedule.duration
-        : HumanPerformanceLayers.instant(self, scheduled.to);
+      scheduled.end === undefined
+        ? self.schedule.end
+        : HumanPerformanceLayers.instant(self, scheduled.end);
     const layer: IAutoMovieMotionHumanLayer =
       scheduled.type === "factory"
-        ? scheduled.factory({ from: start, to: end })
+        ? scheduled.factory({ start: start, end: end })
         : typeof scheduled.layer === "function"
-          ? scheduled.layer({ from: start, to: end })
+          ? scheduled.layer({ start: start, end: end })
           : scheduled.layer;
     function located(
       refusal: IAutoMovieMotionHumanRefusal.IProps,
@@ -221,7 +221,7 @@ export namespace HumanPerformanceLayers {
       (end - start) / 2,
     );
     for (const segment of person.segments) {
-      const D: number = segment.motion.duration;
+      const D: number = segment.motion.end;
       for (const contact of segment.motion.contacts) {
         const held: AutoMovieMotionHumanChannel[] =
           contact.part === "leftHand" || contact.part === "rightHand"
@@ -245,12 +245,12 @@ export namespace HumanPerformanceLayers {
         const since: number = Math.max(
           start,
           segment.entryTime,
-          segment.start + contact.from * D,
+          segment.offset + contact.start * D,
         );
         const until: number = Math.min(
           end,
           segment.end,
-          segment.start + contact.to * D,
+          segment.offset + contact.end * D,
         );
         if (taken.length !== 0 && until > since + 1e-9)
           throw located({
@@ -288,12 +288,12 @@ export namespace HumanPerformanceLayers {
             channel,
           ),
       },
-      { from: start, to: end },
+      { start: start, end: end },
     );
     return {
       layer,
-      from: start,
-      to: end,
+      start: start,
+      end: end,
       fade,
       part: {
         ...part,
@@ -302,8 +302,8 @@ export namespace HumanPerformanceLayers {
             track: IAutoMovieMotionHumanPreparedTrack,
           ): IAutoMovieMotionHumanPreparedTrack => ({
             ...track,
-            from: Math.max(track.from, start),
-            to: Math.min(track.to, end),
+            start: Math.max(track.start, start),
+            end: Math.min(track.end, end),
             mask: prepareHumanRamp(start, end, fade),
           }),
         ),

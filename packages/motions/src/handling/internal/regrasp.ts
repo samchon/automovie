@@ -93,8 +93,8 @@ export namespace regrasp {
           kind === "regrip" ? need(to, "to") : need(axis, "axis"),
           kind === "regrip" ? "shift" : "roll",
         ),
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       });
     return part.contacts![0]!.inHand!;
   }
@@ -142,8 +142,8 @@ function author(
         prop: p.prop,
         side: p.hand,
         move,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
     ],
   };

@@ -8,5 +8,5 @@ export interface IAutoMovieMotionClockInstant {
   name: string;
 
   /** Seconds since the action's start, in [0, duration]. */
-  seconds: number;
+  time: number;
 }

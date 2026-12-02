@@ -26,8 +26,8 @@ export function humanForceExchangeSustained(props: {
       kind: "sustained",
       subject: props.subject,
       at: site,
-      from: props.from,
-      to: props.to,
+      start: props.from,
+      end: props.to,
       force: {
         type: "constant",
         value: AutoMovieEngineVector3.scale(props.direction, each),

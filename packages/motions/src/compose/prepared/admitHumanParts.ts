@@ -41,6 +41,6 @@ export function admitHumanParts(
     admitHumanInputs(name, part, earlier);
     admitHumanWeapons(name, part, earlier);
     admitHumanClaims(name, part, earlier);
-    admitHumanForces(name, part, context.subject, props.phases.duration);
+    admitHumanForces(name, part, context.subject, props.phases.end);
   });
 }

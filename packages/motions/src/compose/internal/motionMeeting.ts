@@ -187,23 +187,23 @@ function met(
   // A window moves the whole meeting later to its start and holds the
   // contact to its end.
   const shift: number =
-    window?.from === undefined
+    window?.start === undefined
       ? 0
-      : Math.max(0, window.from - struck!.to);
-  const stroke: number = struck!.to + shift;
-  if (window?.to !== undefined && window.to < stroke - 1e-9)
+      : Math.max(0, window.start - struck!.end);
+  const stroke: number = struck!.end + shift;
+  if (window?.end !== undefined && window.end < stroke - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "window",
-      value: window.to,
+      value: window.end,
       feasible: { kind: "range", minimum: stroke, maximum: null, unit: "s" },
-      reason: `the ${kind.name} cannot make its contact before ${stroke.toFixed(2)} s, so a window that ends at ${window.to.toFixed(2)} s holds nothing`,
+      reason: `the ${kind.name} cannot make its contact before ${stroke.toFixed(2)} s, so a window that ends at ${window.end.toFixed(2)} s holds nothing`,
       fix: "end the window later, or start the action earlier",
     });
   const instants: IAutoMovieMotionMeetingTiming = {
-    ready: readied!.to + shift,
+    ready: readied!.end + shift,
     stroke,
-    relax: window?.to ?? relaxed!.to + shift,
+    relax: window?.end ?? relaxed!.end + shift,
   };
 
   // A coupling is the kind's, from the ordered roles, and only when every

@@ -134,13 +134,13 @@ function plan(
     attack: tempo * p.duration,
     retract: push === undefined ? 0 : tempo * humanTimingTransport(push.travel),
   });
-  const ready: number = clock.at("strokeStart");
-  const done: number = clock.at("strokeEnd");
+  const ready: number = clock.time("strokeStart");
+  const done: number = clock.time("strokeEnd");
   const toolDrives: IAutoMovieMotionPropDrive[] = writeWith.drives(
     context,
     p.prop,
     p.drive ?? [],
-    clock.duration,
+    clock.end,
     ready,
     done,
   );
@@ -156,7 +156,7 @@ function plan(
     heldDigits(context, held, p.drive ?? [], toolDrives);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    clock.duration,
+    clock.end,
   );
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
@@ -182,11 +182,11 @@ function plan(
       humanHeldGrip(held),
       ...(push === undefined ? [] : [push.contact(clock)]),
     ],
-    holds: [...(composed.holds ?? []), { ...kept, from: 1 }],
+    holds: [...(composed.holds ?? []), { ...kept, start: 1 }],
     drives: toolDrives,
     mounts:
       p.type === "take"
-        ? [writeWith.mount(context, p.take, p.prop, done / clock.duration)]
+        ? [writeWith.mount(context, p.take, p.prop, done / clock.end)]
         : [],
   };
 }
@@ -215,7 +215,7 @@ function place(
   )[AutoMovieEngineBoneIndex[bone]]!;
   const prop: IAutoMovieRigidTransform = context
     .prop(subject)
-    .frame(context.entry.seconds);
+    .frame(context.entry.time);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
@@ -344,7 +344,7 @@ function taking(
     context.body,
     context.entry.pose,
   )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.entry.seconds);
+  const frame: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
     AutoMovieEngineQuaternion.rotateVector(
@@ -359,7 +359,7 @@ function taking(
   );
   const target: IAutoMovieVector3 = context
     .prop(take.prop)
-    .frame(context.entry.seconds).position;
+    .frame(context.entry.time).position;
   const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     target,
     AutoMovieEngineQuaternion.rotateVector(rotation, contact),
@@ -401,9 +401,9 @@ function taking(
   return humanArmCarryCarried({
     body: context.body,
     side,
-    from: 0,
-    to: clock.duration,
-    span: { start: 0, ready, relax: clock.duration, end: clock.duration },
+    start: 0,
+    end: clock.end,
+    span: { start: 0, ready, relax: clock.end, end: clock.end },
     // The whole clock is the law's own, lengthened by a slower tempo.
     together: humanArmPlannedTogether(context.handover, true, context.tempo),
     rest: humanArmAnglesAngles(context.entry.pose, side),

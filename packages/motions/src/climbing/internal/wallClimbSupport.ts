@@ -62,7 +62,7 @@ export function wallClimbSupport(
     }
     return {
       contacts,
-      ...(move?.seconds === undefined ? {} : { seconds: move.seconds }),
+      ...(move?.duration === undefined ? {} : { duration: move.duration }),
       ...(move?.event === undefined ? {} : { event: move.event }),
       ...(move?.turn === undefined ? {} : { turn: move.turn }),
     };

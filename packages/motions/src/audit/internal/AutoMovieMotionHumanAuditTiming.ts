@@ -32,28 +32,28 @@ export namespace AutoMovieMotionHumanAuditTiming {
     spans.forEach(
       (span: IAutoMovieMotionHumanAuditTiming.ISpan, index: number): void => {
         const whose: string = `${index} ${span.name}`;
-        const D: number = span.plan.duration;
+        const D: number = span.plan.end;
         if (D <= 0) out.push(`${whose}: duration ${D}`);
-        if (span.start > span.entryTime + eps)
-          out.push(`${whose}: entered at ${span.entryTime} before its start ${span.start}`);
+        if (span.offset > span.entryTime + eps)
+          out.push(`${whose}: entered at ${span.entryTime} before its start ${span.offset}`);
         if (span.entryTime > span.end + eps)
           out.push(`${whose}: ends at ${span.end} before its entry ${span.entryTime}`);
-        if (span.end > span.start + D + eps)
-          out.push(`${whose}: ends at ${span.end}, after its plan's ${span.start + D}`);
+        if (span.end > span.offset + D + eps)
+          out.push(`${whose}: ends at ${span.end}, after its plan's ${span.offset + D}`);
         const previous: IAutoMovieMotionHumanAuditTiming.ISpan | undefined =
           spans[index - 1];
         if (previous !== undefined && previous.end > span.entryTime + eps)
           out.push(`${whose}: entered at ${span.entryTime} before ${previous.name} ends`);
         const names: string[] = [];
         for (const event of span.plan.events) {
-          if (event.share < 0 || event.share > 1)
-            out.push(`${whose}: event ${event.name} at share ${event.share}`);
+          if (event.ratio < 0 || event.ratio > 1)
+            out.push(`${whose}: event ${event.name} at share ${event.ratio}`);
           if (names.includes(event.name)) out.push(`${whose}: event ${event.name} twice`);
           if (!names.includes(event.name)) names.push(event.name);
         }
         for (const c of span.plan.contacts)
-          if (c.from < 0 || c.from > c.to || c.to > 1)
-            out.push(`${whose}: ${c.kind} of ${c.part} from ${c.from} to ${c.to}`);
+          if (c.start < 0 || c.start > c.end || c.end > 1)
+            out.push(`${whose}: ${c.kind} of ${c.part} from ${c.start} to ${c.end}`);
         // The contact is one of the events, whose shares are read above.
         if (
           span.plan.contact !== undefined &&
@@ -88,7 +88,7 @@ export namespace AutoMovieMotionHumanAuditTiming {
       throw new Error(
         `${span.name} declares no event ${event}; it declares ${span.plan.events.map((e: IAutoMovieMotionEvent): string => e.name).join(", ") || "none"}`,
       );
-    return span.start + found.share * span.plan.duration;
+    return span.offset + found.ratio * span.plan.end;
   }
 
   /*
@@ -113,9 +113,9 @@ export namespace AutoMovieMotionHumanAuditTiming {
         out.push(`${span.name}: no event ${name}`);
         continue;
       }
-      if (last !== undefined && found.share < last.share)
+      if (last !== undefined && found.ratio < last.ratio)
         out.push(
-          `${span.name}: ${name} at share ${found.share} before ${last.name} at ${last.share}`,
+          `${span.name}: ${name} at share ${found.ratio} before ${last.name} at ${last.ratio}`,
         );
       last = found;
     }

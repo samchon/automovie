@@ -432,21 +432,21 @@ export namespace HumanTravelCar {
         const stances: IAutoMovieMotionHumanSupport.IStance[] = [
           {
             contacts: [bear(`${lead}Foot`, leadFloor), trailing],
-            seconds: STAND,
+            duration: STAND,
             prefer: standing,
           },
           // The trailing foot steps beside the sill while the leading foot
           // still stands, so one foot always bears.
           {
             contacts: [bear(`${lead}Foot`, leadFloor), pivot],
-            seconds: STAND,
+            duration: STAND,
             event: "pivot",
             prefer: standing,
           },
           {
             contacts: [pivot],
             free: [`${lead}Foot`],
-            seconds: STEP,
+            duration: STEP,
             turn: LANDING * turnTo,
             event: "leadIn",
             prefer: standing,
@@ -454,7 +454,7 @@ export namespace HumanTravelCar {
           {
             contacts: [...landing, pivot, bear("seat", socket), ...held],
             free: free([lead]),
-            seconds: LOWER,
+            duration: LOWER,
             turn: LANDING * turnTo,
             event: "seated",
             prefer: sitting,
@@ -462,7 +462,7 @@ export namespace HumanTravelCar {
           {
             contacts: [...feet([lead, trail]), bear("seat", socket), ...held],
             free: free([lead, trail]),
-            seconds: SWING,
+            duration: SWING,
             turn: turnTo,
             event: "swung",
             prefer: sitting,
@@ -511,7 +511,7 @@ export namespace HumanTravelCar {
           { ...context, params: { stances } },
           trajectory,
         );
-        const duration: number = entered.duration;
+        const duration: number = entered.end;
         const undocked: IAutoMovieMotionHumanActionPlan["posture"] =
           entered.posture;
 
@@ -540,7 +540,7 @@ export namespace HumanTravelCar {
                 0,
                 ...entered.events
                   .map((event: { share: number }): number => event.share)
-                  .filter((share: number): boolean => share < holding.from),
+                  .filter((share: number): boolean => share < holding.start),
               );
         const arm: AutoMovieHumanLimb = lead === "left" ? "leftArm" : "rightArm";
         const hand: AutoMovieHumanoidBone =
@@ -569,7 +569,7 @@ export namespace HumanTravelCar {
           if (
             holding === undefined ||
             t < reaches * duration ||
-            t > holding.to * duration ||
+            t > holding.end * duration ||
             (lead === "left" ? posture.limbs.leftArm : posture.limbs.rightArm) !==
               undefined
           )
@@ -584,11 +584,11 @@ export namespace HumanTravelCar {
           // The ratio of the way from where the ducked trunk carries the
           // hand to where the entry puts it, 1 once the hold has begun.
           const along: number =
-            t >= holding.from * duration
+            t >= holding.start * duration
               ? 1
               : AutoMovieEngineMotionSampling.minimumJerkShare(
                   (t - reaches * duration) /
-                    ((holding.from - reaches) * duration),
+                    ((holding.start - reaches) * duration),
                 );
           const carried: IAutoMovieResolvedBones | undefined =
             along === 1
@@ -750,8 +750,8 @@ export namespace HumanTravelCar {
               if (
                 seat.carrier !== undefined &&
                 window.part === `${lead}Foot` &&
-                window.from > 0 &&
-                window.to < 1 &&
+                window.start > 0 &&
+                window.end < 1 &&
                 landing.length !== 0
               )
                 return [
@@ -768,7 +768,7 @@ export namespace HumanTravelCar {
                     : undefined;
               if (
                 side === undefined ||
-                window.to < 1 ||
+                window.end < 1 ||
                 inside[side] === undefined
               )
                 return [window];
@@ -791,7 +791,7 @@ export namespace HumanTravelCar {
             },
           );
         const plan: IAutoMovieMotionHumanActionPlan = {
-          duration,
+          end: duration,
           events: entered.events,
           contacts,
           base: { kind: "seated", seat },

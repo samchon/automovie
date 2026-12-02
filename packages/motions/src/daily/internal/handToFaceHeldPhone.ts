@@ -90,9 +90,9 @@ export function prepareHandToFaceHeldPhone(
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(context.body, requested);
 
-  const ready: number = context.start + clock.at("ready");
-  const strokeEnd: number = context.start + clock.at("strokeEnd");
-  const relax: number = context.start + clock.at("relax");
+  const ready: number = context.offset + clock.time("ready");
+  const strokeEnd: number = context.offset + clock.time("strokeEnd");
+  const relax: number = context.offset + clock.time("relax");
   const earAt: number = AutoMovieEngineBoneIndex[ear.bone];
   const socketAt: number = AutoMovieEngineBoneIndex[socket];
   const refuse: ReturnType<typeof prepareRefusal> = prepareRefusal(
@@ -101,7 +101,7 @@ export function prepareHandToFaceHeldPhone(
     subject,
   );
   return (bones, interval): void => {
-    const start: number = Math.max(ready, interval?.entryTime ?? ready);
+    const start: number = Math.max(ready, interval?.start ?? ready);
     const end: number = Math.min(relax, interval?.end ?? relax);
     if (start > end) return;
     const mid: number = (start + end) / 2;

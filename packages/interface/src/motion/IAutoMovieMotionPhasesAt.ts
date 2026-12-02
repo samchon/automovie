@@ -12,5 +12,5 @@ export interface IAutoMovieMotionPhasesAt {
    * The second the phase ends at, since the action's start; at or after the
    * second it opens.
    */
-  seconds: number;
+  time: number;
 }

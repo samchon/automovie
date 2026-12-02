@@ -36,16 +36,16 @@ export function prepareWalkPaced(
   const toPlan: (film: number) => number = prepareToPlan(step, clock);
   const toFilm: (planned: number) => number = prepareToFilm(step, clock);
   function moved(ratio: number): number {
-    return toFilm(ratio * plan.duration) / end;
+    return toFilm(ratio * plan.end) / end;
   }
   const source: WalkStationHorizontalRoot | undefined = plan.horizontalRoot;
   return {
     ...plan,
-    duration: end,
+    end: end,
     events: plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        share: moved(e.share),
+        ratio: moved(e.ratio),
       }),
     ),
     contacts: plan.contacts.map(
@@ -53,8 +53,8 @@ export function prepareWalkPaced(
         c: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...c,
-        from: moved(c.from),
-        to: moved(c.to),
+        start: moved(c.start),
+        end: moved(c.end),
       }),
     ),
     // The contact is one of the events, moved with them.

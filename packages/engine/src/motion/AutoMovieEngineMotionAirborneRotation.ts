@@ -117,7 +117,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     source: IAutoMovieResolvedBones,
     span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan,
   ): IAutoMovieIntegrateAirborneRotation.IHistory | undefined {
-    if (span !== undefined && span.to <= span.from)
+    if (span !== undefined && span.end <= span.start)
       throw new Error("A constant airborne shape needs an increasing span");
     const rig: IAutoMovieSkeleton = structuredClone(skeleton);
     const bones: IAutoMovieResolvedBones = source.map(
@@ -613,8 +613,8 @@ export namespace AutoMovieEngineMotionAirborneRotation {
         },
         x0: Array.from({ length: 3 * variations.length }, (): number => 0),
         q0: props.q0,
-        t0: props.t0,
-        t1: props.t1,
+        start: props.start,
+        end: props.end,
         h: props.h,
         tolerance,
         errorScope,

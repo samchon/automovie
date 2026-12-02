@@ -20,7 +20,7 @@ export function prepareMotionTrajectoryPartition(
 ): MotionTrajectoryPartition.IPartition {
   if (t1 <= t0)
     throw new Error("A reusable trajectory partition needs a forward interval");
-  return { t0, t1, leaves: [] };
+  return { start: t0, end: t1, leaves: [] };
 }
 
 /*
@@ -37,8 +37,8 @@ export namespace MotionTrajectoryPartition {
    * becomes its end.
    */
   export function prepareEnd({
-    t0,
-    t1,
+    start: t0,
+    end: t1,
     leaves,
   }: IPartition): (start: number, proposed: number) => number {
     return (start: number, proposed: number): number => {

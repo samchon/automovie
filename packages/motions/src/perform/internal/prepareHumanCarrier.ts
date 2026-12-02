@@ -42,8 +42,8 @@ export function prepareHumanCarrier(
   // A carrier with a posture of its own hands that posture on, its goals open.
   const read: (t: number) => IAutoMovieMotionHumanPosture =
     track === undefined ? prepareHumanBeneath(context) : track.read;
-  const start: number = previous.start - context.start;
-  const end: number = start + previous.motion.duration;
+  const start: number = previous.offset - context.offset;
+  const end: number = start + previous.motion.end;
   function posture(t: number): IAutoMovieMotionHumanPosture {
     return read(Math.min(end, Math.max(start, t)));
   }

@@ -69,7 +69,7 @@ export namespace vehicleAdmission {
           axis: bend.radiusField,
           value: bend.radius,
           feasible: { type: "range", minimum: least, maximum: null, unit: "m" },
-          reason: `a ${bend.radius} m bend at ${bend.seconds} s needs more steering than the ${vehicle.lock} degree lock gives`,
+          reason: `a ${bend.radius} m bend at ${bend.time} s needs more steering than the ${vehicle.lock} degree lock gives`,
           fix: "widen the bend to at least the least radius",
         };
     return null;
@@ -90,7 +90,7 @@ export namespace vehicleAdmission {
           axis: bend.radiusField,
           value: bend.radius,
           feasible: { type: "range", minimum: rear, maximum: null, unit: "m" },
-          reason: `a ${bend.radius} m bend at ${bend.seconds} s is tighter than the ${rear} m from the vehicle's root to its axle`,
+          reason: `a ${bend.radius} m bend at ${bend.time} s is tighter than the ${rear} m from the vehicle's root to its axle`,
           fix: "widen the bend",
         };
     return null;
@@ -144,7 +144,7 @@ export namespace vehicleAdmission {
           maximum: Math.sqrt(g * tangent * bend.radius),
           unit: "m/s",
         },
-        reason: `a ${bend.radius} m bend at ${bend.speed} m/s at ${bend.seconds} s leans the vehicle ${leaned} degrees, past its ${vehicle.lean}`,
+        reason: `a ${bend.radius} m bend at ${bend.speed} m/s at ${bend.time} s leans the vehicle ${leaned} degrees, past its ${vehicle.lean}`,
         fix: "lower the speed there or widen the bend",
       };
     }
@@ -166,7 +166,7 @@ export namespace vehicleAdmission {
           axis: step.field,
           value: step.after - step.before,
           feasible: { type: "range", minimum: 0, maximum: 0, unit: "1/m" },
-          reason: `the trajectory's curvature steps from ${step.before} to ${step.after} 1/m at ${step.seconds} s at ${step.speed} m/s, so the steering would jump`,
+          reason: `the trajectory's curvature steps from ${step.before} to ${step.after} 1/m at ${step.time} s at ${step.speed} m/s, so the steering would jump`,
           fix: "join the legs by a clothoid leg, or give the trajectory a transition length",
         };
     return null;

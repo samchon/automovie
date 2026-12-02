@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
     const bound: number = SHARE * body.measure.stature;
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      motion.duration,
+      motion.end,
       rate,
     );
 
@@ -92,7 +92,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
     ) => IAutoMovieVector3[] = prepareRegion(body, motion);
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
-      seconds: 0,
+      time: 0,
       where: "none",
     };
     for (let i: number = 0; i < times.length; i++) {
@@ -134,7 +134,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
       if (value > worst.value)
         worst = {
           value,
-          seconds: t,
+          time: t,
           where: open
             .map(
               (w: IAutoMovieMotionHumanAuditMotion.IWindow): string =>

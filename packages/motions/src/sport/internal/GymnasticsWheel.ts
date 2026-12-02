@@ -178,8 +178,8 @@ export namespace GymnasticsWheel {
       (run: IContactRun): IAutoMovieMotionHumanContactWindow => ({
         part: run.part,
         kind: "plant",
-        from: ratioOf(run.start),
-        to: ratioOf(run.end),
+        start: ratioOf(run.start),
+        end: ratioOf(run.end),
         support: run.support,
       }),
     );

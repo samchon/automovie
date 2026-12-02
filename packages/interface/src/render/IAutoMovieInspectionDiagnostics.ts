@@ -33,7 +33,7 @@ export namespace IAutoMovieInspectionDiagnostics {
    */
   export interface ITime {
     /** Finite seconds from the beginning of the evaluated film. */
-    readonly filmSeconds: number;
+    readonly filmTime: number;
 
     /**
      * Actual zero-based frame index from the delivery schedule, when
@@ -51,7 +51,7 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly path: string;
 
     /** Finite seconds on the owner's shot-local clock. */
-    readonly seconds: number;
+    readonly time: number;
   }
 
   /** The evidence emitted for one occurrence of a named rule. */
@@ -123,10 +123,10 @@ export namespace IAutoMovieInspectionDiagnostics {
   /** A bounded witness interval on the film clock. */
   export interface IInterval {
     /** Lower bound in film seconds. */
-    readonly from: number;
+    readonly start: number;
 
     /** Upper bound in film seconds, at or after the lower bound. */
-    readonly to: number;
+    readonly end: number;
   }
 
   /** A measured quantity and its comparison limit when one applies. */

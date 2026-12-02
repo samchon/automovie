@@ -199,9 +199,9 @@ function planPanToss(
     };
   }
   const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [
-    { at: "shaken", pose: posed(shake.value, 0, 0) },
+    { time: "shaken", pose: posed(shake.value, 0, 0) },
     // The shake: forward and back to the rest, the food freed.
-    { at: "push1", pose: posed(0, 0, 0) },
+    { time: "push1", pose: posed(0, 0, 0) },
     ...names.flatMap(
       (
         toss: ITossNames,
@@ -209,12 +209,12 @@ function planPanToss(
       ): IAutoMovieMotionHumanCustody.IKey<string>[] => {
         const { push, back, lift, lip }: ITossReadings = readings[k]!;
         return [
-          { at: toss.flick, pose: posed(push.value, 0, 0) },
+          { time: toss.flick, pose: posed(push.value, 0, 0) },
           {
-            at: toss.catch,
+            time: toss.catch,
             pose: posed(push.value - back.value, lift.value, lip.value),
           },
-          { at: names[k + 1]?.push ?? "end", pose: posed(0, 0, 0) },
+          { time: names[k + 1]?.push ?? "end", pose: posed(0, 0, 0) },
         ];
       },
     ),

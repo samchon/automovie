@@ -85,7 +85,7 @@ export function prepareHumanLimbBeneath(
         hold: IHold,
       ): IHumanLimbBeneath | undefined =>
         // A track's window keeps both its keys, as the evaluator reads it.
-        hold.track.from <= t && t <= hold.track.to && hold.held(t)
+        hold.track.start <= t && t <= hold.track.end && hold.held(t)
           ? hold.beneath
           : last,
       undefined,

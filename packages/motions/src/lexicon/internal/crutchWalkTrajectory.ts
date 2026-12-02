@@ -138,20 +138,20 @@ export namespace crutchWalkTrajectory {
   export function clock(params: IAutoMovieMotionHumanCrutchWalk): IClock {
     if (params.stations.length === 0)
       return refuse("stations", 0, "a crutch walk needs at least one station");
-    const ready: number = params.stations[0]!.seconds / 4;
+    const ready: number = params.stations[0]!.duration / 4;
     const stations: IStationClock[] = [];
     let start: number = ready;
     for (let i: number = 0; i < params.stations.length; ++i) {
       const station: IAutoMovieMotionHumanAidWalk.IStation =
         params.stations[i]!;
-      if (station.seconds <= 0)
+      if (station.duration <= 0)
         return refuse("stations", i, "the station time must be positive");
       stations.push({
         lift: start,
-        plant: start + ADVANCE * station.seconds,
-        land: start + station.seconds,
+        plant: start + ADVANCE * station.duration,
+        land: start + station.duration,
       });
-      start += station.seconds;
+      start += station.duration;
     }
     return { ready, stations };
   }

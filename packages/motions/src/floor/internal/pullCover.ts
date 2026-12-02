@@ -189,14 +189,14 @@ function act(
               align: "contact",
               freedom: { type: "slab", normal: { x: 0, y: -1, z: 0 } },
             },
-            at: "ready",
+            start: "ready",
           },
           {
             type: "trace",
             path: { type: "polyline", points: ways[side] },
             frame: ROOT,
-            at: "gathered",
-            until: "strokeEnd",
+            start: "gathered",
+            end: "strokeEnd",
           },
         ],
     };
@@ -207,9 +207,9 @@ function act(
       phases,
       side,
       prop: p.prop,
-      from: "start",
-      at: "ready",
-      until: "end",
+      start: "start",
+      time: "ready",
+      end: "end",
     });
   }
   return {

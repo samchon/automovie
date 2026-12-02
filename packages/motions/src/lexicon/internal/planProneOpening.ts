@@ -96,7 +96,7 @@ export function planProneOpening(
   const duration: number =
     strokes * STROKE_SECONDS * Math.sqrt(body.measure.hipHeight / STROKE_HIP);
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    { part: "back", kind: "lie", support: { kind: "ground" }, from: 0, to: 1 },
+    { part: "back", kind: "lie", support: { kind: "ground" }, start: 0, end: 1 },
   ];
   const events: IAutoMovieMotionEvent[] = [];
   // One hand's fixed values: its flat shape against the entry's, its palm
@@ -175,12 +175,12 @@ export function planProneOpening(
       part: `${side}Hand`,
       kind: "plant",
       support: { kind: "ground" },
-      from: contactFrom,
-      to: contactTo,
+      start: contactFrom,
+      end: contactTo,
     });
     events.push(
-      { name: `${side}PalmBearing${index + 1}`, share: contactFrom },
-      { name: `${side}PalmRelease${index + 1}`, share: contactTo },
+      { name: `${side}PalmBearing${index + 1}`, ratio: contactFrom },
+      { name: `${side}PalmRelease${index + 1}`, ratio: contactTo },
     );
   }
 
@@ -242,7 +242,7 @@ export function planProneOpening(
     };
   };
   return {
-    duration,
+    end: duration,
     events,
     contacts,
     base: { kind: "lying" },

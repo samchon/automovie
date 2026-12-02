@@ -49,9 +49,9 @@ export namespace IAutoMovieMotionHumanStep {
     /** The root frame to arrive at; its heading is the facing on arrival. */
     target: IAutoMovieMotionFrameTarget;
     /** The instant the first step lifts. */
-    from: Instant;
+    start: Instant;
     /** The instant the last step lands. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -65,7 +65,7 @@ export namespace IAutoMovieMotionHumanStep {
     /** The impulse, newton-seconds, world. */
     impulse: IAutoMovieVector3;
     /** The instant it acts. */
-    at: Instant;
+    time: Instant;
   }
 
   /**
@@ -101,10 +101,10 @@ export namespace IAutoMovieMotionHumanStep {
     first?: "left" | "right";
 
     /** The instant the first foot lifts. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the first foot lands. */
-    to: Instant;
+    end: Instant;
 
     /**
      * How the other foot follows; it stays where it stood when absent, as a
@@ -167,10 +167,10 @@ export namespace IAutoMovieMotionHumanStep {
     type: "step" | "drag";
 
     /** The instant the foot starts to follow. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it stands again. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -194,7 +194,7 @@ export namespace IAutoMovieMotionHumanStep {
     steps: number;
 
     /** The steps' seconds, from the first lift to the last tread contact. */
-    seconds: number;
+    duration: number;
 
     /** The settle on the last tread after arriving, seconds (`stairs.settle`). */
     settle: number;
@@ -217,7 +217,7 @@ export namespace IAutoMovieMotionHumanStep {
      * move the intermediate steps within this window. The feet hold the last
      * tread from this instant to the phases' end.
      */
-    to: Instant;
+    end: Instant;
   }
 
   /** The base poses to try for a set of goals (`AutoMovieMotionHumanStep.stance`). */
@@ -296,7 +296,7 @@ export namespace IAutoMovieMotionHumanStep {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The four instants of the two swings. */
-    at: IOverAt<Instant>;
+    times: IOverAt<Instant>;
 
     /**
      * The obstacle prop's subject, ahead along the heading; its contacts
@@ -358,7 +358,7 @@ export namespace IAutoMovieMotionHumanStep {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The foot lands across. */
-    at: Instant;
+    time: Instant;
 
     /** The stepping foot. */
     side: AutoMovieHumanSide;
@@ -385,10 +385,10 @@ export namespace IAutoMovieMotionHumanStep {
     partner: string;
 
     /** The following starts; the offset to the partner's root is read here. */
-    from: Instant;
+    start: Instant;
 
     /** The following ends. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -407,10 +407,10 @@ export namespace IAutoMovieMotionHumanStep {
     travel: number;
 
     /** The leading foot leaves. */
-    from: Instant;
+    start: Instant;
 
     /** The leading foot lands. */
-    at: Instant;
+    time: Instant;
 
     /** Both feet are back; the lunge holds to the act's end when absent. */
     back?: Instant;
@@ -528,7 +528,7 @@ export namespace IAutoMovieMotionHumanStep {
     side: AutoMovieHumanSide;
 
     /** Seconds from the first foot's leaving. */
-    seconds: number;
+    time: number;
 
     /** The contact point, world metres. */
     point: IAutoMovieVector3;
@@ -550,10 +550,10 @@ export namespace IAutoMovieMotionHumanStep {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The first foot leaves. */
-    from: Instant;
+    start: Instant;
 
     /** The last foot has landed. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -573,13 +573,13 @@ export namespace IAutoMovieMotionHumanStep {
     lead?: AutoMovieHumanSide;
 
     /** The leading foot leaves. */
-    from: Instant;
+    start: Instant;
 
     /** The leading foot lands. */
-    at: Instant;
+    time: Instant;
 
     /** The trailing foot lands. */
-    to: Instant;
+    end: Instant;
 
     /** Grips taken before `from` and held to `to`; none when absent. */
     hands?: Partial<

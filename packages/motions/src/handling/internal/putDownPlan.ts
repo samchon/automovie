@@ -323,13 +323,13 @@ export function putDownPlan(
         s.part === "leftFoot" || s.part === "rightFoot",
     );
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
       ...(travel.aperture === undefined
         ? []
         : [{ name: "aperture", share: travel.aperture / duration }]),
-      { name: "placed", share: down / duration },
-      { name: "release", share: opened / duration },
+      { name: "placed", ratio: down / duration },
+      { name: "release", ratio: opened / duration },
     ],
     contacts: [
       // Each foot keeps the contact the entry has it in, on the frame it
@@ -342,8 +342,8 @@ export function putDownPlan(
             ): IAutoMovieMotionHumanContactWindow => ({
               part: s.part,
               kind: "plant",
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: s.support,
             }),
           )
@@ -361,8 +361,8 @@ export function putDownPlan(
       {
         part,
         kind: "grip",
-        from: 0,
-        to: down / duration,
+        start: 0,
+        end: down / duration,
         support: { kind: "prop", subject: context.params.prop },
       },
     ],
@@ -374,7 +374,7 @@ export function putDownPlan(
               prop: context.params.prop,
               onto: onto.prop,
               point: onto.point,
-              from: down / duration,
+              start: down / duration,
               // Set exactly on its seat, its own `via` socket on the
               // receiving one, or where it rests from the socket; the hand
               // brings it there.
@@ -389,7 +389,7 @@ export function putDownPlan(
             {
               prop: context.params.prop,
               bone: on.bone,
-              from: down / duration,
+              start: down / duration,
             },
           ],
         }),

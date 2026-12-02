@@ -87,7 +87,7 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The prop's frame in the hand's frame, stored at closure. */
     offset: IAutoMovieRigidTransform;
     /** The second the hold began, since the action's start. */
-    since: number;
+    start: number;
   }
 
   /** Whose custody to read. */
@@ -95,7 +95,7 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The prop. */
     prop: string;
     /** The second, since the action's start. */
-    seconds: number;
+    time: number;
   }
 
   /** A prop's mass, read from its entity bodies. */
@@ -123,9 +123,9 @@ export namespace IAutoMovieMotionHumanCustody {
     /** How the prop is turned; `hand` when absent. */
     orientation?: Orientation;
     /** The instant the carry begins. */
-    from: Instant;
+    start: Instant;
     /** The instant it ends. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -213,17 +213,17 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     through?: IAutoMovieMotionFrameTargetSite;
     /** The instant the hand starts toward the destination. */
-    from: Instant;
+    start: Instant;
     /** The instant the prop bears there. */
-    at: Instant;
+    time: Instant;
     /**
      * The instant the hand lets go and custody passes, after holding the prop
      * still at the destination from `at` (a jacket held open while the wearer
      * threads the sleeves); `at` when absent.
      */
-    until?: Instant;
+    holdEnd?: Instant;
     /** The instant the hand has opened and retracted. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -279,7 +279,7 @@ export namespace IAutoMovieMotionHumanCustody {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The instant the prop holds this pose. */
-    at: Instant;
+    time: Instant;
     /** The prop's pose in the path's frame. */
     pose: IAutoMovieRigidTransform;
   }
@@ -300,9 +300,9 @@ export namespace IAutoMovieMotionHumanCustody {
     /** What that hand may move freely on the site (a slide along a shaft). */
     freedom: IAutoMovieMotionContactFreedom;
     /** The instant its grip closes; the path's first key when absent. */
-    from?: Instant;
+    start?: Instant;
     /** The instant it lets go; it holds past the action when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /**
@@ -357,9 +357,9 @@ export namespace IAutoMovieMotionHumanCustody {
     /** How the prop moves in or with the hand. */
     move: IRegripMove;
     /** The instant the move starts. */
-    from: Instant;
+    start: Instant;
     /** The instant it ends, the new grip closed. */
-    to: Instant;
+    end: Instant;
   }
 
   /** How a held prop moves in or with its hand. */
@@ -422,9 +422,9 @@ export namespace IAutoMovieMotionHumanCustody {
      * earlier launch's rebound (a dribble's next push), before `at`. They hold
      * it as the action enters when absent.
      */
-    from?: Instant;
+    start?: Instant;
     /** The release instant: custody ends and the flight begins. */
-    at: Instant;
+    time: Instant;
     /** Where the prop goes. */
     aim: IAim<Instant>;
   }
@@ -445,7 +445,7 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The hand that opens on the launcher. */
     side: AutoMovieHumanSide;
     /** The loosing instant. */
-    at: Instant;
+    time: Instant;
     /** The prop's point its line leaves from (the nock). */
     from: string;
     /** The prop's point its line runs to (the tip). */
@@ -473,7 +473,7 @@ export namespace IAutoMovieMotionHumanCustody {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The body is cradled. */
-    at: Instant;
+    time: Instant;
 
     /** The carried body's subject. */
     prop: string;
@@ -508,7 +508,7 @@ export namespace IAutoMovieMotionHumanCustody {
     effector: IAutoMovieMotionHumanEffector;
 
     /** The instant of impact. */
-    at: Instant;
+    time: Instant;
 
     /** Where the prop goes: an aim as `launch`'s, or a rebound. */
     aim: IStrikeAim;
@@ -538,10 +538,10 @@ export namespace IAutoMovieMotionHumanCustody {
     side: AutoMovieHumanSide;
 
     /** The bend starts. */
-    from: Instant;
+    start: Instant;
 
     /** The bend ends. */
-    to: Instant;
+    end: Instant;
   }
 
   /** `seize`'s inputs. */
@@ -564,7 +564,7 @@ export namespace IAutoMovieMotionHumanCustody {
     grip?: AutoMovieGripKind;
 
     /** The grip closes and the holder's hand opens. */
-    at: Instant;
+    time: Instant;
   }
 
   /** `cede`'s inputs. */
@@ -581,7 +581,7 @@ export namespace IAutoMovieMotionHumanCustody {
     to: string;
 
     /** The hand opens. */
-    at: Instant;
+    time: Instant;
   }
 
   /** `depth`'s inputs. */
@@ -650,10 +650,10 @@ export namespace IAutoMovieMotionHumanCustody {
     freedom?: IAutoMovieMotionContactFreedom;
 
     /** The grip closes; it holds as the act enters when absent. */
-    from?: Instant;
+    start?: Instant;
 
     /** The grip opens; it holds past the act when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /** The load, the way it is moved and the handles' height (`haulLean`). */
@@ -704,10 +704,10 @@ export namespace IAutoMovieMotionHumanCustody {
     frame?: IAutoMovieMotionFrameTarget;
 
     /** The hands are on the handles and the carrier starts. */
-    from: Instant;
+    start: Instant;
 
     /** The carrier stops. */
-    to: Instant;
+    end: Instant;
 
     /** The hands let go, at or after `to`; they hold past the act when absent. */
     release?: Instant;
@@ -755,16 +755,16 @@ export namespace IAutoMovieMotionHumanCustody {
     point?: IAutoMovieMotionFrameTarget;
 
     /** The wind-up starts. */
-    from: Instant;
+    start: Instant;
 
     /** The wind-up is fullest; the style's share of the swing when absent. */
     back?: Instant;
 
     /** The prop leaves the hand. */
-    at: Instant;
+    time: Instant;
 
     /** The arm has followed through and is back. */
-    to: Instant;
+    end: Instant;
   }
 
   /** Where a tossed prop goes. */
@@ -816,7 +816,7 @@ export namespace IAutoMovieMotionHumanCustody {
     lead?: AutoMovieHumanSide;
 
     /** The first throw starts. */
-    from: Instant;
+    start: Instant;
   }
 
   /** A carried load and the walk it slows (`pace`). */

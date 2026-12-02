@@ -143,14 +143,14 @@ function planSwimImmersed(
             ? bones
             : poseBones(
                 body,
-                resolveHumanPosture(body, keys.posture(ratio * keys.duration))
+                resolveHumanPosture(body, keys.posture(ratio * keys.end))
                   .pose,
               ),
         direction,
         waterAtShape,
       );
     return {
-      duration,
+      end: duration,
       events: keys.events,
       contacts: keys.contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -161,7 +161,7 @@ function planSwimImmersed(
           shape: "linear",
         });
         const key: IAutoMovieMotionHumanPosture = keys.posture(
-          ratio * keys.duration,
+          ratio * keys.end,
         );
         return {
           ...key,
@@ -191,8 +191,8 @@ function planSwimImmersed(
     duration,
   );
   return {
-    duration,
-    events: [{ name: "afloat", share: 0 }],
+    end: duration,
+    events: [{ name: "afloat", ratio: 0 }],
     contacts: [],
     posture: (t: number): IAutoMovieMotionHumanPosture => ({
       ...shape,

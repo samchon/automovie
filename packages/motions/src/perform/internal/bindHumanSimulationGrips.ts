@@ -217,11 +217,11 @@ function steps(
 ): readonly [number, number] {
   const start: number = Math.max(
     segment.entryTime,
-    segment.start + window.from * segment.motion.duration,
+    segment.offset + window.start * segment.motion.end,
   );
   const end: number = Math.min(
     segment.end,
-    segment.start + window.to * segment.motion.duration,
+    segment.offset + window.end * segment.motion.end,
   );
   const first: number = Math.max(
     1,

@@ -218,7 +218,7 @@ export function stretchCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.25, [
+        times: TouchVerdicts.times(performance.end, 0.25, [
           [reach, "reachEnd"],
           [release, "release"],
         ]),

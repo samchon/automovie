@@ -65,7 +65,7 @@ export function stickStrike(
       fix: `name the fixed ${struck.axis}`,
     });
   if (
-    struckSurface(context.prop(struck.subject), context.start, struck.site) ===
+    struckSurface(context.prop(struck.subject), context.offset, struck.site) ===
     undefined
   )
     throw new AutoMovieMotionHumanRefusal({
@@ -142,17 +142,17 @@ export function stickStrike(
           {
             type: "goal",
             goal: { effector: face, target: raised },
-            at: "ready",
+            start: "ready",
           },
           {
             type: "goal",
             goal: { effector: face, target: surface },
-            at: "contact1",
+            start: "contact1",
           },
           {
             type: "goal",
             goal: { effector: face, target: raised },
-            at: "recover",
+            start: "recover",
           },
         ],
         back: "end",
@@ -161,8 +161,8 @@ export function stickStrike(
         phases,
         prop: stick,
         sides: [hand],
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
       AutoMovieMotionHumanCustody.tool(context, {
         prop: stick,

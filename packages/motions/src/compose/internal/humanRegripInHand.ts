@@ -38,7 +38,7 @@ export function prepareHumanRegripInHand(
   const { hand } = humanRegripStill(context, side);
   const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const read: IAutoMovieMotionHumanProp = reader.prop;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start);
+  const frame: IAutoMovieRigidTransform = reader.frame(context.offset);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );

@@ -60,8 +60,8 @@ export function planVehicleDive(
       depth: body.measure.thighRadius,
       spread: body.measure.hipHalfWidth,
     },
-    context.start,
-    context.start + (p.horizon ?? 6),
+    context.offset,
+    context.offset + (p.horizon ?? 6),
   );
   if (arrival === undefined)
     throw vehicleFront.refusal(
@@ -104,11 +104,11 @@ export function planVehicleDive(
   );
   let clearing: number | undefined;
   for (
-    let k: number = Math.ceil(leap.duration / vehicleFront.STEP);
+    let k: number = Math.ceil(leap.end / vehicleFront.STEP);
     k >= 0;
     k--
   ) {
-    const t: number = Math.min(leap.duration, k * vehicleFront.STEP);
+    const t: number = Math.min(leap.end, k * vehicleFront.STEP);
     if (!clear(t)) break;
     clearing = t;
   }
@@ -120,7 +120,7 @@ export function planVehicleDive(
       reason: `a dive to the ${side} never leaves ${p.vehicle}'s width`,
       fix: "dive to the other side, or stand nearer the edge of the car's path",
     });
-  const delay: number = arrival - context.start - clearing;
+  const delay: number = arrival - context.offset - clearing;
   if (delay < 0)
     throw vehicleFront.refusal(
       p.vehicle,
@@ -128,10 +128,10 @@ export function planVehicleDive(
     );
 
   // The dive, shifted to start `delay` after the action's start.
-  const duration: number = delay + leap.duration;
+  const duration: number = delay + leap.end;
   const shift: (share: number) => number = prepareShift(
     delay,
-    leap.duration,
+    leap.end,
     duration,
   );
   const contacts: IAutoMovieMotionHumanContactWindow[] = leap.contacts.map(
@@ -139,29 +139,29 @@ export function planVehicleDive(
       window: IAutoMovieMotionHumanContactWindow,
     ): IAutoMovieMotionHumanContactWindow => ({
       ...window,
-      from: window.from === 0 ? 0 : shift(window.from),
-      to: shift(window.to),
+      start: window.start === 0 ? 0 : shift(window.start),
+      end: shift(window.end),
     }),
   );
   return {
     ...leap,
-    duration,
+    end: duration,
     events: [
       ...leap.events.map(
         (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
           ...event,
-          share: shift(event.share),
+          ratio: shift(event.ratio),
         }),
       ),
-      { name: "arrival", share: (arrival - context.start) / duration },
+      { name: "arrival", ratio: (arrival - context.offset) / duration },
     ],
     contacts,
     ...(leap.physicalWindow === undefined || leap.physicalWindow === null
       ? {}
       : {
           physicalWindow: {
-            from: delay + leap.physicalWindow.from,
-            to: delay + leap.physicalWindow.to,
+            start: delay + leap.physicalWindow.start,
+            end: delay + leap.physicalWindow.end,
           },
         }),
     base: { kind: "lying" },

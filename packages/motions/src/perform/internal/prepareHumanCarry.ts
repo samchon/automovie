@@ -39,22 +39,22 @@ export function prepareHumanCarry(
       const captured: number =
         held.source === undefined
           ? -Infinity
-          : Math.max(held.from, held.source.end);
+          : Math.max(held.start, held.source.end);
       return {
         held,
         side: held.side,
         riding: held.riding === true,
-        start: held.from,
+        start: held.start,
         captured,
         // Captured at the carrier's own second, from an action that ends
         // before it.
         opens: held.source === undefined || held.source.end < segment.end,
         end:
           held.riding === true
-            ? held.until + HumanSegmentClock.FADE
-            : segment.entryTime < held.until
+            ? held.end + HumanSegmentClock.FADE
+            : segment.entryTime < held.end
               ? Infinity
-              : held.until,
+              : held.end,
       };
     });
   return (t: number): readonly IAutoMovieMotionHumanSegment.IHeld[] => {

@@ -70,7 +70,7 @@ export function humanTrickSchedule(
         i: number,
       ): IAutoMovieMotionEvent => ({
         name: `${figure.kind}:${i}`,
-        share: (starts[i]! + figure.transfer) / duration,
+        ratio: (starts[i]! + figure.transfer) / duration,
       }),
     ),
     at: (t: number): humanTrickSchedule.IAt => {

@@ -18,10 +18,10 @@ export namespace IAutoMovieMotionHumanBowlingSlide {
     distance: number;
 
     /** Action-local slide onset in seconds, strictly after zero. */
-    from: number;
+    start: number;
 
     /** Action-local slide end in seconds, after onset and before `seconds`. */
-    to: number;
+    end: number;
 
     /** Total action-local seconds, including the recovery plant. */
     duration: number;

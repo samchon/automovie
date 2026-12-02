@@ -111,13 +111,13 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPull<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start,
@@ -152,8 +152,8 @@ export namespace AutoMovieMotionHumanForce {
           newtons: AutoMovieEngineVector3.scale(direction, -props.force),
           at: props.at,
         },
-        from: props.from,
-        to: props.to,
+        start: props.start,
+        end: props.end,
       }),
       prepareHumanPart({
         forces: humanForceExchangeSustained({
@@ -188,13 +188,13 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IUnbalance<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.until);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "until",
-        value: props.until,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start,
@@ -208,7 +208,7 @@ export namespace AutoMovieMotionHumanForce {
     const direction: IAutoMovieVector3 = horizontal(props.direction);
     const partner: IHumanForceExchangeStance = humanForceExchangePartner(
       context.performer(props.subject),
-      context.start + start,
+      context.offset + start,
     );
     return pull(context, {
       phases: props.phases,
@@ -220,10 +220,10 @@ export namespace AutoMovieMotionHumanForce {
         mass: partner.model.mass,
         frequency: partner.frequency,
         edge: humanForceExchangeEdge(partner.centre, direction, partner.base),
-        seconds: end - start,
+        duration: end - start,
       }),
-      from: props.from,
-      to: props.until,
+      start: props.start,
+      end: props.end,
     });
   }
 
@@ -262,13 +262,13 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start,
@@ -284,7 +284,7 @@ export namespace AutoMovieMotionHumanForce {
       entry.root,
       humanForceExchangeEntry(context, {
         posture: entry,
-        seconds: context.start + start,
+        seconds: context.offset + start,
         partner: props.partner,
         fulcrum: props.fulcrum,
         on: props.on,
@@ -293,15 +293,15 @@ export namespace AutoMovieMotionHumanForce {
     const keys: readonly { time: number; value: IAutoMovieVector3 }[] = [
       { time: start, value: entry.root },
       { time: end, value: entered },
-      ...(props.phases.duration > end
-        ? [{ time: props.phases.duration, value: entered }]
+      ...(props.phases.end > end
+        ? [{ time: props.phases.end, value: entered }]
         : []),
     ];
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
           from: start,
-          to: props.phases.duration,
+          to: props.phases.end,
           position: keys.map(
             ({ time, value }): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
               type: "stop",
@@ -361,8 +361,8 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IRespond<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
       context,
       start,
@@ -376,7 +376,7 @@ export namespace AutoMovieMotionHumanForce {
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start + decisive,
@@ -394,11 +394,11 @@ export namespace AutoMovieMotionHumanForce {
         context,
         [
           ...influenceKeyTimes(
-            { from: start, to: decided, rise: 0, fall: 0, peak: 1 },
+            { start: start, end: decided, rise: 0, fall: 0, peak: 1 },
             true,
           ),
           ...influenceKeyTimes(
-            { from: decided, to: end, rise: 0, fall: 0, peak: 1 },
+            { start: decided, end: end, rise: 0, fall: 0, peak: 1 },
             true,
           ).slice(1),
         ].map((key: IInfluenceKeyTime): IHumanChangeKey => {
@@ -418,7 +418,7 @@ export namespace AutoMovieMotionHumanForce {
       events: [
         {
           name: answered.outcome === "resist" ? "braced" : "kuzushi",
-          share: decided / props.phases.duration,
+          ratio: decided / props.phases.end,
         },
       ],
     });
@@ -446,12 +446,12 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanForce.IResponse {
     const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
       context,
-      props.from,
+      props.start,
       props.pivot === undefined ? props.outcome : "drawn",
     );
     const read: IAutoMovieMotionHumanForce.IResponse = {
       outcome: answered.outcome,
-      onset: answered.onset,
+      start: answered.onset,
       ends: answered.onset + answered.span,
       braced: answered.braced,
       broken: answered.broken,
@@ -497,8 +497,8 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const duration: number = props.phases.duration;
+    const start: number = props.phases.time(props.start);
+    const duration: number = props.phases.end;
     const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
       context,
       start,
@@ -596,14 +596,14 @@ export namespace AutoMovieMotionHumanForce {
           part: "back",
           kind: "bear",
           region: props.on ?? "abdomen",
-          from: broken / duration,
-          to: (broken + thrown.release) / duration,
+          start: broken / duration,
+          end: (broken + thrown.release) / duration,
           support: { kind: "person", subject: props.by, region: props.fulcrum },
         },
       ],
       events: [
-        { name: "release", share: (broken + thrown.release) / duration },
-        { name: "land", share: land / duration },
+        { name: "release", ratio: (broken + thrown.release) / duration },
+        { name: "land", ratio: land / duration },
       ],
     });
   }
@@ -757,7 +757,7 @@ export namespace AutoMovieMotionHumanForce {
   export function breaking(
     props: IAutoMovieMotionHumanForce.IBreakingProps,
   ): number {
-    const { mass, frequency, edge, seconds } = props;
+    const { mass, frequency, edge, duration: seconds } = props;
     const positive: readonly {
       axis: keyof IAutoMovieMotionHumanForce.IBreakingProps;
       value: number;

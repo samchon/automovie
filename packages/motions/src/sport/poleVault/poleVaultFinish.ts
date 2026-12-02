@@ -150,9 +150,9 @@ export function poleVaultFinish(
   const pad: IHumanMaterialContactSite | undefined =
     reader === undefined
       ? undefined
-      : humanMaterialContactPrepare(reader, "surface", context.start + release);
+      : humanMaterialContactPrepare(reader, "surface", context.offset + release);
   const surface: number =
-    pad?.at(context.start + release).frame.position.y ??
+    pad?.at(context.offset + release).frame.position.y ??
     (p.on === undefined
       ? 0
       : WorkoutSupport.at(context, { prop: p.on, affordance: "surface" }).y);
@@ -168,8 +168,8 @@ export function poleVaultFinish(
       : humanMaterialContactStill(
           reader!,
           pad,
-          context.start + release,
-          context.start + release + fallen + GymnasticsMat.HOLD,
+          context.offset + release,
+          context.offset + release + fallen + GymnasticsMat.HOLD,
         );
   const material: ReturnType<typeof humanMaterialContactArrival> =
     descent === undefined || exterior === undefined
@@ -179,7 +179,7 @@ export function poleVaultFinish(
           (
             time: number,
           ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined =>
-            exterior(flying(time), descent.at(context.start + release + time)),
+            exterior(flying(time), descent.at(context.offset + release + time)),
         );
   if (pad !== undefined && material === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -227,7 +227,7 @@ export function poleVaultFinish(
             t: number,
           ): number => {
             const face: IHumanMaterialContactFace = pad.at(
-              context.start + release + down + t,
+              context.offset + release + down + t,
             );
             const bearing:
               | IAutoMovieMotionHumanContactWindow.IMaterial
@@ -270,8 +270,8 @@ export function poleVaultFinish(
       return {
         part: hand.side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
-        from: 0,
-        to: release / duration,
+        start: 0,
+        end: release / duration,
         support: { kind: "prop", subject: p.pole },
         inHand: (share: number): IAutoMovieRigidTransform =>
           share * release < off
@@ -285,8 +285,8 @@ export function poleVaultFinish(
     {
       part: "back",
       kind: "lie",
-      from: touchdown / duration,
-      to: 1,
+      start: touchdown / duration,
+      end: 1,
       support:
         pad?.support ??
         (p.on === undefined
@@ -296,11 +296,11 @@ export function poleVaultFinish(
     },
   ];
   const events: IAutoMovieMotionEvent[] = [
-    { name: "takeoff", share: off / duration },
-    { name: "release", share: release / duration },
-    { name: "touchdown", share: touchdown / duration },
-    { name: "settled", share: settled / duration },
-    { name: "relax", share: settled / duration },
+    { name: "takeoff", ratio: off / duration },
+    { name: "release", ratio: release / duration },
+    { name: "touchdown", ratio: touchdown / duration },
+    { name: "settled", ratio: settled / duration },
+    { name: "relax", ratio: settled / duration },
   ];
 
   // The released pole leaves its held frame on the grip with the velocity
@@ -329,7 +329,7 @@ export function poleVaultFinish(
   );
   const launch: IAutoMovieMotionPropLaunch = {
     prop: p.pole,
-    seconds: release,
+    time: release,
     point: poleFrame.position,
     velocity: AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(ahead, omega * arm.y),
@@ -349,14 +349,14 @@ export function poleVaultFinish(
     (articulation: string, k: number): IAutoMovieMotionPropDrive => ({
       prop: p.pole,
       articulation,
-      from: off / duration,
-      to: release / duration,
+      start: off / duration,
+      end: release / duration,
       travel: (t: number): number =>
         bow * bend.turn(k, Math.min(swing.duration, Math.max(0, t - off))),
     }),
   );
   return {
-    duration,
+    end: duration,
     events,
     contacts,
     launches: [launch],

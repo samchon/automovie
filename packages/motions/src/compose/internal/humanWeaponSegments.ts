@@ -44,8 +44,8 @@ export function humanWeaponSegments(
       tail,
       radius,
       ...(tailRadius === radius ? {} : { tailRadius }),
-      from: start,
-      to: end,
+      start: start,
+      end: end,
       speed: Infinity,
     };
   }

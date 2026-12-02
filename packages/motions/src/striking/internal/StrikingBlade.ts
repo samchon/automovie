@@ -156,7 +156,7 @@ export namespace StrikingBlade {
   ): IAutoMovieMotionHumanActionPlan {
     const { tool, clock }: IAutoMovieMotionHumanStrikingBlade.IStroke = stroke;
     const body: IAutoMovieMotionHumanBody = context.body;
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
     const left: boolean = tool.side === "left";
     const other: AutoMovieHumanSide = left ? "right" : "left";
     const upperArm: number = left
@@ -212,7 +212,7 @@ export namespace StrikingBlade {
         : StrikingSupport.prepareGoal(body, tool);
     const turn: number = stroke.turn ?? 0;
     const turnedBy: ReturnType<typeof prepareTurned> = prepareTurned(turn);
-    const strokeAt: number = clock.at("stroke");
+    const strokeAt: number = clock.time("stroke");
 
     // The hand as displayed at the entry, kept relative to the root so it
     // travels with an advance.
@@ -281,7 +281,7 @@ export namespace StrikingBlade {
     // from where the stroke left it to the path's start, the on-guard
     // line it attacked from, and keeps it there: the recovery of a fencing
     // attack ends on guard, not in the hold the blade was taken up in.
-    const relaxAt: number = along === true ? clock.at("relax") : 0;
+    const relaxAt: number = along === true ? clock.time("relax") : 0;
     const recovered: number = along === true ? progressAt(relaxAt) : 0;
     function frame(
       posture: IAutoMovieMotionHumanPosture,
@@ -418,7 +418,7 @@ export namespace StrikingBlade {
       };
     }
     return {
-      duration,
+      end: duration,
       events: clock.events(),
       contacts: [
         ...base.contacts,

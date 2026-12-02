@@ -63,7 +63,7 @@ export namespace HumanGraspDemand {
   ) => IAutoMovieMotionHumanActionLaw.IGrip {
     const held: IAutoMovieMotionHumanPropReader = context.prop(prop);
     const world: IAutoMovieRigidTransform =
-      closure ?? held.frame(context.start);
+      closure ?? held.frame(context.offset);
     const affordances: readonly IAutoMovieAffordance[] =
       held.prop.affordances ?? [];
     return (

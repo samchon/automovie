@@ -42,7 +42,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
   /** A leg of a flight after its first contact. */
   export interface ILeg {
     /** Seconds since the launch it begins. */
-    from: number;
+    start: number;
 
     /** The engine's segment, its times since the launch. */
     segment: IAutoMovieProjectileContinue.ISegment;
@@ -50,11 +50,11 @@ export namespace IAutoMovieMotionHumanPropOutcome {
     /**
      * The segment, prepared once with the leg.
      *
-     * @param seconds Seconds since the launch, at or after the leg's start and
+     * @param t Seconds since the launch, at or after the leg's start and
      *   before its end.
      * @returns The centre's state.
      */
-    at: (seconds: number) => IAutoMovieProjectileState;
+    at: (t: number) => IAutoMovieProjectileState;
 
     /** Seconds since the launch it ends at a contact; Infinity when it does not. */
     end: number;

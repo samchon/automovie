@@ -74,7 +74,7 @@ export function humanPlacedArm(
     sphere === undefined
       ? undefined
       : prepareHumanPalmOnSpherePlace(sphere.radius);
-  const key: string = `placed:${props.side}:${props.from}:${props.to}`;
+  const key: string = `placed:${props.side}:${props.start}:${props.end}`;
   let taken: readonly number[] = axes.map(
     (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
   );
@@ -82,8 +82,8 @@ export function humanPlacedArm(
     humanArmCarryCarried({
       body: props.body,
       side: props.side,
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
       rest: props.rest,
       weight: props.weight,
       ...(props.span === undefined ? {} : { span: props.span }),
@@ -126,11 +126,11 @@ export function humanPlacedArm(
         // nothing: its goal keeps the wrist where the held frame puts it,
         // and asks no turn, surface contact or task limit of the hand.
         const released: boolean =
-          sphere?.until !== undefined && t > sphere.until;
+          sphere?.end !== undefined && t > sphere.end;
         // The release is the hand's last touch of the sphere, met exactly
         // (`IAutoMovieHumanLimbGoal.touch`).
         const touching: boolean =
-          sphere?.until !== undefined && t === sphere.until;
+          sphere?.end !== undefined && t === sphere.end;
         function written(values: readonly number[]): IAutoMovieHumanLimbGoal {
           const held: IAutoMovieHumanLimbGoal = placed(values);
           if (touching) return { ...held, touch: true };
@@ -162,8 +162,8 @@ export function humanPlacedArm(
     humanHandShape({
       side: props.side,
       shape,
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
       weight: props.weight,
     }),
   ];

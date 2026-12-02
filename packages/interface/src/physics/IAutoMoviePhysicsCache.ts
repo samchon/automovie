@@ -88,7 +88,7 @@ export interface IAutoMoviePhysicsCache {
   readonly rate: number;
 
   /** Complete film seconds. */
-  readonly duration: number;
+  readonly end: number;
 
   /**
    * Read local seconds in [0,duration] without advancing a solver.
@@ -104,7 +104,7 @@ export interface IAutoMoviePhysicsCache {
    * nor starts with the velocity before a blow. Throws for invalid time or
    * unavailable bounding frames.
    */
-  at(seconds: number): IAutoMoviePhysicalFrame;
+  at(t: number): IAutoMoviePhysicalFrame;
 
   /**
    * Return the last causal ownership event for body/bone at or before finite
@@ -114,6 +114,6 @@ export interface IAutoMoviePhysicsCache {
   ownershipAt(
     body: string,
     bone: string,
-    seconds: number,
+    t: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"];
 }

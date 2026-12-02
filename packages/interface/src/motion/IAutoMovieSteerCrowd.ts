@@ -21,10 +21,10 @@ export namespace IAutoMovieSteerCrowd {
     obstacles?: readonly IAutoMovieCrowdAgent.IObstacle[];
 
     /** The first film second. */
-    from: number;
+    start: number;
 
     /** The last film second, after ifromi. */
-    to: number;
+    end: number;
 
     /**
      * The integrator's step, seconds;
@@ -60,7 +60,7 @@ export namespace IAutoMovieSteerCrowd {
     speed: number;
 
     /** The film second the panic begins; the pass's first when absent. */
-    from?: number;
+    start?: number;
   }
 
   /** The law object of {@link IProps}. */

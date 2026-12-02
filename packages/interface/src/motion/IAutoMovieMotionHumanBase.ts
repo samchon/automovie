@@ -225,13 +225,13 @@ export namespace IAutoMovieMotionHumanBase {
     via?: readonly IAutoMovieMotionFrameTarget[];
 
     /** The instant the body leaves the posture it had before. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The instant the body holds the posture, later than `from`; from then on
      * it rides the frame.
      */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -278,7 +278,7 @@ export namespace IAutoMovieMotionHumanBase {
      * The instant the stance is reached. The move into it opens at the instant
      * of the stance before, or at the action's start for the first.
      */
-    at: Instant;
+    time: Instant;
 
     /** The holds, at least one. */
     holds: readonly IAutoMovieMotionHumanBase.IHold[];
@@ -423,7 +423,7 @@ export namespace IAutoMovieMotionHumanBase {
      * Action progress; the declared final base takes precedence at share >= 1 -
      * 1e-9.
      */
-    share: number;
+    ratio: number;
   }
 
   /**
@@ -561,7 +561,7 @@ export namespace IAutoMovieMotionHumanBase {
      * The instant the body stands on it and walks on from; the first leg ends
      * at or before it, and the second fits between it and `to`.
      */
-    at: Instant;
+    time: Instant;
   }
 
   /**
@@ -577,13 +577,13 @@ export namespace IAutoMovieMotionHumanBase {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the first step starts. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The instant by which the body has arrived; at or after the route's
      * seconds past `from`.
      */
-    to: Instant;
+    end: Instant;
 
     /**
      * A frame the body stands on at an instant, as a helper keeps beside a
@@ -597,7 +597,7 @@ export namespace IAutoMovieMotionHumanBase {
   /** A route's measure (`AutoMovieMotionHumanBase.route`). */
   export interface IRouted {
     /** Seconds from the first step to rest on the arrival frame. */
-    seconds: number;
+    duration: number;
 
     /** Heel strikes of both feet, the closing step included. */
     steps: number;
@@ -637,7 +637,7 @@ export namespace IAutoMovieMotionHumanBase {
     posture: FloorPosture;
 
     /** The instant the body arrives in it. */
-    at: Instant;
+    time: Instant;
   }
 
   /**
@@ -653,7 +653,7 @@ export namespace IAutoMovieMotionHumanBase {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the body starts down from its entry. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The floor postures in order, at least one, at rising instants after
@@ -683,7 +683,7 @@ export namespace IAutoMovieMotionHumanBase {
     stage: RiseStage;
 
     /** The instant the body arrives in it. */
-    at: Instant;
+    time: Instant;
   }
 
   /**
@@ -699,7 +699,7 @@ export namespace IAutoMovieMotionHumanBase {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the body starts up from its entry. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The stances in order, at least one, at rising instants after `from`; the
@@ -742,7 +742,7 @@ export namespace IAutoMovieMotionHumanBase {
     rise?: boolean;
 
     /** The instant the body leaves its entry. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The instants the body arrives in each posture after its entry, each
@@ -755,7 +755,7 @@ export namespace IAutoMovieMotionHumanBase {
      *
      * The last posture holds to the act's end.
      */
-    at: readonly Instant[];
+    times: readonly Instant[];
   }
 
   /**
@@ -770,7 +770,7 @@ export namespace IAutoMovieMotionHumanBase {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant when the body begins to crouch. */
-    from: Instant;
+    start: Instant;
 
     /** The instant when the tuck is reached and the turn begins. */
     tucked: Instant;
@@ -798,7 +798,7 @@ export namespace IAutoMovieMotionHumanBase {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the body starts to settle onto its hands and feet. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the body finishes settling and starts travelling. */
     settled: Instant;
@@ -812,7 +812,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The act's instants. */
-    at: ISitDownAt<Instant>;
+    times: ISitDownAt<Instant>;
 
     /** The seat. */
     seat: IAutoMovieMotionHumanSeated.ISeat;
@@ -871,7 +871,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The act's instants. */
-    at: IStandUpAt<Instant>;
+    times: IStandUpAt<Instant>;
 
     /** Where the hands push off; `thighs` when absent. */
     push?: "thighs" | "armrests" | "none";
@@ -906,7 +906,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The act's instants. */
-    at: IKneelDownAt<Instant>;
+    times: IKneelDownAt<Instant>;
 
     /** One knee or both. */
     knees: "one" | "both";
@@ -959,7 +959,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The act's instants. */
-    at: IScootAt<Instant>;
+    times: IScootAt<Instant>;
 
     /** Metres along the seat, positive toward `side`. */
     by: number;
@@ -985,7 +985,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The instant the brace is set. */
-    at: Instant;
+    time: Instant;
 
     /** What the brace meets; `impact` when absent. */
     kind?: "impact" | "push" | "catchBody";
@@ -1000,7 +1000,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The act's instants. */
-    at: IDescentAt<Instant>;
+    times: IDescentAt<Instant>;
 
     /** The hand's target. */
     goal: IAutoMovieMotionFrameTarget;
@@ -1035,7 +1035,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The act's instants. */
-    at: IDescentAt<Instant>;
+    times: IDescentAt<Instant>;
 
     /** Metres the hips lower, positive. */
     depth: number;
@@ -1047,10 +1047,10 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The footwork starts. */
-    from: Instant;
+    start: Instant;
 
     /** The footwork ends. */
-    to: Instant;
+    end: Instant;
 
     /** The footfalls, in order. */
     steps: readonly IFootfall<Instant>[];
@@ -1076,7 +1076,7 @@ export namespace IAutoMovieMotionHumanBase {
     leave?: Instant;
 
     /** The foot lands. */
-    at: Instant;
+    time: Instant;
 
     /** The bearing point: origin on it, +Y its normal, +Z the foot's heading. */
     target: IAutoMovieMotionFrameTarget;
@@ -1093,7 +1093,7 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The instant. */
-    at: Instant;
+    time: Instant;
 
     /** Metres the hips lower, positive. */
     depth: number;
@@ -1108,10 +1108,10 @@ export namespace IAutoMovieMotionHumanBase {
     route: readonly IAutoMovieVector3[];
 
     /** The flight starts. */
-    from: Instant;
+    start: Instant;
 
     /** The flight ends. */
-    to: Instant;
+    end: Instant;
 
     /** Plant both feet at the route's end; false when absent. */
     land?: boolean;
@@ -1123,7 +1123,7 @@ export namespace IAutoMovieMotionHumanBase {
   >
     extends IProps<Instant> {
     /** The act's instants. */
-    at: ISitDownAt<Instant>;
+    times: ISitDownAt<Instant>;
 
     /** The seated partner's subject. */
     partner: string;
@@ -1147,10 +1147,10 @@ export namespace IAutoMovieMotionHumanBase {
     gap?: number;
 
     /** The slide starts. */
-    from: Instant;
+    start: Instant;
 
     /** The body rests against the partner. */
-    to: Instant;
+    end: Instant;
   }
 
   /** The crab walk's timing and shape (`AutoMovieMotionHumanBase.CRAB`). */
@@ -1256,10 +1256,10 @@ export namespace IAutoMovieMotionHumanBase {
     kind?: "bear" | "grip";
 
     /** The instant it lands; borne from the act's start when absent. */
-    from?: Instant;
+    start?: Instant;
 
     /** The instant it leaves; borne to the act's end when absent. */
-    to?: Instant;
+    end?: Instant;
 
     /** Metres the part lifts clear between two contacts; 0.05 when absent. */
     lift?: number;
@@ -1285,7 +1285,7 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The instant of the posture. */
-    at: Instant;
+    time: Instant;
 
     /** The body's tilt and turn and its joint angles, degrees. */
     posture: IAutoMovieMotionHumanExerciseKey.IKey;
@@ -1303,13 +1303,13 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
     /** The body leaves its stance. */
-    from: Instant;
+    start: Instant;
 
     /** The palms land. */
     palms: Instant;
 
     /** The body rests in the posture. */
-    to: Instant;
+    end: Instant;
 
     /** Hands and knees, or face down; `quadruped` when absent. */
     posture?: "quadruped" | "prone";
@@ -1339,10 +1339,10 @@ export namespace IAutoMovieMotionHumanBase {
     on?: AutoMovieHumanoidRegion;
 
     /** The turn starts. */
-    from: Instant;
+    start: Instant;
 
     /** The body is at rest. */
-    to: Instant;
+    end: Instant;
 
     /** The whole-body shape it turns in; its entry shape when absent. */
     posture?: IAutoMovieMotionHumanExerciseKey.IKey;
@@ -1367,10 +1367,10 @@ export namespace IAutoMovieMotionHumanBase {
     part: "seat" | "back" | "front" | "leftHip" | "rightHip";
 
     /** The body lands on the part. */
-    from: Instant;
+    start: Instant;
 
     /** The body has stopped, at or after the friction stop. */
-    to: Instant;
+    end: Instant;
 
     /**
      * The velocity at `from`, world metres per second; the entering motion's
@@ -1423,10 +1423,10 @@ export namespace IAutoMovieMotionHumanBase {
     speed: number;
 
     /** The glide starts. */
-    from: Instant;
+    start: Instant;
 
     /** The glide ends. */
-    to: Instant;
+    end: Instant;
 
     /** Whether the body brakes to rest by `to`; false when absent. */
     stop?: boolean;
@@ -1447,10 +1447,10 @@ export namespace IAutoMovieMotionHumanBase {
     side: AutoMovieHumanSide;
 
     /** The push starts. */
-    from: Instant;
+    start: Instant;
 
     /** The pushing foot is back under the body. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A line or sail that pulls a gliding body. */
@@ -1493,10 +1493,10 @@ export namespace IAutoMovieMotionHumanBase {
     holds: readonly IHold[];
 
     /** The limbs start to extend. */
-    from: Instant;
+    start: Instant;
 
     /** The last limb leaves. */
-    at: Instant;
+    end: Instant;
 
     /**
      * The drift's world velocity, metres per second; the one that meets the
@@ -1517,10 +1517,10 @@ export namespace IAutoMovieMotionHumanBase {
     holds: readonly IHold[];
 
     /** The holds are met. */
-    at: Instant;
+    start: Instant;
 
     /** The body has stopped against the limbs. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -1543,10 +1543,10 @@ export namespace IAutoMovieMotionHumanBase {
     lean?: number;
 
     /** The pumping starts. */
-    from: Instant;
+    start: Instant;
 
     /** The pumping stops. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A swing from a bar, as `AutoMovieMotionHumanBase.measureSwing` takes it. */
@@ -1575,10 +1575,10 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant>, IMeasureSwing {
     /** The swing starts. */
-    from: Instant;
+    start: Instant;
 
     /** The swing ends. */
-    to: Instant;
+    end: Instant;
 
     /** Whether the hands let go at `to`; they hold on when absent. */
     release?: boolean;
@@ -1617,10 +1617,10 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant>, IMeasureClimb {
     /** The first limb leaves. */
-    from: Instant;
+    start: Instant;
 
     /** The last limb has landed. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A swim, as `AutoMovieMotionHumanBase.measureSwim` takes it. */
@@ -1655,10 +1655,10 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant>, IMeasureSwim {
     /** The first stroke starts. */
-    from: Instant;
+    start: Instant;
 
     /** The last stroke has ended. */
-    to: Instant;
+    end: Instant;
   }
 
   /** Where each foot lands, on any frame. */

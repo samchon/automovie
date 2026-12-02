@@ -71,7 +71,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const { params, body }: typeof context = context;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const prop: ReturnType<typeof context.prop> = context.prop(params.prop);
-    const start: IAutoMovieRigidTransform = prop.frame(context.start);
+    const start: IAutoMovieRigidTransform = prop.frame(context.offset);
     const affordances: readonly IAutoMovieAffordance[] =
       prop.prop.affordances ?? [];
     const tip: IAutoMovieAffordance | undefined = affordances.find(
@@ -123,7 +123,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       {
         contacts: [leading, trailing],
-        seconds: ready,
+        duration: ready,
         event: "aidReady",
         prefer,
       },
@@ -145,12 +145,12 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         context,
         walker,
         index,
-        station.seconds,
+        station.duration,
       );
       if (steps.settle > 0)
         stances.push({
           contacts: [leading, trailing],
-          seconds: steps.settle,
+          duration: steps.settle,
           turn,
           prefer,
         });
@@ -171,7 +171,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       leading = foot(lead, leadAt);
       stances.push({
         contacts: [leading, trailing],
-        seconds: steps.lead,
+        duration: steps.lead,
         turn: heading,
         prefer,
       });
@@ -192,7 +192,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       trailing = foot(trail, trailAt);
       stances.push({
         contacts: [leading, trailing],
-        seconds: steps.trail,
+        duration: steps.trail,
         turn: heading,
         prefer,
       });
@@ -200,7 +200,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       if (pause !== undefined)
         stances.push({
           contacts: [leading, trailing],
-          seconds: pause.end - pause.start,
+          duration: pause.end - pause.start,
           turn: heading,
           prefer,
         });
@@ -219,9 +219,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     );
     const samples: number[] = [
       ready,
-      plan.duration,
+      plan.end,
       ...plan.events.map(
-        (event: IAutoMovieMotionEvent): number => event.share * plan.duration,
+        (event: IAutoMovieMotionEvent): number => event.ratio * plan.end,
       ),
     ].filter(
       (value: number, at: number, list: readonly number[]): boolean =>
@@ -231,7 +231,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     for (const [index, move] of moves.entries()) {
       events.push({
         name: `aidPlant${index + 1}`,
-        share: move.end / plan.duration,
+        ratio: move.end / plan.end,
       });
       for (const u of [0, 0.25, 0.5, 0.75, 1])
         if (!samples.includes(move.start + u * (move.end - move.start)))
@@ -239,8 +239,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       if (move.pause !== undefined) {
         const { start: halted, end: resumed }: IAdvance.IPause = move.pause;
         events.push(
-          { name: `aidPause${index + 1}`, share: halted / plan.duration },
-          { name: `aidResume${index + 1}`, share: resumed / plan.duration },
+          { name: `aidPause${index + 1}`, ratio: halted / plan.end },
+          { name: `aidResume${index + 1}`, ratio: resumed / plan.end },
         );
         for (const u of [0, 0.25, 0.5, 0.75, 1])
           if (!samples.includes(halted + u * (resumed - halted)))
@@ -250,7 +250,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const stations: humanAidWalkGrip.IStation[] = [];
     for (const t of samples) {
       const intended: IAutoMovieRigidTransform = frameAt(t);
-      const actual: IAutoMovieRigidTransform = prop.frame(context.start + t);
+      const actual: IAutoMovieRigidTransform = prop.frame(context.offset + t);
       if (
         AutoMovieEngineVector3.distance(actual.position, intended.position) >
           FLOOR ||
@@ -332,15 +332,15 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
           ): IAutoMovieMotionHumanContactWindow => ({
             part: `${hand.side}Hand`,
             kind: "grip",
-            from: ready / plan.duration,
-            to: 1,
+            start: ready / plan.end,
+            end: 1,
             support: { kind: "prop", subject: params.prop, carries: false },
           }),
         ),
       ],
       events: events.sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-          a.share - b.share,
+          a.ratio - b.ratio,
       ),
     };
   },
@@ -399,16 +399,16 @@ function trajectory(
     props.stations[0];
   if (first === undefined)
     return refuse("stations", 0, "an aided route needs at least one station");
-  const ready: number = first.seconds / 4;
+  const ready: number = first.duration / 4;
   const walker: boolean = props.kind === "walker";
   let t: number = ready;
   let old: IAutoMovieRigidTransform = start;
   const moves: IAdvance[] = [];
   for (const [index, station] of props.stations.entries()) {
     const heading: number = station.turn ?? 0;
-    if (station.seconds <= 0)
+    if (station.duration <= 0)
       return refuse("stations", index, "the station time must be positive");
-    const duration: number = station.seconds / (walker ? 3 : 2);
+    const duration: number = station.duration / (walker ? 3 : 2);
     // The aid moves rigidly with the walker: displaced by the station and
     // turned about the entry station (`origin`), or about its own staged
     // frame when none is given: p' = p + d + (R - I)(p - origin).
@@ -431,7 +431,7 @@ function trajectory(
       ),
       rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
     };
-    const parked: number = t + station.seconds;
+    const parked: number = t + station.duration;
     const pause: number = AutoMovieMotionHumanRefusal.Bound.within(
       "pause",
       station.pause ?? 0,

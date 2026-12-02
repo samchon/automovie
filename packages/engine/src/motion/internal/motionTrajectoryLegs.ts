@@ -90,7 +90,7 @@ export namespace motionTrajectoryLegs {
     const length: number = laid.length;
 
     // The speed marks, each reachable from the one before it.
-    const start: number = trajectory.at ?? 0;
+    const start: number = trajectory.time ?? 0;
     const startSpeed: number = trajectory.startSpeed ?? 0;
     const admitUnsigned = (name: string, value: number): void => {
       if (value < 0) refuse(name, value, `${name} must not be negative`);
@@ -216,7 +216,7 @@ export namespace motionTrajectoryLegs {
               null,
               "pause only where a leg ends at rest and another follows",
             );
-          stretches.push({ kind: "seconds", seconds: pause, speed: 0 });
+          stretches.push({ kind: "seconds", duration: pause, speed: 0 });
         }
         before = mark;
       });
@@ -236,18 +236,18 @@ export namespace motionTrajectoryLegs {
 
     // The instants: the trajectory's ends, then its speed changes, stops and turns.
     const instants: IInstant[] = [
-      { seconds: profile.start, label: "depart", departs: true },
+      { time: profile.start, label: "depart", departs: true },
     ];
     if (marks === undefined) {
       const only: IAutoMovieSpeedProfile.IStretch = profile.stretches[0]!;
       if (only.level > 1e-9)
         instants.push({
-          seconds: only.start + only.up,
+          time: only.start + only.up,
           label: "cruise",
           departs: false,
         });
       instants.push({
-        seconds: only.start + only.up + Math.max(0, only.level),
+        time: only.start + only.up + Math.max(0, only.level),
         label: "brake",
         departs: false,
       });
@@ -261,19 +261,19 @@ export namespace motionTrajectoryLegs {
         marks === undefined ? null : profile.stretches[legStretch[index]!]!;
       if (own !== null && index > 0)
         instants.push({
-          seconds: own.start,
+          time: own.start,
           label: `leg${index + 1}Start`,
           departs: false,
         });
       const begins: number = own === null ? profile.when(row.from) : own.start;
       if (row.leg.kind === "turn") {
         instants.push({
-          seconds: begins,
+          time: begins,
           label: `turn${index + 1}Start`,
           departs: false,
         });
         instants.push({
-          seconds: profile.when(row.from + row.span),
+          time: profile.when(row.from + row.span),
           label: `turn${index + 1}End`,
           departs: false,
         });
@@ -308,23 +308,23 @@ export namespace motionTrajectoryLegs {
                 : `trajectory.speeds[${index - 1}]`,
           radius: row.leg.kind === "turn" ? row.leg.radius : 1 / steepest,
           speed: cruising ? trajectory.cruise : Math.max(before, mark),
-          seconds: begins,
+          time: begins,
         });
       }
       if (own !== null && marks![index] === 0 && index < legs.length - 1) {
         instants.push({
-          seconds: own.end,
+          time: own.end,
           label: `stop${index + 1}`,
           departs: false,
         });
         instants.push({
-          seconds: profile.stretches[legStretch[index + 1]!]!.start,
+          time: profile.stretches[legStretch[index + 1]!]!.start,
           label: `depart${index + 1}`,
           departs: true,
         });
       }
     });
-    instants.push({ seconds: profile.end, label: "stop", departs: false });
+    instants.push({ time: profile.end, label: "stop", departs: false });
 
     // A stretch's fastest speed: the profile's phases each hold one acceleration, so speed is monotone within a phase and its greatest on a stretch is at its ends or at a phase's start inside it.
     function speedAt(distance: number): number {
@@ -357,7 +357,7 @@ export namespace motionTrajectoryLegs {
         return {
           field: `trajectory.legs[${join.index}]`,
           distance: join.distance,
-          seconds: time,
+          time: time,
           before: join.before,
           after: join.after,
           speed: profile.at(time).speed,
@@ -398,19 +398,19 @@ export namespace motionTrajectoryLegs {
     if (smoothed !== null) {
       for (const instant of instants) {
         const reached: number = smoothed.when(
-          profile.at(instant.seconds).distance,
+          profile.at(instant.time).distance,
         );
         // A departure from rest leaves when the trapezoid does, unless the
         // averaged motion has not yet arrived there.
-        instant.seconds = instant.departs
-          ? Math.max(instant.seconds, reached)
+        instant.time = instant.departs
+          ? Math.max(instant.time, reached)
           : reached;
       }
       for (const bend of bends)
-        bend.seconds = smoothed.when(profile.at(bend.seconds).distance);
+        bend.time = smoothed.when(profile.at(bend.time).distance);
       for (const step of steps) {
-        step.seconds = smoothed.when(step.distance);
-        step.speed = smoothed.at(step.seconds).speed;
+        step.time = smoothed.when(step.distance);
+        step.speed = smoothed.at(step.time).speed;
       }
       const shifted: number[] = [
         ...knots,
@@ -448,11 +448,11 @@ export namespace motionTrajectoryLegs {
       kind: "plan",
       trajectory,
       length,
-      duration: smoothed?.end ?? profile.end,
+      end: smoothed?.end ?? profile.end,
       peak: profile.peak,
       instants: instants.map(
-        ({ seconds, label }: IInstant): IAutoMovieMotionTrajectory.IPlanInstant => ({
-          seconds,
+        ({ time: seconds, label }: IInstant): IAutoMovieMotionTrajectory.IPlanInstant => ({
+          time: seconds,
           label,
         }),
       ),

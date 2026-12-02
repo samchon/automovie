@@ -16,7 +16,7 @@ export interface IAutoMovieMotionHumanAuthoringLaunch {
   prop: string;
 
   /** Seconds since the action's start at which the prop leaves the hand. */
-  seconds: number;
+  time: number;
 
   /**
    * The launch record from the act's composed posture.

@@ -103,7 +103,7 @@ function planHeadRest(
   const surface: Pick<IAutoMovieMotionHumanTarget.IPlace, "point"> =
     context.aim(
       { kind: "person", subject: p.partner, region: p.region },
-      context.start,
+      context.offset,
     );
   const at: IAutoMovieVector3 = surface.point;
   const own: AutoMovieHumanoidRegion = p.own ?? side(context, at);
@@ -176,7 +176,7 @@ function planHeadRest(
     aim.follow(solved),
     share,
   );
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
   // The arm on the partner's side, and the heading's forward unit it slides
   // along.
   const limb: PlanHeadRestPlanLimb = near === "left" ? "leftArm" : "rightArm";
@@ -190,8 +190,8 @@ function planHeadRest(
     primitives: [
       {
         channels: ["root", "trunk", "head"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -237,8 +237,8 @@ function planHeadRest(
       // of the partner's instead of into it.
       {
         channels: [limb],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -284,8 +284,8 @@ function planHeadRest(
     ...(clock.variations === undefined ? {} : { variations: clock.variations }),
     prepare: (): void => {
       plan.prepare?.();
-      const ready: number = clock.at("ready");
-      const relax: number = clock.at("relax");
+      const ready: number = clock.time("ready");
+      const relax: number = clock.time("relax");
       function fit(
         t: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
@@ -293,7 +293,7 @@ function planHeadRest(
           resolveHumanPosture(body, plan.posture(t)).pose,
         );
         const b: IAutoMovieResolvedBones = partner.bones(
-          context.start + t,
+          context.offset + t,
           otherBones,
         );
         return pair(
@@ -326,8 +326,8 @@ function planHeadRest(
           kind: "bear",
           region: own,
           load: load(body),
-          from: clock.at("ready") / duration,
-          to: clock.at("relax") / duration,
+          start: clock.time("ready") / duration,
+          end: clock.time("relax") / duration,
           support: { kind: "person", subject: p.partner, region: p.region },
           material,
         },

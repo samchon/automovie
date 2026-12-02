@@ -11,7 +11,7 @@ export function retimeHumanLaunch(
 ): IAutoMovieMotionPropLaunch {
   return {
     ...launch,
-    seconds: offset + launch.seconds,
+    time: offset + launch.time,
     ...(launch.continues === undefined
       ? {}
       : { continues: retimeHumanLaunch(launch.continues, offset) }),

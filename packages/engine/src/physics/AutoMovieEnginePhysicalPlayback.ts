@@ -88,7 +88,7 @@ export class AutoMovieEnginePhysicalPlayback {
      */ offset: number,
   ) {
     const { stride } = AutoMovieEnginePhysicalPlayback;
-    const frames: number = Math.round(header.duration * header.rate) + 1;
+    const frames: number = Math.round(header.end * header.rate) + 1;
     const runs: IAutoMoviePhysicalPlayback.IHeld[][] = header.segments.map(
       (): IAutoMoviePhysicalPlayback.IHeld[] => [],
     );
@@ -119,7 +119,7 @@ export class AutoMovieEnginePhysicalPlayback {
     );
     this.owned = prepareSamplePhysicalOwnership(
       header.ownership,
-      header.duration,
+      header.end,
     );
   }
 
@@ -129,7 +129,7 @@ export class AutoMovieEnginePhysicalPlayback {
   }
   /** Completed film seconds. */
   public get duration(): number {
-    return this.header.duration;
+    return this.header.end;
   }
   /** Cached intervals per second. */
   public get rate(): number {
@@ -251,7 +251,7 @@ export class AutoMovieEnginePhysicalPlayback {
         broken(body, bone),
       );
     }
-    return { seconds: t, bodies };
+    return { time: t, bodies };
   }
 }
 

@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
  */
 export interface IAutoMovieMotionHumanEntryState {
   /** Film second of the entry. */
-  seconds: number;
+  time: number;
 
   /** The displayed pose at the entry. */
   pose: IAutoMoviePose;
@@ -154,7 +154,7 @@ export namespace IAutoMovieMotionHumanEntryState {
     motion: IAutoMovieMotionHumanPrepared;
 
     /** Film second of its time zero. */
-    start: number;
+    offset: number;
 
     /** The share of it at which it was cut. */
     share: number;

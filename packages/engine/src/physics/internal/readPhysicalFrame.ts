@@ -24,7 +24,7 @@ export function prepareReadPhysicalFrame(
         placed[bound.bones[at]![segment]!] = read(rigid);
       bodies[bound.ids[at]!] = placed;
     }
-    return { seconds: t, bodies };
+    return { time: t, bodies };
   };
 }
 

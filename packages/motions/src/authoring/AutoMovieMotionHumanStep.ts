@@ -431,8 +431,8 @@ export namespace AutoMovieMotionHumanStep {
         reason: "the entry has no planted foot to step from",
         fix: "enter the act standing (a stand, a landing) or travel from a base",
       });
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     const target: IAutoMovieRigidTransform = prepareHumanFrame(
       context,
       props.target,
@@ -449,14 +449,14 @@ export namespace AutoMovieMotionHumanStep {
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: start + plan.seconds,
           maximum: null,
           unit: "seconds",
         },
-        reason: `the steps take ${plan.seconds.toFixed(3)} s, but ${props.from} to ${props.to} lasts ${(end - start).toFixed(3)} s`,
+        reason: `the steps take ${plan.seconds.toFixed(3)} s, but ${props.start} to ${props.end} lasts ${(end - start).toFixed(3)} s`,
         fix: "lengthen the window to the steps' seconds or step to a nearer target",
       });
     return prepareHumanWalk(
@@ -464,8 +464,8 @@ export namespace AutoMovieMotionHumanStep {
       plan,
       route,
       start,
-      props.phases.duration,
-      props.phases.duration,
+      props.phases.end,
+      props.phases.end,
     );
   }
 
@@ -533,8 +533,8 @@ export namespace AutoMovieMotionHumanStep {
         reason: "capture steps start from a stance on both feet",
         fix: "enter the act standing on both feet",
       });
-    const total: number = props.phases.duration;
-    const start: number = props.phases.at(props.at);
+    const total: number = props.phases.end;
+    const start: number = props.phases.time(props.time);
     const body: IAutoMovieMotionHumanBody = context.body;
     const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
       body,
@@ -581,7 +581,7 @@ export namespace AutoMovieMotionHumanStep {
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "at",
-        value: props.at,
+        value: props.time,
         feasible: {
           kind: "range",
           minimum: 0,
@@ -782,19 +782,19 @@ export namespace AutoMovieMotionHumanStep {
                 part,
                 kind: "plant",
                 support: { kind: "ground" },
-                from: (i === 0 ? 0 : own[i - 1]!.end) / total,
-                to: (next?.start ?? total) / total,
+                start: (i === 0 ? 0 : own[i - 1]!.end) / total,
+                end: (next?.start ?? total) / total,
               }),
             )
             .filter(
               (window: IAutoMovieMotionHumanPreparedContact): boolean =>
-                window.to > window.from,
+                window.end > window.start,
             ),
       ),
       events: swings.map(
         (swing: ICaptureSwing, index: number): IAutoMovieMotionEvent => ({
           name: `capture${index + 1}`,
-          share: swing.end / total,
+          ratio: swing.end / total,
         }),
       ),
       defaults,
@@ -1021,7 +1021,7 @@ export namespace AutoMovieMotionHumanStep {
     }).value;
     return {
       steps: timed.steps,
-      seconds: timed.steps * timed.period,
+      duration: timed.steps * timed.period,
       settle: settle * timed.period,
     };
   }
@@ -1213,8 +1213,8 @@ export namespace AutoMovieMotionHumanStep {
     const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
       planHumanWalk(context, props),
     );
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (end - start < plan.seconds)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -1239,7 +1239,7 @@ export namespace AutoMovieMotionHumanStep {
             contact.part !== "leftFoot" && contact.part !== "rightFoot",
         ),
       },
-      prepareHumanWalk(context, plan, props, start, end, props.phases.duration),
+      prepareHumanWalk(context, plan, props, start, end, props.phases.end),
     ]);
   }
 
@@ -1274,13 +1274,13 @@ export namespace AutoMovieMotionHumanStep {
     return planned.success
       ? {
           success: true,
-          seconds: planned.plan.seconds,
+          duration: planned.plan.seconds,
           footfalls: planned.plan.steps.map(
             (
               step: IHumanWalkStep,
             ): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
               side: step.side,
-              seconds: step.lands,
+              time: step.lands,
               point: AutoMovieEngineVector3.horizontal(step.ankle),
             }),
           ),

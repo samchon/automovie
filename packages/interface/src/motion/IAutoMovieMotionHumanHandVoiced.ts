@@ -9,5 +9,5 @@ export interface IAutoMovieMotionHumanHandVoiced {
   notes: readonly IAutoMovieMotionHumanHandVoicedNote[];
 
   /** Seconds from the first onset to the last release. */
-  seconds: number;
+  duration: number;
 }

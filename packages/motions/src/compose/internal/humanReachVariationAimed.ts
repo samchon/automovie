@@ -69,10 +69,10 @@ export function prepareHumanReachVariationAimed(
       target:
         width ??
         2 * (typeof tolerance?.value === "number" ? tolerance.value : 0),
-      seconds: props.duration,
+      duration: props.duration,
     });
   return {
-    progress: (ratio: number): number => movement.progress(ratio),
+    progress: (ratio: number): number => movement.ratio(ratio),
     uses: tolerance === undefined ? [] : [tolerance.use],
     variations: movement.uses,
   };

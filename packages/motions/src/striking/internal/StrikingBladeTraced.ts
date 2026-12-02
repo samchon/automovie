@@ -41,8 +41,8 @@ export function StrikingBladeTraced(
     !stroke.stay,
   );
   const { tool, clock }: IAutoMovieMotionHumanStrikingBlade.IStroke = stroke;
-  const duration: number = clock.duration;
-  const ready: number = clock.at("strokeStart");
+  const duration: number = clock.end;
+  const ready: number = clock.time("strokeStart");
   const reach: number = StrikingBladeTraced.pace(travel, ready);
   const fastest: number = Math.max(
     precisionStrokePeak(

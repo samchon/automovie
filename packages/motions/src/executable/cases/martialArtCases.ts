@@ -199,7 +199,7 @@ export function martialArtCases(
           for (const side of ["left", "right"] as const)
             for (
               let t: number = 0;
-              t + 1 / 24 <= performance.duration;
+              t + 1 / 24 <= performance.end;
               t += 1 / 24
             ) {
               const a = humanTouchEffectorPoint(
@@ -231,7 +231,7 @@ export function martialArtCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, "ready"],
           [relax, "relax"],
         ]),

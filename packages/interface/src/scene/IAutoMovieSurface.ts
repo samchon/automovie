@@ -110,7 +110,7 @@ export interface IAutoMovieSurface {
    * clearance. Omission leaves a scoped patch eligible throughout. Timeless
    * height and rendering queries continue to read the geometry.
    */
-  availableFrom?: number;
+  availableStart?: number;
 
   /**
    * Height anchor: standing at this point's `(x, z)`, the surface height is its

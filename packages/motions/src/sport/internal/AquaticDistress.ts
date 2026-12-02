@@ -67,14 +67,14 @@ export namespace AquaticDistress {
         region: "mouth",
       }).point.y - high.root.y;
     return {
-      duration,
+      end: duration,
       contacts: [],
       events: [
         // A rescuer may take the swimmer at any point of the struggle.
-        { name: "relax", share: 0 },
-        { name: "distress", share: 0 },
-        { name: "submerge", share: struggle / duration },
-        { name: "under", share: 1 },
+        { name: "relax", ratio: 0 },
+        { name: "distress", ratio: 0 },
+        { name: "submerge", ratio: struggle / duration },
+        { name: "under", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, Math.min(duration, t));

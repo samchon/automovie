@@ -18,7 +18,7 @@ export function prepareSamplePhysicalOwnership(
         throw new Error("Physics ownership read outside completed film");
       for (let index: number = events.length - 1; index >= 0; index--) {
         const entry: IAutoMoviePhysicalOwnershipEvent = events[index]!;
-        if (entry.body === body && entry.bone === bone && entry.seconds <= t)
+        if (entry.body === body && entry.bone === bone && entry.time <= t)
           return entry.kind;
       }
       throw new Error(`Physics ownership segment missing: ${body}/${bone}`);

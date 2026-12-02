@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanAffect {
     kind: IAutoMovieMotionHumanAffect.Kind;
 
     /** Film second it starts. */
-    at: number;
+    time: number;
 
     /**
      * How long, seconds, positive; the display's own length when absent

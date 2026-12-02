@@ -190,7 +190,7 @@ export namespace tapDance {
         if (strike.bears && strike.mode === "flat")
           flats.push({ at, ankle: target.ankle });
         asked[side].push({
-          at,
+          time: at,
           leave: strike.bears ? Infinity : at,
           place: set(body, side, target, strike.mode),
           bears: strike.bears,
@@ -199,7 +199,7 @@ export namespace tapDance {
         if (strike.sound !== undefined)
           instants.push({
             name: `strike${++sounded}${capital(side)}${capital(strike.sound)}`,
-            seconds: at,
+            time: at,
           });
       }
     }
@@ -215,8 +215,8 @@ export namespace tapDance {
           ...key,
           leave:
             i + 1 < list.length
-              ? Math.max(key.at, Math.min(key.leave, list[i + 1]!.at - travel))
-              : Math.max(key.at, end),
+              ? Math.max(key.time, Math.min(key.leave, list[i + 1]!.time - travel))
+              : Math.max(key.time, end),
         }),
       );
     }
@@ -280,13 +280,13 @@ export namespace tapDance {
     )({}, { shoulder: 10, raise: 25, elbow: 35 }).joints;
     const hop: (t: number) => number = tapDanceFlights.prepareHop(flights);
     for (let k: number = 1; k <= beats.count; k++)
-      instants.push({ name: `beat${k}`, seconds: beats.at(k) });
-    instants.push({ name: "relax", seconds: beats.at(beats.count) });
+      instants.push({ name: `beat${k}`, time: beats.at(k) });
+    instants.push({ name: "relax", time: beats.at(beats.count) });
     return DanceFootwork.compose(
       body,
       entry,
       {
-        duration: end,
+        end: end,
         left: keys.left,
         right: keys.right,
         hips: (t: number): IAutoMovieVector3 => {
@@ -356,7 +356,7 @@ export namespace tapDance {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanDanceFootKey {
     return {
-      at: 0,
+      time: 0,
       leave: Infinity,
       place: {
         ankle: context.entry.feet[side].ankle,

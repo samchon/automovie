@@ -27,7 +27,7 @@ import { humanMaterialContactPreparePosture } from "../../posture/internal/human
 export function verifyCarExitSill(
   context: Pick<
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCarExit.IParams>,
-    "body" | "params" | "prop" | "start"
+    "body" | "params" | "prop" | "offset"
   >,
   posture: IAutoMovieMotionHumanActionPlan["posture"],
   duration: number,
@@ -52,12 +52,12 @@ export function verifyCarExitSill(
       : humanMaterialContactPrepare(
           context.prop(sill.subject),
           sill.point,
-          context.start,
+          context.offset,
         );
   if (sill !== undefined && prepared === undefined)
     return refuse(name + " declares no sill surface");
   const initial: IHumanMaterialContactFace | undefined = prepared?.at(
-    context.start,
+    context.offset,
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
     through.across,
@@ -122,7 +122,7 @@ export function verifyCarExitSill(
     duration,
   ]) {
     const face: IHumanMaterialContactFace =
-      prepared?.at(context.start + t) ?? fallback;
+      prepared?.at(context.offset + t) ?? fallback;
     const clearance: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
       read(posture(t), face);
     if (

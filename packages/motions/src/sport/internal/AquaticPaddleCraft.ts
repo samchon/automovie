@@ -62,7 +62,7 @@ export namespace AquaticPaddleCraft {
     canoe: boolean,
     side: AutoMovieHumanSide,
   ): IStroke {
-    const { body, start } = context;
+    const { body, offset: start } = context;
     const tool: IAutoMovieMotionHumanPropReader = context.prop(paddle);
     const carrier: IAutoMovieMotionHumanPropReader = context.prop(hull);
     const pose = canoe ? kneel(context, carrier, side) : sit(context, carrier);
@@ -98,8 +98,8 @@ export namespace AquaticPaddleCraft {
         (hand): IAutoMovieMotionHumanContactWindow => ({
           part: `${hand}Hand`,
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: paddle, carries: false },
         }),
       ),
@@ -123,7 +123,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * joints.
  */
 function kneel(
-  { body, entry, start }: AquaticPosture.Context,
+  { body, entry, offset: start }: AquaticPosture.Context,
   hull: IAutoMovieMotionHumanPropReader,
   side: AutoMovieHumanSide,
 ): IStrokePose {
@@ -197,7 +197,7 @@ function kneel(
  * Fit the seat surface and both forefeet at the actual kayak brace angles.
  */
 function sit(
-  { body, start }: AquaticPosture.Context,
+  { body, offset: start }: AquaticPosture.Context,
   hull: IAutoMovieMotionHumanPropReader,
 ): IStrokePose {
   // The seat and both foot plates at a moment, read from one placement.

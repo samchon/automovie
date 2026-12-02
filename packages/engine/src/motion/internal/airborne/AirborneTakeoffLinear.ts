@@ -46,8 +46,8 @@ export function AirborneTakeoffLinear(
   props: Pick<
     IAutoMovieSolveAirborneTakeoff.IProps,
     | "history"
-    | "t0"
-    | "t1"
+    | "start"
+    | "end"
     | "h"
     | "integration"
     | "somersault"
@@ -161,8 +161,8 @@ export function AirborneTakeoffLinear(
       );
     }
     const value: number[] = AutoMovieEngineMotionAirborneTakeoff.quadrature({
-      t0: props.t0,
-      t1: props.t1,
+      t0: props.start,
+      t1: props.end,
       tolerance: angularTolerance,
       read: (t: number): readonly number[] => {
         const { inverse, lag }: ISample = sample(t);
@@ -194,7 +194,7 @@ export function AirborneTakeoffLinear(
 
   const step: number =
     props.h ?? AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-  const steps: number = Math.ceil((props.t1 - props.t0) / step);
+  const steps: number = Math.ceil((props.end - props.start) / step);
 
   // The integration's own grid rule: a step that is not positive makes no
   // grid.
@@ -203,8 +203,8 @@ export function AirborneTakeoffLinear(
   const turning: number[][] = [0, 1, 2].map((): number[] => [0, 0, 0]);
   const lagging: number[] = [0, 0, 0];
   const panel = (k: number): { start: number; end: number } => {
-    const start: number = props.t0 + k * step;
-    return { start, end: k === steps - 1 ? props.t1 : start + step };
+    const start: number = props.start + k * step;
+    return { start, end: k === steps - 1 ? props.end : start + step };
   };
   let ended: ISample | undefined;
   for (let k: number = 0; k < steps; k++) {

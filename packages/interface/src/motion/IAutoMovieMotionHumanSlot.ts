@@ -27,9 +27,9 @@ export namespace IAutoMovieMotionHumanSlot {
     /** The occupying hand, or the whole body when absent. */
     side?: AutoMovieHumanSide;
     /** The instant the occupancy opens. */
-    from: Instant;
+    start: Instant;
     /** The instant it closes, or `after` when it outlasts the action. */
-    to: Instant | "after";
+    end: Instant | "after";
   }
 
   /** Where a person stands, sits or kneels to use a site. */

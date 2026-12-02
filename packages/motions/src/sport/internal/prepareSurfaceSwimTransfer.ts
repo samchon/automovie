@@ -89,7 +89,7 @@ export function prepareSurfaceSwimTransfer(
   return {
     entry,
     connect(plan) {
-      const settle: number = CHANGE * Math.min(plan.duration, tempo);
+      const settle: number = CHANGE * Math.min(plan.end, tempo);
       const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
         t,
         channels,

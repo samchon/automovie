@@ -111,13 +111,13 @@ export namespace AquaticLiftOut {
     ];
     const marks: readonly number[] = [0, FACE, LIFT, OVER, 1];
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration: DURATION,
+      end: DURATION,
       contacts: [],
       events: [
-        { name: "facing", share: FACE },
-        { name: "lifted", share: LIFT },
-        { name: "over", share: OVER },
-        { name: "lying", share: 1 },
+        { name: "facing", ratio: FACE },
+        { name: "lifted", ratio: LIFT },
+        { name: "over", ratio: OVER },
+        { name: "lying", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));
@@ -160,7 +160,7 @@ export namespace AquaticLiftOut {
     if (deck !== undefined)
       AquaticEdge.admit(
         edge,
-        deck.at(context.start + DURATION),
+        deck.at(context.offset + DURATION),
         [
           solveHumanTrunkRegion({
             body,
@@ -181,7 +181,7 @@ export namespace AquaticLiftOut {
     context: AquaticPosture.Context,
     water: number,
   ): IAutoMovieMotionHumanActionPlan {
-    const { body, entry, start } = context;
+    const { body, entry, offset: start } = context;
     const edge: AquaticEdge.IEdge = deckOf(context, water);
     const deck: IHumanMaterialContactSite | undefined = AquaticEdge.deck(
       context,
@@ -358,8 +358,8 @@ export namespace AquaticLiftOut {
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
           part: `${side}Foot`,
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: deck?.support ?? { kind: "prop", subject: edge.id },
         }),
       ),
@@ -367,20 +367,20 @@ export namespace AquaticLiftOut {
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
           part: `${side}Hand`,
           kind: "grip",
-          from: FACE,
-          to: RELEASE,
+          start: FACE,
+          end: RELEASE,
           support: { kind: "person", subject: partner, bone: wrists[side] },
         }),
       ),
     ];
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration: DURATION,
+      end: DURATION,
       contacts,
       events: [
-        { name: "grip", share: FACE },
-        { name: "lifted", share: LIFT },
-        { name: "released", share: RELEASE },
-        { name: "standing", share: 1 },
+        { name: "grip", ratio: FACE },
+        { name: "lifted", ratio: LIFT },
+        { name: "released", ratio: RELEASE },
+        { name: "standing", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));

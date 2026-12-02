@@ -46,8 +46,8 @@ export function anchorHumanPerformanceLayers(
           reason: `the layer anchor ${scheduled.anchor} is already the name of another layer or of a cue track (in use: ${[...readHumanLayerAnchors({ layered }), ...Object.keys(self.cues)].join(", ")})`,
           fix: "give every anchored layer a name of its own, different from every cue track's",
         });
-      const start: number | undefined = early(self, scheduled.from, 0);
-      const end: number | undefined = early(self, scheduled.to, undefined);
+      const start: number | undefined = early(self, scheduled.start, 0);
+      const end: number | undefined = early(self, scheduled.end, undefined);
       own.push({
         source: scheduled,
         cues:
@@ -72,7 +72,7 @@ function early(
   if (at === undefined) return absent;
   const source: IAutoMovieMotionHumanScheduledInstantSource =
     HumanPerformanceLayers.clock(at);
-  if (source.type === "film") return source.seconds;
+  if (source.type === "film") return source.time;
   return self.cues[source.of] === undefined
     ? undefined
     : HumanPerformanceLayers.instant(self, source);

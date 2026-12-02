@@ -68,8 +68,8 @@ export function supportWindows(
       const holds: "heel" | "ball" | undefined = socket?.(contact);
       return {
         ...borne,
-        from: start,
-        to: end,
+        start: start,
+        end: end,
         ...(holds === undefined ? {} : { socket: holds }),
       };
     },

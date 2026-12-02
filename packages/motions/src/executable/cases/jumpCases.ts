@@ -104,7 +104,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   let drawn: IAutoMovieMotionHumanPerformance.IView | undefined;
   for (let k: number = 0; k <= 20; k++) {
     const cut: number = s0 + ((s1 - s0) * k) / 20;
-    const at: number = walk.start + cut * walk.plan.duration;
+    const at: number = walk.offset + cut * walk.plan.duration;
     const hips: IAutoMovieVector3 = walking.bones("a", at)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
@@ -130,14 +130,14 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     const leap = segments[1]!;
     function event(name: string): number {
       return (
-        leap.start +
+        leap.offset +
         leap.plan.events.find((e) => e.name === name)!.share *
           leap.plan.duration
       );
     }
     const takeoff: number = event("takeoff");
     const touchdown: number = event("touchdown");
-    const end: number = performance.duration;
+    const end: number = performance.end;
     function bones(t: number): IAutoMovieResolvedBones {
       return performance.bones("a", t);
     }
@@ -148,8 +148,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
         .filter((c) => c.kind === "plant")
         .map((c) => ({
           part: c.part,
-          from: Math.max(seg.entryTime, seg.start + c.from * seg.plan.duration),
-          to: Math.min(seg.end, seg.start + c.to * seg.plan.duration),
+          from: Math.max(seg.entryTime, seg.offset + c.from * seg.plan.duration),
+          to: Math.min(seg.end, seg.offset + c.to * seg.plan.duration),
         })),
     );
     const touched: Record<AutoMovieHumanSide, FootSlip.Anchors[]> = {
@@ -358,11 +358,11 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     throw new Error(`The middle cut of E1 failed: ${illegal.join("; ")}`);
   const leap = drawn.segments("a")[1]!;
   const named = leap.plan.events.map((e) => ({
-    seconds: leap.start + e.share * leap.plan.duration,
+    seconds: leap.offset + e.share * leap.plan.duration,
     label: e.name,
   }));
   const grid = Array.from(
-    { length: Math.floor(drawn.duration / 0.1) + 1 },
+    { length: Math.floor(drawn.end / 0.1) + 1 },
     (_, n: number) => ({
       seconds: n * 0.1,
       label: `${(n * 0.1).toFixed(1)} s`,

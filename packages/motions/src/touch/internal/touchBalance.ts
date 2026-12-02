@@ -81,7 +81,7 @@ export function touchBalance(
         window,
         clock.instants.map(
           (instant: IAutoMovieMotionClock["instants"][number]): number =>
-            instant.seconds,
+            instant.time,
         ),
         (
           posture: IAutoMovieMotionHumanPosture,
@@ -115,11 +115,11 @@ export function touchBalance(
   // each of the clock's instants, where the touch's phase changes.
   const stance: IAutoMovieMotionHumanActionPlan = written();
   const shift: (t: number) => number[] = prepareHumanSampledTrajectory({
-    from: window.from,
-    to: window.to,
+    from: window.start,
+    to: window.end,
     marks: clock.instants.map(
       (instant: IAutoMovieMotionClock["instants"][number]): number =>
-        instant.seconds,
+        instant.time,
     ),
     sample: (t: number): number[] => {
       const at: IAutoMovieMotionHumanPosture = weighed(stance.posture(t));

@@ -76,7 +76,7 @@ export function householdCases(
       const segment = performance.segments("a").at(-1)!;
       function at(name: string): number {
         return (
-          segment.start +
+          segment.offset +
           segment.plan.events.find((e) => e.name === name)!.share *
             segment.plan.duration
         );

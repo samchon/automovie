@@ -71,7 +71,7 @@ export namespace HumanPopulation {
         fix: "give the ensemble a formation and declare its background members `population`",
       });
     const origin: IDesignOrigin = HumanFormation.prepare(formation).frame(
-      props.seconds ?? 0,
+      props.time ?? 0,
     );
     return {
       id: props.id,
@@ -135,7 +135,7 @@ export namespace HumanPopulation {
       )
       .map(
         (e: IAutoMovieMotionEvent): ICycleNextS => ({
-          seconds: segment!.start + e.share * segment!.plan.duration,
+          seconds: segment!.offset + e.ratio * segment!.plan.duration,
           side: e.name.startsWith("left") ? "left" : "right",
         }),
       )
@@ -201,7 +201,7 @@ export namespace HumanPopulation {
     }
     return {
       gait: segment.name,
-      periodSeconds: period,
+      period: period,
       strideMeters: stride,
       poses,
     };
@@ -251,7 +251,7 @@ export namespace HumanPopulation {
     const at: number | null =
       segment === undefined || settled === undefined
         ? null
-        : segment.start + settled.share * segment.plan.duration;
+        : segment.offset + settled.ratio * segment.plan.duration;
     // Display treats a successor at the settled instant as the active action,
     // within the same placement tolerance used by HumanSegmentPose.displayed.
     if (
@@ -298,7 +298,7 @@ export namespace HumanPopulation {
           };
     return {
       gait: "stand",
-      periodSeconds: segment.end - segment.entryTime,
+      period: segment.end - segment.entryTime,
       strideMeters: 0,
       poses: new Array<IAutoMoviePose>(samples).fill(held),
     };
@@ -325,7 +325,7 @@ export namespace HumanPopulation {
    */
   export type ISegment = Pick<
     IAutoMovieMotionHumanSegment,
-    "index" | "name" | "start" | "entryTime" | "end"
+    "index" | "name" | "offset" | "entryTime" | "end"
   > & {
     plan: Pick<
       IAutoMovieMotionHumanSegment["plan"],

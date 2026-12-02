@@ -47,7 +47,7 @@ import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool"
  */
 export interface IAutoMovieMotionHumanActionPlan {
   /** Duration, seconds; positive. */
-  duration: number;
+  end: number;
 
   /** Named instants, shares of the duration. */
   events: IAutoMovieMotionEvent[];
@@ -172,7 +172,7 @@ export interface IAutoMovieMotionHumanActionPlan {
   /**
    * The posture at a second of the action.
    *
-   * @param seconds Seconds since the action's start, in [0, duration]; outside,
+   * @param t Seconds since the action's start, in [0, duration]; outside,
    *   the nearest end.
    * @param channels Optional demand for these channels only. A reader using it
    *   inspects only these channels; implementations may still compute the whole
@@ -187,7 +187,7 @@ export interface IAutoMovieMotionHumanActionPlan {
    *   channels are guaranteed current.
    */
   posture(
-    seconds: number,
+    t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
@@ -202,10 +202,10 @@ export interface IAutoMovieMotionHumanActionPlan {
    * central difference of `posture`
    * (`IAutoMovieMotionHumanActionContext.ICarrier.frame`).
    *
-   * @param seconds Seconds since the action's start, within its duration.
+   * @param t Seconds since the action's start, within its duration.
    * @returns The root frame and its velocity, acceleration and spin.
    */
-  root?(seconds: number): IAutoMovieMotionFrameSample;
+  root?(t: number): IAutoMovieMotionFrameSample;
 
   /**
    * Solve what the posture reads of other performers, props and committed
@@ -407,7 +407,7 @@ export interface IAutoMovieMotionHumanActionPlan {
    *   start.
    */
   airborne?(
-    rotation: (seconds: number) => IAutoMovieHumanPostureRotation,
+    rotation: (t: number) => IAutoMovieHumanPostureRotation,
   ): void;
 }
 
@@ -416,7 +416,7 @@ export namespace IAutoMovieMotionHumanActionPlan {
   /** The closed range of the placed action, in film seconds. */
   export interface IDisplayedInterval {
     /** The instant the action becomes active. */
-    readonly entryTime: number;
+    readonly start: number;
 
     /** The action's realized end, including a cut when present. */
     readonly end: number;
@@ -425,10 +425,10 @@ export namespace IAutoMovieMotionHumanActionPlan {
   /** The closed physical phase on the plan's own clock, in seconds. */
   export interface IPhysicalWindow {
     /** Seconds from the action start to the beginning of the physical phase. */
-    from: number;
+    start: number;
 
     /** Seconds from the action start to the end of the physical phase. */
-    to: number;
+    end: number;
   }
 
   /**

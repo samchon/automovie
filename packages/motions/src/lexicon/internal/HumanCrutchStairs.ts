@@ -126,7 +126,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
         );
       if (
         Math.abs(
-          context.prop(subject).frame(context.start).position.y - ground,
+          context.prop(subject).frame(context.offset).position.y - ground,
         ) > 0.01
       )
         HumanCrutchStairsRefuse(
@@ -209,7 +209,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           hand("left"),
           hand("right"),
         ],
-        seconds: climb.ready,
+        duration: climb.ready,
         event: "crutchReady",
         prefer,
       },
@@ -218,7 +218,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     for (let i: number = 0; i < climb.moves.length; ++i) {
       const footFirst: IAutoMovieMotionHumanSupport.IStance = {
         contacts: [ball(i + 1), hand("left"), hand("right")],
-        seconds: climb.step / 2,
+        duration: climb.step / 2,
         event: `foot${name}${i + 1}`,
         prefer,
         // Going up, the first step leaves the injured foot with the floor:
@@ -231,7 +231,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       function crutchFirst(k: number): IAutoMovieMotionHumanSupport.IStance {
         return {
           contacts: [ball(k), hand("left"), hand("right")],
-          seconds: climb.step / 2,
+          duration: climb.step / 2,
           event: `crutch${name}${i + 1}`,
           prefer,
         };
@@ -301,7 +301,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       const read: ReturnType<typeof context.prop> = context.prop(
         side === "left" ? params.left : params.right,
       );
-      const staged: IAutoMovieRigidTransform = read.frame(context.start);
+      const staged: IAutoMovieRigidTransform = read.frame(context.offset);
       const grip: IAutoMovieAffordance = (read.prop.affordances ?? []).find(
         (a: IAutoMovieAffordance): boolean => a.id === "grip",
       )!;
@@ -379,7 +379,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // the same timing that raises the held leg.
     const bears: readonly number[] = plan.events
       .filter((e: IAutoMovieMotionEvent): boolean => e.name.startsWith("bear"))
-      .map((e: IAutoMovieMotionEvent): number => e.share * plan.duration)
+      .map((e: IAutoMovieMotionEvent): number => e.ratio * plan.end)
       .sort((a: number, b: number): number => a - b);
     const settle: number = climb.step / 2 / 3;
     // The flight's profile along its climb, which the held leg clears and
@@ -423,9 +423,9 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           w: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow[] =>
           w.part === `${injured}Foot`
-            ? w.from * plan.duration >= lifted
+            ? w.start * plan.end >= lifted
               ? []
-              : [{ ...w, to: Math.min(w.to, lifted / plan.duration) }]
+              : [{ ...w, end: Math.min(w.end, lifted / plan.end) }]
             : w.part === `${sound}Foot`
               ? [
                   {
@@ -438,7 +438,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
                           climb.riser *
                           crutchStairsFlight.arrived(
                             climb,
-                            w.from * plan.duration,
+                            w.start * plan.end,
                           ),
                     },
                   },
@@ -451,7 +451,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // names.
     const feet: HumanContactWindow.IContacts = HumanContactWindow.fromPath({
       windows: declared,
-      duration: plan.duration,
+      duration: plan.end,
       // A toe joint stands at least its height above its sole over the
       // flight's level beneath it (`HumanContactWindow.IPath.floor`).
       floor: (_: HumanContactWindow.Foot, toe: IAutoMovieVector3): number => {
@@ -481,7 +481,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
         posture(t, channels, projection),
         feet,
         t,
-        plan.duration,
+        plan.end,
       );
     return {
       ...plan,
@@ -493,8 +493,8 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
           (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
             part: `${side}Hand`,
             kind: "grip",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: {
               kind: "prop",
               subject: side === "left" ? params.left : params.right,
@@ -505,7 +505,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       ],
       events: [...plan.events].sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-          a.share - b.share,
+          a.ratio - b.ratio,
       ),
     };
   },

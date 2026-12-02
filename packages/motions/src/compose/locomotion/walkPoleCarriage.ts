@@ -265,8 +265,8 @@ export function walkPoleCarriageGrips(
         (hand: IWalkPoleFrameHand): IAutoMovieMotionHumanContactWindow => ({
           part: hand.side === "left" ? "leftHand" : "rightHand",
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: hold.pole.prop },
         }),
       ),
@@ -292,7 +292,7 @@ export function walkPoleCarriageKept(
         (hand: IWalkPoleFrameHand): IAutoMovieMotionPropHold => ({
           side: hand.side,
           prop: hold.pole.prop,
-          from: 0,
+          start: 0,
           fingers: humanGripFingers(context.entry.pose, hand.side),
         }),
       ),
@@ -444,11 +444,11 @@ function cutAt(
   events: readonly IAutoMovieMotionEvent[],
   duration: number,
 ): number | undefined {
-  if (cut.share !== undefined) return cut.share * duration;
+  if (cut.ratio !== undefined) return cut.ratio * duration;
   const found: IAutoMovieMotionEvent | undefined = events.find(
     (e: IAutoMovieMotionEvent): boolean => e.name === cut.event,
   );
-  return found === undefined ? undefined : found.share * duration;
+  return found === undefined ? undefined : found.ratio * duration;
 }
 
 /*

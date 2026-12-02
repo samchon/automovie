@@ -72,13 +72,13 @@ export namespace IAutoMovieMotionSlot {
     holder: IHolder;
 
     /** Seconds since the action's start at which the occupancy opens. */
-    from: number;
+    start: number;
 
     /**
      * Seconds since the action's start at which it closes, after `from`;
      * `Infinity` when it outlasts the action.
      */
-    to: number;
+    end: number;
 
     /**
      * Which side follows the other while claimed: `holder` keeps the holder on

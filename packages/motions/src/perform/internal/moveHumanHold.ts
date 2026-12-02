@@ -24,7 +24,7 @@ export function prepareMoveHumanHold(
   arrives: IAutoMovieRigidTransform | undefined,
 ): (t: number) => IAutoMovieRigidTransform {
   if (arrives === undefined) return (): IAutoMovieRigidTransform => kept;
-  const { from: start, to: end } = w;
+  const { start: start, end: end } = w;
   return (t: number): IAutoMovieRigidTransform => {
     const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, Math.max(0, (t - start) / (end - start))),

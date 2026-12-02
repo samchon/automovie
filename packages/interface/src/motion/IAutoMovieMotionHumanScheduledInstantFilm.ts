@@ -4,7 +4,7 @@ export interface IAutoMovieMotionHumanScheduledInstantFilm {
   type: "film";
 
   /** The instant on the film clock, in seconds. */
-  seconds: number;
+  time: number;
 
   /** Never present: a film instant references no action or cue. */
   of?: never;

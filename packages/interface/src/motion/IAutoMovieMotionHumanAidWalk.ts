@@ -64,7 +64,7 @@ export namespace IAutoMovieMotionHumanAidWalk {
     turn?: number;
 
     /** Positive film seconds to advance the aid and both feet once. */
-    seconds: number;
+    duration: number;
 
     /**
      * Finite, nonnegative film seconds after both feet reach this station. The

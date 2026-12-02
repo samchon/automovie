@@ -85,8 +85,8 @@ export namespace HumanPropSweepHands {
           grip.subject === handback.subject &&
           grip.bone === undefined &&
           grip.mount === undefined &&
-          grip.from <= handback.time &&
-          grip.to >= handback.time - 1e-6
+          grip.start <= handback.time &&
+          grip.end >= handback.time - 1e-6
         )
           sides.push(grip.side);
     const left: number = sides.indexOf("left");
@@ -130,7 +130,7 @@ export namespace HumanPropSweepHands {
       prop.fixed !== true &&
       grips.some(
         (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-          grip.from < end && grip.to > start,
+          grip.start < end && grip.end > start,
       )
     )
       return undefined;
@@ -164,7 +164,7 @@ export namespace HumanPropSweepHands {
       return [];
     const spanned: IAutoMovieMotionHumanPerformanceState.IGrip[] = grips.filter(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-        grip.from < end && grip.to > start,
+        grip.start < end && grip.end > start,
     );
     return spanned.some(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>

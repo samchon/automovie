@@ -104,7 +104,7 @@ export function motionHumanLieDown<Instant extends string>(
   const position: IAutoMovieMotionHumanLieDown.Position =
     last as IAutoMovieMotionHumanLieDown.Position;
   const clock: IAutoMovieMotionClock = props.phases.clock;
-  const end: number = props.phases.duration;
+  const end: number = props.phases.end;
 
   // Entered standing, the body goes down the route; entered on the knees or
   // crouched over the hands, from the posture the entry displays
@@ -346,8 +346,8 @@ export function motionHumanLieDown<Instant extends string>(
     armed: (weight: number) => IAutoMovieMotionHumanPosture,
     fold: ReturnType<typeof prepareFloorSeat> | undefined,
   ): IStage {
-    const start: number = clock.at(from);
-    const stop: number = clock.at(to);
+    const start: number = clock.time(from);
+    const stop: number = clock.time(to);
     const progress: IMotionIntervalPrepared = prepareMotionClock(
       clock,
       from,
@@ -373,8 +373,8 @@ export function motionHumanLieDown<Instant extends string>(
   const stages: IStage[] = props.route.map(
     (s: IAutoMovieMotionHumanBase.IFloorStage<Instant>, i: number): IStage =>
       prepareStage(
-        i === 0 ? props.from : props.route[i - 1]!.at,
-        s.at,
+        i === 0 ? props.start : props.route[i - 1]!.time,
+        s.time,
         keyed[i]!,
         arms[i]!,
         i === lastStage ? folded : undefined,
@@ -395,20 +395,20 @@ export function motionHumanLieDown<Instant extends string>(
     const held: number = Math.min(end, Math.max(0, t));
     return stages[Math.max(0, after(held) - 1)]!.read(held);
   }
-  const arrived: number = clock.at(props.route.at(-1)!.at);
+  const arrived: number = clock.time(props.route.at(-1)!.time);
   const settled: number = arrived / end;
   const sitting: boolean = position.startsWith("sit");
   const contacts: IAutoMovieMotionHumanContactWindow[] = prepareLieDownContacts(
     { body, position, sitting, settled },
   )(posture(arrived));
   if (entered === null) {
-    const released: number = clock.at(props.route[0]!.at) / end;
+    const released: number = clock.time(props.route[0]!.time) / end;
     for (const part of ["leftFoot", "rightFoot"] as const)
       contacts.push({
         part,
         kind: "pivot",
-        from: 0,
-        to: released,
+        start: 0,
+        end: released,
         support: { kind: "ground" },
       });
   }
@@ -417,8 +417,8 @@ export function motionHumanLieDown<Instant extends string>(
     contacts.push({
       part: "leftHand",
       kind: "plant",
-      from: settled,
-      to: 1,
+      start: settled,
+      end: 1,
       support: { kind: "ground" },
     });
   return {

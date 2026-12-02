@@ -82,7 +82,7 @@ function planSitOnLap(
     p.partner,
   );
   function at(t: number): ILap {
-    return lap(partner.bones(context.start + t, SitOnLapData.LEGS));
+    return lap(partner.bones(context.offset + t, SitOnLapData.LEGS));
   }
   const start: ILap = at(0);
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -111,10 +111,10 @@ function planSitOnLap(
     (plan.contacts.find(
       (contact: IAutoMovieMotionHumanContactWindow): boolean =>
         contact.part === "seat",
-    )?.from ?? 1) * plan.duration;
+    )?.start ?? 1) * plan.end;
   const full: number =
-    (plan.events.find((event): boolean => event.name === "seated")?.share ??
-      1) * plan.duration;
+    (plan.events.find((event): boolean => event.name === "seated")?.ratio ??
+      1) * plan.end;
   const own: AutoMovieHumanoidBone = context.body.surfaces.sockets.seat.bone;
   const pelvis: IHumanPoseBones = preparePoseBones(
     context.body,
@@ -216,7 +216,7 @@ function planSitOnLap(
           tolerance: 0.0001,
         }).high;
       const held: IHumanMaterialContactPair[] = check(lift);
-      const last: IHumanMaterialContactPair[] = prepareCheck(plan.duration)(
+      const last: IHumanMaterialContactPair[] = prepareCheck(plan.end)(
         lift,
       );
       if (!bears(held) || !bears(last))

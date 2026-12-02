@@ -266,10 +266,10 @@ export namespace StrikingSkill {
       random: IAutoMovieRandom,
       index: number,
     ): IAutoMovieMotionHumanStrikingSkill.IGuardDrop => {
-      if (random.float(index) >= probability) return { depth: 0, seconds: 0 };
+      if (random.float(index) >= probability) return { depth: 0, duration: 0 };
       return {
         depth: low + (high - low) * random.float(index + 1),
-        seconds: shortest + (longest - shortest) * random.float(index + 2),
+        duration: shortest + (longest - shortest) * random.float(index + 2),
       };
     };
   }

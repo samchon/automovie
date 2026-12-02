@@ -49,7 +49,7 @@ export namespace AquaticRescue {
     context: AquaticPosture.Context,
     water: number,
   ): IAutoMovieMotionHumanActionPlan {
-    const { body, entry, params, start } = context;
+    const { body, entry, params, offset: start } = context;
     const victim: IAutoMovieMotionHumanPerformerReader = partnerOf(context);
     const from: IAutoMovieVector3 = victim.root(start).position;
     const tow: ITow = plan(from, edgeOf(context));
@@ -267,14 +267,14 @@ export namespace AquaticRescue {
       };
     }
     const swimming: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       contacts: [],
       events: [
-        { name: "approach", share: 0 },
-        { name: "alongside", share: arrive / duration },
-        { name: "hold", share: hold / duration },
-        { name: "tow", share: hold / duration },
-        { name: "relax", share: 1 },
+        { name: "approach", ratio: 0 },
+        { name: "alongside", ratio: arrive / duration },
+        { name: "hold", ratio: hold / duration },
+        { name: "tow", ratio: hold / duration },
+        { name: "relax", ratio: 1 },
       ],
       posture: (t, channels): IAutoMovieMotionHumanPosture => {
         const shaped: IAutoMovieMotionHumanPosture = bodyAt(t);
@@ -553,11 +553,11 @@ export namespace AquaticRescue {
     }).point;
     const duration: number = tow.seconds;
     return {
-      duration,
+      end: duration,
       contacts: [],
       events: [
-        { name: "held", share: 0 },
-        { name: "arrive", share: 1 },
+        { name: "held", ratio: 0 },
+        { name: "arrive", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, Math.min(duration, t));

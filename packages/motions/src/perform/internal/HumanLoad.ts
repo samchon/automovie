@@ -77,8 +77,8 @@ export namespace HumanLoad {
       kind: "sustained",
       subject,
       at: { type: "bone", bone: "hips", point: { x: 0, y: 0, z: 0 } },
-      from: start,
-      to: end,
+      start: start,
+      end: end,
       force: {
         type: "rule",
         read: (t: number): IAutoMovieVector3 =>

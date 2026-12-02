@@ -224,7 +224,7 @@ export function prepareCrutchSitDown(
   const lower: number = carried;
   const descent: number = kit.at(plan, "seated");
   const reach: number = kit.at(plan, "seatContact");
-  const duration: number = lower + plan.duration;
+  const duration: number = lower + plan.end;
   const arm: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(
     body,
     injured,
@@ -301,7 +301,7 @@ export function prepareCrutchSitDown(
     );
   }
   function later(ratio: number): number {
-    return (lower + ratio * plan.duration) / duration;
+    return (lower + ratio * plan.end) / duration;
   }
   function grip(
     side: AutoMovieHumanSide,
@@ -312,8 +312,8 @@ export function prepareCrutchSitDown(
     {
       part: sound === "left" ? "leftFoot" : "rightFoot",
       kind: "plant",
-      from: 0,
-      to: lower / duration,
+      start: 0,
+      end: lower / duration,
       support: { kind: "ground" },
     },
     ...plan.contacts
@@ -328,40 +328,40 @@ export function prepareCrutchSitDown(
           w: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...w,
-          from: later(w.from),
-          to: later(w.to),
+          start: later(w.start),
+          end: later(w.end),
         }),
       ),
     {
       part: grip(injured),
       kind: "grip",
-      from: take / duration,
-      to: 1,
+      start: take / duration,
+      end: 1,
       support: { kind: "prop", subject: subject(injured) },
     },
     {
       part: grip(sound),
       kind: "grip",
-      from: take / duration,
-      to: carried / duration,
+      start: take / duration,
+      end: carried / duration,
       support: { kind: "prop", subject: subject(sound) },
     },
     {
       part: grip(sound),
       kind: "plant",
-      from: (lower + reach) / duration,
-      to: 1,
+      start: (lower + reach) / duration,
+      end: 1,
       support: HumanSupportFrame.entered(context),
     },
   ];
   const events: IAutoMovieMotionEvent[] = [
-    { name: "taken", share: take / duration },
-    { name: "gathered", share: carried / duration },
-    { name: "reached", share: (lower + reach) / duration },
+    { name: "taken", ratio: take / duration },
+    { name: "gathered", ratio: carried / duration },
+    { name: "reached", ratio: (lower + reach) / duration },
     ...plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        share: later(e.share),
+        ratio: later(e.ratio),
       }),
     ),
   ];
@@ -371,12 +371,12 @@ export function prepareCrutchSitDown(
     posture,
     contacts,
     events,
-    holds: [{ side: injured, prop: subject(injured), from: 1 }],
+    holds: [{ side: injured, prop: subject(injured), start: 1 }],
     wears: [
       {
         prop: subject(sound),
         bone: injured === "left" ? "leftHand" : "rightHand",
-        from: carried / duration,
+        start: carried / duration,
       },
     ],
     base: plan.base,

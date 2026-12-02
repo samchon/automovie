@@ -193,8 +193,8 @@ export namespace AquaticEdgeExit {
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
           part: `${side}Hand`,
           kind: "bear",
-          from: PLACE,
-          to: KNEE,
+          start: PLACE,
+          end: KNEE,
           support,
         }),
       ),
@@ -202,8 +202,8 @@ export namespace AquaticEdgeExit {
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
           part: `${side}Foot`,
           kind: "plant",
-          from: STANCE,
-          to: 1,
+          start: STANCE,
+          end: 1,
           support,
         }),
       ),
@@ -246,9 +246,9 @@ export namespace AquaticEdgeExit {
     };
     if (deck !== undefined) {
       const opening: IHumanMaterialContactFace = deck.at(
-        context.start + PLACE * DURATION,
+        context.offset + PLACE * DURATION,
       );
-      const end: IHumanMaterialContactFace = deck.at(context.start + DURATION);
+      const end: IHumanMaterialContactFace = deck.at(context.offset + DURATION);
 
       for (const side of HumanHand.SIDES) {
         const goal: IAutoMovieHumanLimbGoal = (side === "left" ? left : right)(
@@ -335,13 +335,13 @@ export namespace AquaticEdgeExit {
       };
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration: DURATION,
+      end: DURATION,
       contacts,
       events: [
-        { name: "hands", share: PLACE },
-        { name: "pressed", share: PRESS },
-        { name: "knee", share: KNEE },
-        { name: "standing", share: 1 },
+        { name: "hands", ratio: PLACE },
+        { name: "pressed", ratio: PRESS },
+        { name: "knee", ratio: KNEE },
+        { name: "standing", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));

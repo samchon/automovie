@@ -49,10 +49,10 @@ export function prepareHumanArcheryCue(
   const beat: number = HUMAN_TIMING_PAUSES.brief;
   const cue: string = crossbow ? "strokeStart" : "open";
   const clock: IAutoMovieMotionClock = motionClock(3 * beat, [
-    { name: cue, seconds: beat },
-    { name: "relax", seconds: 2 * beat },
+    { name: cue, time: beat },
+    { name: "relax", time: 2 * beat },
   ]);
-  const time: number = context.start + clock.at(cue);
+  const time: number = context.offset + clock.time(cue);
   const fixture: IAutoMovieMotionHumanPropReader = context.prop(source);
   const moved: IAutoMovieMotionHumanPropReader = context.prop(prop);
   if (
@@ -108,15 +108,15 @@ export function prepareHumanArcheryCue(
       `the prop must be seated at ${source}.nock when the cue occurs`,
     );
 
-  const ratio: number = clock.at(cue) / clock.duration;
+  const ratio: number = clock.time(cue) / clock.end;
   const drives: IAutoMovieMotionPropDrive[] = [
     {
       prop: source,
       articulation,
-      from: ratio,
-      to: clock.at("relax") / clock.duration,
+      start: ratio,
+      end: clock.time("relax") / clock.end,
       travel: (t: number): number =>
-        start * (1 - clock.progress(cue, "relax", t)),
+        start * (1 - clock.ratio(cue, "relax", t)),
     },
   ];
   if (crossbow) {
@@ -138,21 +138,21 @@ export function prepareHumanArcheryCue(
     drives.push({
       prop: source,
       articulation: trigger.id,
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       travel: (t: number): number => travel * press(t),
     });
   }
 
   return {
     ...composeMotionHumanAction({
-      base: humanBaseUnder(context, clock.duration),
+      base: humanBaseUnder(context, clock.end),
       clock,
       contact: cue,
       primitives: [],
     }),
     drives,
-    mounts: [{ prop, onto, point, from: ratio }],
+    mounts: [{ prop, onto, point, start: ratio }],
   };
 }
 

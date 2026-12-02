@@ -135,14 +135,14 @@ export namespace skydivePath {
       (
         a: IAutoMovieMotionHumanSkydive.IToggle,
         b: IAutoMovieMotionHumanSkydive.IToggle,
-      ): number => a.at - b.at,
+      ): number => a.time - b.time,
     );
     toggles.forEach(
       (toggle: IAutoMovieMotionHumanSkydive.IToggle, i: number): void => {
         if (
-          toggle.at < 0 ||
+          toggle.time < 0 ||
           toggle.hold <= 0 ||
-          (i > 0 && toggles[i - 1]!.at + toggles[i - 1]!.hold > toggle.at)
+          (i > 0 && toggles[i - 1]!.time + toggles[i - 1]!.hold > toggle.time)
         )
           throw refusal(
             `toggles[${i}]`,
@@ -329,9 +329,9 @@ export namespace skydivePath {
       };
     }
     for (const toggle of toggles) {
-      if (toggle.at >= duration) break;
-      arcs.push(follow(arcs.at(-1)!, toggle.at, toggle.side === "left" ? TURN : -TURN));
-      const end: number = toggle.at + toggle.hold;
+      if (toggle.time >= duration) break;
+      arcs.push(follow(arcs.at(-1)!, toggle.time, toggle.side === "left" ? TURN : -TURN));
+      const end: number = toggle.time + toggle.hold;
       if (end >= duration) break;
       arcs.push(follow(arcs.at(-1)!, end, 0));
     }

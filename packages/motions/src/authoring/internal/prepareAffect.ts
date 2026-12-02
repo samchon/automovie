@@ -46,7 +46,7 @@ function display(
   const length: number = shown.duration ?? form.length;
   AutoMovieMotionHumanRefusal.Bound.above("seconds", length, form.least, "s");
   const amplitude: number = shown.amplitude ?? 1;
-  const start: number = shown.at;
+  const start: number = shown.time;
   const end: number = start + length;
   return form.pulses({
     length,

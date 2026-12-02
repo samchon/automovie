@@ -54,7 +54,7 @@ export namespace HumanBallPlay {
         (
           a: IAutoMovieMotionHumanPerformanceState.IGrip,
           b: IAutoMovieMotionHumanPerformanceState.IGrip,
-        ): number => a.from - b.from,
+        ): number => a.start - b.start,
       );
     // A launch ends a possession: a grip that closes after the ball left the
     // hand begins a new one, however the hands' windows overlap (a dribbler
@@ -66,13 +66,13 @@ export namespace HumanBallPlay {
       if (
         open !== undefined &&
         open.subject === grip.subject &&
-        grip.from <= open.to &&
+        grip.start <= open.end &&
         !flights.some(
           (flight: (typeof flights)[number]): boolean =>
-            flight.launch > open!.from && flight.launch <= grip.from,
+            flight.launch > open!.start && flight.launch <= grip.start,
         )
       ) {
-        open.to = Math.max(open.to, grip.to);
+        open.end = Math.max(open.end, grip.end);
         if (!open.hands.includes(grip.side)) open.hands.push(grip.side);
         continue;
       }
@@ -80,8 +80,8 @@ export namespace HumanBallPlay {
         kind: "hold",
         subject: grip.subject,
         hands: [grip.side],
-        from: grip.from,
-        to: grip.to,
+        start: grip.start,
+        end: grip.end,
         caught: grip.capture !== undefined,
       };
       events.push(open);
@@ -95,7 +95,7 @@ export namespace HumanBallPlay {
     for (const flight of flights) {
       events.push({
         kind: "launch",
-        seconds: flight.launch,
+        time: flight.launch,
         subject: flight.source.subject,
         action: flight.source.law.name,
         point: flight.projectile.origin,
@@ -239,7 +239,7 @@ export namespace HumanBallPlay {
           else high = middle;
         }
         const met: IAutoMovieVector3 = point(high);
-        if (inside(met)) return { seconds: high, point: met };
+        if (inside(met)) return { time: high, point: met };
       }
       before = after;
       distance = next;
@@ -290,7 +290,7 @@ export namespace HumanBallPlay {
   ): IAutoMovieMotionHumanBallPlayContact {
     return {
       kind: "contact",
-      seconds,
+      time: seconds,
       struck: met.struck,
       point: met.point,
       outcome: met.outcome,
@@ -301,7 +301,7 @@ export namespace HumanBallPlay {
    * An event's first film second.
    */
   function start(event: IAutoMovieMotionHumanBallPlay.IEvent): number {
-    return event.kind === "hold" ? event.from : event.seconds;
+    return event.kind === "hold" ? event.start : event.time;
   }
 }
 

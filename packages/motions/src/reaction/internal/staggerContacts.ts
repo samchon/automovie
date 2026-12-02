@@ -27,8 +27,8 @@ export function staggerContacts(
           out.push({
             part: `${side}Foot`,
             kind: "plant",
-            from: landed / duration,
-            to: step.start / duration,
+            start: landed / duration,
+            end: step.start / duration,
             support: { kind: "ground" },
           });
         landed = step.land;
@@ -36,8 +36,8 @@ export function staggerContacts(
       out.push({
         part: `${side}Foot`,
         kind: "plant",
-        from: Math.min(1, landed / duration),
-        to: 1,
+        start: Math.min(1, landed / duration),
+        end: 1,
         support: { kind: "ground" },
       });
       return out;

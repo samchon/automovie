@@ -175,7 +175,7 @@ export namespace IAutoMovieMotionHumanSurface {
     next: IBladeEdge;
 
     /** Second when the skis pass through flat between the edges. */
-    at: number;
+    time: number;
 
     /** Maximum opposite chest twist relative to the carried pelvis, degrees. */
     counter: number;

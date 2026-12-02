@@ -95,7 +95,7 @@ export function HumanSurfaceBoard(
         });
       const placed: IAutoMovieMotionHumanProp.IPlacedPoint = context.aim(
         { kind: "prop", subject: params.on, point: id },
-        context.start,
+        context.offset,
       );
       const affordance: IAutoMovieAffordance | undefined =
         support.prop.affordances?.find(
@@ -105,7 +105,7 @@ export function HumanSurfaceBoard(
         affordance === undefined
           ? undefined
           : AutoMovieEngineQuaternion.multiply(
-              support.frame(context.start).rotation,
+              support.frame(context.offset).rotation,
               affordance.frame.rotation,
             );
       return [
@@ -148,8 +148,8 @@ export function HumanSurfaceBoard(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
       part: `${side}Foot`,
       kind: "plant",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "ground" },
     }),
   );
@@ -158,8 +158,8 @@ export function HumanSurfaceBoard(
     contacts.push({
       part: `${side}Hand`,
       kind: "grip",
-      from: reach / end,
-      to: 1,
+      start: reach / end,
+      end: 1,
       support: { kind: "prop", subject: params.on },
     });
   // The law's goals: each hand on its grip as the ride starts, which the
@@ -222,8 +222,8 @@ export function HumanSurfaceBoard(
   const carried: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.on(
     context,
     {
-      duration: end,
-      events: [{ name: "ride", share: 0 }],
+      end: end,
+      events: [{ name: "ride", ratio: 0 }],
       contacts,
       physicalWindow: null,
       posture: holding,

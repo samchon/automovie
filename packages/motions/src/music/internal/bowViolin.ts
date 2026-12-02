@@ -147,7 +147,7 @@ function planStroke(
       fix: "use string1 or string4 of createInstrument's violin",
     });
 
-  const world: IAutoMovieRigidTransform = violin.frame(context.start);
+  const world: IAutoMovieRigidTransform = violin.frame(context.offset);
   const axes: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     world.rotation,
     bar.frame.rotation,
@@ -256,8 +256,8 @@ function planStroke(
     return grip(at.share, at.lift);
   }
   const elbow: (t: number) => IAutoMovieVector3 = prepareHumanElbowPath(
-    phases.duration,
-    [phases.at("ready"), phases.at("contact"), phases.at("lift")],
+    phases.end,
+    [phases.time("ready"), phases.time("contact"), phases.time("lift")],
     (t: number): IAutoMovieMotionHumanBend.ISolve => ({
       body,
       posture: base.posture(t),
@@ -279,15 +279,15 @@ function planStroke(
     typeof AutoMovieEngineMotionSampling.seededSmoothNoisePrepare
   > = AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
     context.random("elbowWander"),
-    phases.duration,
+    phases.end,
     1,
   );
   const steady: (t: number) => number = phases.shape({
     keys: [
-      { at: "ready", value: 0 },
-      { at: "contact", value: 1 },
-      { at: "lift", value: 1 },
-      { at: "end", value: 0 },
+      { time: "ready", value: 0 },
+      { time: "contact", value: 1 },
+      { time: "lift", value: 1 },
+      { time: "end", value: 0 },
     ],
   });
   function target(
@@ -300,7 +300,7 @@ function planStroke(
       rotation,
       bend: {
         ...bend,
-        y: bend.y + wander.value * steady(t) * noise(t / phases.duration),
+        y: bend.y + wander.value * steady(t) * noise(t / phases.end),
       },
     });
   }
@@ -308,10 +308,10 @@ function planStroke(
     body,
     side: "right",
     from: 0,
-    to: phases.duration,
+    to: phases.end,
     origin,
     target,
-    weight: (t: number): number => phases.share("approach", "ready", t),
+    weight: (t: number): number => phases.ratio("approach", "ready", t),
   });
   const composed: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanAuthoring.act(context, {
@@ -327,8 +327,8 @@ function planStroke(
           phases,
           prop: params.bow,
           sides: ["right"],
-          from: "start",
-          to: "end",
+          start: "start",
+          end: "end",
         }),
       ],
     });
@@ -368,9 +368,9 @@ function planStroke(
     side: "right",
     span: {
       start: 0,
-      ready: phases.at("ready"),
-      relax: phases.duration,
-      end: phases.duration,
+      ready: phases.time("ready"),
+      relax: phases.end,
+      end: phases.end,
     },
   });
 }

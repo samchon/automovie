@@ -84,12 +84,12 @@ export namespace HumanHitTrack {
       .map(
         (h: IAutoMovieInteractionEvent): IAutoMovieScheduleCue => ({
           name: EVENT,
-          seconds: h.time,
+          time: h.time,
         }),
       )
       .sort(
         (a: IAutoMovieScheduleCue, b: IAutoMovieScheduleCue) =>
-          a.seconds - b.seconds,
+          a.time - b.time,
       );
   }
 
@@ -171,14 +171,14 @@ export namespace HumanHitTrack {
                 weapon.id === e.weapon,
             )!;
             out.push({
-              id: `hit:${person.performer.subject}:${w.id}:${on}:${e.seconds.toFixed(6)}`,
+              id: `hit:${person.performer.subject}:${w.id}:${on}:${e.time.toFixed(6)}`,
               kind: "hit",
               source: "collisionSolver",
-              time: e.seconds,
+              time: e.time,
               actor: person.performer.subject,
               target: on,
               object: null,
-              point: w.position(e.seconds),
+              point: w.position(e.time),
               actionIndex: segment.entry,
               reaction: null,
             });

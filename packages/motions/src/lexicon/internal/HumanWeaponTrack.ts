@@ -60,7 +60,7 @@ export namespace HumanWeaponTrack {
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
       const now: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
-          context.aim(target, context.start + t).point,
+          context.aim(target, context.offset + t).point,
           eye,
         ),
       );

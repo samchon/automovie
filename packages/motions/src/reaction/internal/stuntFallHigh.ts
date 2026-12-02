@@ -69,19 +69,19 @@ export function stuntFallHigh(
   const pad: IHumanMaterialContactSite | undefined =
     reader === undefined
       ? undefined
-      : humanMaterialContactPrepare(reader, top, context.start);
+      : humanMaterialContactPrepare(reader, top, context.offset);
   if (p.pad !== undefined && pad === undefined)
     throw refusal("top", top, `${p.pad} has no dimensioned top ${top}`);
   if (
     pad !== undefined &&
     AutoMovieEngineQuaternion.rotateVectorY(
-      pad.at(context.start).frame.rotation,
+      pad.at(context.offset).frame.rotation,
       HUMAN_MATERIAL_CONTACT_NORMAL,
     ) <
       1 - 1e-12
   )
     throw refusal("top", top, "the stunt pad needs a level receiving face");
-  const base: number = pad?.at(context.start).frame.position.y ?? 0;
+  const base: number = pad?.at(context.offset).frame.position.y ?? 0;
   const descend: boolean = p.descender !== undefined;
   const target: number = base + (descend ? body.measure.hipHeight : FLAT);
   const drop: number = hips0.y - target;
@@ -151,8 +151,8 @@ export function stuntFallHigh(
       : humanMaterialContactStill(
           reader!,
           pad,
-          context.start,
-          context.start + nominal + SETTLE,
+          context.offset,
+          context.offset + nominal + SETTLE,
         );
   function observation(
     shape: IAutoMovieMotionHumanPosture,
@@ -160,7 +160,7 @@ export function stuntFallHigh(
   ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
     return landing === undefined
       ? undefined
-      : exterior!(shape, landing.at(context.start + t));
+      : exterior!(shape, landing.at(context.offset + t));
   }
   const arrival: ReturnType<typeof humanMaterialContactArrival> =
     pad === undefined
@@ -227,10 +227,10 @@ export function stuntFallHigh(
     kind: "ground",
   };
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "takeoff", share: 0 },
-      { name: "touchdown", share: flight / duration },
+      { name: "takeoff", ratio: 0 },
+      { name: "touchdown", ratio: flight / duration },
     ],
     contacts: descend
       ? [
@@ -238,15 +238,15 @@ export function stuntFallHigh(
             part: "leftFoot",
             kind: "bear",
             support: lands,
-            from: flight / duration,
-            to: 1,
+            start: flight / duration,
+            end: 1,
           },
           {
             part: "rightFoot",
             kind: "bear",
             support: lands,
-            from: flight / duration,
-            to: 1,
+            start: flight / duration,
+            end: 1,
           },
         ]
       : [
@@ -255,8 +255,8 @@ export function stuntFallHigh(
             kind: "lie",
             support: lands,
             ...(arrival === undefined ? {} : { material: arrival.material }),
-            from: flight / duration,
-            to: 1,
+            start: flight / duration,
+            end: 1,
           },
         ],
     base: { kind: descend ? "standing" : "lying" },

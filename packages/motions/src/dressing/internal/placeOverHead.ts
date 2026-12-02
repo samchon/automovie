@@ -156,7 +156,7 @@ function planPlaceOverHead(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: IAutoMovieResolvedBones = partner.bones(context.start);
+  const bones: IAutoMovieResolvedBones = partner.bones(context.offset);
   const loop: ReturnType<typeof context.prop> = context.prop(p.prop);
   // The loop's inside: its centre half the opening's length in from its
   // back edge, and its half-breadth.
@@ -324,9 +324,9 @@ function planPlaceOverHead(
   const clock: IAutoMovieMotionClock =
     release === undefined
       ? phrase
-      : motionClock(phrase.duration, [
+      : motionClock(phrase.end, [
           ...phrase.instants,
-          { name: "assistRelease", seconds: release },
+          { name: "assistRelease", time: release },
         ]);
   const { leaned, span }: placeOverHeadLean.ILean = placeOverHeadLean({
     context,
@@ -348,7 +348,7 @@ function planPlaceOverHead(
     body,
     leaned,
     partner,
-    context.start,
+    context.offset,
   );
   const assisted: IAutoMovieMotionHumanArmPlanned.ISpan =
     release === undefined ? span : { ...span, relax: release };
@@ -366,7 +366,7 @@ function planPlaceOverHead(
       },
     ],
   });
-  const worn: number = clock.at("strokeEnd") / clock.duration;
+  const worn: number = clock.time("strokeEnd") / clock.end;
   return {
     ...traced,
     contacts: [
@@ -374,15 +374,15 @@ function planPlaceOverHead(
       {
         part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
-        from: 0,
-        to: worn,
+        start: 0,
+        end: worn,
         support: { kind: "prop", subject: p.prop },
       },
       {
         part: other === "left" ? "leftHand" : "rightHand",
         kind: "grip",
-        from: clock.at("ready") / clock.duration,
-        to: release === undefined ? worn : release / clock.duration,
+        start: clock.time("ready") / clock.end,
+        end: release === undefined ? worn : release / clock.end,
         support: { kind: "prop", subject: p.prop, carries: false },
       },
     ],
@@ -391,7 +391,7 @@ function planPlaceOverHead(
       {
         prop: p.prop,
         bone: partner.body.surfaces.regions.sternum.bone,
-        from: worn,
+        start: worn,
         wearer: p.partner,
       },
     ],
@@ -404,12 +404,12 @@ function planPlaceOverHead(
 function prepareAssistRelease(
   clock: IAutoMovieMotionClock,
 ): (ratio: number) => number {
-  const progress: (t: number) => number = clock.progress(
+  const progress: (t: number) => number = clock.ratio(
     "strokeStart",
     "strokeEnd",
   );
-  const start: number = clock.at("strokeStart");
-  const end: number = clock.at("strokeEnd");
+  const start: number = clock.time("strokeStart");
+  const end: number = clock.time("strokeEnd");
   return (ratio: number): number => {
     let lo: number = start;
     let hi: number = end;

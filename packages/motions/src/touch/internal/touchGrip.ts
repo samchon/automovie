@@ -65,7 +65,7 @@ export function touchGrip(
   // Where along a long affordance the hand takes it: nearest the shoulder.
   const body = context.body;
   const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     world.position,
     AutoMovieEngineQuaternion.rotateVector(
@@ -133,8 +133,8 @@ export function touchGrip(
         phases,
         target: { type: "site", entity: subject, site: point },
         side,
-        from: "start",
-        at: "strokeStart",
+        start: "start",
+        time: "strokeStart",
         release: "relax",
         back: "end",
         ...(along === undefined ? {} : { along }),

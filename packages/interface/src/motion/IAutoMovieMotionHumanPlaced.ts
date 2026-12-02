@@ -26,10 +26,10 @@ export namespace IAutoMovieMotionHumanPlaced {
     side: AutoMovieHumanSide;
 
     /** Seconds since the action's start the arm is written from. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start the arm is written until. */
-    to: number;
+    end: number;
 
     /** The arm's angles at weight 0. */
     rest: IAutoMovieMotionHumanArmAngles.IAngles;
@@ -37,11 +37,11 @@ export namespace IAutoMovieMotionHumanPlaced {
     /**
      * How far the arm is from its rest to the place.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns The weight in [0, 1]: 0 leaves the arm at `rest`, 1 lays the
      *   hand on the place.
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
 
     /**
      * The action's instants the arm's whole action is planned over, the reach
@@ -59,14 +59,14 @@ export namespace IAutoMovieMotionHumanPlaced {
      * The place at a second.
      *
      * @param posture The posture written so far in this frame.
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns The point in world metres, the unit direction the surface faces
      *   (its normal, pointing away from the surface) and, when the hand's
      *   fingers must point a given way, that unit direction.
      */
     place(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
     ): IPlace;
 
@@ -153,7 +153,7 @@ export namespace IAutoMovieMotionHumanPlaced {
      * leaves the hand free to relax. The ball is held for the whole span
      * when absent. It must lie within the arm's `from` to `to`.
      */
-    until?: number;
+    end?: number;
   }
 
   /** A hand-surface target placed in world coordinates. */

@@ -23,10 +23,10 @@ export namespace IAutoMovieMotionHumanPreparedFits {
     limb: AutoMovieHumanLimb;
 
     /** The stretch's first action second. */
-    from: number;
+    start: number;
 
     /** The stretch's last action second. */
-    to: number;
+    end: number;
 
     /** The bend branch, 0 or 1. */
     branch: number;

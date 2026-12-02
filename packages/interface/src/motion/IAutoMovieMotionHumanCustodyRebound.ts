@@ -13,7 +13,7 @@ export interface IAutoMovieMotionHumanCustodyRebound<
   /** The variant. */
   type: "rebound";
   /** The instant the releasing hand takes the prop back, after the release. */
-  at: Instant;
+  time: Instant;
   /** The surface it bounces on; the floor under the release point when absent. */
   surface?: IAutoMovieMotionFrameTarget;
 }

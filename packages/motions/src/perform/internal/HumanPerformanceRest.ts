@@ -49,7 +49,7 @@ export function prepareHumanPerformanceRest(
     if (
       grips().some(
         (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-          grip.from <= t,
+          grip.start <= t,
       )
     )
       return false;
@@ -60,12 +60,12 @@ export function prepareHumanPerformanceRest(
       for (const segment of [...person.segments, ...person.overlays])
         for (const launch of segment.motion.launches)
           if (launch.prop === subject) {
-            if (segment.start + launch.seconds <= t) return false;
+            if (segment.offset + launch.time <= t) return false;
           }
     if (
       state.sharedCarry.some(
         (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
-          episode.from < t,
+          episode.start < t,
       )
     )
       return false;
@@ -73,7 +73,7 @@ export function prepareHumanPerformanceRest(
       .writers()
       .every(
         (writer: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
-          writer.from > t,
+          writer.start > t,
       );
   };
 }

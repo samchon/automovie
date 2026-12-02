@@ -268,10 +268,10 @@ export namespace AutoMovieMotionHumanDuck {
         ? AutoMovieMotionHumanDefaults.number(context, { key: "duck.lead" })
         : undefined;
     const lead: number = props.lead ?? leads!.value;
-    const start: number = Math.max(0, props.phases.at(props.from) - lead);
+    const start: number = Math.max(0, props.phases.time(props.start) - lead);
     const end: number = Math.min(
-      props.phases.duration,
-      props.phases.at(props.to) + lead,
+      props.phases.end,
+      props.phases.time(props.end) + lead,
     );
     const ramp: number = Math.min(lead, (end - start) / 2);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;

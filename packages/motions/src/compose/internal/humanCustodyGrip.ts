@@ -13,8 +13,8 @@ export function humanCustodyGrip(
   return {
     part: `${side}Hand`,
     kind: "grip",
-    from: start,
-    to: end,
+    start: start,
+    end: end,
     support: { kind: "prop", subject: prop },
   };
 }

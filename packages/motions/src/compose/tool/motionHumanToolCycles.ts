@@ -241,9 +241,9 @@ export function motionHumanToolCycles(
     cycles,
     modifiers,
   });
-  const duration: number = clock.duration;
-  const ready: number = clock.at("ready");
-  const recover: number = clock.at("recover");
+  const duration: number = clock.end;
+  const ready: number = clock.time("ready");
+  const recover: number = clock.time("recover");
   const strokePeriod: number = (recover - ready) / cycles;
   const phaseAt: (t: number) => number = prepareToolWorkPhase(
     ready,
@@ -348,13 +348,13 @@ export function motionHumanToolCycles(
         prepareHumanArmMoveMove({
           body,
           side,
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           origin,
           target: frame,
           weight: (t: number): number =>
-            clock.progress("reaching", "ready", t) -
-            clock.progress("recover", "end", t),
+            clock.ratio("reaching", "ready", t) -
+            clock.ratio("recover", "end", t),
         }),
       ],
     });

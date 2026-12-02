@@ -311,8 +311,8 @@ export namespace HumanPerformanceSoftBoundary {
               acts ||
               own.some(
                 ({
-                  from,
-                  to,
+                  start: from,
+                  end: to,
                 }: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
                   Math.max(0, Math.floor(from / dt)) <= k &&
                   k <= Math.min(count, Math.ceil(to / dt)),
@@ -408,7 +408,7 @@ export namespace HumanPerformanceSoftBoundary {
             ),
           };
     const spans: IAutoMovieMotionHumanObject.ISpanEnds[] = [initial];
-    const dt: number = domain.solver.fixedStepSeconds;
+    const dt: number = domain.solver.fixedStepDuration;
     for (let step: number = 1; step <= count; ++step)
       spans.push(placed(step * dt));
     return { seed, spans };

@@ -31,7 +31,7 @@ export function prepareAirborneTakeoffTrial(
 ): AirborneTakeoffTrial.IOperation {
   const partition: MotionTrajectoryPartition.IPartition | undefined =
     props.integration !== undefined && isNativeAirborneHistory(props.history)
-      ? prepareMotionTrajectoryPartition(props.t0, props.t1)
+      ? prepareMotionTrajectoryPartition(props.start, props.end)
       : undefined;
   const readJacobian: (
     end: IAutoMovieSolveAirborneTakeoff.IAngles,
@@ -39,11 +39,11 @@ export function prepareAirborneTakeoffTrial(
   ) => number[][] = prepareAirborneTakeoffJacobian(axes);
   const flown: Pick<
     IAutoMovieIntegrateAirborneRotation.IProps,
-    "history" | "t0" | "t1" | "q0" | "h" | "tolerance" | "errorScope" | "partition"
+    "history" | "start" | "end" | "q0" | "h" | "tolerance" | "errorScope" | "partition"
   > = {
     history: props.history,
-    t0: props.t0,
-    t1: props.t1,
+    start: props.start,
+    end: props.end,
     q0: props.q0,
     h: props.h,
     tolerance: props.integration,
@@ -132,7 +132,7 @@ export function prepareAirborneTakeoffTrial(
           // carries the integrated momentum sensitivities for public playback.
           jacobian:
             sensitive && judged !== true
-              ? readJacobian(end, flight.variations(props.t1))
+              ? readJacobian(end, flight.variations(props.end))
               : undefined,
         },
         target,

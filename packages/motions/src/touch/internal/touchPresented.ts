@@ -114,16 +114,16 @@ export namespace touchPresented {
     return humanArmCarryCarried({
       body,
       side: shown.side,
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       rest: humanArmAnglesAngles(entry, shown.side),
       goal: (): IAutoMovieHumanLimbGoal => shown.goal,
       weight: clock.envelope(["start", "ready"], ["relax", "end"]),
       span: {
-        start: clock.at("start"),
-        ready: clock.at("ready"),
-        relax: clock.at("relax"),
-        end: clock.at("end"),
+        start: clock.time("start"),
+        ready: clock.time("ready"),
+        relax: clock.time("relax"),
+        end: clock.time("end"),
       },
     });
   }

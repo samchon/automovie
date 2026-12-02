@@ -28,8 +28,8 @@ export function humanLegPhraseBearing(
         {
           part: `${props.side}Foot`,
           kind: props.contact.kind,
-          from: props.clock.at(from) / props.clock.duration,
-          to: props.clock.at(to) / props.clock.duration,
+          start: props.clock.time(from) / props.clock.end,
+          end: props.clock.time(to) / props.clock.end,
           support: props.contact.support,
         },
       ];

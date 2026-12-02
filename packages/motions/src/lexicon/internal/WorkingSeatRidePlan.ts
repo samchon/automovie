@@ -40,7 +40,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
   /*
    * Duration of the original ride.
    */
-  readonly duration: IAutoMovieMotionHumanActionPlan["duration"];
+  readonly end: IAutoMovieMotionHumanActionPlan["end"];
   /*
    * The carrier law's named events.
    */
@@ -72,7 +72,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     design: Design,
     frame: Frame,
   ) {
-    this.duration = plan.duration;
+    this.duration = plan.end;
     this.events = plan.events;
     this.contacts = plan.contacts;
     this.base = plan.base;
@@ -97,7 +97,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       phases: [
         {
           from: 0,
-          to: plan.duration,
+          to: plan.end,
           sample: (
             ...args: Parameters<Reader>
           ): IAutoMovieMotionHumanPlayback.ISample =>

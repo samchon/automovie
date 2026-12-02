@@ -234,8 +234,8 @@ function measureOpening(
   const inverse: IAutoMovieRigidTransform["rotation"] = humanFrameTurn(-yaw);
   const envelope: IOpeningEnvelope = { left: 0, right: 0, height: 0 };
   for (const t of [
-    ...AutoMovieMotionHumanSignature.times(0, plan.duration),
-    plan.duration,
+    ...AutoMovieMotionHumanSignature.times(0, plan.end),
+    plan.end,
   ]) {
     const current: IAutoMovieMotionHumanPosture = plan.posture(t);
     const fit: IAutoMoviePose = resolveHumanPosture(body, current).pose;

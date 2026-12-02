@@ -22,7 +22,7 @@ export interface IAutoMoviePhysicalRecoveryPolicy {
    * Sustained support loss before a recovery request, seconds; defaults to 0, a
    * step as soon as one is needed (Koolen et al., capturability, Section
    * III-E).
-   */ reactionSeconds?: number;
+   */ reactionDelay?: number;
   /**
    * Retain bounded muscular effort after a missed step until measured recovery
    * geometry is lost.

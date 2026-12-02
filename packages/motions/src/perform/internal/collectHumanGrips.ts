@@ -25,8 +25,8 @@ export function collectHumanGrips(
       subject: declared.subject,
       side: "right",
       bone: declared.bone,
-      from: -Infinity,
-      to: Infinity,
+      start: -Infinity,
+      end: Infinity,
       offset: declared.offset,
     });
   const mounted: IAutoMovieMotionHumanProp.IMounted | undefined =
@@ -36,8 +36,8 @@ export function collectHumanGrips(
       subject: mounted.prop,
       side: "right",
       mount: { prop: mounted.prop, point: mounted.point },
-      from: -Infinity,
-      to: Infinity,
+      start: -Infinity,
+      end: Infinity,
       offset: mounted.offset,
     });
   for (const person of self.people) {
@@ -48,14 +48,14 @@ export function collectHumanGrips(
     for (const segment of segments)
       for (const w of segment.motion.wears)
         if (w.prop === subject) {
-          const from: number = segment.start + w.from * segment.motion.duration;
+          const from: number = segment.offset + w.start * segment.motion.end;
           if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
             worn.push({
               subject: w.wearer ?? person.performer.subject,
               side: "right",
               bone: w.bone,
-              from,
-              to: Infinity,
+              start: from,
+              end: Infinity,
             });
         }
 
@@ -63,7 +63,7 @@ export function collectHumanGrips(
     for (const segment of segments)
       for (const m of segment.motion.mounts)
         if (m.prop === subject) {
-          const from: number = segment.start + m.from * segment.motion.duration;
+          const from: number = segment.offset + m.start * segment.motion.end;
           if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
             worn.push({
               subject: person.performer.subject,
@@ -73,8 +73,8 @@ export function collectHumanGrips(
                 point: m.point,
                 ...(m.offset === undefined ? {} : { seated: true }),
               },
-              from,
-              to: Infinity,
+              start: from,
+              end: Infinity,
               ...(m.offset === undefined ? {} : { offset: m.offset }),
             });
         }
@@ -83,8 +83,8 @@ export function collectHumanGrips(
         out.push({
           subject: person.performer.subject,
           side: held.side,
-          from: held.from,
-          to: held.until,
+          start: held.start,
+          end: held.end,
           ...(held.caught === undefined ? {} : { caught: held.caught }),
           // A prop held from the film's start keeps the offset its grasp
           // resolved; any other is seated where the hand closed on it.
@@ -101,18 +101,18 @@ export function collectHumanGrips(
         ) {
           const from: number = Math.max(
             segment.entryTime,
-            segment.start + c.from * segment.motion.duration,
+            segment.offset + c.start * segment.motion.end,
           );
           const to: number = Math.min(
             segment.end,
-            segment.start + c.to * segment.motion.duration,
+            segment.offset + c.end * segment.motion.end,
           );
           if (to >= from)
             out.push({
               subject: person.performer.subject,
               side: c.part === "leftHand" ? "left" : "right",
-              from,
-              to,
+              start: from,
+              end: to,
             });
         }
   }
@@ -125,19 +125,19 @@ export function collectHumanGrips(
   ];
   for (const w of worn)
     for (const g of carriers)
-      if (g.from > w.from + 1e-9 && g.from < w.to) w.to = g.from;
+      if (g.start > w.start + 1e-9 && g.start < w.end) w.end = g.start;
   // Likewise a hand's hold ends where a wear or a mount that starts
   // within it takes the prop: a prop set on a socket or a bone is carried
   // by it alone from then on, not by the hand that let it go.
   for (const g of out)
     for (const w of worn)
-      if (w.from > g.from + 1e-9 && w.from < g.to) g.to = w.from;
+      if (w.start > g.start + 1e-9 && w.start < g.end) g.end = w.start;
   out.push(...worn);
   out.sort(
     (
       a: IAutoMovieMotionHumanPerformanceState.IGrip,
       b: IAutoMovieMotionHumanPerformanceState.IGrip,
-    ): number => a.from - b.from,
+    ): number => a.start - b.start,
   );
   return out;
 }

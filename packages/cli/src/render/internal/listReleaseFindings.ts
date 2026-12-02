@@ -37,7 +37,7 @@ export function listReleaseFindings(
       first === undefined
         ? "Scene inspection failed"
         : first.finding.code +
-            cursor(first.time.filmSeconds, first.time.outputFrame),
+            cursor(first.time.filmTime, first.time.outputFrame),
     );
   }
   if (diagnostics?.unresolvedRequiredCoverage) {
@@ -53,7 +53,7 @@ export function listReleaseFindings(
         : "Required scene " +
             unresolved.coverage.check +
             " coverage is unresolved" +
-            cursor(unresolved.first.filmSeconds, unresolved.first.outputFrame),
+            cursor(unresolved.first.filmTime, unresolved.first.outputFrame),
     );
   }
 

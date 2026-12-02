@@ -108,34 +108,34 @@ export function jumpPhases(
       ? { kind: "ground" }
       : { kind: "prop", subject: context.params.on };
   const events: IAutoMovieMotionEvent[] = [
-    { name: "takeoff", share: P / duration },
+    { name: "takeoff", ratio: P / duration },
     {
       name: "apex",
-      share: (P + vy / AutoMovieEngineGravity.STANDARD) / duration,
+      ratio: (P + vy / AutoMovieEngineGravity.STANDARD) / duration,
     },
-    { name: "touchdown", share: touchdown / duration },
-    { name: "settled", share: settled / duration },
+    { name: "touchdown", ratio: touchdown / duration },
+    { name: "settled", ratio: settled / duration },
   ];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
       part: `${takeoff}Foot`,
       kind: "plant",
-      from: 0,
-      to: P / duration,
+      start: 0,
+      end: P / duration,
       support: { kind: "ground" },
     },
     {
       part: "leftFoot",
       kind: "plant",
-      from: touchdown / duration,
-      to: 1,
+      start: touchdown / duration,
+      end: 1,
       support: bearing,
     },
     {
       part: "rightFoot",
       kind: "plant",
-      from: touchdown / duration,
-      to: 1,
+      start: touchdown / duration,
+      end: 1,
       support: bearing,
     },
   ];
@@ -333,10 +333,10 @@ export function jumpPhases(
   // The takeoff impulse and landing absorption end at settled. The remaining
   // ascent follows the authored return curve from zero velocity.
   return {
-    duration,
+    end: duration,
     events,
     contacts,
-    physicalWindow: { from: 0, to: settled },
+    physicalWindow: { start: 0, end: settled },
     ...prepared.declared,
     posture: prepared.posture,
   };

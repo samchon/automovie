@@ -109,7 +109,7 @@ export function planEnvironmentRecovery(
       kind: "impulse",
       subject: context.subject,
       at: { type: "bone", bone: part, point: { x: 0, y: 0, z: 0 } },
-      seconds: context.start,
+      time: context.offset,
       impulse: AutoMovieEngineVector3.scale(
         cue.direction,
         body.massModel.mass * cue.severity,
@@ -127,8 +127,8 @@ export function planEnvironmentRecovery(
 
   // The lost foot's contact ends within the release, and a slipping sole
   // glides along the slide over it.
-  const release: number = Math.min(RELEASE, reacted.duration * 0.25);
-  const until: number = release / reacted.duration;
+  const release: number = Math.min(RELEASE, reacted.end * 0.25);
+  const until: number = release / reacted.end;
   const glide: number =
     asked.kind === "slip" ? GLIDE * body.measure.footLength : 0;
   const slid: (t: number, goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal =
@@ -137,16 +137,16 @@ export function planEnvironmentRecovery(
     ...reacted,
     ...(asked.outcome === "fall" ? { base: { kind: "lying" as const } } : {}),
     events: [
-      { name: `${asked.kind}:${cue.source}`, share: 0 },
-      { name: "supportLost", share: 0 },
+      { name: `${asked.kind}:${cue.source}`, ratio: 0 },
+      { name: "supportLost", ratio: 0 },
       ...reacted.events,
     ],
     contacts: reacted.contacts.flatMap(
       (
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow[] => {
-        if (window.part !== part || window.from >= until) return [window];
-        return window.to <= until ? [] : [{ ...window, from: until }];
+        if (window.part !== part || window.start >= until) return [window];
+        return window.end <= until ? [] : [{ ...window, start: until }];
       },
     ),
     posture: (
@@ -216,7 +216,7 @@ function trip(
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     context.entry.feet[asked.foot];
   const reader: IAutoMovieMotionHumanPropReader = context.prop(asked.obstacle);
-  const pose: IAutoMovieRigidTransform = reader.frame(context.start);
+  const pose: IAutoMovieRigidTransform = reader.frame(context.offset);
   if (
     foot.planted ||
     reader.prop.fixed !== true ||
@@ -284,7 +284,7 @@ function slip(
   // Friction answers the load relative to the support, so a moving deck's
   // own acceleration is taken out first.
   const carrier: IAutoMovieMotionHumanSupportFrame.IFrame =
-    HumanSupportFrame.at(context, context.start, surface);
+    HumanSupportFrame.at(context, context.offset, surface);
   const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     entry.acceleration,
     carrier.acceleration,

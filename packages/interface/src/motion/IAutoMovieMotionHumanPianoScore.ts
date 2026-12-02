@@ -39,15 +39,15 @@ export namespace IAutoMovieMotionHumanPianoScore {
     digit: IAutoMovieMotionHumanManipulate.Finger;
 
     /** Attack begins with the fingertip on the undepressed key. */
-    from: number;
+    start: number;
 
     /** The key reaches the bottom of its travel. */
-    at: number;
+    time: number;
 
     /** The key begins to return. */
     release: number;
 
     /** The key returns to rest. */
-    to: number;
+    end: number;
   }
 }

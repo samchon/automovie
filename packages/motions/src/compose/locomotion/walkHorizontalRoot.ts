@@ -27,7 +27,7 @@ export function prepareWalkHorizontalRoot(
   const pelvisPitch: ReturnType<typeof prepareHumanTrunkPosePelvisPitch> =
     prepareHumanTrunkPosePelvisPitch();
   return (t: number): WalkStationHorizontalPoint => {
-    const inside: number = Math.min(steps.duration, Math.max(0, t));
+    const inside: number = Math.min(steps.end, Math.max(0, t));
     const yaw: number = walkReachTurn(steps.yaw(inside), {
       left: steps.foot("left", inside),
       right: steps.foot("right", inside),

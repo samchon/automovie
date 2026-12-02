@@ -21,8 +21,8 @@ export function placeHumanLeg(
   );
   return {
     channels: [left ? "leftLeg" : "rightLeg"],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

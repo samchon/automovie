@@ -20,8 +20,8 @@ export function humanHandShape(
   return {
     channels: [channel],
     reads: [channel],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

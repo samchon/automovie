@@ -103,7 +103,7 @@ export namespace AutoMovieEngineMotionTrajectory {
       if (end < 0) fail(`stretch ${k}'s speed ${end} is negative`);
       if (stretch.kind === "seconds") {
         // One constant rate from the entry speed to the mark over the stated time.
-        const duration: number = stretch.seconds;
+        const duration: number = stretch.duration;
         if (duration <= 0)
           fail(`stretch ${k}'s duration ${duration} is not positive`);
         const change: number = (end - v) / duration;
@@ -462,7 +462,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     props: IAutoMovieIntegrateMotionTrajectory.IProps,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const h: number = props.h ?? INTEGRATION_STEP;
-    const { t0, t1 } = props;
+    const { start: t0, end: t1 } = props;
     if (t1 <= t0)
       throw new Error(
         `integrateMotionTrajectory: the interval ${t0} to ${t1} is not forward`,

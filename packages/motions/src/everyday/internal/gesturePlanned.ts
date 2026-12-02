@@ -64,16 +64,16 @@ export function gesturePlanned(
     direct,
     claimed,
   }: gesturePlanned.IScope = scope;
-  const duration: number = phases.duration;
-  const prepare: number = phases.at("strokeStart");
-  const strokeEnd: number = phases.at("strokeEnd");
-  const retractAt: number = phases.at("retract");
+  const duration: number = phases.end;
+  const prepare: number = phases.time("strokeStart");
+  const strokeEnd: number = phases.time("strokeEnd");
+  const retractAt: number = phases.time("retract");
   function weight(t: number): number {
     return t < prepare
-      ? phases.share("prepare", "strokeStart", t)
+      ? phases.ratio("prepare", "strokeStart", t)
       : t <= retractAt
         ? 1
-        : 1 - phases.share("retract", "end", t);
+        : 1 - phases.ratio("retract", "end", t);
   }
 
   // A bow: the trunk pitched about the hips by the transport's share of its
@@ -86,8 +86,8 @@ export function gesturePlanned(
             body,
             standing: at0,
             peak: depth * mods.extent,
-            from: 0,
-            to: duration,
+            start: 0,
+            end: duration,
             weight,
           },
           window,
@@ -186,7 +186,7 @@ export function gesturePlanned(
   );
 
   const planned: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events,
     ...(variations.length === 0 ? {} : { variations }),
     ...HumanPhysics.declared(context.params, window),

@@ -41,7 +41,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
   readonly schedule: IAutoMovieSchedule;
 
   /** Seconds from 0 to the last action's end. */
-  readonly duration: number;
+  readonly end: number;
 
   /** The people, as the performance was given them. */
   readonly performers: readonly IAutoMovieMotionHumanPerformer[];
@@ -236,14 +236,14 @@ export namespace IAutoMovieMotionHumanPerformanceState {
   /** Reads a prop's world frame. */
   export interface IPropFrame {
     /**
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @param own The performer reading the prop and their own bones, for a prop
      *   they may carry.
      * @param path The socket samples the read is inside.
      * @returns Its frame.
      */
     (
-      seconds: number,
+      t: number,
       own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
       path?: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
     ): IAutoMovieRigidTransform;
@@ -255,7 +255,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     subject: string;
 
     /** The film second it is read at. */
-    seconds: number;
+    time: number;
   }
 
   /** One declared performer's layers. */
@@ -346,13 +346,13 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     mount?: IGripMount;
 
     /** The span's first film second. */
-    from: number;
+    start: number;
 
     /** The flight the prop was caught from; taken at rest when absent. */
     caught?: IAutoMovieMotionPropHold.ICapture;
 
     /** The span's last film second. */
-    to: number;
+    end: number;
 
     /**
      * The prop's frame in the hand's or the bone's frame, kept from the span's
@@ -401,18 +401,18 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     leader: string;
 
     /** Film second it begins. */
-    from: number;
+    start: number;
 
     /** Film second it ends. */
-    to: number;
+    end: number;
 
     /**
      * The travel at a film second inside the window.
      *
-     * @param seconds Film seconds within `from` to `to`.
+     * @param t Film seconds within `from` to `to`.
      * @returns The coordinate's travel, in the articulation's own unit.
      */
-    travel(seconds: number): number;
+    travel(t: number): number;
 
     /** The action that drives it, or undefined for the prop's own track. */
     source?: IPlacedSubject;
@@ -431,7 +431,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * own track and `Infinity` for an articulation nothing moves; solved once
      * when the performance is prepared, none before.
      */
-    begins?: number;
+    start?: number;
   }
 
   /** One weapon's resolved first contact with another person. */
@@ -449,6 +449,6 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     against: string;
 
     /** Film second of contact. */
-    seconds: number;
+    time: number;
   }
 }

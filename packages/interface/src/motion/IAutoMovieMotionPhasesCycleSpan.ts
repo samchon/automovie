@@ -18,11 +18,11 @@ export interface IAutoMovieMotionPhasesCycleSpan {
   cycle: string;
 
   /** The cycle share the phase opens at, in [0, 1). */
-  from: number;
+  start: number;
 
   /**
    * The cycle share the phase closes at, above `from`; above 1 runs into
    * later cycles (1.25 closes a quarter into the next).
    */
-  to: number;
+  end: number;
 }

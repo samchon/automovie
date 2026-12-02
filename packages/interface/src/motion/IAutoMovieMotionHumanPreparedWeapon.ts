@@ -25,10 +25,10 @@ export interface IAutoMovieMotionHumanPreparedWeapon {
   tailRadius?: number;
 
   /** The action second it can first strike. */
-  from: number;
+  start: number;
 
   /** The action second it stops striking. */
-  to: number;
+  end: number;
 
   /** Its greatest speed over the window, metres per second, never exceeded. */
   speed: number;

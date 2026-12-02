@@ -24,8 +24,8 @@ export function humanRideWindows(
     return {
       part,
       kind,
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: {
         kind: "prop",
         subject: on,
@@ -50,13 +50,13 @@ export function humanRideWindows(
   for (const side of input.placed)
     contacts.push({
       ...bears(side === "left" ? "leftFoot" : "rightFoot", "plant"),
-      from: input.take / seconds,
+      start: input.take / seconds,
     });
   if (input.offSeat !== undefined) {
     const [lift, settle]: readonly [number, number] = input.offSeat;
     contacts.unshift(
-      { ...bears("seat", "seat"), to: lift / seconds },
-      { ...bears("seat", "seat"), from: settle / seconds },
+      { ...bears("seat", "seat"), end: lift / seconds },
+      { ...bears("seat", "seat"), start: settle / seconds },
     );
   } else if (!input.rising) contacts.unshift(bears("seat", "seat"));
   return contacts;

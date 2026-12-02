@@ -221,14 +221,14 @@ function jacket(
   return {
     ...base,
     events: [
-      { name: "sleeveReady", share: arrival / end },
+      { name: "sleeveReady", ratio: arrival / end },
       {
         name: "sleeveOpening",
-        share: (arrival + across * reach.passage) / end,
+        ratio: (arrival + across * reach.passage) / end,
       },
-      { name: "sleeveClear", share: over / end },
-      { name: "jacketWorn", share: worn },
-      { name: "relax", share: 1 },
+      { name: "sleeveClear", ratio: over / end },
+      { name: "jacketWorn", ratio: worn },
+      { name: "relax", ratio: 1 },
     ],
     hands: [hand, side],
     contacts: [
@@ -249,7 +249,7 @@ function jacket(
         },
       },
     ],
-    wears: [{ prop: params.prop, bone: "chest", from: worn }],
+    wears: [{ prop: params.prop, bone: "chest", start: worn }],
     posture,
   };
 }
@@ -327,7 +327,7 @@ function thread(
     ? AutoMovieEngineRigidTransform.prepareParent(socket)(
         wardrobeCollar(context),
       )
-    : reader.frame(context.start - 1e-6);
+    : reader.frame(context.offset - 1e-6);
   const mounted: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(model)(socket);
   if (!held)
@@ -399,13 +399,13 @@ function thread(
     plan: {
       ...humanBaseUnder(context, end),
       events: [
-        { name: "sleeveReady", share: prepare / end },
+        { name: "sleeveReady", ratio: prepare / end },
         {
           name: "sleeveOpening",
-          share: (prepare + across * (reverse ? 1 - passage : passage)) / end,
+          ratio: (prepare + across * (reverse ? 1 - passage : passage)) / end,
         },
-        { name: "sleeveClear", share: finish / end },
-        { name: "relax", share: total / end },
+        { name: "sleeveClear", ratio: finish / end },
+        { name: "relax", ratio: total / end },
       ],
       hands: [side],
       posture,

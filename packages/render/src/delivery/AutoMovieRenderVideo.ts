@@ -272,7 +272,7 @@ export namespace AutoMovieRenderVideo {
         if (diagnostics !== undefined) {
           const { time } = diagnostics;
           if (
-            time.filmSeconds !== seconds ||
+            time.filmTime !== seconds ||
             (time.outputFrame !== undefined && time.outputFrame !== index)
           )
             throw new Error(

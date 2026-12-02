@@ -55,17 +55,17 @@ export function aquaticArtisticSchedule(
     gripStart,
     gripEnd,
     events: [
-      { name: "flatScull", share: 0 },
-      { name: "supportScull", share: vertical / duration },
+      { name: "flatScull", ratio: 0 },
+      { name: "supportScull", ratio: vertical / duration },
       ...(assisted
         ? [{ name: "supportAcquire", share: gripStart / duration }]
         : []),
-      { name: "figure", share: high / duration },
+      { name: "figure", ratio: high / duration },
       ...(assisted
         ? [{ name: "supportRelease", share: gripEnd / duration }]
         : []),
-      { name: "return", share: back / duration },
-      { name: "relax", share: 1 },
+      { name: "return", ratio: back / duration },
+      { name: "relax", ratio: 1 },
     ],
     contacts:
       bases === undefined
@@ -77,8 +77,8 @@ export function aquaticArtisticSchedule(
             ): IAutoMovieMotionHumanContactWindow => ({
               part: `${side}Foot`,
               kind: "bear",
-              from: gripStart / duration,
-              to: gripEnd / duration,
+              start: gripStart / duration,
+              end: gripEnd / duration,
               support: {
                 kind: "person",
                 subject: bases[i]!,

@@ -17,7 +17,7 @@ export namespace IAutoMoviePhysicalBalanceExhaustion {
     /** Whether this tick's support assessment is unrecoverable. */ unrecoverable: boolean;
     /** Start of the current unrecoverable interval, seconds, when one is open. */ lostSince?: number;
     /** Whether a timed-out landing has failed. */ failedLanding?: boolean;
-    /** Current native tick time, seconds. */ seconds: number;
+    /** Current native tick time, seconds. */ time: number;
     /** Policy recovery duration, seconds. */ duration: number;
   }
 

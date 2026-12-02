@@ -54,7 +54,7 @@ export function inspectFilmProduction(props: {
     return (
       production.inspectionLayers?.({
         ...sample,
-        time: { filmSeconds: seconds },
+        time: { filmTime: seconds },
       }) ?? [{ id: name, root: sample.scene, localSeconds: seconds }]
     ).map((layer) =>
       sample.place === undefined ||
@@ -67,7 +67,7 @@ export function inspectFilmProduction(props: {
   const authored: IAutoMovieInspectionDiagnostics | undefined =
     production.inspectPlaced?.(sample);
   const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-    layersAt(sample.time.filmSeconds);
+    layersAt(sample.time.filmTime);
   const native: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     AutoMovieRenderInspection.observePlacedScene({
       scene: sample.scene,
@@ -106,7 +106,7 @@ export function inspectFilmProduction(props: {
       : props.verdicts();
   const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
     layers.length === 1 && layers[0]!.shotPath !== undefined
-      ? { path: layers[0]!.shotPath, seconds: layers[0]!.localSeconds }
+      ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
       : undefined;
   return {
     scope:
@@ -219,7 +219,7 @@ function observeMotion(
   const { production, geometry, sample, fps } = props;
   if (sample.place === undefined || fps === undefined || fps <= 0)
     return { findings: [], coverage: [] };
-  const seconds: number = sample.time.filmSeconds;
+  const seconds: number = sample.time.filmTime;
   // The output index at or after this second, from the delivery schedule when
   // known; otherwise rounded up past binary rounding of seconds * fps.
   const index: number =

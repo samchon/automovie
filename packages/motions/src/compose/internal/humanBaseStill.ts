@@ -29,7 +29,7 @@ export function humanBaseStill(
   contacts: readonly IAutoMovieMotionHumanContactWindow[] = [],
 ): IAutoMovieMotionHumanActionPlan {
   return {
-    duration,
+    end: duration,
     events: [],
     contacts: [...contacts],
 

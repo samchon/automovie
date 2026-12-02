@@ -44,11 +44,11 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
     firstUp === undefined
       ? undefined
       : prepareMotionClock(clock, firstUp.name, "end");
-  const armEnd: number = firstUp === undefined ? clock.at("settled") : duration;
+  const armEnd: number = firstUp === undefined ? clock.time("settled") : duration;
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
-    start: clock.at("lowering"),
-    ready: clock.at(contact),
-    relax: firstUp === undefined ? armEnd : clock.at(firstUp.name),
+    start: clock.time("lowering"),
+    ready: clock.time(contact),
+    relax: firstUp === undefined ? armEnd : clock.time(firstUp.name),
     end: armEnd,
   };
   function lowered(t: number): number {

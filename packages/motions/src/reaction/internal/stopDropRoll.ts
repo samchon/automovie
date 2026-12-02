@@ -95,7 +95,7 @@ export namespace stopDropRoll {
       ...context,
       params,
     });
-    const down: number = drop.duration;
+    const down: number = drop.end;
     const timeline: stopDropRollTimeline.ITimeline = stopDropRollTimeline(
       context.params.rolls,
       down,
@@ -245,7 +245,7 @@ export namespace stopDropRoll {
     const events: IAutoMovieMotionEvent[] = timeline.events;
 
     return {
-      duration,
+      end: duration,
       events,
       // The drop's contacts on the drop's clock; a foot still planted when
       // the body lies down bears on the floor through the rolls, dragged
@@ -254,15 +254,15 @@ export namespace stopDropRoll {
         (
           c: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow[] => {
-          const from: number = (STOP + c.from * down) / duration;
+          const from: number = (STOP + c.start * down) / duration;
           const lain: number = (STOP + down) / duration;
           const foot: boolean = c.part === "leftFoot" || c.part === "rightFoot";
-          if (c.to < 1)
-            return [{ ...c, from, to: (STOP + c.to * down) / duration }];
-          if (!foot || c.kind !== "plant") return [{ ...c, from, to: 1 }];
+          if (c.end < 1)
+            return [{ ...c, start: from, end: (STOP + c.end * down) / duration }];
+          if (!foot || c.kind !== "plant") return [{ ...c, start: from, end: 1 }];
           return [
-            { ...c, from, to: lain },
-            { ...c, kind: "bear", from: lain, to: 1 },
+            { ...c, start: from, end: lain },
+            { ...c, kind: "bear", start: lain, end: 1 },
           ];
         },
       ),

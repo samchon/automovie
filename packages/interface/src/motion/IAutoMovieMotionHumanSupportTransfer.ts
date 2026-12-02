@@ -24,7 +24,7 @@ export interface IAutoMovieMotionHumanSupportTransfer {
   lead: "left" | "right";
 
   /** Planned interval, film seconds from 1.2 to 3, inclusive. */
-  seconds: number;
+  duration: number;
 }
 
 /** The canonical named surface selectors for the transfer. */

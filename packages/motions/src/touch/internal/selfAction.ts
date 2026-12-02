@@ -233,17 +233,17 @@ export namespace selfAction {
         body,
         side: r.side,
         ...(together === undefined ? {} : { beside: together }),
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         rest: humanArmAnglesAngles(context.entry.pose, r.side),
         weight,
         // The raise, the hold and the lowering, planned over the clock's
         // instants.
         span: {
-          start: clock.at("start"),
-          ready: clock.at("ready"),
-          relax: clock.at("relax"),
-          end: clock.at("end"),
+          start: clock.time("start"),
+          ready: clock.time("ready"),
+          relax: clock.time("relax"),
+          end: clock.time("end"),
         },
         goal: r.pump
           ? (
@@ -271,8 +271,8 @@ export namespace selfAction {
       const probe: IAutoMovieMotionHumanJoints.Angles = angles(1, 1);
       return humanJointsAdd({
         channels: humanJointsChannels(probe),
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         delta: (t: number): IAutoMovieMotionHumanJoints.Angles => {
           const w: number = weight(t);
           const turn: number =
@@ -322,7 +322,7 @@ export namespace selfAction {
     }
     const primitives: IAutoMovieMotionHumanPrimitive[] = act();
     return composeMotionHumanAction({
-      base: humanBaseUnder(context, clock.duration),
+      base: humanBaseUnder(context, clock.end),
       clock,
       primitives,
       contact: "stroke",

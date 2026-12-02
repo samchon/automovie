@@ -38,9 +38,9 @@ export namespace IAutoMovieMotionHumanSecondary {
     damping?: number;
 
     /** The instant the chain starts swinging, at rest in its shape then. */
-    from: Instant;
+    start: Instant;
 
     /** The instant it has returned to the posture beneath, after `from`. */
-    to: Instant;
+    end: Instant;
   }
 }

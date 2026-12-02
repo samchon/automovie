@@ -51,13 +51,13 @@ export namespace IAutoMovieMotionHumanWeapon {
     weapon: ILimb;
 
     /** The instant the weapon becomes live, usually the strike's launch. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The instant of the planned contact. The weapon stays live a settling tail
      * past it, so a contact made a little late is still found.
      */
-    to: Instant;
+    end: Instant;
 
     /**
      * What the strike planned, for an audit to compare against. Absent when the
@@ -131,7 +131,7 @@ export namespace IAutoMovieMotionHumanWeapon {
     against: string;
 
     /** The second it is read at, since this action's start. */
-    seconds: number;
+    time: number;
   }
 
   /**
@@ -149,16 +149,16 @@ export namespace IAutoMovieMotionHumanWeapon {
     against: string;
 
     /** The defender sees the strike and starts to move. */
-    from: Instant;
+    start: Instant;
 
     /** The defence is in place; the defence decides whether that is in time. */
-    at: Instant;
+    time: Instant;
 
     /** It leaves; just after the strike's contact when absent. */
-    until?: Instant;
+    holdEnd?: Instant;
 
     /** It is back at the guard; one hand recovery after when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /**
@@ -313,16 +313,16 @@ export namespace IAutoMovieMotionHumanWeapon {
     peak: IAutoMovieMotionHumanVariation.IRange;
 
     /** The instant the strike launches. */
-    from: Instant;
+    start: Instant;
 
     /**
      * The planned contact, the act's decisive instant; with a `feint`, the instant
      * the delivery is shown furthest.
      */
-    at: Instant;
+    time: Instant;
 
     /** The instant the effector is back at the guard, the chamber or rest. */
-    to: Instant;
+    end: Instant;
 
     /**
      * The direction the effector drives through the target, a unit vector in the

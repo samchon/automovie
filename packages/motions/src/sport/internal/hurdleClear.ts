@@ -419,9 +419,9 @@ export namespace hurdleClear {
       });
 
     const clock: IAutoMovieMotionClock = motionClock(duration, [
-      { name: "takeoff", seconds: off },
-      { name: "clear", seconds: crossing },
-      { name: "touchdown", seconds: down },
+      { name: "takeoff", time: off },
+      { name: "clear", time: crossing },
+      { name: "touchdown", time: down },
     ]);
     const leadSwing: (u: number) => IAutoMovieMotionHumanFoot.IPlacement =
       AthleticsSwing.prepare({
@@ -464,8 +464,8 @@ export namespace hurdleClear {
       {
         channels: ["root", "trunk"],
         reads: ["root", "trunk"],
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -492,8 +492,8 @@ export namespace hurdleClear {
       placeHumanLeg({
         body,
         side: take,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
@@ -510,8 +510,8 @@ export namespace hurdleClear {
       placeHumanLeg({
         body,
         side: lead,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
@@ -524,15 +524,15 @@ export namespace hurdleClear {
         {
           part: `${take}Foot`,
           kind: "plant",
-          from: 0,
-          to: off / duration,
+          start: 0,
+          end: off / duration,
           support: { kind: "ground" },
         },
         {
           part: `${lead}Foot`,
           kind: "plant",
-          from: down / duration,
-          to: 1,
+          start: down / duration,
+          end: 1,
           support: { kind: "ground" },
         },
       ]),

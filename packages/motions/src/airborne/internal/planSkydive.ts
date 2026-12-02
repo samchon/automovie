@@ -146,7 +146,7 @@ export function planSkydive(
       const pulls: { start: number; end: number }[] = [];
       for (const toggle of p.toggles ?? []) {
         if (toggle.side !== side) continue;
-        const start: number = path.open + toggle.at;
+        const start: number = path.open + toggle.time;
         pulls.push({ start, end: start + toggle.hold });
       }
       return {
@@ -346,15 +346,15 @@ export function planSkydive(
             part: "leftFoot",
             kind: "plant",
             support: { kind: "ground" },
-            from: ratio(touchdown),
-            to: 1,
+            start: ratio(touchdown),
+            end: 1,
           },
           {
             part: "rightFoot",
             kind: "plant",
             support: { kind: "ground" },
-            from: ratio(touchdown),
-            to: 1,
+            start: ratio(touchdown),
+            end: 1,
           },
         ]
       : [
@@ -362,53 +362,53 @@ export function planSkydive(
             part: "leftFoot",
             kind: "bear",
             support: { kind: "ground" },
-            from: ratio(touchdown),
-            to: ratio(touchdown + 0.5 * PLF),
+            start: ratio(touchdown),
+            end: ratio(touchdown + 0.5 * PLF),
           },
           {
             part: "rightFoot",
             kind: "bear",
             support: { kind: "ground" },
-            from: ratio(touchdown),
-            to: ratio(touchdown + 0.5 * PLF),
+            start: ratio(touchdown),
+            end: ratio(touchdown + 0.5 * PLF),
           },
           {
             part: "leftLowerLeg",
             kind: "bear",
             support: { kind: "ground" },
-            from: ratio(touchdown + 0.15 * PLF),
-            to: ratio(touchdown + 0.4 * PLF),
+            start: ratio(touchdown + 0.15 * PLF),
+            end: ratio(touchdown + 0.4 * PLF),
           },
           {
             part: "leftUpperLeg",
             kind: "bear",
             support: { kind: "ground" },
-            from: ratio(touchdown + 0.35 * PLF),
-            to: ratio(touchdown + 0.6 * PLF),
+            start: ratio(touchdown + 0.35 * PLF),
+            end: ratio(touchdown + 0.6 * PLF),
           },
           {
             part: "seat",
             kind: "seat",
             support: { kind: "ground" },
-            from: ratio(touchdown + 0.55 * PLF),
-            to: ratio(touchdown + 0.8 * PLF),
+            start: ratio(touchdown + 0.55 * PLF),
+            end: ratio(touchdown + 0.8 * PLF),
           },
           {
             part: "back",
             kind: "lie",
             support: { kind: "ground" },
-            from: ratio(touchdown + 0.75 * PLF),
-            to: 1,
+            start: ratio(touchdown + 0.75 * PLF),
+            end: 1,
           },
         ];
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "exit", share: 0 },
-      { name: "deploy", share: ratio(path.deploy) },
-      { name: "open", share: ratio(path.open) },
-      { name: "flare", share: ratio(path.flare) },
-      { name: "touchdown", share: ratio(touchdown) },
+      { name: "exit", ratio: 0 },
+      { name: "deploy", ratio: ratio(path.deploy) },
+      { name: "open", ratio: ratio(path.open) },
+      { name: "flare", ratio: ratio(path.flare) },
+      { name: "touchdown", ratio: ratio(touchdown) },
       ...(landing === "plf"
         ? POINTS.map((name: string, i: number) => ({
             name,

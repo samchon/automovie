@@ -91,7 +91,7 @@ export namespace HumanMountedWhip {
         const start: number = clock.arrivals[i]!;
         const end: number = start + figure.hold;
         const instants: number[] = cue(whip.cue)
-          .map((c: Cue): number => c.seconds - offset)
+          .map((c: Cue): number => c.time - offset)
           .filter((time: number): boolean => start <= time && time < end)
           .sort((a: number, b: number): number => a - b);
         for (const time of instants) {
@@ -169,11 +169,11 @@ export namespace HumanMountedWhip {
         ): IAutoMovieMotionHumanContactWindow[] =>
           window.part === `${stroke.side}Hand` &&
           window.kind === "grip" &&
-          window.from <= leave &&
-          window.to >= back
+          window.start <= leave &&
+          window.end >= back
             ? [
-                { ...window, to: leave },
-                { ...window, from: back },
+                { ...window, end: leave },
+                { ...window, start: back },
               ]
             : [window],
       );

@@ -27,7 +27,7 @@ export namespace HumanPerformanceActionEvents {
       if (segment.entry !== entry.index) continue;
       // A genuine shallow copy keeps the placed clock. String-keyed and JSON
       // projections keep the ordinary segment fields and use the plan clock.
-      segment[PLACEMENT] = { entry, motion: segment.motion, start: segment.start };
+      segment[PLACEMENT] = { entry, motion: segment.motion, start: segment.offset };
       return;
     }
   }
@@ -45,8 +45,8 @@ export namespace HumanPerformanceActionEvents {
     // The event defining a cut plays at the exact boundary.
     const events: IAutoMovieScheduleCue[] = [];
     for (const event of recorded ?? planned(segment)) {
-      if (event.seconds >= segment.entryTime && event.seconds <= end)
-        events.push({ name: event.name, seconds: event.seconds });
+      if (event.time >= segment.entryTime && event.time <= end)
+        events.push({ name: event.name, time: event.time });
     }
     return events;
   }
@@ -69,13 +69,13 @@ export namespace HumanPerformanceActionEvents {
       (event: IAutoMovieScheduleCue): boolean => event.name === name,
     );
     const kept: number[] = played(segment, end, same).map(
-      (event: IAutoMovieScheduleCue): number => event.seconds,
+      (event: IAutoMovieScheduleCue): number => event.time,
     );
     // The asked index counts played occurrences only. Past them it names the
     // planned occurrences the realized interval left out, in plan order.
     if (index < kept.length) return undefined;
     return same.filter(
-      (event: IAutoMovieScheduleCue): boolean => !kept.includes(event.seconds),
+      (event: IAutoMovieScheduleCue): boolean => !kept.includes(event.time),
     )[index - kept.length];
   }
 
@@ -90,7 +90,7 @@ export namespace HumanPerformanceActionEvents {
     event: IAutoMovieScheduleCue,
     end: number,
   ): string {
-    return `${of} stops at ${end.toFixed(3)} s, before its planned ${event.name} at ${event.seconds.toFixed(3)} s, so that event is never played`;
+    return `${of} stops at ${end.toFixed(3)} s, before its planned ${event.name} at ${event.time.toFixed(3)} s, so that event is never played`;
   }
 
   /* The repair for a cue on an abandoned event. */
@@ -108,7 +108,7 @@ export namespace HumanPerformanceActionEvents {
     const entry: IAutoMovieScheduleEntry | undefined =
       record !== undefined &&
       record.motion === segment.motion &&
-      record.start === segment.start &&
+      record.start === segment.offset &&
       record.entry.index === segment.entry &&
       record.entry.subject === segment.context.subject &&
       record.entry.start === segment.entryTime
@@ -121,8 +121,8 @@ export namespace HumanPerformanceActionEvents {
     return {
       name: segment.name,
       family: segment.motion.family ?? segment.name,
-      from: segment.entryTime,
-      to: end,
+      start: segment.entryTime,
+      end: end,
       events: played(segment, end, entry?.events),
       contacts: segment.motion.contacts,
     };
@@ -148,7 +148,7 @@ function planned(
   return segment.motion.events.map(
     (event: IAutoMovieMotionEvent): IAutoMovieScheduleCue => ({
       name: event.name,
-      seconds: segment.start + event.share * segment.motion.duration,
+      time: segment.offset + event.ratio * segment.motion.end,
     }),
   );
 }

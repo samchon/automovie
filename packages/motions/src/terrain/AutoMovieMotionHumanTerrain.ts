@@ -71,7 +71,7 @@ export namespace AutoMovieMotionHumanTerrain {
       AutoMovieMotionHumanPhases.sequence(context, {
         ...(manner === undefined ? {} : { manner }),
         phases: [
-          { name: "climb", length: climbed.seconds, event: false },
+          { name: "climb", length: climbed.duration, event: false },
           { name: "arrived", length: climbed.settle },
         ],
       });
@@ -82,7 +82,7 @@ export namespace AutoMovieMotionHumanTerrain {
         AutoMovieMotionHumanStep.climb(context, {
           ...flight,
           phases,
-          to: "arrived",
+          end: "arrived",
         }),
       ],
       decisive: "arrived",

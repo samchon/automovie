@@ -22,16 +22,16 @@ export namespace IAutoMovieMotionHumanAuditRange {
    */
   export interface IPosed {
     /** The motion's length, film seconds. */
-    readonly duration: number;
+    readonly end: number;
 
     /**
      * A person's displayed pose.
      *
      * @param subject The person.
-     * @param seconds Film seconds, within the motion.
+     * @param t Film seconds, within the motion.
      * @returns The pose, joints in clinical degrees.
      */
-    pose(subject: string, seconds: number): IAutoMoviePose;
+    pose(subject: string, t: number): IAutoMoviePose;
   }
 
   /** What the reading found. */

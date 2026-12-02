@@ -10,8 +10,8 @@ import { humanContactShare } from "./humanContactShare";
  * When the plan names a contact no event of it bears.
  */
 export function humanContactSeconds(
-  plan: Pick<IAutoMovieMotionHumanActionPlan, "contact" | "events" | "duration">,
+  plan: Pick<IAutoMovieMotionHumanActionPlan, "contact" | "events" | "end">,
 ): number | undefined {
   const ratio: number | undefined = humanContactShare(plan);
-  return ratio === undefined ? undefined : ratio * plan.duration;
+  return ratio === undefined ? undefined : ratio * plan.end;
 }

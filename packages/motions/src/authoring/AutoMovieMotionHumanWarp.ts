@@ -121,9 +121,9 @@ export namespace AutoMovieMotionHumanWarp {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWarp.IRoot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const landTime: number = window(props.phases.at(props.at), start);
-    const end: number = props.phases.duration;
+    const start: number = props.phases.time(props.start);
+    const landTime: number = window(props.phases.time(props.time), start);
+    const end: number = props.phases.end;
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     const rate: number = mask?.rotationRate ?? 1;
@@ -372,9 +372,9 @@ export namespace AutoMovieMotionHumanWarp {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWarp.IEffector<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const landTime: number = window(props.phases.at(props.at), start);
-    const end: number = props.phases.duration;
+    const start: number = props.phases.time(props.start);
+    const landTime: number = window(props.phases.time(props.time), start);
+    const end: number = props.phases.end;
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     if (props.effector.type !== "hand" && props.effector.type !== "foot")
@@ -763,14 +763,14 @@ function heldLimbs(
   return (context.beneath ?? []).flatMap(
     ({ tracks }: IAutoMovieMotionHumanPreparedPart): IHeldLimb[] =>
       tracks.flatMap((track: IAutoMovieMotionHumanPreparedTrack): IHeldLimb[] =>
-        track.to <= start
+        track.end <= start
           ? []
           : track.type === "limb" && track.input === undefined
             ? [
                 {
                   limb: track.limb,
-                  start: track.from,
-                  end: track.to,
+                  start: track.start,
+                  end: track.end,
                   read: (t: number): IAutoMovieRigidTransform => ({
                     position: readPreparedVector(track.position, t),
                     rotation: readPreparedRotation(track.rotation, t),
@@ -795,7 +795,7 @@ function postureLimbs(
   end: number,
 ): IHeldLimb[] {
   const goals: IAutoMovieMotionHumanPosture["limbs"] = track.read(
-    Math.max(start, track.from),
+    Math.max(start, track.start),
   ).limbs;
   return HUMAN_POSTURE_LIMBS.filter(
     (limb: AutoMovieHumanLimb): boolean =>
@@ -807,8 +807,8 @@ function postureLimbs(
       context.body.chains[limb]!.chain.effector;
     return {
       limb,
-      start: track.from,
-      end: Math.min(end, track.to),
+      start: track.start,
+      end: Math.min(end, track.end),
       read: (t: number): IAutoMovieRigidTransform =>
         frameHumanBone(placeHumanBeneath(context, t), effector),
     };
@@ -905,7 +905,7 @@ function prepareRootAt(
   // The track that places the body at the action's last instant.
   const closing: IRootTrack | undefined = tracks.reduce(
     (held: IRootTrack | undefined, next: IRootTrack): IRootTrack | undefined =>
-      next.track.to >= end ? next : held,
+      next.track.end >= end ? next : held,
     undefined,
   );
   function last(t: number): IRootTrack | undefined {
@@ -916,7 +916,7 @@ function prepareRootAt(
             held: IRootTrack | undefined,
             next: IRootTrack,
           ): IRootTrack | undefined =>
-            next.track.from <= t && t < next.track.to ? next : held,
+            next.track.start <= t && t < next.track.end ? next : held,
           undefined,
         );
   }
@@ -948,8 +948,8 @@ function preparePinned(
         (window: IAutoMovieMotionHumanPreparedContact): boolean =>
           window.kind !== "grip" &&
           window.kind !== "strike" &&
-          window.from <= ratio &&
-          ratio < window.to,
+          window.start <= ratio &&
+          ratio < window.end,
       ),
   );
   return (limb: AutoMovieHumanLimb): boolean => {

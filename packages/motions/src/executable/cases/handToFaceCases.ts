@@ -98,7 +98,7 @@ export function handToFaceCases(
         "right",
         { subject: "a", body },
         0,
-        performance.duration,
+        performance.end,
       );
       verdicts.push({
         name: "right forearm inside the body",
@@ -223,7 +223,7 @@ export function handToFaceCases(
       }
       out.push({
         name: `hand-face-${task}${suffix}`,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, row.at],
           [strokeEnd, "taskEnd"],
         ]),

@@ -103,9 +103,9 @@ export namespace HumanIceGlide {
             Math.asin(Math.min(1, HUMAN_FOOT_BEARING / step.clearance))) /
           Math.PI;
     const released: number =
-      ((step?.window.start ?? 0) + grazing) / base.duration;
+      ((step?.window.start ?? 0) + grazing) / base.end;
     const acquired: number =
-      ((step?.window.end ?? 0) - grazing) / base.duration;
+      ((step?.window.end ?? 0) - grazing) / base.end;
     const stopped: boolean = context.params.stop === true;
     const turnUp: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(UP);
@@ -140,7 +140,7 @@ export namespace HumanIceGlide {
               (
                 left: IAutoMovieMotionEvent,
                 right: IAutoMovieMotionEvent,
-              ): number => left.share - right.share,
+              ): number => left.ratio - right.ratio,
             ),
       contacts:
         step === undefined
@@ -151,14 +151,14 @@ export namespace HumanIceGlide {
               ): IAutoMovieMotionHumanContactWindow[] =>
                 contact.part === stepFoot && contact.kind === "bear"
                   ? [
-                      { ...contact, to: released },
-                      { ...contact, from: acquired },
+                      { ...contact, end: released },
+                      { ...contact, start: acquired },
                     ]
                   : [contact],
             ),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = base.posture(t);
-        const ratio: number = Math.min(1, Math.max(0, t / base.duration));
+        const ratio: number = Math.min(1, Math.max(0, t / base.end));
         const cant: number =
           edge === undefined
             ? 0
@@ -272,11 +272,11 @@ export namespace HumanIceGlide {
       ...base,
       events: [...base.events, { name: "delivery", share: CURL_DELIVERY }].sort(
         (left: IAutoMovieMotionEvent, right: IAutoMovieMotionEvent): number =>
-          left.share - right.share,
+          left.ratio - right.ratio,
       ),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = base.posture(t);
-        const ratio: number = t / base.duration;
+        const ratio: number = t / base.end;
         const set: number =
           AutoMovieEngineMotionSampling.minimumJerkShare(ratio / CURL_SET) *
           (stopped

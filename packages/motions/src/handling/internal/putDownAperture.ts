@@ -225,17 +225,17 @@ function plan(
   function share(name: string): number {
     return plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )!.share;
+    )!.ratio;
   }
   const entry: number = share("aperture");
   const placed: number = share("placed");
   const length: number = AutoMovieEngineVector3.length(offset);
-  const duration: number = plan.duration;
+  const duration: number = plan.end;
   const span: number = placed - entry;
   return {
     ...plan,
     mounts: [
-      { prop, onto: onto.prop, point: onto.guide.slide, from: entry },
+      { prop, onto: onto.prop, point: onto.guide.slide, start: entry },
       ...(plan.mounts ?? []),
     ],
     drives: [
@@ -243,8 +243,8 @@ function plan(
       {
         prop: onto.prop,
         articulation: onto.guide.slider,
-        from: entry,
-        to: placed,
+        start: entry,
+        end: placed,
         travel: (t: number): number =>
           length *
           (1 -

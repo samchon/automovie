@@ -50,7 +50,7 @@ export namespace IAutoMoviePhysicalBalance {
      * The swing's own time to the target, seconds, after its unloading ramp;
      * absent without a `swing` timing.
      */
-    seconds?: number;
+    duration?: number;
 
     /**
      * Whether this one step captures the body (Koolen et al., Eq. 25). A step
@@ -151,7 +151,7 @@ export namespace IAutoMoviePhysicalBalance {
      * The step therefore targets where it will be on landing. Absent or zero
      * targets the instantaneous capture point.
      */
-    swingSeconds?: number;
+    swingDuration?: number;
 
     /**
      * The recovery step's timing from the leg, chosen with its place. Given,
@@ -230,7 +230,7 @@ export namespace IAutoMoviePhysicalBalance {
     height: number;
 
     /** Seconds already spent by a swing under way; absent counts none. */
-    elapsed?: number;
+    time?: number;
 
     /**
      * Ramp-in after touchdown before the landed foot bears its share, seconds;

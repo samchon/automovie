@@ -454,7 +454,7 @@ function floorReader(
               })
           : (): boolean => true,
       });
-      const availableFrom: number = surface.availableFrom ?? -Infinity;
+      const availableFrom: number = surface.availableStart ?? -Infinity;
       if (availableFrom <= props.at) floors.available.push(floor);
       else floors.later.push({ floor, availableFrom });
     }

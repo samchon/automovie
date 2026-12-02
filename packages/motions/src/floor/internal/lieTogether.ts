@@ -136,7 +136,7 @@ function planLieTogether(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: IAutoMovieResolvedBones = partner.bones(context.start);
+  const bones: IAutoMovieResolvedBones = partner.bones(context.offset);
   function region(
     name: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
@@ -209,7 +209,7 @@ function planLieTogether(
   if (p.way === "spoon") {
     const heading: number = Math.abs(
       AutoMovieEngineMath.wrapDegrees(
-        partner.root(context.start).yaw - entry.yaw,
+        partner.root(context.offset).yaw - entry.yaw,
       ),
     );
     if (heading > LieTogetherData.ALIGNED)
@@ -428,7 +428,7 @@ function planLieTogether(
   const frameAt: ReturnType<typeof prepareLieTogetherFrame> =
     prepareLieTogetherFrame(partner);
   const origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame = frameAt(
-    context.start,
+    context.offset,
   );
   // The minimum-jerk ratio of the way through a span of the plan's times.
   function ratio(t: number, start: number, end: number): number {
@@ -454,16 +454,16 @@ function planLieTogether(
       ? { kind: "ground" }
       : { kind: "prop", subject: p.on.prop };
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
-    events: [{ name: "settled", share: settle / duration }],
+    end: duration,
+    events: [{ name: "settled", ratio: settle / duration }],
     contacts: [
-      { part: "back", kind: "lie", from: 0, to: 1, support },
+      { part: "back", kind: "lie", start: 0, end: 1, support },
       {
         part: own === "sternum" ? "chest" : "head",
         kind: "bear",
         region: own,
-        from: settle / duration,
-        to: 1,
+        start: settle / duration,
+        end: 1,
         support: { kind: "person", subject: p.partner, region: theirs },
       },
     ],
@@ -483,7 +483,7 @@ function planLieTogether(
       return carryHumanPosture(
         draped === undefined ? lain : draped(lain, ratio(t, 0, settle)),
         origin,
-        frameAt(context.start + Math.min(duration, Math.max(0, t))),
+        frameAt(context.offset + Math.min(duration, Math.max(0, t))),
       );
     },
   };

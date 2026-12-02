@@ -222,7 +222,7 @@ export function prepareSitWorkingFeet(
     feet,
     entry: next,
     prefix: {
-      duration,
+      end: duration,
       events: [],
       contacts,
       posture: (t, _channels): IAutoMovieMotionHumanPosture => {
@@ -279,8 +279,8 @@ export function prepareSitWorkingFeet(
     return {
       part,
       kind: "plant",
-      from: start,
-      to: end,
+      start: start,
+      end: end,
       support: HumanSupportFrame.contact(context, part),
     };
   }
@@ -301,37 +301,37 @@ export namespace prepareSitWorkingFeet {
     prefix: IAutoMovieMotionHumanActionPlan,
     lowering: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
-    const duration: number = prefix.duration + lowering.duration;
+    const duration: number = prefix.end + lowering.end;
     function ratio(at: number): number {
-      return (prefix.duration + at * lowering.duration) / duration;
+      return (prefix.end + at * lowering.end) / duration;
     }
     return {
       ...lowering,
-      duration,
+      end: duration,
       contact:
         lowering.contact === undefined
           ? undefined
-          : lowering.contact + prefix.duration,
+          : lowering.contact + prefix.end,
       events: lowering.events.map((event) => ({
         ...event,
-        share: ratio(event.share),
+        share: ratio(event.ratio),
       })),
       contacts: [
         ...prefix.contacts.map((contact) => ({
           ...contact,
-          from: (contact.from * prefix.duration) / duration,
-          to: (contact.to * prefix.duration) / duration,
+          from: (contact.start * prefix.end) / duration,
+          to: (contact.end * prefix.end) / duration,
         })),
         ...lowering.contacts.map((contact) => ({
           ...contact,
-          from: ratio(contact.from),
-          to: ratio(contact.to),
+          from: ratio(contact.start),
+          to: ratio(contact.end),
         })),
       ],
       posture: (t, ...loan) =>
-        t < prefix.duration
+        t < prefix.end
           ? prefix.posture(t, ...loan)
-          : lowering.posture(t - prefix.duration, ...loan),
+          : lowering.posture(t - prefix.end, ...loan),
     };
   }
 }

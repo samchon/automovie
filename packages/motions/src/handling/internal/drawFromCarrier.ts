@@ -189,7 +189,7 @@ function plan(
   // The object must be seated where the line starts.
   const shown: IAutoMovieRigidTransform = context
     .prop(prop)
-    .frame(context.start);
+    .frame(context.offset);
   if (AutoMovieEngineVector3.distance(shown.position, seat.position) > SEATED)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -365,10 +365,10 @@ function plan(
       retreat,
     });
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "unseated", share: 0 },
-      { name: "drawn", share: 1 },
+      { name: "unseated", ratio: 0 },
+      { name: "drawn", ratio: 1 },
     ],
     contacts: [
       // Both feet planted throughout; a stance's stepping foot leaves and
@@ -396,15 +396,15 @@ function plan(
       {
         part,
         kind: "grip",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "prop", subject: prop, carries: false },
       },
       {
         part,
         kind: "grip",
-        from: 1,
-        to: 1,
+        start: 1,
+        end: 1,
         support: { kind: "prop", subject: prop },
       },
       // The pulling hand carries the carrier through its turn and lets it
@@ -421,16 +421,16 @@ function plan(
             },
           ]),
     ],
-    mounts: [{ prop, onto: from.prop, point: from.slide, from: 0 }],
+    mounts: [{ prop, onto: from.prop, point: from.slide, start: 0 }],
     ...(pulled === null
       ? {}
-      : { wears: [{ prop: from.prop, bone: pulled.bone, from: 1 }] }),
+      : { wears: [{ prop: from.prop, bone: pulled.bone, start: 1 }] }),
     drives: [
       {
         prop: from.prop,
         articulation: from.slider,
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         travel: (t: number): number =>
           distance *
           AutoMovieEngineMotionSampling.minimumJerk(
@@ -442,7 +442,7 @@ function plan(
       {
         side,
         prop,
-        from: 1,
+        start: 1,
         fingers: humanGripFingers(context.entry.pose, side),
         ...(use === undefined ? {} : { use }),
       },

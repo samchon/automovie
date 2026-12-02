@@ -44,10 +44,10 @@ export namespace IAutoMovieMotionHumanGuard {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the gloves take the guard. */
-    from: Instant;
+    start: Instant;
 
     /** The instant they leave it. */
-    to: Instant;
+    end: Instant;
 
     /**
      * Which hand leads; the hand on the side of the foot that stands farther
@@ -77,16 +77,16 @@ export namespace IAutoMovieMotionHumanGuard {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant the stance starts to form. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the stance is set. */
-    to: Instant;
+    end: Instant;
 
     /**
      * The instant the stance is held until, bouncing from `to`; the act's
      * end when absent.
      */
-    until?: Instant;
+    holdEnd?: Instant;
 
     /** Which side leads; the entry's lead when absent. */
     lead?: "left" | "right";

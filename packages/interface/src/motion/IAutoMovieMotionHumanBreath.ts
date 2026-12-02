@@ -57,10 +57,10 @@ export namespace IAutoMovieMotionHumanBreath {
   /** One bout of exertion, from `from` to `at`. */
   export interface IExertion {
     /** Film second the bout starts; under way since before the film when absent. */
-    from?: number;
+    start?: number;
 
     /** Film second the bout ends and recovery starts. */
-    at: number;
+    end: number;
 
     /** Level in [0, 1]: 0 at rest, 1 at hard exercise. */
     level: number;

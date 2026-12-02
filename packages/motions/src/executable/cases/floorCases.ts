@@ -54,7 +54,7 @@ export function floorCases(
         );
       const settled: number = FamilyCaseKit.event(performance, "settled");
       let deepest: number = Infinity;
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
         deepest = Math.min(
           deepest,
           FamilyCaseKit.lowest(performance, who.body, "a", t, () => true),
@@ -97,7 +97,7 @@ export function floorCases(
         );
       const segment = performance.segments("a")[0]!;
       function at(share: number): number {
-        return segment.start + share * segment.plan.duration;
+        return segment.offset + share * segment.plan.duration;
       }
       function palm(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
         const frame =

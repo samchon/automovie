@@ -25,8 +25,8 @@ export function humanTrunkPoseSway(
   return {
     channels: ["root", "trunk"],
     reads: ["root", "trunk", "leftLeg", "rightLeg"],
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

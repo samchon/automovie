@@ -938,8 +938,8 @@ export namespace leggedPose {
               scale: { x: 1, y: 1, z: 1 },
             };
           },
-          from,
-          to: last,
+          start: from,
+          end: last,
         });
       return chained.success ? chained.value : null;
     }
@@ -1004,8 +1004,8 @@ export namespace leggedPose {
 
     return {
       entity,
-      from,
-      to: last,
+      start: from,
+      end: last,
       pose,
       rate: (): null => null,
       cycles: [footfalls.cycle],
@@ -1015,7 +1015,7 @@ export namespace leggedPose {
             instant: IAutoMovieMotionTrajectory.IPlanInstant,
           ): IAutoMovieMotionEntityPlan.IInstant => ({
             name: instant.label,
-            seconds: instant.seconds,
+            time: instant.time,
           }),
         ),
         ...footfalls.instants,
@@ -1023,7 +1023,7 @@ export namespace leggedPose {
         (
           a: IAutoMovieMotionEntityPlan.IInstant,
           b: IAutoMovieMotionEntityPlan.IInstant,
-        ): number => a.seconds - b.seconds,
+        ): number => a.time - b.time,
       ),
     };
   }

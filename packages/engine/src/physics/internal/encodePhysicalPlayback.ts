@@ -18,7 +18,7 @@ export async function encodePhysicalPlayback(
   cache: IAutoMoviePhysicsCache,
   maximumBytes: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const frames: number = Math.round(cache.duration * cache.rate) + 1;
+  const frames: number = Math.round(cache.end * cache.rate) + 1;
   if (frames < 2 || cache.frames.length !== frames)
     throw new Error("Cannot export incomplete physical performance");
   const segments: [string, string][] = Object.entries(
@@ -65,7 +65,7 @@ export async function encodePhysicalPlayback(
     format: 2,
     protocol: AutoMovieEnginePhysicsCache.protocol,
     identity: cache.identity,
-    duration: cache.duration,
+    end: cache.end,
     rate: cache.rate,
     segments,
     contacts: cache.contacts,

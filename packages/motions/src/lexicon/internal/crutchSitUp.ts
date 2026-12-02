@@ -80,7 +80,7 @@ export function prepareCrutchSitUp(
   });
   const stood: number = kit.at(plan, "standing");
   const off: number = kit.at(plan, "seatOff");
-  const risen: IAutoMovieMotionHumanPosture = plan.posture(plan.duration);
+  const risen: IAutoMovieMotionHumanPosture = plan.posture(plan.end);
   const f: IAutoMovieVector3 = crutchSitKit.forward(risen.yaw);
   const ankle: IAutoMovieVector3 =
     (sound === "left" ? risen.limbs.leftLeg : risen.limbs.rightLeg)?.point ??
@@ -171,7 +171,7 @@ export function prepareCrutchSitUp(
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.min(duration, Math.max(0, t));
     const under: IAutoMovieMotionHumanPosture = plan.posture(
-      Math.min(plan.duration, clamped),
+      Math.min(plan.end, clamped),
     );
     const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, clamped / stood),
@@ -222,15 +222,15 @@ export function prepareCrutchSitUp(
           w: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...w,
-          from: ratio(w.from * plan.duration),
-          to: w.to >= 1 ? 1 : ratio(w.to * plan.duration),
+          start: ratio(w.start * plan.end),
+          end: w.end >= 1 ? 1 : ratio(w.end * plan.end),
         }),
       ),
     {
       part: grip(injured),
       kind: "grip",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "prop", subject: subject(injured) },
     },
     ...(pushed === undefined
@@ -247,8 +247,8 @@ export function prepareCrutchSitUp(
     {
       part: grip(sound),
       kind: "grip",
-      from: ratio(taken),
-      to: 1,
+      start: ratio(taken),
+      end: 1,
       support: { kind: "prop", subject: subject(sound) },
     },
   ];
@@ -256,11 +256,11 @@ export function prepareCrutchSitUp(
     ...plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        share: ratio(e.share * plan.duration),
+        ratio: ratio(e.ratio * plan.end),
       }),
     ),
-    { name: "taken", share: ratio(taken) },
-    { name: "planted", share: 1 },
+    { name: "taken", ratio: ratio(taken) },
+    { name: "planted", ratio: 1 },
   ];
   return {
     duration,
@@ -269,8 +269,8 @@ export function prepareCrutchSitUp(
     contacts,
     events,
     holds: [
-      { side: injured, prop: subject(injured), from: 1 },
-      { side: sound, prop: subject(sound), from: 1 },
+      { side: injured, prop: subject(injured), start: 1 },
+      { side: sound, prop: subject(sound), start: 1 },
     ],
     wears: [],
     base: plan.base,

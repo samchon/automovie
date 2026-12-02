@@ -102,7 +102,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
       const clock: IAutoMovieMotionClock = motionMannerTime(
         motionClockPhrase({
           prepare: 0,
-          wait: HumanWeaponPresent.SHOT.press,
+          delay: HumanWeaponPresent.SHOT.press,
           attack: HumanWeaponPresent.SHOT.rise,
           retract: HumanWeaponPresent.SHOT.recover,
         }),
@@ -153,8 +153,8 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
               {
                 prop: context.params.gun!,
                 articulation: trigger.id,
-                from: 0,
-                to: 1,
+                start: 0,
+                end: 1,
                 travel: (t: number): number => full * envelope(t),
               },
             ];
@@ -182,17 +182,17 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
             AutoMovieEngineQuaternion.fromAxisAngle(square, off),
             bore,
           );
-        const time: number = clock.at("strokeStart") + (fired.lock ?? 0);
+        const time: number = clock.time("strokeStart") + (fired.lock ?? 0);
         launches.push({
           prop: fired.prop,
-          seconds: time,
+          time: time,
           point: AutoMovieEngineVector3.add(
             held.point,
             AutoMovieEngineQuaternion.rotateVector(held.rotation, s.tool.tip),
           ),
           velocity: AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(direction, fired.speed),
-            HumanSupportFrame.at(context, context.start + time).velocity,
+            HumanSupportFrame.at(context, context.offset + time).velocity,
           ),
           attitude: { kind: "velocity" },
         });
@@ -223,9 +223,9 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         grasp: ["hand"],
         span: {
           start: 0,
-          ready: Math.min(clock.at("strokeStart"), shooting.duration),
-          relax: shooting.duration,
-          end: shooting.duration,
+          ready: Math.min(clock.time("strokeStart"), shooting.end),
+          relax: shooting.end,
+          end: shooting.end,
         },
         // The clock is the law's own, lengthened by a slower tempo.
         together: humanArmPlannedTogether(

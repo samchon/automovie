@@ -71,7 +71,7 @@ export function walkClock(
     : walkStation(
         tempo,
         walkStationPoint(context, station),
-        context.start,
+        context.offset,
         walkStationRests(context, station),
       );
 }
@@ -124,7 +124,7 @@ export function walkClockSteps(
   const opening: IWalkStepsOpening = plan.opening;
   for (;;) {
     const clock: IWalkTempoClock | null = walkClockEntrainment(context, {
-      duration: plan.duration,
+      end: plan.end,
       events: walkWindowsEvents(plan),
     });
     if (clock === null) return { plan, clock };
@@ -141,7 +141,7 @@ export function walkClockSteps(
       },
       opening,
     );
-    if (fitted.duration === plan.duration) return { plan: fitted, clock };
+    if (fitted.end === plan.end) return { plan: fitted, clock };
     plan = fitted;
   }
 }
@@ -156,7 +156,7 @@ export function walkClockEntrainment(
   context: IAutoMovieMotionHumanActionContext<
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
-  planned: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
+  planned: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events">,
 ): IWalkTempoClock | null {
   if (context.params.cadence === undefined) return null;
   const strikes: IWalkTempoStrike[] = walkTempoStrikes(planned);
@@ -169,7 +169,7 @@ export function walkClockEntrainment(
     ? null
     : (walkTempoEntrainment(
         strikes,
-        times.map((time: number): number => time - context.start),
+        times.map((time: number): number => time - context.offset),
       ) ?? null);
 }
 

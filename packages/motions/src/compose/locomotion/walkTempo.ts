@@ -212,8 +212,8 @@ export function retimeWalk(
   clock: IWalkTempoClock,
 ): IWalkStationPlan {
   const { toPlan, toFilm }: IWalkTempoClock = clock;
-  const duration: number = toFilm(plan.duration);
-  const planned: number = plan.duration;
+  const duration: number = toFilm(plan.end);
+  const planned: number = plan.end;
   function retimed(ratio: number): number {
     return toFilm(ratio * planned) / duration;
   }
@@ -223,11 +223,11 @@ export function retimeWalk(
   }
   return {
     ...plan,
-    duration,
+    end: duration,
     events: plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        share: retimed(e.share),
+        ratio: retimed(e.ratio),
       }),
     ),
     contacts: plan.contacts.map(
@@ -235,8 +235,8 @@ export function retimeWalk(
         c: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...c,
-        from: retimed(c.from),
-        to: retimed(c.to),
+        start: retimed(c.start),
+        end: retimed(c.end),
       }),
     ),
     // The contact is one of the events, moved with them.
@@ -276,7 +276,7 @@ interface IMakeClockStepsItem {
  * Returns: Its strikes.
  */
 export function walkTempoStrikes(
-  plan: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
+  plan: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events">,
 ): IWalkTempoStrike[] {
   return plan.events
     .filter((e: IAutoMovieMotionEvent): boolean =>
@@ -284,7 +284,7 @@ export function walkTempoStrikes(
     )
     .map(
       (e: IAutoMovieMotionEvent): IWalkTempoStrike => ({
-        seconds: e.share * plan.duration,
+        seconds: e.ratio * plan.end,
         side: e.name.startsWith("left") ? "left" : "right",
       }),
     )

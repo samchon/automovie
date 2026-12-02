@@ -10,7 +10,7 @@ export function HumanPerformanceSoftBudget(
   domain: IAutoMovieSoftBodyDomain,
   duration: number,
 ): number {
-  const dt: number = domain.solver.fixedStepSeconds;
+  const dt: number = domain.solver.fixedStepDuration;
   const count: number = Math.ceil(duration / dt - 1e-9);
   if (count > domain.solver.maxSteps)
     throw new AutoMovieMotionHumanRefusal({

@@ -349,12 +349,12 @@ function uncoveredOf(
     return { cause: "not-sampled", uncovered: [episodeExtent(episode)] };
 
   const from: number = Math.min(
-    episode.first.time.filmSeconds,
-    episode.last.filmSeconds,
+    episode.first.time.filmTime,
+    episode.last.filmTime,
   );
   const to: number = Math.max(
-    episode.first.time.filmSeconds,
-    episode.last.filmSeconds,
+    episode.first.time.filmTime,
+    episode.last.filmTime,
   );
   const last: number | undefined = episode.last.outputFrame;
   const first: number | undefined =
@@ -380,7 +380,7 @@ function uncoveredOf(
       .coverage.success
       ? "checked"
       : range.coverage.type;
-    if (range.last.filmSeconds < from || to < range.first.filmSeconds) continue;
+    if (range.last.filmTime < from || to < range.first.filmTime) continue;
 
     // A recorded sample can match independently of the surrounding rate.
     if (
@@ -411,9 +411,9 @@ function uncoveredOf(
       !sameOutputGrid(range.last, episode.last) ||
       (episode.first.finding.witness.time === undefined &&
         !sameOutputGrid(episode.first.time, episode.last)) ||
-      (range.first.filmSeconds === episode.last.filmSeconds &&
+      (range.first.filmTime === episode.last.filmTime &&
         !sameRecordedSample(range.first, episode.last)) ||
-      (range.last.filmSeconds === episode.last.filmSeconds &&
+      (range.last.filmTime === episode.last.filmTime &&
         !sameRecordedSample(range.last, episode.last))
     )
       continue;
@@ -425,7 +425,7 @@ function uncoveredOf(
       through < endFrame &&
       ((canSplit && through + 1 < startFrame) ||
         (startFrame <= through + 1 &&
-          (first <= through || range.first.filmSeconds <= from)))
+          (first <= through || range.first.filmTime <= from)))
     ) {
       if (through + 1 < startFrame)
         uncovered.push(gridInterval(episode.last, through + 1, startFrame - 1));
@@ -433,7 +433,7 @@ function uncoveredOf(
       if (
         uncovered.length === 0 &&
         last <= through &&
-        to <= range.last.filmSeconds
+        to <= range.last.filmTime
       )
         return undefined;
     }
@@ -447,21 +447,21 @@ function uncoveredOf(
 }
 
 function episodeExtent(episode: IAutoMovieInspectionDiagnostics.IEpisode): IAutoMovieInspectionDiagnostics.IInterval {
-  const first: number = episode.first.time.filmSeconds;
-  const worst: number = episode.worst.time.filmSeconds;
-  const last: number = episode.last.filmSeconds;
+  const first: number = episode.first.time.filmTime;
+  const worst: number = episode.worst.time.filmTime;
+  const last: number = episode.last.filmTime;
   return {
-    from: Math.min(first, worst, last),
-    to: Math.max(first, worst, last),
+    start: Math.min(first, worst, last),
+    end: Math.max(first, worst, last),
   };
 }
 
 function gridInterval(anchor: IAutoMovieInspectionDiagnostics.ITime, first: number, last: number): IAutoMovieInspectionDiagnostics.IInterval {
-  const from: number = (first / anchor.outputFrame!) * anchor.filmSeconds;
-  const to: number = (last / anchor.outputFrame!) * anchor.filmSeconds;
+  const from: number = (first / anchor.outputFrame!) * anchor.filmTime;
+  const to: number = (last / anchor.outputFrame!) * anchor.filmTime;
   return {
-    from: from - 2 * Number.EPSILON * from,
-    to: to + 2 * Number.EPSILON * to,
+    start: from - 2 * Number.EPSILON * from,
+    end: to + 2 * Number.EPSILON * to,
   };
 }
 
@@ -470,7 +470,7 @@ function gridInterval(anchor: IAutoMovieInspectionDiagnostics.ITime, first: numb
  */
 function sameRecordedSample(left: IAutoMovieInspectionDiagnostics.ITime, right: IAutoMovieInspectionDiagnostics.ITime): boolean {
   return (
-    left.filmSeconds === right.filmSeconds &&
+    left.filmTime === right.filmTime &&
     sameInspectionShotClock(left, right)
   );
 }
@@ -481,8 +481,8 @@ function sameRecordedSample(left: IAutoMovieInspectionDiagnostics.ITime, right: 
 function sameOutputGrid(left: IAutoMovieInspectionDiagnostics.ITime, right: IAutoMovieInspectionDiagnostics.ITime): boolean {
   if (left.outputFrame === undefined || right.outputFrame === undefined)
     return false;
-  const a: number = left.outputFrame * right.filmSeconds;
-  const b: number = right.outputFrame * left.filmSeconds;
+  const a: number = left.outputFrame * right.filmTime;
+  const b: number = right.outputFrame * left.filmTime;
   // Each product includes one rounded frame instant and one multiplication.
   return (
     Math.abs(a - b) <= 2 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))

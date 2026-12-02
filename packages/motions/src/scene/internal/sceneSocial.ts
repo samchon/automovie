@@ -59,7 +59,7 @@ export namespace sceneSocial {
     const resumed: AutoMovieMotionHumanChain = waiting
       .stand({ hold: HOLD, sway: 0 })
       .walk(through(yielder), `${passage.id}/${yielder.subject}/pass`)
-      .sync({ of: passing, event: "end", offset: passage.wait ?? 0.3 });
+      .sync({ of: passing, event: "end", offset: passage.delay ?? 0.3 });
     return passage.priority === "first" ? [going, resumed] : [resumed, going];
   }
 

@@ -23,8 +23,8 @@ export function diveContacts(
       (part: PlanContactsPart): IAutoMovieMotionHumanContactWindow => ({
         part,
         kind: "plant",
-        from: 0,
-        to: ratio(crouch),
+        start: 0,
+        end: ratio(crouch),
         support: { kind: "ground" },
         // A dive's foot rolls about its held ball at the toe-off.
         ...(kind === "dive" ? { socket: "ball" as const } : {}),
@@ -33,8 +33,8 @@ export function diveContacts(
     {
       part: "seat",
       kind: "lie",
-      from: ratio(kind === "dive" ? crouch + travel : crouch + 0.3 * travel),
-      to: 1,
+      start: ratio(kind === "dive" ? crouch + travel : crouch + 0.3 * travel),
+      end: 1,
       support: { kind: "ground" },
     },
     // A slide's feet stay on the floor and slide with it, bearing.
@@ -43,8 +43,8 @@ export function diveContacts(
           (part: PlanContactsPart2): IAutoMovieMotionHumanContactWindow => ({
             part,
             kind: "bear",
-            from: ratio(crouch),
-            to: 1,
+            start: ratio(crouch),
+            end: 1,
             support: { kind: "ground" },
           }),
         )

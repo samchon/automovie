@@ -145,12 +145,12 @@ export namespace touchClock {
       phases.clock.instants.filter((instant) => instant.name !== "approach");
     return {
       ...motionClock(
-        phases.duration,
+        phases.end,
         props.contactEvents === true
           ? [
               ...instants,
-              { name: "contact", seconds: phases.clock.at("ready") },
-              { name: "part", seconds: phases.clock.at("relax") },
+              { name: "contact", time: phases.clock.time("ready") },
+              { name: "part", time: phases.clock.time("relax") },
             ]
           : instants,
       ),

@@ -177,11 +177,11 @@ export function ropeTraverse(
   }
   const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = [
     {
-      at: "grip",
+      time: "grip",
       holds: [ground("left"), ground("right"), ...hands(start)],
     },
-    { at: "leftOff", holds: [ground("right"), ...hands(start)] },
-    { at: "hang", holds: hands(start), prefer: TUCK },
+    { time: "leftOff", holds: [ground("right"), ...hands(start)] },
+    { time: "hang", holds: hands(start), prefer: TUCK },
   ];
   // A monkey crawl lies under the rope along it, the head toward the travel:
   // a quarter turn away from the travel, then the back to the floor.
@@ -196,9 +196,9 @@ export function ropeTraverse(
   // then swings each foot up over it.
   if (monkey)
     stances.push(
-      { at: "turn", holds: hands(start), prefer: TUCK, turn: along.turn! },
-      { at: "hookLeft", holds: [...hands(start), feet(start)[0]!], ...along },
-      { at: "hookRight", holds: [...hands(start), ...feet(start)], ...along },
+      { time: "turn", holds: hands(start), prefer: TUCK, turn: along.turn! },
+      { time: "hookLeft", holds: [...hands(start), feet(start)[0]!], ...along },
+      { time: "hookRight", holds: [...hands(start), ...feet(start)], ...along },
     );
   // Hand over hand: the rear hand passes the front one by a step, until the
   // front hand reaches the end. In a monkey crawl the hooked feet follow the
@@ -215,13 +215,13 @@ export function ropeTraverse(
       [passing]: sign > 0 ? Math.min(end, to) : Math.max(end, to),
     };
     stances.push({
-      at: `move${stances.length}`,
+      time: `move${stances.length}`,
       holds: [...hands(place), ...trailing],
       ...(monkey ? along : { prefer: TUCK }),
     });
     if (monkey)
       stances.push({
-        at: `hook${stances.length}`,
+        time: `hook${stances.length}`,
         holds: [...hands(place), ...feet(place)],
         ...along,
       });

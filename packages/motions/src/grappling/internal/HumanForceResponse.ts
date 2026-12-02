@@ -71,7 +71,7 @@ export namespace HumanForceResponse {
       chosen === "thrown" ? fulcrum(context) : undefined;
     const read: IAutoMovieMotionHumanForce.IResponse =
       AutoMovieMotionHumanForce.response(context, {
-        from: 0,
+        start: 0,
         outcome: chosen === "resist" ? "resist" : "drawn",
         ...(pivot === undefined ? {} : { pivot }),
       });
@@ -97,8 +97,8 @@ export namespace HumanForceResponse {
     const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
       AutoMovieMotionHumanForce.respond(context, {
         phases,
-        from: "start",
-        to: pivot === undefined ? "end" : "throw",
+        start: "start",
+        end: pivot === undefined ? "end" : "throw",
         outcome: chosen === "resist" ? "resist" : "drawn",
       }),
       ...(pivot === undefined
@@ -106,7 +106,7 @@ export namespace HumanForceResponse {
         : [
             AutoMovieMotionHumanForce.pivot(context, {
               phases,
-              from: "start",
+              start: "start",
               ...pivot,
             }),
           ]),

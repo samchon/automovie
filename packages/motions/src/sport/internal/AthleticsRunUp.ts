@@ -75,10 +75,10 @@ export function AthleticsRunUp(
     from.plan.contacts.find(
       (c: IAutoMovieMotionHumanContactWindow): boolean =>
         c.part === `${side}Foot` &&
-        c.from <= from.share + 1e-9 &&
-        c.to >= from.share - 1e-9,
+        c.start <= from.share + 1e-9 &&
+        c.end >= from.share - 1e-9,
     );
-  const end: number = (window?.to ?? from.share) * from.plan.duration;
+  const end: number = (window?.end ?? from.share) * from.plan.duration;
   return {
     foot: side,
     speed,

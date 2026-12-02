@@ -44,7 +44,7 @@ export function prepareSurfaceSwimReview(
         hips,
       );
       return {
-        seconds: t,
+        time: t,
         mouth:
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
             mouth,

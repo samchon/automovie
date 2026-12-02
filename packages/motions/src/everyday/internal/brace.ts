@@ -195,7 +195,7 @@ export namespace brace {
     const source: IAutoMovieVector3 =
       p.target === undefined
         ? humanFramePoint({ origin: middle, yaw }, { x: 0, y: 0, z: 1 })
-        : context.aim(p.target, context.start).point;
+        : context.aim(p.target, context.offset).point;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: source.x - middle.x,
       y: 0,
@@ -331,14 +331,14 @@ export namespace brace {
     })();
 
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "set", share: SET / duration },
+      { name: "set", ratio: SET / duration },
     ];
     const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       p,
       {},
-      context.start,
-      { duration, events },
-      context.instant,
+      context.offset,
+      { end: duration, events },
+      context.time,
     );
     const adjust: ReturnType<typeof prepareGroundedBalance> =
       prepareGroundedBalance(body, window, (t: number) =>

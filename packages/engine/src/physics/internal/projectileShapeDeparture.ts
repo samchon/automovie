@@ -64,11 +64,11 @@ export function prepareProjectileShapeDeparture(
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
     if (contact.gap === Infinity) return undefined;
     const bound: IAutoMovieProjectileFirstContact.IMotionBound | undefined =
-      motion.bound(contact.from, contact.to);
+      motion.bound(contact.start, contact.end);
     if (bound === undefined) return undefined;
     if (
-      bound.to <= contact.from ||
-      bound.to > contact.to ||
+      bound.end <= contact.start ||
+      bound.end > contact.end ||
       bound.velocityError < 0 ||
       bound.angularSpeed < 0
     )
@@ -78,11 +78,11 @@ export function prepareProjectileShapeDeparture(
 
     const centre: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
       projectile,
-      contact.from,
+      contact.start,
     );
     const nearest: IAutoMoviePhysicalShapeNearest.IResult =
       AutoMovieEnginePhysics.physicalShapeNearest(
-        read(contact.from),
+        read(contact.start),
         shape,
         centre.position,
         centre.position,
@@ -93,7 +93,7 @@ export function prepareProjectileShapeDeparture(
       bound.angularSpeed === 0 ? 0 : upper(bound.angularSpeed * reach);
     const uncertainty: number = upper(bound.velocityError + rotation);
     const initial: IRelativeMotionResult = relativeMotion(
-      contact.from,
+      contact.start,
       nearest.point,
       bound.referenceVelocity,
     );
@@ -121,10 +121,10 @@ export function prepareProjectileShapeDeparture(
         room / movement,
         acceleration > 0 ? accelerationBudget / acceleration : Infinity,
       ) / 2;
-    const t: number = Math.min(bound.to, contact.from + duration);
-    const travelled: number = upper(t - contact.from);
+    const t: number = Math.min(bound.end, contact.start + duration);
+    const travelled: number = upper(t - contact.start);
     if (
-      t <= contact.from ||
+      t <= contact.start ||
       upper(travelled * movement) > room ||
       upper(travelled * acceleration) > accelerationBudget
     )
@@ -132,7 +132,7 @@ export function prepareProjectileShapeDeparture(
 
     const gap: number = contact.at(t);
     return gap !== Infinity && gap > 0
-      ? { kind: "clearance", seconds: t }
+      ? { kind: "clearance", time: t }
       : undefined;
   };
 }

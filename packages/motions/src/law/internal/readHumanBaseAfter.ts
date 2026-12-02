@@ -19,7 +19,7 @@ export function prepareHumanBaseAfter(
   return (
     at: Omit<IAutoMovieMotionHumanBase.IAfterProps, "declared">,
   ): IAutoMovieMotionHumanBase => {
-    if (declared !== undefined && at.share >= 1 - 1e-9) return declared;
+    if (declared !== undefined && at.ratio >= 1 - 1e-9) return declared;
     const shown: IAutoMovieMotionHumanBase.Kind = shownKind(at.supports);
     if (declared?.kind === shown) return declared;
 

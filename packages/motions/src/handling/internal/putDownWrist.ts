@@ -59,7 +59,7 @@ export function putDownWrist(
   ])[AutoMovieEngineBoneIndex[handBone]]!;
   const prop: IAutoMovieRigidTransform = context
     .prop(context.params.prop)
-    .frame(context.start);
+    .frame(context.offset);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );

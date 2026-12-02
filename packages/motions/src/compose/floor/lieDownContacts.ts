@@ -32,8 +32,8 @@ export function prepareLieDownContacts(
         // Seated on the floor, the seat bears, and the base the next action is entered on is a seated one.
         part: "seat",
         kind: "seat",
-        from: settled,
-        to: 1,
+        start: settled,
+        end: 1,
         support: { kind: "ground" },
       },
     ];

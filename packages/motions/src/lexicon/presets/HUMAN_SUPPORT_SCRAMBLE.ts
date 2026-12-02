@@ -49,7 +49,7 @@ function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
         contacts: [rightKnee, HumanSupportScrambleData.on("leftFoot", 0.5)],
         prefer: HumanSupportScrambleData.HALF_KNEEL,
         free: ["leftHand", "rightHand"],
-        seconds: 0.25,
+        duration: 0.25,
         event: "handsFree",
       },
       {
@@ -58,7 +58,7 @@ function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
           HumanSupportScrambleData.on("rightFoot", 0.5),
         ],
         prefer: GET_UP_POSES_POSES.stood,
-        seconds: 0.75,
+        duration: 0.75,
         event: "stance3",
       },
     ],

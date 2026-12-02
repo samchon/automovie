@@ -240,7 +240,7 @@ export namespace HumanSurfaceBoardContact {
     support: IAutoMovieMotionHumanContactWindow.ISupport,
     kind: IAutoMovieMotionHumanContactWindow["kind"] = "plant",
   ): IAutoMovieMotionHumanContactWindow {
-    return { part, from, to, support, kind };
+    return { part, start: from, end: to, support, kind };
   }
 
   /** The result of `IDeckContext.prop`. */

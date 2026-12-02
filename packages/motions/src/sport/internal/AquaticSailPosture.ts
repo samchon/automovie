@@ -128,16 +128,16 @@ export function AquaticSailPosture(
     return 1 - Math.min(1, Math.max(0, t) / AquaticSailBounds.EASE);
   }
   return {
-    duration,
+    end: duration,
     contacts,
     drives,
     events: [
-      { name: "helmIn", share: AquaticSailBounds.HELM_IN },
-      { name: "leadLift", share: leadStart },
-      { name: "leadPlant", share: leadEnd },
-      { name: aborted ? "abort" : "trailLift", share: trailStart },
-      { name: "settle", share: trailEnd },
-      { name: "relax", share: 1 },
+      { name: "helmIn", ratio: AquaticSailBounds.HELM_IN },
+      { name: "leadLift", ratio: leadStart },
+      { name: "leadPlant", ratio: leadEnd },
+      { name: aborted ? "abort" : "trailLift", ratio: trailStart },
+      { name: "settle", ratio: trailEnd },
+      { name: "relax", ratio: 1 },
     ],
     posture: (
       t: number,
@@ -224,7 +224,7 @@ export function AquaticSailPosture(
           const window: IAutoMovieMotionHumanContactWindow | undefined =
             bearing[side].find(
               (contact: IAutoMovieMotionHumanContactWindow): boolean =>
-                contact.from <= u && u <= contact.to,
+                contact.start <= u && u <= contact.end,
             );
           // The foot bears on its ball through its swing, so it leaves and
           // meets the deck without a jump. Unloaded, it
@@ -237,8 +237,8 @@ export function AquaticSailPosture(
             window === undefined
               ? 1
               : Math.max(
-                  window.to < 1 ? near((window.to - u) * duration) : 0,
-                  window.from > 0 ? near((u - window.from) * duration) : 0,
+                  window.end < 1 ? near((window.end - u) * duration) : 0,
+                  window.start > 0 ? near((u - window.start) * duration) : 0,
                 );
           const mtp: IAutoMovieVector3 = mtps[side];
           const goal: IAutoMovieHumanLimbGoal = {
@@ -312,7 +312,7 @@ export function AquaticSailPosture(
         // Each hand's goal is the handle where the drives put it; the arm's
         // trajectory to it and along it is planned once (`trajectoryArmGoal`).
         const live: AquaticProp.IContact[] = controlsAt(
-          context.start + t,
+          context.offset + t,
           travels,
         );
         for (const control of asked) {

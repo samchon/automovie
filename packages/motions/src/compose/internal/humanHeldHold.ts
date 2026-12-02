@@ -22,7 +22,7 @@ export function humanHeldHold(
   return {
     side: held.side,
     prop: held.prop,
-    from: 0,
+    start: 0,
     fingers: prepareHumanGripFingers(held.side)(context.entry.pose),
     ...(use === undefined ? {} : { use }),
   };

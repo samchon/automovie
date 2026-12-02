@@ -234,7 +234,7 @@ export namespace pickUpAdjust {
             // none for a foot the entry holds off any support.
             if (planted === undefined)
               return [
-                { part, kind: "plant", from: 0, to: 1, support: ground },
+                { part, kind: "plant", start: 0, end: 1, support: ground },
               ];
             const kept:
               | IAutoMovieMotionHumanContactWindow["support"]
@@ -242,7 +242,7 @@ export namespace pickUpAdjust {
               foot === "left" ? planted.leftFoot : planted.rightFoot;
             return kept === undefined
               ? []
-              : [{ part, kind: "plant", from: 0, to: 1, support: kept }];
+              : [{ part, kind: "plant", start: 0, end: 1, support: kept }];
           }
           return [
             ...(step.off > 0
@@ -259,8 +259,8 @@ export namespace pickUpAdjust {
             {
               part,
               kind: "plant",
-              from: down(step.on),
-              to: back(step.on),
+              start: down(step.on),
+              end: back(step.on),
               support: ground,
             },
             ...(step.off > 0

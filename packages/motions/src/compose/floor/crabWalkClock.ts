@@ -184,8 +184,8 @@ export function crabWalkClockContacts(
         out.push({
           part: end.part,
           kind: "plant",
-          from: start / clock.duration,
-          to: lift / clock.duration,
+          start: start / clock.duration,
+          end: lift / clock.duration,
           support: { kind: "ground" },
         });
       start = land;
@@ -193,8 +193,8 @@ export function crabWalkClockContacts(
     out.push({
       part: end.part,
       kind: "plant",
-      from: start / clock.duration,
-      to: 1,
+      start: start / clock.duration,
+      end: 1,
       support: { kind: "ground" },
     });
   }

@@ -51,8 +51,8 @@ export async function decodePhysicalPlayback(
     header.protocol !== AutoMovieEnginePhysicsCache.protocol ||
     header.identity !== expectedIdentity ||
     header.rate <= 0 ||
-    header.duration <= 0 ||
-    Math.round(header.duration * header.rate) + 1 > budget.maximumFrames ||
+    header.end <= 0 ||
+    Math.round(header.end * header.rate) + 1 > budget.maximumFrames ||
     !header.segments.length ||
     header.segments.length > budget.maximumSegments ||
     header.segments.some((entry: (typeof header.segments)[number]): boolean =>
@@ -66,7 +66,7 @@ export async function decodePhysicalPlayback(
   )
     throw new Error("Incompatible or malformed physical playback metadata");
   const offset: number = Math.ceil((8 + length) / 8) * 8;
-  const frames: number = Math.round(header.duration * header.rate) + 1;
+  const frames: number = Math.round(header.end * header.rate) + 1;
   // Held runs lie inside one segment's frames, after its first, in segment
   // and frame order with a stored frame between any two of one segment.
   let omitted: number = 0;

@@ -118,7 +118,7 @@ export namespace horizontalJump {
     // The board's far edge along the runway is the take-off line; the
     // runway runs along the pit's +Z.
     const read: IAutoMovieMotionHumanPropReader = context.prop(p.pit);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
     function surface(id: Surface): IAutoMovieAffordance {
       const found: IAutoMovieAffordance | undefined = (
         read.prop.affordances ?? []

@@ -252,7 +252,7 @@ export namespace AutoMovieArchetypeEquineLunge {
       shift(0);
       const going: Ride = AutoMovieArchetypeQuadruped.ride(animal, {
         start,
-        at: film,
+        time: film,
         cruise: Math.max(...speeds[k]!),
         acceleration,
         deceleration: acceleration,

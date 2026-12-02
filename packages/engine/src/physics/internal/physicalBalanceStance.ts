@@ -118,7 +118,7 @@ export function preparePhysicalBalanceStanceImplementation(
     return last &&
       seat &&
       (seat.bearing ?? 1) < 1 &&
-      sense.seconds - last.seconds < AutoMovieEnginePhysicalStanceBalance.UNLOAD
+      sense.seconds - last.time < AutoMovieEnginePhysicalStanceBalance.UNLOAD
       ? (seat.bearing ?? 0)
       : undefined;
   })();

@@ -55,8 +55,8 @@ export function prepareTravelHumanBone(
       ) => IHumanLimbTravel = prepareTravelHumanLimb(body, speeds, track);
       return [
         {
-          start: track.from,
-          end: track.to,
+          start: track.start,
+          end: track.end,
           travel: (span: IHumanTravelSpan): IHumanTravel => {
             const hung: IHumanTravel = parent(span);
             return limb(span, {

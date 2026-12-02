@@ -37,8 +37,8 @@ export namespace AutoMovieEngineMotionLead {
   ): IAutoMovieMotionLead.IStationed {
     const step: number =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-    const start: number = props.from;
-    const end: number = props.to;
+    const start: number = props.start;
+    const end: number = props.end;
     const count: number = Math.max(1, Math.ceil((end - start) / step));
     const times: number[] = [];
     const points: IAutoMovieVector3[] = [];

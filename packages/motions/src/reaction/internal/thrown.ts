@@ -200,8 +200,8 @@ function act(
         }
       : { ...lying.root, y: entry.root.y };
   const solved: IAutoMovieMotionHumanFlight.ISolved = AutoMovieMotionHumanFlight.solve(context, {
-    from: { type: "root" },
-    to: world(ending, yaw),
+    start: { type: "root" },
+    end: world(ending, yaw),
     apex: Math.max(height, ending.y - entry.root.y + 1e-3),
   });
   const sitting: IAutoMovieMotionHumanPosture = posed(ending, SITTING);
@@ -231,7 +231,7 @@ function act(
           fixed: true,
           event: false,
         },
-        { name: "takeoff", length: solved.seconds, fixed: true },
+        { name: "takeoff", length: solved.duration, fixed: true },
         ...(wall === undefined
           ? []
           : [{ name: "impact" as const, length: slide, fixed: true }]),
@@ -257,8 +257,8 @@ function act(
       }),
       AutoMovieMotionHumanFlight.arc(context, {
         phases,
-        from: "takeoff",
-        to: arrive,
+        start: "takeoff",
+        end: arrive,
         velocity: solved.velocity,
       }),
       // The trunk and limbs while the root flies: into the rig's shape, then
@@ -267,9 +267,9 @@ function act(
         phases,
         channels: ["trunk", "head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
         keys: [
-          { at: "start", posture: { ...entry, limbs: {} } },
-          { at: "takeoff", posture: flying },
-          { at: arrive, posture: { ...lying, root: ending } },
+          { time: "start", posture: { ...entry, limbs: {} } },
+          { time: "takeoff", posture: flying },
+          { time: arrive, posture: { ...lying, root: ending } },
         ],
       }),
       // The whole body from the arrival: down the wall into the sit, then
@@ -280,7 +280,7 @@ function act(
             AutoMovieMotionHumanPose.keys(context, {
               phases,
               keys: [
-                { at: arrive, posture: { ...lying, root: ending } },
+                { time: arrive, posture: { ...lying, root: ending } },
                 ...(wall === undefined
                   ? []
                   : [{ at: "land" as const, posture: { ...sitting, root: sat } }]),
@@ -417,8 +417,8 @@ function lie(
   return {
     part: "back",
     kind: "lie",
-    from: phases.at(arrive) / phases.duration,
-    to: 1,
+    start: phases.time(arrive) / phases.end,
+    end: 1,
     support: wall === undefined ? { kind: "ground" } : { kind: "prop", subject: wall },
   };
 }

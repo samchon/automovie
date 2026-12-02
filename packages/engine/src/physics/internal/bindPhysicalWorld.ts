@@ -119,7 +119,7 @@ export function bindPhysicalWorld(
         bound.ownership.push({
           body: body.id,
           bone: segment.bone,
-          seconds: 0,
+          time: 0,
           kind: selected ? "dynamic" : "authored",
         });
         if (!selected || body.targets[0]!.dynamicSegments !== undefined) {

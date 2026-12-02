@@ -37,8 +37,8 @@ export function prepareHumanTraceContacts(
           part,
           load: 0,
           support: { kind: "prop", subject },
-          from: start / duration,
-          to: end / duration,
+          start: start / duration,
+          end: end / duration,
         }),
       );
 }

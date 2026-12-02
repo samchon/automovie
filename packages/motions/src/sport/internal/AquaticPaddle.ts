@@ -59,7 +59,7 @@ export namespace AquaticPaddle {
     const period: number = scull ? 60 / 26 : 1.24;
     const lead: number = actual?.lead ?? 0;
     const duration: number = lead + period * 3;
-    const offset: number = (params.phase ?? 0) % 1;
+    const offset: number = (params.ratio ?? 0) % 1;
     const extraction: number = scull ? 0.44 : 0.49;
     const size: number = body.measure.stature;
     const rail: ReturnType<typeof scullRail> | undefined = scull
@@ -99,7 +99,7 @@ export namespace AquaticPaddle {
       })) ?? AquaticCrew.grips(hull, params)),
     ];
     const events: IAutoMovieMotionEvent[] =
-      lead > 0 ? [{ name: "paddleReady", share: lead / duration }] : [];
+      lead > 0 ? [{ name: "paddleReady", ratio: lead / duration }] : [];
     for (let i: number = 0; i <= 3; i++)
       for (const [name, phase] of [
         ["catch", 0],
@@ -109,11 +109,11 @@ export namespace AquaticPaddle {
         const amount: number = i + phase - offset;
         const share: number = (lead + amount * period) / duration;
         if (amount >= 0 && share < 1)
-          events.push({ name: `${name}${i + 1}`, share });
+          events.push({ name: `${name}${i + 1}`, ratio: share });
       }
-    events.push({ name: "relax", share: 1 });
+    events.push({ name: "relax", ratio: 1 });
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events,
       contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {

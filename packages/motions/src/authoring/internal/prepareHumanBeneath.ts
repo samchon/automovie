@@ -40,7 +40,7 @@ export function prepareHumanBeneath(
   const motion: IAutoMovieMotionHumanPrepared = {
     ...joined,
     tracks: orderHumanTracks(joined.tracks, joined.inputs),
-    duration: Infinity,
+    end: Infinity,
     interrupts: {},
   };
   const frames: readonly IBeneathInput[] = joined.inputs.map(

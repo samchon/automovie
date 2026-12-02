@@ -75,7 +75,7 @@ export namespace HumanGlove {
         reason: `${subject} declares no pocket to catch in`,
         fix: "wear a glove that declares its pocket, as createGlove does",
       });
-    const frame: IAutoMovieRigidTransform = read.frame(context.start);
+    const frame: IAutoMovieRigidTransform = read.frame(context.offset);
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
       AutoMovieEngineQuaternion.rotateVector(

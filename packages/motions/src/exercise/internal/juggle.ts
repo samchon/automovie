@@ -203,7 +203,7 @@ export namespace juggle {
     const radius: number = HumanBall(
       context,
       p.balls[0]!,
-      context.start,
+      context.offset,
       "ball",
     ).radius;
     const root: IAutoMovieVector3 = { ...entry.root, y: 0 };
@@ -270,7 +270,7 @@ export namespace juggle {
       held[from].push({ ball: which, start: taken.start, end: t });
       launches.push({
         prop: which,
-        seconds: t,
+        time: t,
         point: AutoMovieEngineVector3.subtract(point0, {
           x: 0,
           y: radius,
@@ -287,16 +287,16 @@ export namespace juggle {
           ),
           1 / air,
         ),
-        aim: { point: point1, seconds: air },
+        aim: { point: point1, duration: air },
         sphere: { centre: { x: 0, y: radius, z: 0 }, radius },
       });
-      instants.push({ name: `throw${j + 1}`, seconds: t });
+      instants.push({ name: `throw${j + 1}`, time: t });
       if ((p.drops ?? []).includes(j + 1)) {
         if (!dropped.includes(which)) dropped.push(which);
         last = Math.max(last, t);
         continue;
       }
-      instants.push({ name: `catch${j + 1}`, seconds: caught });
+      instants.push({ name: `catch${j + 1}`, time: caught });
       queue[to].push({ ball: which, start: caught });
       last = Math.max(last, caught);
     }
@@ -305,7 +305,7 @@ export namespace juggle {
     for (const side of ["left", "right"] as const)
       for (const { ball, start } of queue[side])
         held[side].push({ ball, start, end });
-    instants.push({ name: "relax", seconds: last });
+    instants.push({ name: "relax", time: last });
 
     // Each hand: at its throw point when throwing, its catch point when
     // catching, scooping between, out to the catch in the vacancy.
@@ -379,8 +379,8 @@ export namespace juggle {
       return {
         channels: [channel],
         reads: ["root", "trunk"],
-        from: 0,
-        to: end,
+        start: 0,
+        end: end,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -409,8 +409,8 @@ export namespace juggle {
               (h: IHeld): IAutoMovieMotionHumanContactWindow => ({
                 part: side === "left" ? "leftHand" : "rightHand",
                 kind: "grip",
-                from: h.start / end,
-                to: h.end / end,
+                start: h.start / end,
+                end: h.end / end,
                 support: { kind: "prop", subject: h.ball },
               }),
             ),

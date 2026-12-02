@@ -20,7 +20,7 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
   ): IAutoMoviePhysicalTargetInterval.IPlan {
     const start: number =
       input.previous?.step === input.step
-        ? (Math.round(input.seconds * input.nativeRate) - 1) / input.nativeRate
+        ? (Math.round(input.time * input.nativeRate) - 1) / input.nativeRate
         : (input.step - 1) / input.rate;
     return {
       step: input.step,

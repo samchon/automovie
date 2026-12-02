@@ -67,7 +67,7 @@ export const swipeTouchscreen: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHu
 function planSwipeTouchscreen(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwipeTouchscreen>,
 ): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, params, start } = context;
+  const { body, entry, params, offset: start } = context;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const held: string | undefined = entry.holds[side];
   if (
@@ -157,7 +157,7 @@ function planSwipeTouchscreen(
     });
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    clock.duration,
+    clock.end,
   );
   const target: IAutoMovieMotionHumanArmTarget.ITarget =
     humanTargetHand(
@@ -284,8 +284,8 @@ function planSwipeTouchscreen(
         region: side === "left" ? "indexTipLeft" : "indexTipRight",
         load: 0,
         support: { kind: "prop", subject: params.prop },
-        from: touchIn / clock.duration,
-        to: touchOut / clock.duration,
+        start: touchIn / clock.end,
+        end: touchOut / clock.end,
       },
     ],
   };

@@ -45,9 +45,9 @@ export function traceFilmPath(
         if (walk.path !== sample.path) continue;
         const clock: number | undefined =
           walk.shot === undefined
-            ? sample.time.filmSeconds
+            ? sample.time.filmTime
             : sample.time.shot?.path === walk.shot
-              ? sample.time.shot.seconds
+              ? sample.time.shot.time
               : undefined;
         if (clock === undefined) continue;
         const frames: readonly IAutoMoviePathFrame[] = walk.locomotion.frames;

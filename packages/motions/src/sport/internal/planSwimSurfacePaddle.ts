@@ -141,21 +141,21 @@ export function planSwimSurfacePaddle(
   }
   const events: IAutoMovieMotionEvent[] = props.falter
     ? [
-        { name: "falter", share: 0.31 },
-        { name: "dip", share: DIP },
-        { name: "breath", share: 0.8 },
+        { name: "falter", ratio: 0.31 },
+        { name: "dip", ratio: DIP },
+        { name: "breath", ratio: 0.8 },
       ]
     : Array.from(
         { length: props.cycles },
         (_: unknown, i: number): IAutoMovieMotionEvent[] => [
-          { name: "reachRight" + (i + 1), share: i / props.cycles },
-          { name: "reachLeft" + (i + 1), share: (i + 0.5) / props.cycles },
-          { name: "breath" + (i + 1), share: (i + 0.75) / props.cycles },
+          { name: "reachRight" + (i + 1), ratio: i / props.cycles },
+          { name: "reachLeft" + (i + 1), ratio: (i + 0.5) / props.cycles },
+          { name: "breath" + (i + 1), ratio: (i + 0.75) / props.cycles },
         ],
       ).flat();
-  events.push({ name: "relax", share: 1 });
+  events.push({ name: "relax", ratio: 1 });
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     contacts: [],
     events,
     posture,

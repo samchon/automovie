@@ -103,7 +103,7 @@ export namespace crutchStairsFlight {
       AutoMovieMotionHumanRefusal.Bound.within("riser", riser, 0, 0.35 * hipHeight, "m", "minimum");
     if (footLength !== undefined)
       AutoMovieMotionHumanRefusal.Bound.least("tread", tread, 0.6 * footLength, "m");
-    const step: number = params.seconds ?? 2;
+    const step: number = params.duration ?? 2;
     AutoMovieMotionHumanRefusal.Bound.above("seconds", step, 0, "s");
     const sign: number = (params.direction ?? "up") === "up" ? 1 : -1;
     const ready: number = step / 4;

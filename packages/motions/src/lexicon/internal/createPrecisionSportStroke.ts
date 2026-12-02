@@ -64,7 +64,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const cue: boolean = form.point === "tip";
       const impact: number = positive("impact", params.impact ?? form.impact);
       const speed: number = positive("speed", params.speed);
-      const time: number = context.start + impact;
+      const time: number = context.offset + impact;
       const sideBones: ISideBones = side === "left" ? LEFT : RIGHT;
       const guideBones: ISideBones = guide === "left" ? LEFT : RIGHT;
       const clock: IAutoMovieMotionClock = PrecisionStrokeForms.clock(
@@ -413,8 +413,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const goals: IAutoMovieMotionHumanActionPlan = {
         ...plan,
         physicalWindow: {
-          from: clock.at("strokeStart"),
-          to: clock.at("strokeEnd"),
+          start: clock.time("strokeStart"),
+          end: clock.time("strokeEnd"),
         },
         ...(bridge === undefined ? {} : { hands: [side, guide] }),
         posture,
@@ -424,7 +424,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
             : [
                 {
                   prop: params.ball,
-                  seconds: impact,
+                  time: impact,
                   point: incoming.position,
                   rotation: incoming.rotation,
                   velocity: AutoMovieEngineVector3.add(

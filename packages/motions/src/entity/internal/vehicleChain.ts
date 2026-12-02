@@ -233,21 +233,21 @@ export namespace vehicleChain {
     for (let k: number = 1; 180 * k <= whole; ++k)
       instants.push({
         name: k % 2 === 0 ? "leftTopDeadCentre" : "rightTopDeadCentre",
-        seconds: crankWhen(180 * k),
+        time: crankWhen(180 * k),
       });
     shifts.forEach((time: number, i: number): void => {
       if (!stopped(time))
-        instants.push({ name: `shift${i + 1}`, seconds: time });
+        instants.push({ name: `shift${i + 1}`, time: time });
     });
     for (const window of windows)
       instants.push(
         {
           name: window.target === null ? "coastStart" : "cornerStart",
-          seconds: window.start,
+          time: window.start,
         },
         {
           name: window.target === null ? "coastEnd" : "cornerEnd",
-          seconds: window.end,
+          time: window.end,
         },
       );
     const travel: (degrees: number) => number =

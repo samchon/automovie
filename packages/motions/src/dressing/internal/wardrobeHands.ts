@@ -367,8 +367,8 @@ export namespace wardrobeHands {
       part: side === "left" ? "leftHand" : "rightHand",
       kind: "grip",
       support: { kind: "prop", subject: prop, carries },
-      from,
-      to,
+      start: from,
+      end: to,
     };
   }
 

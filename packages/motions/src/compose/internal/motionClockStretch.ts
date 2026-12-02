@@ -31,20 +31,20 @@ export function motionClockStretch(
   const instants: IAutoMovieMotionClockInstant[] = [];
   let opener: IAutoMovieMotionClockInstant = {
     name: MOTION_CLOCK_START,
-    seconds: 0,
+    time: 0,
   };
   let time: number = 0;
   for (const [k, instant] of clock.instants.entries()) {
-    time += span(opener.name, opener.seconds, instant.seconds, factors[k]!);
-    instants.push({ name: instant.name, seconds: time });
+    time += span(opener.name, opener.time, instant.time, factors[k]!);
+    instants.push({ name: instant.name, time: time });
     opener = instant;
   }
   return motionClock(
     time +
       span(
         opener.name,
-        opener.seconds,
-        clock.duration,
+        opener.time,
+        clock.end,
         factors[clock.instants.length]!,
       ),
     instants,

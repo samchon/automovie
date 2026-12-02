@@ -34,12 +34,12 @@ export function prepareWalkSupportHeight(
     .map(
       (
         stance: IAutoMovieMotionHumanWalkSteps.IPlan["stances"][number],
-      ): number => stance.from,
+      ): number => stance.start,
     )
     .filter((time: number): boolean => time > 0)
     .sort((a: number, b: number): number => a - b);
   times.unshift(0);
-  times.push(plan.duration);
+  times.push(plan.end);
 
   // Perry and Burnfield report a 4–5 cm whole-body vertical excursion.
   const rise: number =
@@ -80,7 +80,7 @@ export function prepareWalkSupportHeight(
   const knots: readonly IKnot[] = times.map(
     (time: number): IKnot => ({ time, height: support(time) }),
   );
-  const duration: number = plan.duration;
+  const duration: number = plan.end;
   const segment: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareSegment(
       knots.length,
@@ -116,18 +116,18 @@ export function prepareWalkSupportHeight(
     (
       stance: IAutoMovieMotionHumanWalkSteps.IPlan["stances"][number],
     ): ILanding[] => {
-      if (stance.from <= 0) return [];
-      const feet: ReturnType<typeof feetAt> = feetAt(stance.from);
+      if (stance.start <= 0) return [];
+      const feet: ReturnType<typeof feetAt> = feetAt(stance.start);
       const frame: IWalkReachPelvis = pelvisAt(
-        rootAt(stance.from),
-        plan.yaw(stance.from),
-        pelvis(stance.from),
+        rootAt(stance.start),
+        plan.yaw(stance.start),
+        pelvis(stance.start),
         feet,
       );
       return [
         {
           side: stance.side,
-          time: stance.from,
+          time: stance.start,
           lowering: claim(
             frame.hips[stance.side],
             feet[stance.side].placement.ankle,

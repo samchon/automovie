@@ -137,7 +137,7 @@ export namespace handOver {
     ).prop;
     const frame: IAutoMovieRigidTransform = context
       .prop(context.params.prop)
-      .frame(context.start);
+      .frame(context.offset);
     // The place both partners read from one meeting record.
     const met: IAutoMovieMotionMeeting = context.meeting(
       HumanHandoverMeeting.kind({
@@ -157,12 +157,12 @@ export namespace handOver {
         side,
         bones: context
           .performer(context.subject)
-          .bones(context.start, [`${side}Hand`]),
+          .bones(context.offset, [`${side}Hand`]),
       },
       receiver: {
         body: receiver.body,
         side: receiverSide,
-        bones: receiver.bones(context.start, [
+        bones: receiver.bones(context.offset, [
           "hips",
           "leftFoot",
           "rightFoot",
@@ -423,32 +423,32 @@ export namespace handOver {
     // until a detach actually removes it (MoveIt 2
     // `RobotState::clearAttachedBody`).
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: [
-        { name: "offered", share: shared.offer / duration },
-        { name: "offerEnd", share: pullback / duration },
+        { name: "offered", ratio: shared.offer / duration },
+        { name: "offerEnd", ratio: pullback / duration },
         ...(opens ? [{ name: "release", share: pullback / duration }] : []),
       ],
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part,
           kind: "grip",
-          from: 0,
-          to: opens ? pullback / duration : 1,
+          start: 0,
+          end: opens ? pullback / duration : 1,
           support: { kind: "prop", subject: context.params.prop },
         },
       ],
@@ -459,7 +459,7 @@ export namespace handOver {
               {
                 side,
                 prop: context.params.prop,
-                from: 0,
+                start: 0,
                 fingers: closed,
               },
             ],

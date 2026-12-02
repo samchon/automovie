@@ -141,7 +141,7 @@ function plan(
     });
   const strokes: IAutoMovieMotionHumanReach.IStage<string>[] =
     count === 1
-      ? [{ type: "goal", goal: low, at: "lastBeat" }]
+      ? [{ type: "goal", goal: low, start: "lastBeat" }]
       : [
           {
             type: "stroke",
@@ -149,8 +149,8 @@ function plan(
             // the free raise. It cannot move the face through the body.
             stroke: { type: "between", from: low, to: high },
             count: count - 1,
-            at: "firstBeat",
-            until: "lastBeat",
+            start: "firstBeat",
+            end: "lastBeat",
           },
         ];
   return {
@@ -162,9 +162,9 @@ function plan(
         side,
         recourse: ["lean"],
         stages: [
-          { type: "goal", goal: high, at: "strokeStart" },
+          { type: "goal", goal: high, start: "strokeStart" },
           ...strokes,
-          { type: "goal", goal: high, at: "strokeEnd" },
+          { type: "goal", goal: high, start: "strokeEnd" },
         ],
         back: "end",
       }),
@@ -172,8 +172,8 @@ function plan(
         phases,
         prop,
         sides: [side],
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
     ],
     decisive: "strokeStart",

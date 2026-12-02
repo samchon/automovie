@@ -108,18 +108,18 @@ export namespace AquaticExit {
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Foot`,
         kind: "plant",
-        from: PLANT,
-        to: 1,
+        start: PLANT,
+        end: 1,
         support: { kind: "ground" },
       }),
     );
     return {
-      duration: DURATION,
+      end: DURATION,
       contacts,
       events: [
-        { name: "lastStroke", share: 0 },
-        { name: "footDown", share: PLANT },
-        { name: "upright", share: 1 },
+        { name: "lastStroke", ratio: 0 },
+        { name: "footDown", ratio: PLANT },
+        { name: "upright", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));

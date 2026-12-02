@@ -137,7 +137,7 @@ export namespace AquaticTeam {
     );
     const settle: ReturnType<typeof AquaticPosture.blend> =
       AquaticPosture.blend(body, upright, laid);
-    const lag: number = 0.35 * (params.phase ?? 0);
+    const lag: number = 0.35 * (params.ratio ?? 0);
     const tVertical: number = schedule.vertical;
     const tHigh: number = schedule.high;
     const tReturn: number = schedule.back;
@@ -207,7 +207,7 @@ export namespace AquaticTeam {
     const contacts: IAutoMovieMotionHumanContactWindow[] = schedule.contacts;
 
     const plan: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events: schedule.events,
       contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -291,7 +291,7 @@ export namespace AquaticTeam {
           const base: IAutoMovieMotionHumanPerformerReader = readers[index];
           const region: IAutoMovieHumanoidSurfaces.IFrame = offered[index];
           const bone: IAutoMovieResolvedBone = base.bones(
-            context.start + t,
+            context.offset + t,
             palms[index],
           )[AutoMovieEngineBoneIndex[region.bone]]!;
           const palm: IAutoMovieHumanoidSurfaces.IPlaceResult =

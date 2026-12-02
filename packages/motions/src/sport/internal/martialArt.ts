@@ -179,18 +179,18 @@ export namespace martialArt {
     );
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     };
     function root(
       offset: (t: number) => IAutoMovieVector3,
     ): IAutoMovieMotionHumanPrimitive {
       return {
         channels: ["root"],
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -223,8 +223,8 @@ export namespace martialArt {
       return placeHumanLeg({
         body,
         side,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         placement: (
           _: IAutoMovieMotionHumanPosture,
           t: number,
@@ -244,15 +244,15 @@ export namespace martialArt {
       {
         part: "rightFoot",
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "ground" },
       },
       {
         part: "leftFoot",
         kind: "plant",
-        from: clock.at("ready") / clock.duration,
-        to: clock.at("relax") / clock.duration,
+        start: clock.time("ready") / clock.end,
+        end: clock.time("relax") / clock.end,
         support: { kind: "ground" },
       },
     ];
@@ -287,7 +287,7 @@ export namespace martialArt {
     }
     if (p.kind === "chokuZuki") {
       // Punch i starts at `ready + 2 i PUNCH`, by the right hand first.
-      const ready: number = clock.at("ready");
+      const ready: number = clock.time("ready");
       const len: number = PUNCH * modifiers.tempo;
       function start(i: number): number {
         return ready + 2 * i * PUNCH * modifiers.tempo;
@@ -352,7 +352,7 @@ export namespace martialArt {
             body,
             side,
             from: 0,
-            to: clock.duration,
+            to: clock.end,
             rest: rest(side),
             weight: into,
             span,
@@ -433,8 +433,8 @@ export namespace martialArt {
       primitives.push(
         humanTrunkPoseSway({
           body,
-          from: 0,
-          to: clock.duration,
+          start: 0,
+          end: clock.end,
           angles: (): IAutoMovieMotionHumanLean.IAngles => ({
             pitch: 0,
             roll: 0,
@@ -460,7 +460,7 @@ export namespace martialArt {
             body,
             side,
             from: 0,
-            to: clock.duration,
+            to: clock.end,
             rest: rest(side),
             weight: into,
             span,
@@ -500,7 +500,7 @@ export namespace martialArt {
       }
     }
     return composeMotionHumanAction({
-      base: humanBaseStill(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.end, entry, contacts),
       clock,
       primitives,
     });

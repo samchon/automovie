@@ -293,14 +293,14 @@ export namespace AutoMovieEngineMotionOrbit {
     if (ecc < 1) {
       instants.push(
         {
-          seconds:
+          time:
             epoch +
               AutoMovieEngineMath.positiveModulo(-mean0, 2 * Math.PI) /
                 motion,
           label: "periapsis1",
         },
         {
-          seconds:
+          time:
             epoch +
               AutoMovieEngineMath.positiveModulo(Math.PI - mean0, 2 * Math.PI) /
                 motion,
@@ -311,10 +311,10 @@ export namespace AutoMovieEngineMotionOrbit {
         (
           x: IAutoMovieMotionTrajectory.IPlanInstant,
           y: IAutoMovieMotionTrajectory.IPlanInstant,
-        ): number => x.seconds - y.seconds,
+        ): number => x.time - y.time,
       );
     } else if (mean0 <= 0)
-      instants.push({ seconds: epoch - mean0 / motion, label: "periapsis1" });
+      instants.push({ time: epoch - mean0 / motion, label: "periapsis1" });
     const trueAnomaly: (mean: number) => number =
       orbitAnomaly.prepareTrueAnomaly(ecc);
     const stateAt: (nu: number) => orbitConic.IState = orbitConic.prepareState(

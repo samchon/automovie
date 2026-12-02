@@ -80,7 +80,7 @@ export function prepareHumanFrame(
     readsActor(context, taken),
     delay ?? 0,
   );
-  const offset: number = context.start;
+  const offset: number = context.offset;
   return (
     before?: (t: number) => IAutoMovieMotionHumanPosture,
   ): IHumanFrameReader => {
@@ -580,7 +580,7 @@ function preparePlace(
                   target.limb ?? "arm",
                   solves.carry ?? 0,
                 );
-    const offset: number = context.start;
+    const offset: number = context.offset;
     return (
       before?: (t: number) => IAutoMovieMotionHumanPosture,
     ): IEntityReader => {
@@ -1029,7 +1029,7 @@ function held(
   )(context.entry.posture);
   const item: IAutoMovieRigidTransform = context
     .prop(prop)
-    .frame(context.start);
+    .frame(context.offset);
   return {
     type: "offset",
     of: link,

@@ -226,7 +226,7 @@ export namespace gesture {
     function target(t: number): IAutoMovieVector3 | undefined {
       return p.target === undefined
         ? undefined
-        : context.aim(p.target, context.start + t).point;
+        : context.aim(p.target, context.offset + t).point;
     }
     // This repeat's variation. The arrival its place offset is read from is set
     // once the named place's transport is known (`prepareInput`), so the places
@@ -385,7 +385,7 @@ export namespace gesture {
       source !== undefined && distance > 0
         ? {
             distance,
-            seconds: T * humanTimingTransport(distance),
+            duration: T * humanTimingTransport(distance),
           }
         : undefined;
     const input: gesturePlanned.IScope["input"] =
@@ -449,9 +449,9 @@ export namespace gesture {
     const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       p,
       p.kind === "bow" ? { balance: { by: "hips" } } : {},
-      context.start,
-      { duration: phases.duration, events },
-      context.instant,
+      context.offset,
+      { end: phases.end, events },
+      context.time,
     );
     if (window !== null && p.kind !== "bow")
       HumanPhysics.unsupported(

@@ -42,14 +42,14 @@ import type { IAutoMovieHullEdge } from "@automovie/interface";
 export function prepareSupportCorrection(
   body: IAutoMovieMotionHumanBody,
   window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
-  plan: Pick<IAutoMovieMotionHumanActionPlan, "duration"> &
+  plan: Pick<IAutoMovieMotionHumanActionPlan, "end"> &
     Pick<IAutoMovieMotionHumanActionPlan, "contacts">,
   pins: readonly AutoMovieHumanoidBone[] = [],
 ): IAutoMovieMotionHumanPrimitive["write"] {
   const intersects: ReturnType<typeof HumanPhysics.prepareIntersects> =
     HumanPhysics.prepareIntersects(window);
   const relevant: readonly IContact[] = plan.contacts
-    .filter((c) => intersects(c.from * plan.duration, c.to * plan.duration))
+    .filter((c) => intersects(c.start * plan.end, c.end * plan.end))
     .map((c) => prepareContact(body, window, c));
   const held: readonly IPin[] = pins.map(preparePin);
   const frames: IHumanPoseBones = preparePoseBones(body, [
@@ -70,7 +70,7 @@ export function prepareSupportCorrection(
   return (posture, t, _before) => {
     const weight: number = weightAt(t);
     if (weight === 0) return posture;
-    const ratio: number = t / plan.duration;
+    const ratio: number = t / plan.end;
     const active: readonly IContact[] = relevant.filter(
       ({ open }: IContact): boolean => open(ratio),
     );
@@ -233,9 +233,9 @@ function prepareContact(
   return {
     contact,
     open:
-      contact.to >= 1
-        ? (ratio) => contact.from <= ratio
-        : (ratio) => contact.from <= ratio && ratio < contact.to,
+      contact.end >= 1
+        ? (ratio) => contact.start <= ratio
+        : (ratio) => contact.start <= ratio && ratio < contact.end,
     bears:
       contact.load !== 0 &&
       (contact.load !== undefined ||

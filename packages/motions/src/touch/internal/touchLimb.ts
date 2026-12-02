@@ -41,7 +41,7 @@ export namespace touchLimb {
       const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
         HumanColliderPlacement(
           partner.body,
-          partner.bones(context.start, [bone]),
+          partner.bones(context.offset, [bone]),
         ).find(
           (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
             s.bone === bone,
@@ -89,7 +89,7 @@ export namespace touchLimb {
           partner.body.surfaces.regions[target.region].bone;
         return HumanColliderPlacement(
           partner.body,
-          partner.bones(context.start, humanColliderBones(partner.body)),
+          partner.bones(context.offset, humanColliderBones(partner.body)),
         ).filter(
           (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
             segment.bone !== own,

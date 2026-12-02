@@ -21,7 +21,7 @@ export function motionClockRepeat(
       span.map(
         (phase: IAutoMovieMotionClockPhase): IAutoMovieMotionClockPhase => ({
           name: `${phase.name}${i + 1}`,
-          seconds: phase.seconds,
+          duration: phase.duration,
         }),
       ),
   ).flat();

@@ -169,11 +169,11 @@ function planHoseLine(
       phases,
       toward: { type: "target", target: work },
       angle: lean,
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
       // The lean comes in as the hands set and goes as the line shuts.
-      rise: phases.at("strokeStart"),
-      fall: phases.duration - phases.at("strokeEnd"),
+      rise: phases.time("strokeStart"),
+      fall: phases.end - phases.time("strokeEnd"),
     });
   return {
     phases,
@@ -226,8 +226,8 @@ function nozzle(
             between: sweepEnds(context, p.target, span.value),
           },
           count: sweeps,
-          at: "strokeStart",
-          until: "strokeEnd",
+          start: "strokeStart",
+          end: "strokeEnd",
         },
       ],
       back: "end",
@@ -236,8 +236,8 @@ function nozzle(
       phases,
       prop: p.prop,
       sides: [side],
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
     }),
     // The free hand takes the bail's tip, which rides the bail's hinge, over
     // the set's first half and swings it open, the hinge's declared travel,
@@ -247,8 +247,8 @@ function nozzle(
       target: { type: "site", entity: p.prop, site: "bailTip" },
       effector: { type: "hand", side: free, surface: "grip" },
       mechanism: { type: "swing", angle: bailTravel(context, p.prop) },
-      at: "open",
-      until: "strokeStart",
+      time: "open",
+      holdEnd: "strokeStart",
     }),
   ];
 }
@@ -293,7 +293,7 @@ function backup(
       grip: "power",
       left: 0.75,
       right: 0.25,
-      at: "strokeStart",
+      time: "strokeStart",
       release: "strokeEnd",
       back: "end",
     }),

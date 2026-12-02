@@ -6,7 +6,7 @@ export interface IAutoMovieMotionHumanCueSectionSeconds {
    * Nondecreasing, nonnegative film seconds. Equal seconds cue sections
    * together.
    */
-  seconds: readonly number[];
+  times: readonly number[];
 
   /** Never present: seconds timing states no path distances. */
   distances?: never;

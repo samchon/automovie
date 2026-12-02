@@ -80,7 +80,7 @@ export namespace IAutoMovieMotionHumanPrecisionDeck {
     id: string;
 
     /** Film second of the first witnessed impulse. */
-    seconds: number;
+    time: number;
   }
 
   /** A pocket mouth of a cue table or the cup of a green. */
@@ -107,7 +107,7 @@ export namespace IAutoMovieMotionHumanPrecisionDeck {
     pocket: string;
 
     /** Film second of the first cache frame with the whole ball below the bed. */
-    seconds: number;
+    time: number;
   }
 
   /** The baked deck result. */

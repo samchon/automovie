@@ -16,7 +16,7 @@ export interface IAutoMoviePhysicalOwnershipEvent {
   bone: string;
 
   /** Local seconds, including native substeps. */
-  seconds: number;
+  time: number;
 
   /** Return is a C1 kinematic reconciliation, not a dynamic force response. */
   kind: "dynamic" | "return" | "authored";

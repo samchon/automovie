@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanHandToFaceArm {
     /** The hand's place at a posture and second. */
     place: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ) => Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 
     /** The row's tangent. */

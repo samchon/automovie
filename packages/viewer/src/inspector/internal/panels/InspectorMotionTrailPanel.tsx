@@ -27,11 +27,11 @@ export function InspectorMotionTrailPanel(props: IInspectorMotionTrailPanelProps
       <li key={trail.path}>
         <strong>{trail.path || "Scene root"}</strong>
         <div>
-          Film {time.filmSeconds} s
+          Film {time.filmTime} s
           {time.outputFrame === undefined ? "" : `, frame ${time.outputFrame}`}
           {time.shot === undefined
             ? ""
-            : ` · ${time.shot.path} at ${time.shot.seconds} s`}
+            : ` · ${time.shot.path} at ${time.shot.time} s`}
           {entry === null ? "" : `, entry ${entry}`}
         </div>
         <div>

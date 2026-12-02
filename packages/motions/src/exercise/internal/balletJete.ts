@@ -300,7 +300,7 @@ export namespace balletJete {
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanDanceFootKey {
       return {
-        at: 0,
+        time: 0,
         leave: 0.4 * (take - push),
         place: {
           ankle: context.entry.feet[side].ankle,
@@ -326,7 +326,7 @@ export namespace balletJete {
     const leadingKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       stood(leading),
       {
-        at: take,
+        time: take,
         leave: land - blend,
         place: airborne(leading, take),
         bears: false,
@@ -334,12 +334,12 @@ export namespace balletJete {
         hold: (t: number): IAutoMovieMotionHumanFoot.IPlacement =>
           airborne(leading, t),
       },
-      { at: land, leave: end, place: touch, bears: true, clearance: 0 },
+      { time: land, leave: end, place: touch, bears: true, clearance: 0 },
     ];
     const otherKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       { ...stood(other), leave: take - push },
       {
-        at: take - push,
+        time: take - push,
         leave: take,
         place: ball(take - push),
         bears: true,
@@ -347,7 +347,7 @@ export namespace balletJete {
         hold: ball,
       },
       {
-        at: take + blend,
+        time: take + blend,
         leave: land + 0.5 * ABSORB,
         place: airborne(other, take + blend),
         bears: false,
@@ -356,7 +356,7 @@ export namespace balletJete {
           airborne(other, t),
       },
       {
-        at: end,
+        time: end,
         leave: end,
         place: behind,
         bears: true,
@@ -364,18 +364,18 @@ export namespace balletJete {
       },
     ];
     return {
-      duration: end,
+      end: end,
       left: leading === "left" ? leadingKeys : otherKeys,
       right: leading === "left" ? otherKeys : leadingKeys,
       hips,
       yaw: (): number => yaw,
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
       instants: [
-        { name: "push", seconds: take - push },
-        { name: "takeoff", seconds: take },
-        { name: "apex", seconds: apex },
-        { name: "landing", seconds: land },
-        { name: "relax", seconds: settled },
+        { name: "push", time: take - push },
+        { name: "takeoff", time: take },
+        { name: "apex", time: apex },
+        { name: "landing", time: land },
+        { name: "relax", time: settled },
       ],
     };
   }

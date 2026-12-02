@@ -78,8 +78,8 @@ export function planVehicleHit(
       depth: body.measure.thighRadius,
       spread: body.measure.hipHalfWidth,
     },
-    context.start,
-    context.start + (p.horizon ?? 6),
+    context.offset,
+    context.offset + (p.horizon ?? 6),
   );
   if (contact === undefined)
     throw vehicleFront.refusal(
@@ -88,7 +88,7 @@ export function planVehicleHit(
     );
   // Bound after narrowing: the hoisted `wrapped` below reads it.
   const tc: number = contact;
-  const impact: number = tc - context.start;
+  const impact: number = tc - context.offset;
   const struck: IAutoMovieRigidTransform = reader.frame(tc);
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     vehicleFront.prepareLocal(struck);
@@ -265,7 +265,7 @@ export function planVehicleHit(
   const ridden: number = tc + wrapSeconds;
   let separate: number = ridden;
   if (trajectory === "wrap") {
-    const last: number = context.start + (p.horizon ?? 6);
+    const last: number = context.offset + (p.horizon ?? 6);
     let found: number | undefined;
     for (let t: number = ridden; t <= last; t += vehicleFront.STEP)
       if (braked(t)) {
@@ -336,7 +336,7 @@ export function planVehicleHit(
     slideSpeed > 0
       ? AutoMovieEngineVector3.scale(across, 1 / slideSpeed)
       : across;
-  const leave: number = separate - context.start;
+  const leave: number = separate - context.offset;
   const land: number = leave + flight;
   const rest: number = land + slide;
   const duration: number = rest + (p.hold ?? 1);
@@ -353,7 +353,7 @@ export function planVehicleHit(
   ): IAutoMovieMotionHumanPosture => {
     const held: number = Math.max(0, Math.min(duration, t));
     if (held < impact) return entry;
-    if (held < leave) return wrapped(context.start + held);
+    if (held < leave) return wrapped(context.offset + held);
     if (held >= rest)
       return shaped({ ...stopped, y: lieHips }, qLie, supine.joints, lieOffset);
     // In the air the body turns onto its back by the landing; on the road it
@@ -411,8 +411,8 @@ export function planVehicleHit(
         part,
         kind: "plant",
         support: { kind: "ground" },
-        from: 0,
-        to: share(impact),
+        start: 0,
+        end: share(impact),
       }),
     ),
     ...(trajectory === "wrap" && separate > ridden
@@ -421,7 +421,7 @@ export function planVehicleHit(
             part: "back" as const,
             kind: "lie" as const,
             support: { kind: "prop" as const, subject: p.vehicle },
-            from: share(ridden - context.start),
+            from: share(ridden - context.offset),
             to: share(leave),
           },
         ]
@@ -430,18 +430,18 @@ export function planVehicleHit(
       part: "back",
       kind: "lie",
       support: { kind: "ground" },
-      from: share(land),
-      to: 1,
+      start: share(land),
+      end: 1,
     },
   ];
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "impact", share: share(impact) },
-      { name: trajectory, share: share(impact) },
-      { name: "separate", share: share(leave) },
-      { name: "land", share: share(land) },
-      { name: "rest", share: share(rest) },
+      { name: "impact", ratio: share(impact) },
+      { name: trajectory, ratio: share(impact) },
+      { name: "separate", ratio: share(leave) },
+      { name: "land", ratio: share(land) },
+      { name: "rest", ratio: share(rest) },
     ],
     contacts,
     base: { kind: "lying" },

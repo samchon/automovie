@@ -108,7 +108,7 @@ export namespace HumanManoeuvre {
         : manoeuvre.rule;
     const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members;
-    const at: number = manoeuvre.at;
+    const at: number = manoeuvre.time;
     if (
       (rule.path === "oblique" || rule.path === "flank") &&
       manoeuvre.from.blocks.length > manoeuvre.to.blocks.length

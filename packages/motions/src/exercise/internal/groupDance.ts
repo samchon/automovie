@@ -131,10 +131,10 @@ export namespace groupDance {
           { length: beats.count },
           (_: unknown, i: number): IAutoMovieMotionClockInstant => ({
             name: `beat${i + 1}`,
-            seconds: beats.at(i + 1),
+            time: beats.at(i + 1),
           }),
         ),
-        { name: "relax", seconds: beats.at(beats.count) },
+        { name: "relax", time: beats.at(beats.count) },
       ],
     };
     return DanceFootwork.compose(

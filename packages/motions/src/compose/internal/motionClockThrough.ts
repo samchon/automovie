@@ -17,9 +17,9 @@ export function prepareMotionClockThrough(
   clock: IAutoMovieMotionClock,
   window: readonly [string, string, string],
 ): (t: number) => number {
-  const a: number = clock.at(window[0]);
-  const b: number = clock.at(window[1]);
-  const c: number = clock.at(window[2]);
+  const a: number = clock.time(window[0]);
+  const b: number = clock.time(window[1]);
+  const c: number = clock.time(window[2]);
   if (b - a < 1e-12) return (t: number): number => (t >= b ? 1 : 0);
   const arrested: boolean = c - b < 1e-9;
   const k: number = arrested ? 0.5 : (b - a) / (c - a);

@@ -49,7 +49,7 @@ export function coverBreach(
       p.door,
       "the door has no hinged leaf with a push handle",
     );
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const opens: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     world.rotation,
     {
@@ -83,14 +83,14 @@ export function coverBreach(
   const impact: number =
     struck.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "impact",
-    )?.share ?? 0.5;
+    )?.ratio ?? 0.5;
   const travel: number = OPEN;
-  const at: number = impact * struck.duration;
+  const at: number = impact * struck.end;
   const drive: IAutoMovieMotionPropDrive = {
     prop: p.door,
     articulation: "hinge",
-    from: impact,
-    to: 1,
+    start: impact,
+    end: 1,
     travel: (t: number): number =>
       travel *
       AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -101,7 +101,7 @@ export function coverBreach(
     ...struck,
     events: [
       ...struck.events,
-      { name: "doorOpen", share: Math.min(1, (at + SWING) / struck.duration) },
+      { name: "doorOpen", ratio: Math.min(1, (at + SWING) / struck.end) },
     ],
     drives: [...(struck.drives ?? []), drive],
   };

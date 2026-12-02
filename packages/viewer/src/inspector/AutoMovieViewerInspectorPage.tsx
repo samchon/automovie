@@ -611,7 +611,7 @@ function Section(props: ISectionProps): JSX.Element {
  * frame; the logged object keeps the exact seconds.
  */
 function describeTime(time: IAutoMovieInspectionDiagnostics.ITime): string {
-  const seconds: string = `${Number(time.filmSeconds.toFixed(3))} s`;
+  const seconds: string = `${Number(time.filmTime.toFixed(3))} s`;
   return time.outputFrame === undefined
     ? seconds
     : `${seconds} (frame ${time.outputFrame})`;

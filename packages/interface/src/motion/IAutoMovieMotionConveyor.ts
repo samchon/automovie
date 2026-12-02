@@ -32,7 +32,7 @@ export namespace IAutoMovieMotionConveyor {
      * of the band speed, such as `speed × seconds` for a constant band.
      * Negative runs it backward.
      */
-    travel: (seconds: number) => number;
+    travel: (t: number) => number;
 
     /** How the links turn along the path. */
     orientation: IOrientation;
@@ -52,7 +52,7 @@ export namespace IAutoMovieMotionConveyor {
      * @returns The reader of a film second: the band point's frame, a pure
      *   function of time.
      */
-    frame: (station: number) => (seconds: number) => IAutoMovieTransform;
+    frame: (station: number) => (t: number) => IAutoMovieTransform;
   }
 
   /** A prepared conveyor. */

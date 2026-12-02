@@ -84,7 +84,7 @@ export function admitStageSupport(
         else {
           seen.push(surface);
           const available: number | undefined =
-            surfaces.get(surface)!.surface.availableFrom;
+            surfaces.get(surface)!.surface.availableStart;
           if (available !== undefined && available < 0)
             out.push(
               "range",
@@ -102,7 +102,7 @@ export function admitStageSupport(
       !opening.some((id: string): boolean => {
         const entry: IAutoMoviePreparedSurface = surfaces.get(id)!;
         return (
-          (entry.surface.availableFrom ?? 0) === 0 &&
+          (entry.surface.availableStart ?? 0) === 0 &&
           AutoMovieEngineSpace.preparedSurfaceContains(entry, actor.position.x, actor.position.z)
         );
       })

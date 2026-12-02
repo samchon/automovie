@@ -88,10 +88,10 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     params.on,
     params.frame,
   );
-  const origin: IAutoMovieRigidTransform = carrier(context.start);
+  const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const carried = (t: number): IAutoMovieMotionHumanPosture =>
-    HumanMountedFrame.move(entry, origin, carrier(context.start + t));
+    HumanMountedFrame.move(entry, origin, carrier(context.offset + t));
   const side: AutoMovieHumanSide = params.side ?? "left";
   const lie: number = params.lie ?? 1;
 
@@ -101,7 +101,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     // The earliest cue instant inside the act, read once where the cue track enters.
     let hit: number | undefined;
     for (const c of context.cue(params.cue)) {
-      const time: number = c.seconds - context.start;
+      const time: number = c.time - context.offset;
       if (time >= 0 && (hit === undefined || time < hit)) hit = time;
     }
     if (hit === undefined)
@@ -135,8 +135,8 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
         : HumanMountedFrame.prepareContact(support, params.mane);
     const reachMane = HumanUnseatPose.prepareReach(other(side));
     return {
-      duration,
-      events: [{ name: "slump", share: release / duration }],
+      end: duration,
+      events: [{ name: "slump", ratio: release / duration }],
       contacts: [
         window("seat", "seat", 0, 1, params.on),
         ...(params.mane === undefined
@@ -155,7 +155,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
       posture: (requested: number): IAutoMovieMotionHumanPosture => {
         const t: number = Math.max(0, Math.min(duration, requested));
         const shown: IAutoMovieMotionHumanPosture = seatedAt(t);
-        const point: IAutoMovieVector3 | undefined = mane?.(context.start + t);
+        const point: IAutoMovieVector3 | undefined = mane?.(context.offset + t);
         return point === undefined
           ? shown
           : reachMane(shown, point, slumpAt(t));
@@ -175,7 +175,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
         HumanUnseatData.STEP -
         Math.max(0, leave - HumanUnseatData.STEP)),
   );
-  const turn: IAutoMovieRigidTransform = carrier(context.start + leave);
+  const turn: IAutoMovieRigidTransform = carrier(context.offset + leave);
   const sign: number = side === "left" ? 1 : -1;
   const pushes = HumanUnseatData.PUSHES[params.fall];
   const push: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -232,7 +232,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
       entry,
       origin,
       carrier,
-      context.start + leave,
+      context.offset + leave,
       flight,
     );
   const travel: IAutoMovieVector3 = {
@@ -278,9 +278,9 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "fall",
-      value: context.start + land,
+      value: context.offset + land,
       feasible: null,
-      reason: `the falling ${side} hand cannot reach the floor beside the hip before the landing at film second ${(context.start + land).toFixed(3)}`,
+      reason: `the falling ${side} hand cannot reach the floor beside the hip before the landing at film second ${(context.offset + land).toFixed(3)}`,
       fix: "fall from lower, or to the other side",
     });
   const touch: number = reached;
@@ -347,11 +347,11 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
         }).turn;
       })();
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
-      { name: "release", share: before },
+      { name: "release", ratio: before },
       ...(standing ? [] : [{ name: "touch", share: touch / duration }]),
-      { name: "land", share: land / duration },
+      { name: "land", ratio: land / duration },
     ],
     contacts: [
       window("seat", "seat", 0, before, params.on),
@@ -445,8 +445,8 @@ function window(
   return {
     part: part as IAutoMovieMotionHumanContactWindow["part"],
     kind,
-    from,
-    to,
+    start: from,
+    end: to,
     support:
       on === undefined ? { kind: "ground" } : { kind: "prop", subject: on },
   };

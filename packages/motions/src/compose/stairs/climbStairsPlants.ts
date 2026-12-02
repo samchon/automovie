@@ -47,8 +47,8 @@ function footPlants(
       return {
         part,
         kind: "plant",
-        from: move === undefined ? 0 : move.end / duration,
-        to: leaving === undefined ? 1 : leaving / duration,
+        start: move === undefined ? 0 : move.end / duration,
+        end: leaving === undefined ? 1 : leaving / duration,
         support:
           print.level === 0
             ? { kind: "ground" }

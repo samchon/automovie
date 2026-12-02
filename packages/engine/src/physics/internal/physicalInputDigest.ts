@@ -18,7 +18,7 @@ export function physicalInputDigest(
       ...body,
       profile: physicalProfileWithoutHulls(body.profile),
       maximumBindings: body.maximumBindings ?? 16,
-      handoffSeconds: body.handoffSeconds ?? 0.2,
+      handoffSeconds: body.handoffDuration ?? 0.2,
       handoffLimits: body.handoffLimits ?? {
         maximumLinearError: input.contactTolerance ?? 0.0001,
         maximumJointViolation: 64 * Number.EPSILON,
@@ -35,7 +35,7 @@ export function physicalInputDigest(
         substeps: input.substeps ?? 16,
         contactTolerance: input.contactTolerance ?? 0.0001,
         contactFrequency: input.contactFrequency ?? 240,
-        settleSeconds: input.settleSeconds ?? 0.5,
+        settleSeconds: input.settleDuration ?? 0.5,
         bodies,
       },
     }),

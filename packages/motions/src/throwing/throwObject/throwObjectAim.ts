@@ -71,7 +71,7 @@ export function throwObjectAim(
   const finish: IAutoMovieVector3 = place(places.finish);
   const target: IAutoMovieVector3 = context.aim(
     context.params.target,
-    context.start,
+    context.offset,
   ).point;
 
   // The palm faces the target across the floor; the release is read from

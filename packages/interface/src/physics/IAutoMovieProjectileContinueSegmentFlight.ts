@@ -10,7 +10,7 @@ export interface IAutoMovieProjectileContinueSegmentFlight {
    * Start on the original flight's launch clock, seconds; sample at or after
    * this instant.
    */
-  from: number;
+  start: number;
 
   /**
    * Continuation flight with its own time zero at from; retained nested

@@ -124,7 +124,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
      * native/display trajectory with continuous relative pose and velocity;
      * defaults to 0.2.
      */
-    handoffSeconds?: number;
+    handoffDuration?: number;
 
     /**
      * Admitted native residuals at return entry. Defaults to contactTolerance
@@ -152,7 +152,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
     maximumRootForce: number;
 
     /** Post-contact softening duration, seconds. */
-    complianceSeconds: number;
+    complianceDuration: number;
 
     /** Tracking fraction while the region is compliant, in [0,1]. */
     complianceStrength: number;
@@ -227,10 +227,10 @@ export namespace IAutoMoviePhysicalSimulationInput {
   /** The releaseOnContact object of {@link IBody}. */
   export interface IBodyReleaseOnContact {
     /** Inclusive first local simulation second. */
-    earliest: number;
+    start: number;
 
     /** Inclusive last local simulation second. */
-    latest: number;
+    end: number;
 
     /** Receiving shape ids from this body's profile. */
     shapes: string[];
@@ -335,7 +335,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
      * wakes the settled bodies its bounds reach in turn. A span longer than the
      * film never settles a body.
      */
-    settleSeconds?: number;
+    settleDuration?: number;
 
     /** World gravitational acceleration, m/s². */
     gravity: IAutoMovieVector3;
@@ -424,7 +424,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
    */
   export interface IDiagnostic {
     /** Film second. */
-    seconds: number;
+    time: number;
 
     /** Scene body. */
     body: string;

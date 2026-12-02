@@ -200,8 +200,8 @@ function act(
   const window = {
     from: "start",
     to: "end",
-    rise: phases.at("stroke"),
-    fall: phases.at("end") - phases.at("relax"),
+    rise: phases.time("stroke"),
+    fall: phases.time("end") - phases.time("relax"),
   } as const;
   const toward: IAutoMovieMotionHumanTrunk.IToward =
     p.target === undefined
@@ -220,13 +220,13 @@ function act(
     return AutoMovieMotionHumanReach.arm(context, {
       phases,
       side,
-      from: "start",
+      start: "start",
       back: "end",
       stages: [
         {
           type: "goal",
-          at: "stroke",
-          until: "relax",
+          start: "stroke",
+          end: "relax",
           goal: {
             effector: { type: "hand", side, surface: "palm" },
             target: {
@@ -253,8 +253,8 @@ function act(
       phases,
       side,
       shape: "fist",
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
     });
   }
   return {

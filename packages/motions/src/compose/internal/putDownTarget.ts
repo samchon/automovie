@@ -27,7 +27,7 @@ import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
 export function preparePutDownTarget(
   context: Pick<
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-    "params" | "body" | "prop" | "start"
+    "params" | "body" | "prop" | "offset"
   >,
 ): (pose: OfPose) => IAutoMovieRigidTransform | undefined {
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
@@ -47,14 +47,14 @@ export function preparePutDownTarget(
   const destination: IAutoMovieRigidTransform = preparePutDownTargetWorldSocket(
     context.prop(onto.prop),
     onto.point,
-  )(context.start);
+  )(context.offset);
   if (onto.via === undefined)
     return (): IAutoMovieRigidTransform => destination;
 
   const source: IAutoMovieRigidTransform = preparePutDownTargetSocketFrame(
     context.prop(context.params.prop),
     onto.via,
-  )(context.start);
+  )(context.offset);
   const rotation: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(

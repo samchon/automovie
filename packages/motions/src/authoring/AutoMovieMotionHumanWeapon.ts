@@ -81,13 +81,13 @@ export namespace AutoMovieMotionHumanWeapon {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IOffer<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const opened: number = props.phases.at(props.from);
-    const closed: number = props.phases.at(props.to);
+    const opened: number = props.phases.time(props.start);
+    const closed: number = props.phases.time(props.end);
     if (closed <= opened)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: opened,
@@ -272,14 +272,14 @@ export namespace AutoMovieMotionHumanWeapon {
         `AutoMovieMotionHumanWeapon.strike (${props.tracking})`,
         [context, props],
       );
-    const start: number = props.phases.at(props.from);
-    const time: number = props.phases.at(props.at);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const time: number = props.phases.time(props.time);
+    const end: number = props.phases.time(props.end);
     if (!(start < time && time < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "from",
-        value: `${props.from} ${props.at} ${props.to}`,
+        value: `${props.start} ${props.time} ${props.end}`,
         reason: `a strike needs its launch, contact and return in that order (${start}, ${time}, ${end} s)`,
         fix: "name instants with from before at and at before to",
       });
@@ -440,7 +440,7 @@ export namespace AutoMovieMotionHumanWeapon {
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: {
           kind: "range",
           minimum: followed,
@@ -508,23 +508,23 @@ export namespace AutoMovieMotionHumanWeapon {
         ? AutoMovieMotionHumanReach.leg(context, {
             phases: props.phases,
             side,
-            stages: [{ type: "goal", goal, at: props.at }],
-            from: props.from,
-            back: props.to,
+            stages: [{ type: "goal", goal, start: props.time }],
+            start: props.start,
+            back: props.end,
             ...(props.bend === undefined ? {} : { knee: props.bend }),
           })
         : AutoMovieMotionHumanReach.arm(context, {
             phases: props.phases,
             side,
-            stages: [{ type: "goal", goal, at: props.at }],
-            from: props.from,
-            back: props.to,
+            stages: [{ type: "goal", goal, start: props.time }],
+            start: props.start,
+            back: props.end,
             ...(props.bend === undefined ? {} : { elbow: props.bend }),
           });
       return joinHumanParts([
         reached,
         prepareHumanPart({
-          events: [{ name: "shown", share: time / props.phases.duration }],
+          events: [{ name: "shown", ratio: time / props.phases.end }],
           defaults,
           variations,
         }),
@@ -540,9 +540,9 @@ export namespace AutoMovieMotionHumanWeapon {
         impact,
         through,
         follow: follow(peak.value),
-        from: props.from,
-        at: props.at,
-        to: props.to,
+        start: props.start,
+        time: props.time,
+        end: props.end,
         ...(props.bend === undefined ? {} : { bend: props.bend }),
         ...(props.windup === undefined ? {} : { windup: props.windup }),
       });
@@ -569,8 +569,8 @@ export namespace AutoMovieMotionHumanWeapon {
       offer(context, {
         phases: props.phases,
         weapon: { type: "limb", limb },
-        from: props.from,
-        to: props.at,
+        start: props.start,
+        end: props.time,
       }),
     ]);
   }
@@ -770,14 +770,14 @@ function headed<Instant extends string>(
   return joinHumanParts([
     AutoMovieMotionHumanTrunk.lean(context, {
       phases: props.phases,
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
       rise: time - start,
       fall: end - time,
       within: [goal],
     }),
     prepareHumanPart({
-      events: [{ name, share: time / props.phases.duration }],
+      events: [{ name, ratio: time / props.phases.end }],
     }),
   ]);
 }

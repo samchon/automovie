@@ -41,7 +41,7 @@ export function solveHumanHoldSeat(
   // closure, never by an earlier grasp's offset, so the prop does not step at
   // the handover.
   const handed: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-    prepareSelectHumanCustody(grips)(w.from - 1e-6, false).active;
+    prepareSelectHumanCustody(grips)(w.start - 1e-6, false).active;
   const taken: boolean =
     handed !== undefined &&
     handed !== w &&
@@ -54,7 +54,7 @@ export function solveHumanHoldSeat(
     w.mount === undefined &&
     episodes?.some(
       (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
-        episode.to <= w.from,
+        episode.end <= w.start,
     ) === true;
   const earlier: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
     w.bone !== undefined || w.mount !== undefined || w.caught !== undefined || taken
@@ -66,15 +66,15 @@ export function solveHumanHoldSeat(
             g.mount === undefined &&
             g.subject === w.subject &&
             g.side === w.side &&
-            g.from < w.from &&
-            g.to >= w.from - 1e-6 &&
+            g.start < w.start &&
+            g.end >= w.start - 1e-6 &&
             !episodes?.some(
               (
                 episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
               ): boolean =>
-                episode.to <= w.from &&
-                episode.from <= g.from &&
-                g.from < episode.to,
+                episode.end <= w.start &&
+                episode.start <= g.start &&
+                g.start < episode.end,
             ),
         );
   if (earlier !== undefined)
@@ -84,27 +84,27 @@ export function solveHumanHoldSeat(
   const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
     w.caught === undefined
       ? undefined
-      : HumanPropFlight.prepareFlights(self, subject)(w.from).find(
+      : HumanPropFlight.prepareFlights(self, subject)(w.start).find(
           (
             flown: IAutoMovieMotionHumanPropFlight.IFlight,
             i: number,
             all: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
           ): boolean =>
-            flown.launch <= w.from &&
-            flown.supersededAt === w.from &&
-            !((all[i + 1]?.launch ?? Infinity) <= w.from),
+            flown.launch <= w.start &&
+            flown.supersededAt === w.start &&
+            !((all[i + 1]?.launch ?? Infinity) <= w.start),
         );
   const before: IAutoMovieRigidTransform =
-    flight?.frame(w.from) ??
+    flight?.frame(w.start) ??
     HumanPerformanceHold.prop(
       self,
       subject,
-      w.caught === undefined && !afterSharedCarry ? w.from - 1e-6 : w.from,
+      w.caught === undefined && !afterSharedCarry ? w.start - 1e-6 : w.start,
     );
   const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
-    w.from,
+    w.start,
     undefined,
-    [...input.path, { subject, seconds: input.time }],
+    [...input.path, { subject, time: input.time }],
   );
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,

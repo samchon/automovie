@@ -8,12 +8,12 @@ export function cutHumanContact(
   spans: readonly (readonly [number, number])[],
 ): IAutoMovieMotionHumanPreparedContact[] {
   const kept: IAutoMovieMotionHumanPreparedContact[] = [];
-  let from: number = window.from;
+  let from: number = window.start;
   for (const [start, end] of spans) {
-    if (end <= from || start >= window.to) continue;
-    if (start > from) kept.push({ ...window, from, to: start });
+    if (end <= from || start >= window.end) continue;
+    if (start > from) kept.push({ ...window, start: from, end: start });
     from = end;
   }
-  if (window.to > from) kept.push({ ...window, from });
+  if (window.end > from) kept.push({ ...window, start: from });
   return kept;
 }

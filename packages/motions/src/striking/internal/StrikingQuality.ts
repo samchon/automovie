@@ -74,7 +74,7 @@ export namespace StrikingQuality {
     const sigma: number = HumanSkill.scatter(
       input.skill,
       input.distance,
-      input.seconds,
+      input.duration,
     );
     const lateral: number = HumanSkill.quantity(input.skill, "path", 1, 0.3);
     const scatter: IAutoMovieVector3 = AutoMovieEngineVector3.add(

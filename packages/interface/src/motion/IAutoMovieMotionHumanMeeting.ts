@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanMeeting {
      * The film second the contact falls at, given; computed from the roles'
      * reaches when absent.
      */
-    at?: number;
+    time?: number;
     /**
      * Seconds the contact is held or lasts before the hands part, given; the
      * entry's dwell read at the roles' skills when absent.
@@ -62,7 +62,7 @@ export namespace IAutoMovieMotionHumanMeeting {
      */
     frames: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /** The contact's second, since the action's start. */
-    at: number;
+    time: number;
     /**
      * Each hand role's turn of its palm about the contact's normal, degrees,
      * by role name. A handshake chooses it so the hands clear the partner's
@@ -314,10 +314,10 @@ export namespace IAutoMovieMotionHumanMeeting {
     compliance?: ICompliance;
 
     /** The holds close. */
-    from: Instant;
+    start: Instant;
 
     /** The holds open; held past the act when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 
   /** One touch of a link. */
@@ -393,9 +393,9 @@ export namespace IAutoMovieMotionHumanMeeting {
     load?: number;
 
     /** The contact opens; open as the act enters when absent. */
-    from?: Instant;
+    start?: Instant;
 
     /** The contact closes; open past the act when absent. */
-    to?: Instant;
+    end?: Instant;
   }
 }

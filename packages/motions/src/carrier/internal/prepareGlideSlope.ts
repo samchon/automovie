@@ -23,7 +23,7 @@ import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialC
  * authored heading and grade must describe that same plane.
  */
 export function prepareGlideSlope(
-  context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "start">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
   subject: string,
   expected: IAutoMovieQuaternion,
 ): prepareGlideSlope.ISlope {
@@ -53,8 +53,8 @@ export function prepareGlideSlope(
   )
     return refuse(`${subject} needs one fixed bearing surface`);
   const face: IHumanMaterialContactFace | undefined =
-    humanMaterialContactPrepare(read, named.id, context.start)?.at(
-      context.start,
+    humanMaterialContactPrepare(read, named.id, context.offset)?.at(
+      context.offset,
     );
   if (face === undefined)
     return refuse(`${subject} has no face at ${named.id}`);

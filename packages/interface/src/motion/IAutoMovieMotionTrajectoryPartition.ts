@@ -14,10 +14,10 @@ export namespace IAutoMovieMotionTrajectoryPartition {
    */
   export interface IPartition {
     /** The first second. */
-    readonly t0: number;
+    readonly start: number;
 
     /** The last second, after `t0`. */
-    readonly t1: number;
+    readonly end: number;
 
     /** The intervals so far, by ascending start. */
     readonly leaves: ILeaf[];

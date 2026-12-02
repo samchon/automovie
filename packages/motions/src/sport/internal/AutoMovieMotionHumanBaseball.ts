@@ -169,10 +169,10 @@ export namespace AutoMovieMotionHumanBaseball {
     }
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     };
     function local(
       posture: IAutoMovieMotionHumanPosture,
@@ -217,8 +217,8 @@ export namespace AutoMovieMotionHumanBaseball {
       return humanPlacedArm({
         body,
         side,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         rest: rest(side),
         weight: into,
         span,
@@ -318,8 +318,8 @@ export namespace AutoMovieMotionHumanBaseball {
           humanArmCarryCarried({
             body,
             side: "right",
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             rest: rest("right"),
             weight: into,
             span,
@@ -333,8 +333,8 @@ export namespace AutoMovieMotionHumanBaseball {
           humanHandShape({
             side: "right",
             shape: "fist",
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             weight: into,
           }),
         );
@@ -375,8 +375,8 @@ export namespace AutoMovieMotionHumanBaseball {
           placeHumanLeg({
             body,
             side: "left",
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             placement: (
               _: IAutoMovieMotionHumanPosture,
               t: number,
@@ -402,7 +402,7 @@ export namespace AutoMovieMotionHumanBaseball {
                     y: 0,
                     z:
                       (HANDS -
-                        0.1 * clock.progress("strokeStart", "stroke", t)) *
+                        0.1 * clock.ratio("strokeStart", "stroke", t)) *
                       arm,
                   }),
                 );
@@ -429,15 +429,15 @@ export namespace AutoMovieMotionHumanBaseball {
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "ground" },
           },
           {
             part: "leftFoot",
             kind: "plant",
-            from: clock.at("ready") / clock.duration,
-            to: clock.at("relax") / clock.duration,
+            start: clock.time("ready") / clock.end,
+            end: clock.time("relax") / clock.end,
             support: { kind: "ground" },
           },
         ];
@@ -445,7 +445,7 @@ export namespace AutoMovieMotionHumanBaseball {
       }
     }
     return composeMotionHumanAction({
-      base: humanBaseStill(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.end, entry, contacts),
       clock,
       primitives,
       contact: "stroke",

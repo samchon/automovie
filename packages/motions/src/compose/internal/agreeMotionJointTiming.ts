@@ -83,7 +83,7 @@ export function agreeMotionJointTiming(
         { name, least }: IPhaseNeed,
         k: number,
       ): IAutoMovieMotionJointTiming.IPhase[] => {
-        const start: number = k === 0 ? earliest : phases[k - 1]!.to;
+        const start: number = k === 0 ? earliest : phases[k - 1]!.end;
         const end: number =
           k === 0
             ? Math.max(
@@ -93,7 +93,7 @@ export function agreeMotionJointTiming(
                 ),
               )
             : start + Math.max(...least);
-        return [...phases, { name, from: start, to: end }];
+        return [...phases, { name, start: start, end: end }];
       },
       [],
     ),

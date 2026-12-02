@@ -50,7 +50,7 @@ export namespace IAutoMovieMotionHumanWalkCadence {
   /** One element of `IStrikesStrikes`. */
   export interface IStrikesItem {
     /** Heel-strike instant in action-local seconds, in chronological order. */
-    seconds: number;
+    time: number;
     /** Foot making this heel strike. */
     side: "left" | "right";
   }

@@ -126,13 +126,13 @@ export namespace gymnastics {
     // The exit mirrors the entry: the legs swing down over the hands first,
     // the feet landing at `release` half way through, and the trunk unfolds
     // over the standing feet after it.
-    const clock: IAutoMovieMotionClock = motionClock(timed.duration, [
+    const clock: IAutoMovieMotionClock = motionClock(timed.end, [
       ...timed.instants,
-      { name: "handsDown", seconds: timed.at("ready") / 2 },
-      { name: "inverted", seconds: timed.at("ready") },
+      { name: "handsDown", time: timed.time("ready") / 2 },
+      { name: "inverted", time: timed.time("ready") },
       {
         name: "release",
-        seconds: (timed.at("relax") + timed.duration) / 2,
+        time: (timed.time("relax") + timed.end) / 2,
       },
     ]);
     return clock;
@@ -231,8 +231,8 @@ export namespace gymnastics {
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
         channels: ["root", "trunk"],
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         write: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
@@ -274,7 +274,7 @@ export namespace gymnastics {
           body,
           side,
           from: 0,
-          to: clock.duration,
+          to: clock.end,
           rest: humanArmAnglesAngles(context.entry.pose, side),
           weight: fold,
           place: (
@@ -304,8 +304,8 @@ export namespace gymnastics {
         placeHumanLeg({
           body,
           side,
-          from: 0,
-          to: clock.duration,
+          start: 0,
+          end: clock.end,
           placement: (
             posture: IAutoMovieMotionHumanPosture,
             t: number,
@@ -326,19 +326,19 @@ export namespace gymnastics {
       );
     }
     return composeMotionHumanAction({
-      base: humanBaseStill(clock.duration, entry, [
+      base: humanBaseStill(clock.end, entry, [
         {
           part: "leftHand",
           kind: "plant",
-          from: clock.at("handsDown") / clock.duration,
-          to: clock.at("release") / clock.duration,
+          start: clock.time("handsDown") / clock.end,
+          end: clock.time("release") / clock.end,
           support: { kind: "ground" },
         },
         {
           part: "rightHand",
           kind: "plant",
-          from: clock.at("handsDown") / clock.duration,
-          to: clock.at("release") / clock.duration,
+          start: clock.time("handsDown") / clock.end,
+          end: clock.time("release") / clock.end,
           support: { kind: "ground" },
         },
       ]),

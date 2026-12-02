@@ -15,10 +15,10 @@ export interface IAutoMovieMotionHumanBallPlayHold {
   hands: AutoMovieHumanSide[];
 
   /** Film second the first grip closes. */
-  from: number;
+  start: number;
 
   /** Film second the last grip ends. */
-  to: number;
+  end: number;
 
   /** Whether the first grip closes on a flight it catches. */
   caught: boolean;

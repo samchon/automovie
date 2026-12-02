@@ -18,11 +18,11 @@ export function admitHumanShuffleClock<Instant extends string>(
 ): void {
   const rounding: number =
     2 * (shuffle.count + 1) * Number.EPSILON * shuffle.duration;
-  admitHumanWindow("to", props.to, shuffle.lift, shuffle.land);
+  admitHumanWindow("to", props.end, shuffle.lift, shuffle.land);
   if (props.follow !== undefined && shuffle.trail !== undefined) {
     admitHumanWindow(
       "follow.to",
-      props.follow.to,
+      props.follow.end,
       shuffle.trail.start,
       shuffle.trail.end,
     );
@@ -32,7 +32,7 @@ export function admitHumanShuffleClock<Instant extends string>(
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "follow.from",
-        value: props.follow.from,
+        value: props.follow.start,
         feasible: { kind: "range", minimum: earliest, maximum: null, unit: "s" },
         reason: step
           ? `the trailing foot would lift at ${shuffle.trail.start} s, before the first lands at ${shuffle.land} s`

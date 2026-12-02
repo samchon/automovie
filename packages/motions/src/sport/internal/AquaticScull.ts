@@ -46,7 +46,7 @@ export namespace AquaticScull {
     context: AquaticPosture.Context,
     station: IAutoMovieMotionHumanAquatic.Station,
   ): IGoals {
-    const { body, entry, params, start } = context;
+    const { body, entry, params, offset: start } = context;
     if (params.support === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -170,7 +170,7 @@ export namespace AquaticScull {
         ] as const,
       ];
     });
-    const offset: number = (params.phase ?? 0) % 1;
+    const offset: number = (params.ratio ?? 0) % 1;
     const duration: number = 3 * PERIOD;
     // The seat rides with the legs; the oars with the handle.
     const parts = [
@@ -187,8 +187,8 @@ export namespace AquaticScull {
       ([articulation, value]): IAutoMovieMotionPropDrive => ({
         prop: subject,
         articulation,
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         travel: (t: number): number => value(phaseAt(t)),
       }),
     );
@@ -204,8 +204,8 @@ export namespace AquaticScull {
         {
           part: `${side}Hand`,
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject, carries: false },
         },
       ]),
@@ -219,9 +219,9 @@ export namespace AquaticScull {
       ] as const) {
         const ratio: number = (cycle + mark - offset) / 3;
         if (ratio >= 0 && ratio < 1)
-          events.push({ name: `${name}${cycle + 1}`, share: ratio });
+          events.push({ name: `${name}${cycle + 1}`, ratio: ratio });
       }
-    events.push({ name: "relax", share: 1 });
+    events.push({ name: "relax", ratio: 1 });
     // The articulations the stroke's phase drives, by their ids.
     function driven(phase: IStroke): Record<string, number> {
       const articulation: Record<string, number> = {};
@@ -421,7 +421,7 @@ export namespace AquaticScull {
     }
 
     const written: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       contacts,
       drives,
       events,
@@ -479,12 +479,12 @@ export namespace AquaticScull {
     // length)`).
     const once: IAutoMovieMotionHumanActionPlan = {
       ...laid,
-      duration: PERIOD,
+      end: PERIOD,
       events: laid.events.flatMap(
         (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent[] => {
-          const time: number = event.share * laid.duration;
+          const time: number = event.ratio * laid.end;
           return time <= PERIOD
-            ? [{ ...event, share: time / PERIOD }]
+            ? [{ ...event, ratio: time / PERIOD }]
             : [];
         },
       ),
@@ -538,7 +538,7 @@ export namespace AquaticScull {
         projection?: IAutoMovieMotionHumanPosture.Projection,
         evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture {
-        t = Math.max(0, Math.min(laid.duration, t));
+        t = Math.max(0, Math.min(laid.end, t));
         const shown: IAutoMovieMotionHumanPosture = laid.posture(
           t,
           channels === undefined

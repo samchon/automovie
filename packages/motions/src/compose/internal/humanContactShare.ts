@@ -24,5 +24,5 @@ export function humanContactShare(
     throw new Error(
       `The plan names its contact ${plan.contact}, which none of its events is`,
     );
-  return found.share;
+  return found.ratio;
 }

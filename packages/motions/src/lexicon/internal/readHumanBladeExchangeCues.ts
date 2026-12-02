@@ -39,19 +39,19 @@ export function readHumanBladeExchangeCues(
 
   const track: IAutoMovieScheduleCue[] = [];
   if (opening.contact !== undefined)
-    track.push({ name: "opening", seconds: opening.contact });
+    track.push({ name: "opening", time: opening.contact });
   const stroke: IAutoMovieScheduleCue | undefined = block.events?.find(
     (event: IAutoMovieScheduleCue): boolean => event.name === "stroke",
   );
   if (
     stroke !== undefined &&
-    stroke.seconds >= block.start &&
-    stroke.seconds <= block.end
+    stroke.time >= block.start &&
+    stroke.time <= block.end
   )
-    track.push({ name: "block", seconds: stroke.seconds });
-  if (reply !== undefined) track.push({ name: "reply", seconds: reply.start });
+    track.push({ name: "block", time: stroke.time });
+  if (reply !== undefined) track.push({ name: "reply", time: reply.start });
   return track.sort(
     (a: IAutoMovieScheduleCue, b: IAutoMovieScheduleCue): number =>
-      a.seconds - b.seconds,
+      a.time - b.time,
   );
 }

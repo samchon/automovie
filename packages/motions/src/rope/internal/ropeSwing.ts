@@ -122,9 +122,9 @@ export function ropeSwing(
       { name: "touchdown", length: ABSORB, fixed: true },
     ],
   });
-  const releasedAt: number = phases.at("release");
-  const touchdown: number = phases.at("touchdown");
-  const duration: number = phases.duration;
+  const releasedAt: number = phases.time("release");
+  const touchdown: number = phases.time("touchdown");
+  const duration: number = phases.end;
   const yaw: number = (Math.atan2(u.x, u.z) * 180) / Math.PI;
   const end: IAutoMovieMotionHumanPosture = standPosture(
     body,
@@ -228,7 +228,7 @@ export function ropeSwing(
       return stuntFallPose.blend(
         arrival,
         landed,
-        phases.share("touchdown", "end", t),
+        phases.ratio("touchdown", "end", t),
       );
     if (t > releasedAt) {
       // In flight the body rights itself and lowers its arms by touchdown.
@@ -236,7 +236,7 @@ export function ropeSwing(
         flight,
         t - releasedAt,
       ).position;
-      const k: number = phases.share("release", "touchdown", t);
+      const k: number = phases.ratio("release", "touchdown", t);
       const joints: IAutoMovieMotionHumanPosture["joints"] =
         stuntFallPose.blend(
           shape(hips, released, hungJoints),
@@ -276,7 +276,7 @@ export function ropeSwing(
         );
   }
   return {
-    duration,
+    end: duration,
     events: phases
       .events()
       .filter(
@@ -287,29 +287,29 @@ export function ropeSwing(
         part: "leftHand",
         kind: "grip",
         support: { kind: "prop", subject: p.rope },
-        from: 0,
-        to: releasedAt / duration,
+        start: 0,
+        end: releasedAt / duration,
       },
       {
         part: "rightHand",
         kind: "grip",
         support: { kind: "prop", subject: p.rope },
-        from: 0,
-        to: releasedAt / duration,
+        start: 0,
+        end: releasedAt / duration,
       },
       {
         part: "leftFoot",
         kind: "bear",
         support: { kind: "prop", subject: p.landing },
-        from: touchdown / duration,
-        to: 1,
+        start: touchdown / duration,
+        end: 1,
       },
       {
         part: "rightFoot",
         kind: "bear",
         support: { kind: "prop", subject: p.landing },
-        from: touchdown / duration,
-        to: 1,
+        start: touchdown / duration,
+        end: 1,
       },
     ],
     base: { kind: "standing" },

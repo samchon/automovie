@@ -36,8 +36,8 @@ export function athleticsSetPrimitives(
     {
       channels: ["root", "trunk"],
       reads: ["root", "trunk"],
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,

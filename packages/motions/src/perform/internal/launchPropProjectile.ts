@@ -48,7 +48,7 @@ export function prepareLaunchPropProjectile(
       fix: "declare the ball's spherical collider and a valid release attitude and friction",
     });
   const aim: IAutoMovieMotionPropLaunch["aim"] = launch.aim;
-  if (aim !== undefined && (drag !== undefined || aim.seconds <= 0))
+  if (aim !== undefined && (drag !== undefined || aim.duration <= 0))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "aim",
@@ -77,11 +77,11 @@ export function prepareLaunchPropProjectile(
           : AutoMovieEngineVector3.subtract(
               AutoMovieEngineVector3.scale(
                 AutoMovieEngineVector3.subtract(aim.point, centre),
-                1 / aim.seconds,
+                1 / aim.duration,
               ),
               AutoMovieEngineVector3.scale(
                 AutoMovieEngineGravity.DOWN,
-                aim.seconds / 2,
+                aim.duration / 2,
               ),
             ),
       gravity: AutoMovieEngineGravity.DOWN,

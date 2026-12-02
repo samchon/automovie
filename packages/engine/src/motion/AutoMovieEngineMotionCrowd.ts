@@ -429,8 +429,8 @@ export namespace AutoMovieEngineMotionCrowd {
           x: readonly number[],
         ): IAutoMovieIntegrateMotionTrajectory.IRate => f(t, x),
         x0,
-        t0: props.from,
-        t1: props.to,
+        start: props.start,
+        end: props.end,
         ...(props.step === undefined ? {} : { h: props.step }),
       });
 
@@ -445,8 +445,8 @@ export namespace AutoMovieEngineMotionCrowd {
         obstacles,
         slot,
         trajectory,
-        props.from,
-        props.to,
+        props.start,
+        props.end,
       );
 
     return {

@@ -125,10 +125,10 @@ export namespace HumanPursuit {
             },
           });
         };
-        let meets: number = context.start;
+        let meets: number = context.offset;
         let planned: IAutoMovieMotionHumanActionPlan = runTo(meets);
         for (let tries: number = 0; tries < 8; ++tries) {
-          const next: number = context.start + planned.duration;
+          const next: number = context.offset + planned.end;
           if (Math.abs(next - meets) < 1 / 24) return planned;
           meets = next;
           planned = runTo(meets);
@@ -137,7 +137,7 @@ export namespace HumanPursuit {
           kind: "reach",
           axis: "pace",
           value: context.params.pace ?? "run",
-          reason: `this pace does not close on ${context.params.target}: after eight estimates the meeting is still moving, last at ${(meets - context.start).toFixed(2)} s`,
+          reason: `this pace does not close on ${context.params.target}: after eight estimates the meeting is still moving, last at ${(meets - context.offset).toFixed(2)} s`,
           fix: "choose a faster pace, start nearer, or head off a slower person",
         });
       },
@@ -180,8 +180,8 @@ export namespace HumanPursuit {
       seconds.map(
         (from: number): IAutoMovieMotionHumanGaze.ILayer => ({
           target: { kind: "person", subject: at, region: "forehead" },
-          from,
-          to: from + GLANCE,
+          start: from,
+          end: from + GLANCE,
           with: "head",
         }),
       ),
@@ -260,8 +260,8 @@ export namespace HumanPursuit {
     return Array.from(
       { length: count },
       (_: unknown, index: number): IAutoMovieMotionHumanLayer.IScheduled => ({
-        from: { of: `${name}${index}` },
-        to: { of: `${name}${index}`, event: "end" },
+        start: { of: `${name}${index}` },
+        end: { of: `${name}${index}`, event: "end" },
         layer: (
           window: IAutoMovieMotionHumanLayer.IWindow,
         ): IAutoMovieMotionHumanLayer =>
@@ -269,14 +269,14 @@ export namespace HumanPursuit {
             [
               {
                 target: { kind: "point", at: left, frame: "performer" },
-                from: window.from,
-                to: window.from + half,
+                from: window.start,
+                to: window.start + half,
                 with: "head",
               },
               {
                 target: { kind: "point", at: right, frame: "performer" },
-                from: window.from + half,
-                to: window.to,
+                from: window.start + half,
+                to: window.end,
                 with: "head",
               },
             ],
@@ -311,7 +311,7 @@ export namespace HumanPursuit {
         AutoMovieMotionHumanRefusal.Bound.above("metres", metres, 0, "m");
         const threat: IAutoMovieVector3 = context.aim(
           { kind: "person", subject: context.params.from, region: "sternum" },
-          context.start,
+          context.offset,
         ).point;
         const here: IAutoMovieVector3 = context.entry.posture.root;
         const away: number = Math.hypot(here.x - threat.x, here.z - threat.z);

@@ -68,7 +68,7 @@ export function motionHumanGripChoice(
 ): IHumanGripChoiceChosen {
   const { body } = context;
   const { side } = props;
-  const closure: number = context.start + props.seconds;
+  const closure: number = context.offset + props.seconds;
   const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(
     context,
     props.prop,

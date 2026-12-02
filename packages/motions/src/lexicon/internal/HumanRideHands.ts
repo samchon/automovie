@@ -324,7 +324,7 @@ export function HumanRideHands(
 
   // Each holding hand's fingers are closed once on the support's own colliders where it stands when the ride begins (`closeRideHandGrips`).
 
-  const begun: Grips = prepareGripsAt({}, {})(context.start, origin);
+  const begun: Grips = prepareGripsAt({}, {})(context.offset, origin);
   const across: IAcross = sideRideGrips(begun, riding);
   for (const { left } of held) {
     const handed: IAutoMovieMotionHumanMountRider.IHoldGrip["across"] = left
@@ -385,7 +385,7 @@ export function HumanRideHands(
     seat !== undefined &&
     context.params.duration >= take
   ) {
-    const heldAt: number = context.start + take;
+    const heldAt: number = context.offset + take;
     const heldFrame: IAutoMovieRigidTransform = support.frame(heldAt);
     const points: WristPoints = wristPoints(
       gripsAt(heldAt, heldFrame),

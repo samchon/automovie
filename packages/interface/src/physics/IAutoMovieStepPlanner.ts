@@ -23,7 +23,7 @@ export interface IAutoMovieStepPlanner {
    * placement and optional step data; before/after the schedule the support is
    * planted at its initial/final location. Throws for unknown bone.
    */
-  at(bone: string, seconds: number): IAutoMovieStepPlanner.IState;
+  at(bone: string, t: number): IAutoMovieStepPlanner.IState;
 }
 
 /**
@@ -126,7 +126,7 @@ export namespace IAutoMovieStepPlanner {
      * Fraction through the active interval in [0,1]; zero before all steps and
      * one after a completed step.
      */
-    progress: number;
+    ratio: number;
 
     /** Absent while planted. */
     step?: IAutoMovieStepPlanner.IStep;
@@ -172,7 +172,7 @@ export namespace IAutoMovieStepPlanner {
      * construction, and the callback is not retained.
      */
     desired: (
-      seconds: number,
+      t: number,
     ) => Record<string, IAutoMovieStepPlanner.IPlacement>;
 
     /**
@@ -180,7 +180,7 @@ export namespace IAutoMovieStepPlanner {
      * for leading-support ordering. Supply finite values; exceptions abort
      * construction and the callback is not retained.
      */
-    heading: (seconds: number) => number;
+    heading: (t: number) => number;
 
     /**
      * Authored unavailable intervals; empty schedules no reservations.

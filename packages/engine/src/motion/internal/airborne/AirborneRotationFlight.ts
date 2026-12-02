@@ -21,8 +21,8 @@ export function prepareAirborneRotationFlight(
     trajectory.orientation ??
     ((t: number): IAutoMovieQuaternion | null => trajectory.at(t).q);
   return {
-    t0: trajectory.t0,
-    t1: trajectory.t1,
+    start: trajectory.start,
+    end: trajectory.end,
     h: trajectory.h,
     knots: trajectory.knots,
     orientation: (t: number): IAutoMovieQuaternion => orientation(t)!,

@@ -53,7 +53,7 @@ export function prepareHumanObstacle(
     edge.id === "edge" ? find("top")?.depth : find("bar")?.aperture;
   if (depth === undefined)
     throw refuse(`${subject} declares no depth behind its ${edge.id}`);
-  const frame: IAutoMovieRigidTransform = read.frame(context.start);
+  const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   const near: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
     AutoMovieEngineQuaternion.rotateVector(

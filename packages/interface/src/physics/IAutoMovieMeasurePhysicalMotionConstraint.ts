@@ -92,7 +92,7 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
      * the sample. Omitted means enabled throughout the inclusive window;
      * exceptions reject the audit.
      */
-    enabled?: (seconds: number) => boolean;
+    enabled?: (t: number) => boolean;
   }
 
   /**

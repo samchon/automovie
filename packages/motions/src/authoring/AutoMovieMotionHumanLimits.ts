@@ -85,13 +85,13 @@ export namespace AutoMovieMotionHumanLimits {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLimits.INarrow<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (end < start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "to",
-        value: props.to,
+        value: props.end,
         feasible: { kind: "range", minimum: start, maximum: null, unit: "s" },
         reason: `the narrowing closes at ${end.toFixed(3)} s, before it opens at ${start.toFixed(3)} s`,
         fix: "name a closing instant at or after the opening one",
@@ -142,7 +142,7 @@ export namespace AutoMovieMotionHumanLimits {
       }
     }
     return prepareHumanPart({
-      limits: [{ joints: props.joints, from: start, to: end }],
+      limits: [{ joints: props.joints, start: start, end: end }],
     });
   }
 }

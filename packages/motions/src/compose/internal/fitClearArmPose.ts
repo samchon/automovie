@@ -82,7 +82,7 @@ export function prepareFitClearArmPose(
   const end: number =
     reach === undefined ? FIT_CLEAR_ARM_POSE_STEP : ready + reach.back;
   const plan: IAutoMovieMotionHumanActionPlan = {
-    duration: end,
+    end: end,
     events: [],
     contacts: [],
     posture: (): IAutoMovieMotionHumanPosture => props.posture,

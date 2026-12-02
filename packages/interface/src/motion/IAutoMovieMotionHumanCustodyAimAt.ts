@@ -10,7 +10,7 @@ export interface IAutoMovieMotionHumanCustodyAimAt {
   /** The target, read at the arrival second, so a moving receiver is led. */
   target: IAutoMovieMotionFrameTarget;
   /** The flight time from release to arrival, seconds, more than 0. */
-  seconds: number;
+  duration: number;
   /**
    * How far the arrival may miss the target, metres (a receiver's catching
    * radius); the defaults' `contact.touch` when absent. The arrival scatters

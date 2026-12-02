@@ -232,16 +232,16 @@ export function everydayPostureCases(
       [everydayPostureCaseObstacle(box)],
     );
     const crossing = performance.segments("a")[0]!;
-    const span: number = crossing.end - crossing.start;
+    const span: number = crossing.end - crossing.offset;
     let clearance: number = Infinity;
-    for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 96)
+    for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
       for (const p of readHumanFoot(body, performance.bones("a", t)).base())
         if (p.z > box.at.z && p.z < box.at.z + box.depth)
           clearance = Math.min(clearance, p.y - box.height);
     out.push({
       name: `everyday-step${suffix}`,
       times: [0, 0.2, 0.3, 0.4, 0.5, 0.7, 0.8, 0.9, 1].map((u: number) => ({
-        seconds: crossing.start + u * span,
+        seconds: crossing.offset + u * span,
         label: `${Math.round(u * 100)} %`,
       })),
       performers: [figure(performance, "a", man)],

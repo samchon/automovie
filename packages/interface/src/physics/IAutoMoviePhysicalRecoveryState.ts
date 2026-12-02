@@ -87,7 +87,7 @@ export namespace IAutoMoviePhysicalRecoveryState {
   /** How and when a step request resolved. */
   export interface IStepResolution {
     /** Local simulation time of the resolution, seconds. */
-    seconds: number;
+    time: number;
 
     /** Measured landing, cancellation by authored ownership, or timeout. */
     status: "landed" | "cancelled" | "failed";
@@ -101,7 +101,7 @@ export namespace IAutoMoviePhysicalRecoveryState {
      */
     bone: string;
     /** Actual local simulation time of acceptance in seconds. */
-    seconds: number;
+    time: number;
     /** Copied measured support-point position in world metres. */
     position: IAutoMovieVector3;
     /**
@@ -121,7 +121,7 @@ export namespace IAutoMoviePhysicalRecoveryState {
     /** Bone whose retained recovery offset was removed by authored ownership. */
     bone: string;
     /** Local simulation seconds when that offset was removed. */
-    seconds: number;
+    time: number;
   }
 
   /** The `anchor` of `seating` of `IAutoMoviePhysicalRecoveryState`. */
@@ -223,7 +223,7 @@ export namespace IAutoMoviePhysicalRecoveryState {
   /** One element of `pushes` of `span` of `IAutoMoviePhysicalRecoveryState`. */
   export interface ISpanPush {
     /** The later push's time, local seconds. */
-    seconds: number;
+    time: number;
 
     /**
      * The push's jump in the centre of mass's velocity, world metres per
@@ -319,7 +319,7 @@ export namespace IAutoMoviePhysicalRecoveryState {
      * The second the present seating, or the pending change to it, began, local
      * seconds.
      */
-    since: number;
+    start: number;
 
     /** The bearing share in [0, 1], ramping toward whether the foot is grounded. */
     bearing?: number;
@@ -463,7 +463,7 @@ export namespace IAutoMoviePhysicalRecoveryState {
   /** The `span` of `IAutoMoviePhysicalRecoveryState`. */
   export interface ISpan {
     /** The first push's time, local seconds. */
-    seconds: number;
+    time: number;
 
     /** The centre of mass just after the push, world metres. */
     center: IAutoMovieVector3;
@@ -496,7 +496,7 @@ export namespace IAutoMoviePhysicalRecoveryState {
     maximumStep: number;
 
     /** The policy's reaction time before a step, seconds; zero when absent. */
-    reactionSeconds?: number;
+    reactionDelay?: number;
 
     /** The floor's height, world metres. */
     floor: number;

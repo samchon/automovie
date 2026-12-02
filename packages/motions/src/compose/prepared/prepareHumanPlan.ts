@@ -41,8 +41,8 @@ export function prepareHumanPlan(
         name,
         slot: 0,
         over: over !== undefined,
-        from: start,
-        to: end,
+        start: start,
+        end: end,
         channels,
         driven: channels.filter(
           (channel: AutoMovieMotionHumanChannel): boolean =>
@@ -60,7 +60,7 @@ export function prepareHumanPlan(
         read: (t: number): IAutoMovieMotionHumanPosture =>
           plan.posture(Math.min(plan.duration, Math.max(0, t))),
       },
-      { type: "goals", of: name, slot: 0, from: start, to: end },
+      { type: "goals", of: name, slot: 0, start: start, end: end },
     ],
     events: plan.events,
     contacts: plan.contacts.map(

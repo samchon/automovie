@@ -58,9 +58,9 @@ export namespace IAutoMovieMotionHumanFoot {
     /** `live` follows a moving surface (a pedal, a stirrup, a deck); `frozen` when absent. */
     track?: "frozen" | "live";
     /** The instant the plant opens. */
-    from: Instant;
+    start: Instant;
     /** The instant it releases. */
-    to: Instant;
+    end: Instant;
   }
 
   /** Preserve an existing floor plant from the action's start until release. */
@@ -70,7 +70,7 @@ export namespace IAutoMovieMotionHumanFoot {
     /** The foot whose displayed ankle and rotation stay fixed in world space. */
     side: AutoMovieHumanSide;
     /** The instant after `start` when the foot leaves the floor. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -89,7 +89,7 @@ export namespace IAutoMovieMotionHumanFoot {
     /** The rock at its peak, degrees, positive raising the free end. */
     angle: number;
     /** The instant the rock starts. */
-    from: Instant;
+    start: Instant;
     /**
      * The instant the rock reaches `angle` (a rise onto the toes arriving with a
      * reach); the window's middle second when absent.
@@ -99,9 +99,9 @@ export namespace IAutoMovieMotionHumanFoot {
      * The last instant the rock holds `angle` before coming down; `peak` (no hold)
      * when absent.
      */
-    until?: Instant;
+    holdEnd?: Instant;
     /** The instant the foot is back flat. */
-    to: Instant;
+    end: Instant;
   }
 
   /**
@@ -120,9 +120,9 @@ export namespace IAutoMovieMotionHumanFoot {
     /** The turn about +Y, degrees, mirrored by side. */
     yaw: number;
     /** The instant the turn starts. */
-    from: Instant;
+    start: Instant;
     /** The instant it is complete. */
-    to: Instant;
+    end: Instant;
   }
 
   /** A foot's world placement. */
@@ -186,10 +186,10 @@ export namespace IAutoMovieMotionHumanFoot {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The bouncing starts. */
-    from: Instant;
+    start: Instant;
 
     /** The bouncing stops. */
-    to: Instant;
+    end: Instant;
 
     /** The foot. */
     side: AutoMovieHumanSide;
@@ -212,10 +212,10 @@ export namespace IAutoMovieMotionHumanFoot {
     side: AutoMovieHumanSide;
 
     /** The slide starts. */
-    from: Instant;
+    start: Instant;
 
     /** The foot stops. */
-    to: Instant;
+    end: Instant;
 
     /** The travel, metres, in the root's frame at `from`. */
     along: IAutoMovieVector3;
@@ -325,10 +325,10 @@ export namespace IAutoMovieMotionHumanFoot {
   /** One press of a pedal. */
   export interface IPedalPress {
     /** The second the pedal is fully down. */
-    at: number;
+    start: number;
 
     /** The second it starts up, after `at`. */
-    until: number;
+    end: number;
 
     /** The share of the pedal's travel, 0 to 1; 1 when absent. */
     share?: number;

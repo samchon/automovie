@@ -196,13 +196,13 @@ export namespace handToFace {
     if (duration.type === "range") {
       const lower: number = AutoMovieMotionHumanRefusal.Bound.least(
         "seconds.between[0]",
-        duration.between.minimumSeconds,
+        duration.between.minimumDuration,
         0,
         "s",
       );
       const upper: number = AutoMovieMotionHumanRefusal.Bound.least(
         "seconds.between[1]",
-        duration.between.maximumSeconds,
+        duration.between.maximumDuration,
         lower,
         "s",
       );
@@ -213,7 +213,7 @@ export namespace handToFace {
     } else
       hold = AutoMovieMotionHumanRefusal.Bound.least(
         "hold",
-        duration.seconds,
+        duration.duration,
         0,
         "s",
       );
@@ -278,8 +278,8 @@ export namespace handToFace {
     // also be held there (`turned`).
     const turned: IAutoMovieMotionHumanPosture = humanJointsAdd({
       channels: humanJointsChannels(turn),
-      from: 0,
-      to: 0,
+      start: 0,
+      end: 0,
       delta: (): IAutoMovieMotionHumanJoints.Angles => turn,
     }).write(entry, 0);
     const atFace: IAutoMovieMotionHumanPosture =
@@ -434,17 +434,17 @@ export namespace handToFace {
     const timed: IAutoMovieMotionClock = motionMannerTime(
       motionClockPhrase({
         prepare: transport,
-        ...(support ? { wait: transport } : {}),
+        ...(support ? { delay: transport } : {}),
         attack: count * repetition,
         hold: hold + (support ? transport : 0),
         retract: transport,
       }),
       modifiers,
     );
-    const clock: IAutoMovieMotionClock = motionClock(timed.duration, [
+    const clock: IAutoMovieMotionClock = motionClock(timed.end, [
       ...timed.instants,
-      { name: row.at, seconds: timed.at("ready") },
-      { name: "taskEnd", seconds: timed.at("strokeEnd") },
+      { name: row.at, time: timed.time("ready") },
+      { name: "taskEnd", time: timed.time("strokeEnd") },
     ]);
 
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
@@ -511,7 +511,7 @@ export namespace handToFace {
     }
     const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
       context,
-      clock.duration,
+      clock.end,
     );
     if (support && p.prop !== undefined && p.other !== undefined) {
       // Preparation publishes the lead group's trajectory. The final composer
@@ -521,9 +521,9 @@ export namespace handToFace {
         clock,
         primitives,
       });
-      const strokeStart: number = clock.at("strokeStart");
-      const ready: number = clock.at("ready");
-      const relax: number = clock.at("relax");
+      const strokeStart: number = clock.time("strokeStart");
+      const ready: number = clock.time("ready");
+      const relax: number = clock.time("relax");
       const prepare: number = strokeStart - ready;
       primitives.push(
         ...planHumanHeldSupport({
@@ -614,7 +614,7 @@ function admitTask(
 function admitHold(
   input: IAutoMovieMotionHumanHandToFace.HoldInput,
 ): IAutoMovieMotionHumanHandToFaceHold {
-  if (typeof input === "number") return { type: "seconds", seconds: input };
+  if (typeof input === "number") return { type: "seconds", duration: input };
   if (input.type === undefined)
     return { type: "range", between: input.between };
   return input;

@@ -254,16 +254,16 @@ export namespace IAutoMovieMotionHumanTrunk {
     goal: IAutoMovieMotionHumanEffectorGoal;
 
     /** The instant the head starts toward the goal. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the head point reaches the goal. */
-    at: Instant;
+    time: Instant;
 
     /** The last instant the goal is held; `at` when absent. */
-    until?: Instant;
+    holdEnd?: Instant;
 
     /** The instant the head is back where the posture before it holds it. */
-    to: Instant;
+    end: Instant;
 
     /**
      * Lean from the hips first: the body above the hip joints hinges forward by the
@@ -340,7 +340,7 @@ export namespace IAutoMovieMotionHumanTrunk {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant of the limb's fullest extension, whose posture is balanced. */
-    at: Instant;
+    time: Instant;
 
     /**
      * The instant the limb's movement opens (a kick's chamber). The hips then start

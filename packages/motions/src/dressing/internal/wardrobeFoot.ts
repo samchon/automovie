@@ -205,7 +205,7 @@ export function wardrobeFoot(
     const wornOffset: IAutoMovieRigidTransform | undefined = remove
       ? AutoMovieEngineRigidTransform.relative(
           footBone(entry.posture),
-          reader.frame(context.start - 1e-6),
+          reader.frame(context.offset - 1e-6),
         )
       : undefined;
     const worn: IAutoMovieRigidTransform =
@@ -253,7 +253,7 @@ export function wardrobeFoot(
       if (t < gripTime) return approach(t / gripTime);
       if (t < passTime) return pass((t - gripTime) / (passTime - gripTime));
       if (t < finish) return finishGrip((t - passTime) / (finish - passTime));
-      return returnGrip((t - finish) / (base.duration - finish));
+      return returnGrip((t - finish) / (base.end - finish));
     }
     // A demand that leaves the arm out (`trajectoryArmGoal`, the arm on its
     // trajectory) takes no goal of it (`wardrobeHands.prepareArmGrip`).
@@ -289,7 +289,7 @@ export function wardrobeFoot(
         });
     }
     const start: number = remove ? gripTime : 0;
-    const end: number = remove ? base.duration : finish;
+    const end: number = remove ? base.end : finish;
 
     // The traced plan, whose posture is the hand the performance shows: the
     // shell's custody reads that hand, so the shown shell lands on its target
@@ -307,8 +307,8 @@ export function wardrobeFoot(
       ...wardrobeHands.contact(
         params.prop,
         hand,
-        start / base.duration,
-        end / base.duration,
+        start / base.end,
+        end / base.end,
       ),
       // The small round pull can roll and slide in the fingers as the shell
       // aligns to the foot. Once aligned the shell lies on its own admitted
@@ -331,7 +331,7 @@ export function wardrobeFoot(
             ? grip
             : shell === undefined
               ? undefined
-              : readGrip?.(context.start + at);
+              : readGrip?.(context.offset + at);
         const displayed: IAutoMovieRigidTransform =
           prepared ?? gripOf(held(at));
         // Custody composes this displacement before its stored closure offset.
@@ -370,18 +370,18 @@ export function wardrobeFoot(
       context,
       side: hand,
       rest: armAngles(entry.pose),
-      span: { start: 0, ready: gripTime, relax: finish, end: base.duration },
+      span: { start: 0, ready: gripTime, relax: finish, end: base.end },
       plan: {
         ...base,
         events: [
           ...base.events,
-          { name: "footwearReady", share: gripTime / base.duration },
-          { name: "footwearOpening", share: passTime / base.duration },
+          { name: "footwearReady", ratio: gripTime / base.end },
+          { name: "footwearOpening", ratio: passTime / base.end },
           {
             name: remove ? "footwearClear" : "footwearWorn",
-            share: finish / base.duration,
+            ratio: finish / base.end,
           },
-          { name: "relax", share: 1 },
+          { name: "relax", ratio: 1 },
         ],
         contacts: [...base.contacts, contact],
         hands: [hand],
@@ -391,13 +391,13 @@ export function wardrobeFoot(
                 {
                   prop: params.prop,
                   side: hand,
-                  from: gripTime / base.duration,
+                  start: gripTime / base.end,
                 },
               ],
             }
           : {
               wears: [
-                { prop: params.prop, bone: foot, from: finish / base.duration },
+                { prop: params.prop, bone: foot, start: finish / base.end },
               ],
             }),
         posture,
@@ -451,7 +451,7 @@ function event(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
   return (
     plan.events.find(
       (key: IAutoMovieMotionEvent): boolean => key.name === name,
-    )!.share * plan.duration
+    )!.ratio * plan.end
   );
 }
 

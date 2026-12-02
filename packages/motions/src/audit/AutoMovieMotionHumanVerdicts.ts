@@ -116,20 +116,20 @@ export namespace AutoMovieMotionHumanVerdicts {
     rate: number = 24,
     span?: IAutoMovieMotionHumanVerdicts.IOfSpan,
   ): IAutoMovieMotionHumanVerdicts.IReport {
-    const start: number = span?.from ?? 0;
-    const end: number = span?.to ?? performance.duration;
+    const start: number = span?.start ?? 0;
+    const end: number = span?.end ?? performance.end;
     AutoMovieMotionHumanRefusal.Bound.within(
       "span.from",
       start,
       0,
-      performance.duration,
+      performance.end,
       "s",
     );
     AutoMovieMotionHumanRefusal.Bound.within(
       "span.to",
       end,
       start,
-      performance.duration,
+      performance.end,
       "s",
     );
     const film: IAutoMovieMotionHumanAuditMotion = prepareMotion(performance);
@@ -140,7 +140,7 @@ export namespace AutoMovieMotionHumanVerdicts {
     );
     // Range and unloaded read the canonical pose.
     const posed: IAutoMovieMotionHumanAuditRange.IPosed = {
-      duration: end - start,
+      end: end - start,
       pose: (
         subject: string,
         t: number,
@@ -162,10 +162,10 @@ export namespace AutoMovieMotionHumanVerdicts {
             {
               check,
               subject,
-              ...place(start + measure.seconds),
+              ...place(start + measure.time),
               value: measure.value,
               limit,
-              seconds: start + measure.seconds,
+              time: start + measure.time,
               where: measure.where,
             },
           ]
@@ -190,7 +190,7 @@ export namespace AutoMovieMotionHumanVerdicts {
           instance: 0,
           value: 0,
           limit: 0,
-          seconds: 0,
+          time: 0,
           where: fault,
         });
       const report: IAutoMovieMotionHumanAudit.IReport =
@@ -230,7 +230,7 @@ export namespace AutoMovieMotionHumanVerdicts {
               "unloaded",
               AutoMovieMotionHumanAuditRange.unloaded(
                 piece,
-                { duration: unsolved.end - unsolved.start, pose },
+                { end: unsolved.end - unsolved.start, pose },
                 who,
                 rate,
               ).overshoot,
@@ -244,7 +244,7 @@ export namespace AutoMovieMotionHumanVerdicts {
                 check,
                 {
                   ...reading,
-                  seconds: unsolved.start - start + reading.seconds,
+                  time: unsolved.start - start + reading.time,
                 },
                 limit,
               ),
@@ -356,7 +356,7 @@ export namespace AutoMovieMotionHumanVerdicts {
           f.act === "" ? f.subject : `${f.subject}.${f.act}#${f.instance}`;
         return f.check === "timing"
           ? `${place} timing ${f.where}`
-          : `${place} ${f.check} ${f.value.toFixed(4)} over ${f.limit} at ${f.seconds.toFixed(2)} s (${f.where})`;
+          : `${place} ${f.check} ${f.value.toFixed(4)} over ${f.limit} at ${f.time.toFixed(2)} s (${f.where})`;
       })
       .join("; ");
   }
@@ -451,7 +451,7 @@ function prepareMotion(
   const simulations: readonly IAutoMovieMotionHumanSimulation[] =
     performance.simulations?.() ?? [];
   return {
-    duration: performance.duration,
+    end: performance.end,
     segments: (
       subject: string,
     ): readonly IAutoMovieMotionHumanAuditMotion.ISpan[] =>

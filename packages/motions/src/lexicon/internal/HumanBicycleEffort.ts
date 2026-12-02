@@ -101,8 +101,8 @@ function planHumanBicycleEffort(
   ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
     return bicycle.prop.point?.(
       id,
-      context.start,
-      bicycle.state?.(context.start) ?? {},
+      context.offset,
+      bicycle.state?.(context.offset) ?? {},
     );
   }
   const saddle: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
@@ -164,7 +164,7 @@ function planHumanBicycleEffort(
     const saddleRotation: IAutoMovieQuaternion =
       saddle.rotation ??
       AutoMovieEngineQuaternion.multiply(
-        bicycle.frame(context.start).rotation,
+        bicycle.frame(context.offset).rotation,
         seatGeometry?.frame.rotation ?? AutoMovieEngineQuaternion.identity(),
       );
     const expectedSeat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -338,8 +338,8 @@ function planHumanBicycleEffort(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Hand`,
         kind: "grip",
-        from: HumanRide.TAKE / duration,
-        to: 1,
+        start: HumanRide.TAKE / duration,
+        end: 1,
         support: { kind: "prop", subject: on },
       }),
     );
@@ -351,8 +351,8 @@ function planHumanBicycleEffort(
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
           window.part !== "seat",
       ),
-      { ...seatContact, to: seatOff / duration },
-      { ...seatContact, from: seatOn / duration },
+      { ...seatContact, end: seatOff / duration },
+      { ...seatContact, start: seatOn / duration },
       ...barContacts,
     ],
     posture,

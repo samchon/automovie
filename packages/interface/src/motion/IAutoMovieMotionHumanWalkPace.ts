@@ -55,10 +55,10 @@ export namespace IAutoMovieMotionHumanWalkPace {
     speed: number;
 
     /** The swing's duration in step periods. */
-    share: number;
+    ratio: number;
 
     /** The realised step period for a planned one, seconds. */
-    period(seconds: number): number;
+    period(t: number): number;
 
     /**
      * Keep the realised step period as the body accelerates and slows. The
@@ -102,6 +102,6 @@ export namespace IAutoMovieMotionHumanWalkPace {
      * cadenced station, `walkStation.cadenced`); the pelvis ramps, cruises and
      * ramps by itself when absent.
      */
-    travel?: (seconds: number) => number;
+    travel?: (t: number) => number;
   }
 }

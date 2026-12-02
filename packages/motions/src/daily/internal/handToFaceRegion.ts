@@ -100,7 +100,7 @@ export function prepareHandToFaceRegion(
       const touched: Place = touchRegionFrame(
         context,
         target,
-        context.start + t,
+        context.offset + t,
         posture,
         (): IAutoMovieResolvedBones => shown,
       );

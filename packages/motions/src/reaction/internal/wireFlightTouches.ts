@@ -76,21 +76,21 @@ export namespace wireFlightTouches {
     const plateau: number = window / 4;
     const admitted: readonly IAdmitted[] = touches.map(
       (touch: IAutoMovieMotionHumanWireFlight.ITouch, k: number): IAdmitted => {
-        if (touch.at < 0 || touch.at > 1)
+        if (touch.ratio < 0 || touch.ratio > 1)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `touches.${k}.at`,
-            value: touch.at,
+            value: touch.ratio,
             feasible: { kind: "range", unit: "share", minimum: 0, maximum: 1 },
             reason: "a touch happens at a share of the flight",
             fix: "give a share between 0 and 1",
           });
-        const time: number = touch.at * duration;
+        const time: number = touch.ratio * duration;
         const part: ITouching = touching(touch.part);
         const { leg }: ITouching = part;
         const aim: ReturnType<typeof context.aim> = context.aim(
           touch.target,
-          context.start + time,
+          context.offset + time,
         );
         // The hip or the shoulder, from the root along the body's axis.
         const base: IAutoMovieVector3 = AutoMovieEngineVector3.add(root(time), {
@@ -159,8 +159,8 @@ export namespace wireFlightTouches {
               {
                 part: p.touch.part,
                 kind: "plant",
-                from: Math.max(0, p.time - plateau) / duration,
-                to: Math.min(duration, p.time + plateau) / duration,
+                start: Math.max(0, p.time - plateau) / duration,
+                end: Math.min(duration, p.time + plateau) / duration,
                 support: { kind: "prop", subject: p.touch.target.subject },
               },
             ]

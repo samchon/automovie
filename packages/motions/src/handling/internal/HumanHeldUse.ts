@@ -302,12 +302,12 @@ export namespace HumanHeldUse {
     );
     // The other hand's reach, hold and return, as its weight states them.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan | undefined =
-      motionHumanArmStated(props.weight, 0, clock.duration);
+      motionHumanArmStated(props.weight, 0, clock.end);
     const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
       body,
       side: other,
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       rest: humanArmAnglesAngles(context.entry.pose, other),
       weight: props.weight,
       ...(span === undefined ? {} : { span }),
@@ -348,8 +348,8 @@ export namespace HumanHeldUse {
           {
             part: `${other}Hand`,
             kind: "grip",
-            from: clock.at("ready") / clock.duration,
-            to: clock.at("relax") / clock.duration,
+            start: clock.time("ready") / clock.end,
+            end: clock.time("relax") / clock.end,
             support: { kind: "prop", subject: props.prop },
           } satisfies IAutoMovieMotionHumanContactWindow,
         ],

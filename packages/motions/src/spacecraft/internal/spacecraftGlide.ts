@@ -64,7 +64,7 @@ function plan(
       reason: "the straight transfer assumes stationary rails in a fixed cabin",
       fix: "stage the spacecraft as a fixed prop without a motion path or moving parent",
     });
-  const frame: IAutoMovieRigidTransform = craft.frame(context.start);
+  const frame: IAutoMovieRigidTransform = craft.frame(context.offset);
   const departure: IAutoMovieAffordance = rail(craft, p.departure, "departure");
   const arrival: IAutoMovieAffordance = rail(craft, p.arrival, "arrival");
   const start: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -255,26 +255,26 @@ function plan(
   const limb: "leftArm" | "rightArm" = p.hand === "left" ? "leftArm" : "rightArm";
 
   return {
-    duration,
+    end: duration,
     events: [
-      { name: "release", share: p.ramp / duration },
-      { name: "catch", share: catchAt / duration },
-      { name: "stop", share: 1 },
+      { name: "release", ratio: p.ramp / duration },
+      { name: "catch", ratio: catchAt / duration },
+      { name: "stop", ratio: 1 },
     ],
     contact: "catch",
     contacts: [
       {
         part,
         kind: "grip",
-        from: 0,
-        to: p.ramp / duration,
+        start: 0,
+        end: p.ramp / duration,
         support: { kind: "prop", subject: p.spacecraft },
       },
       {
         part,
         kind: "grip",
-        from: catchAt / duration,
-        to: 1,
+        start: catchAt / duration,
+        end: 1,
         support: { kind: "prop", subject: p.spacecraft },
       },
     ],

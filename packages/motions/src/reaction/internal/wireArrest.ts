@@ -163,27 +163,27 @@ export namespace wireArrest {
       );
     }
     return {
-      duration,
+      end: duration,
       events: [
-        { name: "fall", share: 0 },
-        { name: "caught", share: fall / duration },
-        { name: "stopped", share: caught / duration },
-        { name: "lowered", share: held / duration },
-        { name: "land", share: 1 },
+        { name: "fall", ratio: 0 },
+        { name: "caught", ratio: fall / duration },
+        { name: "stopped", ratio: caught / duration },
+        { name: "lowered", ratio: held / duration },
+        { name: "land", ratio: 1 },
       ],
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
-          from: 1,
-          to: 1,
+          start: 1,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: 1,
-          to: 1,
+          start: 1,
+          end: 1,
           support: { kind: "ground" },
         },
       ],

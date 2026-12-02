@@ -162,7 +162,7 @@ export namespace HumanCoupled {
                 ? [{ part: "back", kind: "bear" }, grip]
                 : [...feet, grip],
             ...(role === "helped" ? {} : { prefer: GET_UP_POSES_POSES.squat }),
-            seconds,
+            duration: seconds,
             event: "take",
           },
           {
@@ -171,19 +171,19 @@ export namespace HumanCoupled {
                 ? [{ part: "seat", kind: "bear" }, ...feet, grip]
                 : [...feet, grip],
             prefer: role === "helped" ? GET_UP_POSES_POSES.sit : GET_UP_POSES_POSES.squat,
-            seconds,
+            duration: seconds,
             event: "seat",
           },
           {
             contacts: [...feet, grip],
             prefer: GET_UP_POSES_POSES.squat,
-            seconds,
+            duration: seconds,
             event: "lift",
           },
           {
             contacts: feet,
             prefer: GET_UP_POSES_POSES.stood,
-            seconds,
+            duration: seconds,
             event: "standing",
           },
         ],

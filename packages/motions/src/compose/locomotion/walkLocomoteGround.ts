@@ -480,7 +480,7 @@ export function prepareWalkLocomoteGround(
   // (`walkLocomoteLowering.prepare`) and read between them from their
   // trajectory, so a read places the stances under it with no root search.
   const lowering: (t: number) => number[] = prepareWalkLocomoteLowering(
-    context.steps.duration,
+    context.steps.end,
     swings,
     context.rockers,
     (t: number): number => context.root(t).y - exact(t).root.y,
@@ -489,7 +489,7 @@ export function prepareWalkLocomoteGround(
   // solved the same way between that foot's own contact events.
   const pitches: (t: number) => Record<AutoMovieHumanSide, number> =
     prepareWalkLocomoteLoweringStances(
-      context.steps.duration,
+      context.steps.end,
       swings,
       context.rockers,
       context.body.measure.footLength,

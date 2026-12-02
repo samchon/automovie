@@ -22,11 +22,11 @@ export interface IAutoMovieProjectileFlight {
    * endpoint states. Keep the source projectile unchanged while this
    * identity-cached reader is used.
    *
-   * @param seconds Seconds since launch; negative times select the first
+   * @param t Seconds since launch; negative times select the first
    *   interval.
    * @returns Actual adjacent knot times with fresh endpoint states.
    */
-  interval(seconds: number): IAutoMovieProjectileDragInterval;
+  interval(t: number): IAutoMovieProjectileDragInterval;
 
   /**
    * The state at a second after the launch.
@@ -36,8 +36,8 @@ export interface IAutoMovieProjectileFlight {
    * velocity. Keep the source projectile unchanged; releasing it and this
    * reader permits their cached data to be collected.
    *
-   * @param seconds Seconds since the launch; before it, the launch state.
+   * @param t Seconds since the launch; before it, the launch state.
    * @returns Position and velocity.
    */
-  at(seconds: number): IAutoMovieProjectileState;
+  at(t: number): IAutoMovieProjectileState;
 }

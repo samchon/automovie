@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ISolve,
   ): IAutoMovieMotionHumanFlight.ISolved {
-    if ((props.apex === undefined) === (props.seconds === undefined))
+    if ((props.apex === undefined) === (props.duration === undefined))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "apex",
@@ -85,10 +85,10 @@ export namespace AutoMovieMotionHumanFlight {
       });
     const from: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
       context,
-      { target: props.from },
+      { target: props.start },
     )(0).position;
     const to: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: props.to,
+      target: props.end,
     })(0).position;
     const g: number = AutoMovieEngineGravity.STANDARD;
     const rise: number = to.y - from.y;
@@ -113,7 +113,7 @@ export namespace AutoMovieMotionHumanFlight {
       vy = Math.sqrt(2 * g * props.apex);
       duration = (vy + Math.sqrt(Math.max(0, vy * vy - 2 * g * rise))) / g;
     } else {
-      duration = props.seconds!;
+      duration = props.duration!;
       positive("seconds", duration, "s");
       vy = (rise + (g * duration * duration) / 2) / duration;
     }
@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanFlight {
         y: vy,
         z: (to.z - from.z) / duration,
       },
-      seconds: duration,
+      duration: duration,
     };
   }
 
@@ -158,8 +158,8 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IArc<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.at(props.from);
-    const end: number = props.phases.at(props.to);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
     if (end <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -237,7 +237,7 @@ export namespace AutoMovieMotionHumanFlight {
       (_time: number, i: number): "stop" | "pass" =>
         i === 0 || i === times.length - 1 ? "stop" : "pass",
     );
-    const duration: number = props.phases.duration;
+    const duration: number = props.phases.end;
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
@@ -268,7 +268,7 @@ export namespace AutoMovieMotionHumanFlight {
       events:
         props.land === undefined
           ? []
-          : [{ name: "land", share: end / duration }],
+          : [{ name: "land", ratio: end / duration }],
       flights: props.momentum === undefined ? 0 : 1,
     });
   }

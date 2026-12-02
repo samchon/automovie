@@ -16,9 +16,9 @@ export interface IAutoMovieContactReceipt {
   /** Actual receipt source; geometric receipts never assert a solved impulse. */
   source: "geometric" | "solver";
   /** Film second of first contact. */
-  seconds: number;
+  start: number;
   /** Film second of final contact in this episode. */
-  endSeconds: number;
+  end: number;
   /** Actor, bone and shape of the first collider. */
   a: IAutoMovieContactReceipt.IA;
   /** Actor, bone and shape of the second collider. */
@@ -75,7 +75,7 @@ export namespace IAutoMovieContactReceipt {
 
   /** One element of `samples` of `IAutoMovieContactReceipt`. */
   export interface ISample {
-    /** Completed fixed-step second. */ seconds: number;
+    /** Completed fixed-step second. */ start: number;
     /** Step duration used to convert impulse to mean force. */ duration: number;
     /** This step's normal impulse, N s. */ impulse: number;
     /**

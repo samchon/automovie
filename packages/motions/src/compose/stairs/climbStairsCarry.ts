@@ -44,7 +44,7 @@ export function prepareClimbStairsCarry(
 ): IAutoMovieMotionHumanActionPlan {
   const reader: ReturnType<IClimbStairsCarryContext["prop"]> =
     context.prop(prop);
-  const duration: number = plan.duration;
+  const duration: number = plan.end;
   const still: IAutoMovieMotionHumanSupportCarry.ICarry =
     prepareStillStairsCarry();
   const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
@@ -64,7 +64,7 @@ export function prepareClimbStairsCarry(
     part: IAutoMovieMotionHumanContactWindow["part"],
   ): IBorne[] {
     return footPlants(plan.contacts, part).map(
-      ({ support, from, to }: IAutoMovieMotionHumanContactWindow): IBorne => {
+      ({ support, start: from, end: to }: IAutoMovieMotionHumanContactWindow): IBorne => {
         const onProp: boolean =
           support.kind === "prop" && support.subject === prop;
         const down: number = from * duration;
@@ -375,7 +375,7 @@ function footPlants(
       (
         a: IAutoMovieMotionHumanContactWindow,
         b: IAutoMovieMotionHumanContactWindow,
-      ): number => a.from - b.from,
+      ): number => a.start - b.start,
     );
 }
 

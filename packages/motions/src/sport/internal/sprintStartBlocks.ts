@@ -39,7 +39,7 @@ export function sprintStartBlocks(
   preferred: AutoMovieHumanSide | undefined,
 ): sprintStartBlocks.IPlaced {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  const placed: IAutoMovieRigidTransform = read.frame(context.start);
+  const placed: IAutoMovieRigidTransform = read.frame(context.offset);
   function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

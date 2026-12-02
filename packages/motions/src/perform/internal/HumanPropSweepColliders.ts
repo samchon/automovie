@@ -124,7 +124,7 @@ export namespace HumanPropSweepColliders {
   ): IAutoMovieResolveContactEvents.IDeparture | undefined {
     const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
       projectile,
-      contact.from,
+      contact.start,
     );
     const end: IAutoMovieVector3 =
       options.tail === undefined || state.rotation === undefined
@@ -136,7 +136,7 @@ export namespace HumanPropSweepColliders {
               options.tail,
             ),
           );
-    const face: ISurface = surface(state.position, end, contact.from);
+    const face: ISurface = surface(state.position, end, contact.start);
     if (
       AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(state.velocity, face.velocity),
@@ -145,16 +145,16 @@ export namespace HumanPropSweepColliders {
     )
       return undefined;
     const t: number =
-      contact.from +
+      contact.start +
       AutoMovieEnginePhysicalProjectile.contactStep(
         projectile,
-        { from: contact.from, to: contact.to },
+        { from: contact.start, to: contact.end },
         options,
       );
-    if (t <= contact.from || t > contact.to) return undefined;
+    if (t <= contact.start || t > contact.end) return undefined;
     const gap: number = contact.at(t);
     return gap > 0 && gap < Infinity
-      ? { kind: "clearance", seconds: t }
+      ? { kind: "clearance", time: t }
       : undefined;
   }
 

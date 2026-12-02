@@ -119,8 +119,8 @@ export namespace vehicleRide {
         pitch: suspension.pitch,
         roll: suspension.roll,
         heave: suspension.heave,
-        from: trajectory.knots[0]!,
-        to: trajectory.knots.at(-1)!,
+        start: trajectory.knots[0]!,
+        end: trajectory.knots.at(-1)!,
         breaks: trajectory.knots,
       });
     if (prepared.success) return prepared.value;

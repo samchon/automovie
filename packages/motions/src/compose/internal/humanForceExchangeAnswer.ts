@@ -53,7 +53,7 @@ export function prepareHumanForceExchangeAnswer(
         Number.POSITIVE_INFINITY,
         ...later.map(
           (f: IAutoMovieMotionHumanSustainedForce): number =>
-            f.from - context.start - start,
+            f.start - context.offset - start,
         ),
       );
   const open: IAutoMovieMotionHumanSustainedForce[] =
@@ -62,7 +62,7 @@ export function prepareHumanForceExchangeAnswer(
       : (context.forces?.(start + opened, start + opened) ?? []).filter(
           sustained,
         );
-  const at: number = context.start + start + opened;
+  const at: number = context.offset + start + opened;
   const sum: IAutoMovieVector3 = open.reduce(
     (s: IAutoMovieVector3, f: IAutoMovieMotionHumanSustainedForce) =>
       AutoMovieEngineVector3.add(s, HumanForce.at(f, at)),
@@ -85,7 +85,7 @@ export function prepareHumanForceExchangeAnswer(
   };
   const span: number =
     Math.min(
-      ...open.map((f: IAutoMovieMotionHumanSustainedForce): number => f.to),
+      ...open.map((f: IAutoMovieMotionHumanSustainedForce): number => f.end),
     ) - at;
 
   // The centre, the planted base and the pivot at the ankles, on the entry.

@@ -212,8 +212,8 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
             ? target.jointStrength[joint.id]!
             : undefined,
         recovery: moving ? recoveryStrength : undefined,
-        softenedUntil: child.softened,
-        seconds: t,
+        softenedEnd: child.softened,
+        time: t,
         compliance: body.complianceStrength,
       });
       const result: AutoMovieEnginePhysics.IConfigurePhysicalJointMotorResult =
@@ -235,7 +235,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
         Math.abs(t * frameRate - step) < 1e-7
       )
         diagnostics.push({
-          seconds: t,
+          time: t,
           body: body.id,
           joint: joint.id,
           error: result.error,

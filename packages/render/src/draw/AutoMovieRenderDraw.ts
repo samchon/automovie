@@ -346,7 +346,7 @@ export namespace AutoMovieRenderDraw {
           entryIndex === null ? undefined : scene.cut?.entries[entryIndex];
         const index: number = Math.round(at * scene.fps);
         time = {
-          filmSeconds: at,
+          filmTime: at,
           ...(index >= 0 && index / scene.fps === at && at < scene.durationSeconds
             ? { outputFrame: index }
             : {}),
@@ -355,7 +355,7 @@ export namespace AutoMovieRenderDraw {
             : {
                 shot: {
                   path: entry.shot,
-                  seconds: AutoMovieEnginePlayback.playbackEntryTime(entry, at),
+                  time: AutoMovieEnginePlayback.playbackEntryTime(entry, at),
                 },
               }),
         };
@@ -685,7 +685,7 @@ export namespace AutoMovieRenderDraw {
         ? index
         : undefined;
     const time: IAutoMovieInspectionDiagnostics.ITime = {
-      filmSeconds: seconds,
+      filmTime: seconds,
       ...(outputFrame === undefined ? {} : { outputFrame }),
     };
     const packet: IAutoMovieInspectionDiagnostics = subject.inspectPlaced({
@@ -707,7 +707,7 @@ export namespace AutoMovieRenderDraw {
       ...(mode === "viewer" || auditRaster === undefined ? {} : { auditRaster }),
     });
     if (
-      packet.time.filmSeconds !== time.filmSeconds ||
+      packet.time.filmTime !== time.filmTime ||
       (packet.time.outputFrame !== undefined &&
         packet.time.outputFrame !== outputFrame)
     )

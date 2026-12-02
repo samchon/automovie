@@ -66,7 +66,7 @@ export function carryCases(
         .filter((c) => c.kind === "plant")
         .map((c) => {
           const t: number =
-            segment.start + ((c.from + c.to) / 2) * segment.plan.duration;
+            segment.offset + ((c.from + c.to) / 2) * segment.plan.duration;
           return {
             part: c.part,
             from: c.from,
@@ -107,7 +107,7 @@ export function carryCases(
       // the offset's mean over the walk's second stride.
       const stride: [number, number] = ["rightToeOff2", "rightToeOff3"].map(
         (name: string): number =>
-          segment.start +
+          segment.offset +
           segment.plan.events.find((e) => e.name === name)!.share *
             segment.plan.duration,
       ) as [number, number];
@@ -163,7 +163,7 @@ export function carryCases(
         // Over the carry itself, from the instant the hands hold the load to
         // its end, in film seconds.
         const held: number =
-          segment.start +
+          segment.offset +
           segment.plan.events.find((e) => e.name === "held")!.share *
             segment.plan.duration;
         for (let t: number = held; t <= segment.end + 1e-9; t += 1 / 24) {

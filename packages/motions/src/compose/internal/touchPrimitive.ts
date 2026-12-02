@@ -42,8 +42,8 @@ export function touchPrimitive(
   const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
-    from: 0,
-    to: clock.duration,
+    start: 0,
+    end: clock.end,
     rest: props.rest,
     weight: prepareTouchEnvelope(clock),
     goal: touchGoal(props),
@@ -57,10 +57,10 @@ export function touchPrimitive(
     // The whole touch planned as one trajectory: the reach from `start`,
     // the hold from `ready` to `relax` and the return by `end`.
     span: {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     },
     ...(props.together === undefined ? {} : { together: props.together }),
     ...(props.rests === undefined ? {} : { rests: props.rests }),

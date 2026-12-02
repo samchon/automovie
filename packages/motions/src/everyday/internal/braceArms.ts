@@ -171,8 +171,8 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     {
       part: back === "left" ? "rightFoot" : "leftFoot",
       kind: "plant",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: HumanSupportFrame.contact(
         context,
         back === "left" ? "rightFoot" : "leftFoot",
@@ -181,8 +181,8 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     {
       part: back === "left" ? "leftFoot" : "rightFoot",
       kind: "plant",
-      from: 0,
-      to: swing[0] / duration,
+      start: 0,
+      end: swing[0] / duration,
       support: HumanSupportFrame.contact(
         context,
         back === "left" ? "leftFoot" : "rightFoot",
@@ -191,8 +191,8 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     {
       part: back === "left" ? "leftFoot" : "rightFoot",
       kind: "plant",
-      from: swing[1] / duration,
-      to: 1,
+      start: swing[1] / duration,
+      end: 1,
       support: HumanSupportFrame.contact(
         context,
         back === "left" ? "leftFoot" : "rightFoot",
@@ -202,7 +202,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
   const written: ReturnType<typeof gestureHands.prepareWritten> =
     gestureHands.prepareWritten(["left", "right"], arms);
   const planned: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events,
     ...HumanPhysics.declared(context.params, window),
     contacts,

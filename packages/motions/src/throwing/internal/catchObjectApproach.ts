@@ -58,12 +58,12 @@ export function catchObjectApproach(
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   })(launch.velocity).z;
-  const released: number = placed.start + launch.seconds - context.start;
+  const released: number = placed.offset + launch.time - context.offset;
 
   // The launch flies the prop's origin; the catch meets the ball's centre,
   // which stands off the origin for a ball not modelled about its centre:
   // that offset as the ball leaves the hand, carried along the path.
-  const leaving: number = placed.start + launch.seconds;
+  const leaving: number = placed.offset + launch.time;
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     prepareHumanBall(context, context.params.ball, "ball")(leaving).centre,
     context.prop(context.params.ball).frame(leaving).position,

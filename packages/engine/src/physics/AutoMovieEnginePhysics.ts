@@ -3635,7 +3635,7 @@ export namespace AutoMovieEnginePhysics {
         const receipt: IAutoMovieContactReceipt | null = geometry.contact(
           { ...source, pose: bodies[source.body]![source.bone]! },
           { ...target, pose: bodies[target.body]![target.bone]! },
-          frame.seconds,
+          frame.time,
         );
         if (
           receipt &&
@@ -3725,7 +3725,7 @@ export namespace AutoMovieEnginePhysics {
         };
       }
     }
-    return { seconds: step / input.rate, bodies };
+    return { time: step / input.rate, bodies };
     };
   }
 
@@ -4669,7 +4669,7 @@ export namespace AutoMovieEnginePhysics {
     const base: number = input.override ?? input.effort;
     const recovery: number = input.recovery ?? 1;
     const compliant: boolean =
-      input.softenedUntil !== undefined && input.seconds < input.softenedUntil;
+      input.softenedEnd !== undefined && input.time < input.softenedEnd;
     return base * recovery * (compliant ? input.compliance : 1);
   }
 
@@ -5820,7 +5820,7 @@ export namespace AutoMovieEnginePhysics {
       AutoMovieEnginePhysics.recordPhysicalContact({
         a,
         b,
-        seconds: t,
+        time: t,
         dt,
         point,
         normal,
@@ -5869,8 +5869,8 @@ export namespace AutoMovieEnginePhysics {
      * callers must explicitly supply their formula-derived impulse estimate.
      */
     if (
-      input.endSeconds <= 0 ||
-      input.fixedStepSeconds <= 0 ||
+      input.end <= 0 ||
+      input.fixedStepDuration <= 0 ||
       input.particlesPerImpulse <= 0 ||
       input.speedPerImpulse <= 0
     )
@@ -5886,7 +5886,7 @@ export namespace AutoMovieEnginePhysics {
         AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(receipt)().map(
           (event: IAutoMovieContactReceipt): IAutoMovieContactReceipt =>
             receipt.source === "solver" && receipt.samples !== undefined
-              ? { ...event, id: `${receipt.id}@${event.seconds}` }
+              ? { ...event, id: `${receipt.id}@${event.start}` }
               : event,
         ),
     );
@@ -5902,8 +5902,8 @@ export namespace AutoMovieEnginePhysics {
           throw new Error(
             `Impact effect requires a measured or formula impulse for ${receipt.id}`,
           );
-        if (impulse === 0 || receipt.seconds >= input.endSeconds) return [];
-        if (receipt.separation > 0 || receipt.seconds < 0)
+        if (impulse === 0 || receipt.start >= input.end) return [];
+        if (receipt.separation > 0 || receipt.start < 0)
           throw new Error(`Impact effect refuses non-contact ${receipt.id}`);
         const recipe: IAutoMovieEffectRecipe = structuredClone(input.recipe);
         recipe.kind = "spray";
@@ -5913,7 +5913,7 @@ export namespace AutoMovieEnginePhysics {
             recipe.budget.maxParticles,
             Math.max(1, Math.ceil(impulse * input.particlesPerImpulse)),
           ),
-          duration: input.fixedStepSeconds,
+          duration: input.fixedStepDuration,
         };
         const speed: number = impulse * input.speedPerImpulse;
         recipe.motion.wind = {
@@ -5928,7 +5928,7 @@ export namespace AutoMovieEnginePhysics {
             source: receipt.source,
             a: receipt.a,
             b: receipt.b,
-            seconds: receipt.seconds,
+            seconds: receipt.start,
             point: receipt.point,
             normal: receipt.normal,
             impulse,
@@ -5950,13 +5950,13 @@ export namespace AutoMovieEnginePhysics {
             ],
           },
           seedOwner: { production: "contact-performance", film: seedDigest },
-          fixedStepSeconds: input.fixedStepSeconds,
+          fixedStepSeconds: input.fixedStepDuration,
           cues: [
             {
               id: `impact:${receipt.id}:${recipe.id}`,
               zone,
-              start: receipt.seconds,
-              end: input.endSeconds,
+              start: receipt.start,
+              end: input.end,
               intensity: { from: 1, to: 1 },
               event: receipt.id,
             },
@@ -7595,10 +7595,10 @@ export namespace AutoMovieEnginePhysics {
     );
     if (!receipt) {
       receipt = {
-        id: `contact:${key}:${input.seconds}:${input.contacts.length}`,
+        id: `contact:${key}:${input.time}:${input.contacts.length}`,
         source: "solver",
-        seconds: input.seconds,
-        endSeconds: input.seconds,
+        start: input.time,
+        end: input.time,
         a: { ...a },
         b: { ...b },
         point: { ...input.point },
@@ -7612,14 +7612,14 @@ export namespace AutoMovieEnginePhysics {
       input.contacts.push(receipt);
     }
     if (!input.found.includes(receipt)) input.found.push(receipt);
-    receipt.endSeconds = input.seconds;
+    receipt.end = input.time;
     receipt.impulse = (receipt.impulse ?? 0) + input.impulse;
     receipt.separation = Math.min(receipt.separation, input.separation);
     receipt.compression = Math.max(receipt.compression, -input.separation);
     const sample:
       | NonNullable<IAutoMovieContactReceipt["samples"]>[number]
       | undefined = receipt.samples!.at(-1);
-    if (sample?.seconds === input.seconds) {
+    if (sample?.start === input.time) {
       const total: number = sample.impulse + input.impulse;
       sample.point = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
@@ -7637,7 +7637,7 @@ export namespace AutoMovieEnginePhysics {
       sample.compression = Math.max(sample.compression, -input.separation);
     } else
       receipt.samples!.push({
-        seconds: input.seconds,
+        start: input.time,
         duration: input.dt,
         impulse: input.impulse,
         appliedImpulse,
@@ -8107,15 +8107,15 @@ export namespace AutoMovieEnginePhysics {
   export function prepareSampleContactSurfaceResponse(
     fixed: Omit<
       IAutoMovieSampleContactSurfaceResponse.IInput,
-      "seconds" | "point" | "center"
+      "time" | "point" | "center"
     >,
   ): (
     input: Pick<
       IAutoMovieSampleContactSurfaceResponse.IInput,
-      "seconds" | "point" | "center"
+      "time" | "point" | "center"
     >,
   ) => number {
-    const { radius, weightPerImpulse, decaySeconds } = fixed;
+    const { radius, weightPerImpulse, decayDuration: decaySeconds } = fixed;
     const refused: boolean =
       radius <= 0 || weightPerImpulse < 0 || decaySeconds <= 0;
     const contacts: readonly ISampleContactSurfaceResponseContact[] =
@@ -8128,10 +8128,10 @@ export namespace AutoMovieEnginePhysics {
     return (
       input: Pick<
         IAutoMovieSampleContactSurfaceResponse.IInput,
-        "seconds" | "point" | "center"
+        "time" | "point" | "center"
       >,
     ): number => {
-    const t: number = input.seconds;
+    const t: number = input.time;
     /*
      * Local accumulating appearance weight at an actual provider surface point.
      * Provider-owned colour/roughness channels consume this scalar. Each contact
@@ -8160,7 +8160,7 @@ export namespace AutoMovieEnginePhysics {
           impulse *
           weightPerImpulse *
           localized *
-          Math.exp(-(t - event.seconds) / decaySeconds);
+          Math.exp(-(t - event.start) / decaySeconds);
       }
     }
     return Math.min(1, weight);
@@ -8193,14 +8193,14 @@ export namespace AutoMovieEnginePhysics {
           (sample): IAutoMovieContactReceipt => ({
             ...receipt,
             ...sample,
-            endSeconds: sample.seconds,
+            end: sample.start,
             samples: undefined,
           }),
         );
     const after: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         completed.length,
-        (index: number): number => completed[index]!.seconds,
+        (index: number): number => completed[index]!.start,
       );
     return (t: number = Infinity): IAutoMovieContactReceipt[] => {
     /*
@@ -8242,7 +8242,7 @@ export namespace AutoMovieEnginePhysics {
   ): (
     input: Pick<
       IAutoMovieSamplePhysicalRecoveryGoal.IInput,
-      "point" | "velocity" | "seconds"
+      "point" | "velocity" | "time"
     >,
   ) => IAutoMovieSamplePhysicalRecoveryGoal.IResult {
     /*
@@ -8259,10 +8259,10 @@ export namespace AutoMovieEnginePhysics {
     return (
       input: Pick<
         IAutoMovieSamplePhysicalRecoveryGoal.IInput,
-        "point" | "velocity" | "seconds"
+        "point" | "velocity" | "time"
       >,
     ): IAutoMovieSamplePhysicalRecoveryGoal.IResult => {
-    const t: number = input.seconds;
+    const t: number = input.time;
     const ratio: number = Math.max(
       0,
       Math.min(1, (t - start) / duration),
@@ -8350,7 +8350,7 @@ export namespace AutoMovieEnginePhysics {
           landing: NonNullable<
             IAutoMoviePhysicalRecoveryState["landings"]
           >[number],
-        ): boolean => landing.seconds <= t,
+        ): boolean => landing.time <= t,
       ) ?? [];
     const root: IAutoMovieVector3 = landings.at(-1)?.rootOffset ?? {
       x: 0,
@@ -8370,8 +8370,8 @@ export namespace AutoMovieEnginePhysics {
           >[number],
         ): boolean =>
           handoff.bone === bone &&
-          handoff.seconds <= t &&
-          handoff.seconds >= (last?.seconds ?? -Infinity),
+          handoff.time <= t &&
+          handoff.time >= (last?.time ?? -Infinity),
       ) ?? false;
     const step: NonNullable<typeof state>["steps"][number] | undefined =
       state &&
@@ -8385,7 +8385,7 @@ export namespace AutoMovieEnginePhysics {
       active:
         !!step &&
         t <
-          (step.resolved?.seconds ??
+          (step.resolved?.time ??
             (swing(state)?.start === step.start
               ? Infinity
               : step.end)),
@@ -9185,7 +9185,7 @@ export namespace AutoMovieEnginePhysics {
       return {
         handle,
         other,
-        seconds: t,
+        time: t,
         point,
         normal,
         impulse,
@@ -9681,7 +9681,7 @@ export namespace AutoMovieEnginePhysics {
     const links: readonly IAutoMovieEnginePhysicalBinding.ILink[] =
       bound.links[at]!;
     const carriers: readonly number[] = bound.carriers[at]!;
-    const returnDuration: number = body.handoffSeconds ?? 0.2;
+    const returnDuration: number = body.handoffDuration ?? 0.2;
     const joints: readonly (IAdvancePhysicalOwnershipJoint | undefined)[] =
       segments.map((_, segment): IAdvancePhysicalOwnershipJoint | undefined => {
         const joint: IAutoMoviePhysicalJoint | undefined =
@@ -9787,7 +9787,7 @@ export namespace AutoMovieEnginePhysics {
           ownership.push({
             body: body.id,
             bone,
-            seconds: previousTime,
+            time: previousTime,
             kind: "dynamic",
           });
         }
@@ -9868,7 +9868,7 @@ export namespace AutoMovieEnginePhysics {
         ownership.push({
           body: body.id,
           bone,
-          seconds: previousTime,
+          time: previousTime,
           kind: "return",
           ...(joint === undefined ? {} : { stabilization: stabilized.angle }),
         });
@@ -10024,7 +10024,7 @@ export namespace AutoMovieEnginePhysics {
           ownership.push({
             body: body.id,
             bone,
-            seconds: t,
+            time: t,
             kind: "authored",
           });
         }
@@ -10536,7 +10536,7 @@ export namespace AutoMovieEnginePhysics {
       const interval: IAutoMoviePhysicalTargetInterval.IPlan = AutoMovieEnginePhysicalTargetInterval.plan({
         step: input.step,
         revision,
-        seconds: t,
+        time: t,
         rate,
         nativeRate,
         previous,
@@ -10720,7 +10720,7 @@ export namespace AutoMovieEnginePhysics {
         planned = AutoMovieEnginePhysicalTargetInterval.plan({
           step,
           revision,
-          seconds: t,
+          time: t,
           rate,
           nativeRate,
           previous: planned,
@@ -10846,7 +10846,7 @@ export namespace AutoMovieEnginePhysics {
       planned = AutoMovieEnginePhysicalTargetInterval.plan({
         step: input.step,
         revision: input.revision,
-        seconds: input.seconds,
+        time: input.seconds,
         rate,
         nativeRate,
         previous: planned,

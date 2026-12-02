@@ -55,8 +55,8 @@ export function prepareDryKneeSupport(
         window.part === "leftLowerLeg" ? "left" : "right";
       const bone: AutoMovieHumanoidBone = `${side}LowerLeg`;
       const names: readonly AutoMovieHumanoidBone[] = [bone];
-      const start: number = window.from * plan.duration;
-      const end: number = window.to * plan.duration;
+      const start: number = window.start * plan.end;
+      const end: number = window.end * plan.end;
       const support: IAutoMovieMotionHumanContactWindow.ISupport =
         window.support;
       if (support.kind === "ground") {
@@ -84,10 +84,10 @@ export function prepareDryKneeSupport(
         humanMaterialContactPrepare(
           context.prop(support.subject),
           support.point,
-          context.start,
+          context.offset,
         );
       if (site === undefined) return undefined;
-      const face: IHumanMaterialContactFace = site.at(context.start);
+      const face: IHumanMaterialContactFace = site.at(context.offset);
       const up: number = AutoMovieEngineQuaternion.rotateVectorY(
         face.frame.rotation,
         HUMAN_MATERIAL_CONTACT_NORMAL,
@@ -123,7 +123,7 @@ export function prepareDryKneeSupport(
     ...contacts.map((contact: IContact): number => contact.end),
   );
   const approach: number = Math.min(0.1, first);
-  const release: number = Math.min(0.1, plan.duration - last);
+  const release: number = Math.min(0.1, plan.end - last);
   const height: (t: number) => number[] = prepareHumanSampledTrajectory({
     from: first - approach,
     to: last + release,
@@ -228,8 +228,8 @@ export function prepareDryKneeSupport(
                 : "kneeRight";
           return {
             ...window,
-            from: from / plan.duration,
-            to: to / plan.duration,
+            start: from / plan.end,
+            end: to / plan.end,
             region,
             material: bearing,
           };
@@ -239,7 +239,7 @@ export function prepareDryKneeSupport(
   );
   const carrier: IHumanMaterialContactSite | undefined = contacts[0]?.site;
   const origin: IAutoMovieRigidTransform | undefined = carrier?.at(
-    context.start,
+    context.offset,
   ).frame;
   return {
     ...plan,
@@ -257,7 +257,7 @@ export function prepareDryKneeSupport(
         : carryHumanPosture(
             posture,
             origin,
-            carrier.at(context.start + t).frame,
+            carrier.at(context.offset + t).frame,
           );
     },
   };
@@ -268,7 +268,7 @@ export function prepareDryKneeSupport(
  */
 type Context = Pick<
   IAutoMovieMotionHumanActionContext,
-  "body" | "prop" | "start"
+  "body" | "prop" | "offset"
 >;
 
 /*

@@ -89,15 +89,15 @@ export namespace QuadrupedTimedRoute {
     if (route.kind === "plan" && route.trajectory.kind === "timed")
       route.trajectory.samples.forEach(
         (mark: AutoMovieArchetypeTrajectory.ISample, k: number): void => {
-          if (route.at(mark.seconds).speed !== 0) return;
+          if (route.at(mark.time).speed !== 0) return;
           for (const [label, sign] of [
             ["stop", -1],
             ["depart", 1],
           ] as const) {
-            const near: number = mark.seconds + sign * 1e-6;
+            const near: number = mark.time + sign * 1e-6;
             if (near < 0 || near > route.duration || route.at(near).speed === 0)
               continue;
-            let edge: number = mark.seconds;
+            let edge: number = mark.time;
             while (
               edge + sign * 0.01 >= 0 &&
               edge + sign * 0.01 <= route.duration &&
@@ -106,10 +106,10 @@ export namespace QuadrupedTimedRoute {
               edge += sign * 0.01;
             const span: number = Math.abs(
               route.at(edge + sign * 0.01).distance -
-                route.at(mark.seconds).distance,
+                route.at(mark.time).distance,
             );
             if (span > 0) ramp = Math.min(ramp, least ** 2 / (2 * span));
-            halts.push({ seconds: mark.seconds, label: `${label}${k}` });
+            halts.push({ time: mark.time, label: `${label}${k}` });
           }
         },
       );
@@ -125,7 +125,7 @@ export namespace QuadrupedTimedRoute {
             (
               halt: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
             ): boolean => halt.label.startsWith("depart"),
-          )!.seconds
+          )!.time
         : route.kind === "plan"
           ? route.when(0)
           : 0;
@@ -139,7 +139,7 @@ export namespace QuadrupedTimedRoute {
                 (
                   a: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
                   b: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
-                ): number => a.seconds - b.seconds,
+                ): number => a.time - b.time,
               ),
               legSpans: [{ from: 0, span: route.length, fastest: route.peak }],
 
@@ -183,8 +183,8 @@ export namespace QuadrupedTimedRoute {
           halts[k + 1]!.label.startsWith("depart")
         )
           holds.push({
-            start: halt.seconds,
-            duration: halts[k + 1]!.seconds - halt.seconds,
+            start: halt.time,
+            duration: halts[k + 1]!.time - halt.time,
           });
       },
     );

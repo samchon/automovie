@@ -141,7 +141,7 @@ export function standFootprints<Params>(
     params: { hold: 1 },
   });
   const standing: IAutoMovieMotionHumanPosture = stood.posture(0);
-  const settled: IAutoMovieMotionHumanPosture = stood.posture(stood.duration);
+  const settled: IAutoMovieMotionHumanPosture = stood.posture(stood.end);
   function placement(
     { yaw }: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieHumanLimbGoal,

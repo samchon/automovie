@@ -81,7 +81,7 @@ export function readGoals(
     const travel: number = (-sphere.radius - origin.z) / velocity.z;
     const seconds: number = flight.launch + travel;
     if (
-      seconds > film.duration ||
+      seconds > film.end ||
       seconds >= flight.end ||
       seconds >= (flight.supersededAt ?? Infinity) ||
       seconds >= (flight.capturedAt ?? Infinity)
@@ -102,7 +102,7 @@ export function readGoals(
         ball,
         goal: goal.subject,
         scorer: flight.source.subject,
-        seconds,
+        time: seconds,
         center,
       });
   }

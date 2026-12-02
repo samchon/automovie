@@ -90,8 +90,8 @@ export namespace AutoMovieMotionHumanSlot {
       site: props.site,
       role: props.role,
       holder,
-      from: props.phases.at(props.from),
-      to: props.to === "after" ? Infinity : props.phases.at(props.to),
+      start: props.phases.time(props.start),
+      end: props.end === "after" ? Infinity : props.phases.time(props.end),
     };
     return prepareHumanPart({ claims: [claimed] });
   }
@@ -143,7 +143,7 @@ export namespace AutoMovieMotionHumanSlot {
       AutoMovieEngineMotionFrame.prepareTransform(
         prepareHumanFrameScope(context)(),
         { type: "site", entity: props.entity, site: props.site },
-      )(context.start);
+      )(context.offset);
     if (props.posture === "seat") {
       const heading: Pick<
         IAutoMovieMotionHumanPosture,

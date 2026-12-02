@@ -60,10 +60,10 @@ export namespace IAutoMovieMotionHumanPrehension {
     duration: number;
 
     /** The wrist at a second of the transport (clamped to its span), metres. */
-    wrist(seconds: number): IAutoMovieVector3;
+    wrist(t: number): IAutoMovieVector3;
 
     /** The hand's world rotation at a second of the transport. */
-    turn(seconds: number): IAutoMovieQuaternion;
+    turn(t: number): IAutoMovieQuaternion;
   }
 
   /**

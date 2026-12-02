@@ -153,10 +153,10 @@ export namespace SwimStroke {
         { length: props.cycles },
         (_: unknown, i: number): IAutoMovieMotionEvent => ({
           name: `stroke${i + 1}`,
-          share: (i * period) / duration,
+          ratio: (i * period) / duration,
         }),
       ),
-      { name: "relax", share: 1 },
+      { name: "relax", ratio: 1 },
     ];
     /*
      * The actual time determines both the cyclic shape and the moving pin.
@@ -206,7 +206,7 @@ export namespace SwimStroke {
       );
     };
     const result: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events,
       contacts: [],
       posture,

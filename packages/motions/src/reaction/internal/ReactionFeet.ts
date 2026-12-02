@@ -366,8 +366,8 @@ export namespace ReactionFeet {
       ): IAutoMovieMotionHumanContactWindow => ({
         part,
         kind: "plant",
-        from: 0,
-        to: until,
+        start: 0,
+        end: until,
         support: { kind: "ground" },
       }),
     );

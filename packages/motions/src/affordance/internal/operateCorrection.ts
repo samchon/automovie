@@ -80,7 +80,7 @@ export function operateCorrection(
       window,
       clock.instants.map(
         (instant: IAutoMovieMotionClock["instants"][number]): number =>
-          instant.seconds,
+          instant.time,
       ),
       exact,
       {
@@ -92,8 +92,8 @@ export function operateCorrection(
   return {
     ...reachLean,
     channels: reachLean?.channels ?? [window.by === "trunk" ? "trunk" : "root"],
-    from: reachLean?.from ?? Math.max(0, window.from),
-    to: reachLean?.to ?? Math.min(duration, window.to),
+    start: reachLean?.start ?? Math.max(0, window.start),
+    end: reachLean?.end ?? Math.min(duration, window.end),
     write: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,

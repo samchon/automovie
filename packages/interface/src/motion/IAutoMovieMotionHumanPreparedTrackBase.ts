@@ -3,10 +3,10 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHuman
 /** What every prepared track holds: its window and its weights. */
 export interface IAutoMovieMotionHumanPreparedTrackBase {
   /** The action second it starts to write. */
-  from: number;
+  start: number;
 
   /** The action second it stops. */
-  to: number;
+  end: number;
 
   /** Its weight over the motion beneath, width 1; 1 when absent. */
   weight?: IAutoMovieMotionHumanPreparedCurve;

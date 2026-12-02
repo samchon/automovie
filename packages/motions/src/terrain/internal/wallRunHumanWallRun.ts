@@ -191,15 +191,15 @@ function act(
   }
   const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = [
     // Both feet where they stand, so the step in is a swing, not a slide.
-    { at: at("set"), holds: [floor(lead), floor(trail)] },
+    { time: at("set"), holds: [floor(lead), floor(trail)] },
     // The take-off foot steps in to the wall, where the wall step reaches.
     {
-      at: at("approach"),
+      time: at("approach"),
       holds: [floor(lead), takeOff],
       prefer: STEPPING,
     },
     {
-      at: at("wallStep"),
+      time: at("wallStep"),
       holds: [onFace(lead, wall.floor + first), takeOff],
       prefer: STEPPING,
     },
@@ -245,7 +245,7 @@ function act(
       // The push off lets both feet go before the hands catch the top: the
       // catch is taken in flight.
       {
-        at: at("catch"),
+        time: at("catch"),
         holds: [hand("left"), hand("right")],
         free: [
           { type: "foot", side: "left" },
@@ -254,7 +254,7 @@ function act(
         prefer: HANGING,
       },
       {
-        at: at("catHang"),
+        time: at("catHang"),
         holds: [onFace(lead, hang), onFace(trail, hang), hand("left"), hand("right")],
         prefer: CAT,
       },
@@ -264,8 +264,8 @@ function act(
     parts.push(
       AutoMovieMotionHumanFlight.arc(context, {
         phases,
-        from: "wallStep",
-        to: "catch",
+        start: "wallStep",
+        end: "catch",
       }),
     );
   }

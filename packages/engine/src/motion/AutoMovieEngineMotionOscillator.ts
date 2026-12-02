@@ -29,7 +29,7 @@ export namespace AutoMovieEngineMotionOscillator {
    *   negative.
    */
   export function prepareAdvance(
-    props: Omit<IAutoMovieMotionOscillator.IAdvance, "seconds">,
+    props: Omit<IAutoMovieMotionOscillator.IAdvance, "time">,
   ): (t: number) => IAutoMovieMotionOscillator.IState {
     const w: number = omega(props);
     const { state, damping } = props;
@@ -101,7 +101,7 @@ export namespace AutoMovieEngineMotionOscillator {
           ? 1 / w
           : turning(w, zeta);
     return {
-      seconds: t,
+      time: t,
       reach: dampedOscillator(UNIT, ZERO, ZERO, w, zeta, t).value.x,
     };
   }

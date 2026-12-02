@@ -77,7 +77,7 @@ export namespace HumanMountOffSupports {
     context: Context,
     off: (side: AutoMovieHumanSide) => number,
   ): Partial<Record<AutoMovieHumanSide, IFoot>> {
-    const { body, entry, start }: Context = context;
+    const { body, entry, offset: start }: Context = context;
     const held: IAutoMovieMotionHumanEntryState.ISupport[] = [];
     const requested: AutoMovieHumanoidBone[] = [];
     for (const side of ["left", "right"] as const) {
@@ -373,6 +373,6 @@ export namespace HumanMountOffSupports {
    */
   type Context = Pick<
     IAutoMovieMotionHumanActionContext,
-    "body" | "entry" | "prop" | "start"
+    "body" | "entry" | "prop" | "offset"
   >;
 }

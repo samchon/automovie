@@ -102,13 +102,13 @@ function act(
         { name: "retreatStart", length: p.timing.retreat },
       ],
     });
-  if (phases.duration > 10)
+  if (phases.end > 10)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "timing",
-      value: phases.duration,
+      value: phases.end,
       feasible: { kind: "range", minimum: null, maximum: 10, unit: "s" },
-      reason: `the pour lasts ${phases.duration.toFixed(2)} s at this tempo, more than 10 s`,
+      reason: `the pour lasts ${phases.end.toFixed(2)} s at this tempo, more than 10 s`,
       fix: "shorten the stages",
     });
 
@@ -149,8 +149,8 @@ function act(
         phases,
         prop: p.source,
         sides: [side],
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
       }),
     ],
   };
@@ -170,24 +170,24 @@ function act(
  */
 function prepareLiquid(
   params: IAutoMovieMotionHumanPour.IParams,
-  plan: Pick<IAutoMovieMotionHumanActionPlan, "duration" | "events">,
+  plan: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events">,
 ): (t: number) => IAutoMovieMotionHumanPour.ILiquid {
   volumes(params);
   const share = (name: string): number | null =>
     plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )?.share ?? null;
+    )?.ratio ?? null;
   const from: number | null = share("flowStart");
   const to: number | null = share("flowEnd");
   const flow: IFlow | undefined =
-    plan.duration <= 0 ||
+    plan.end <= 0 ||
     from === null ||
     to === null ||
     from < 0 ||
     to <= from ||
     to > 1
       ? undefined
-      : { start: plan.duration * from, end: plan.duration * to };
+      : { start: plan.end * from, end: plan.end * to };
   const length: number | undefined =
     flow === undefined ? undefined : flow.end - flow.start;
   const room: number = params.capacityMl - params.targetMl;

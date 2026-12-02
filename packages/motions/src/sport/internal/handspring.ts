@@ -404,21 +404,21 @@ export namespace handspring {
         (part: OverContactsPart): IAutoMovieMotionHumanContactWindow => ({
           part,
           kind: "plant",
-          from: touchdown / duration,
-          to: 1,
+          start: touchdown / duration,
+          end: 1,
           support: landingSurface?.support ?? ground,
         }),
       ),
     ];
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", share: ratio(down.angle) },
-      { name: "release", share: support / duration },
-      { name: "touchdown", share: touchdown / duration },
-      { name: "settled", share: settled / duration },
-      { name: "relax", share: 1 },
+      { name: "handsDown", ratio: ratio(down.angle) },
+      { name: "release", ratio: support / duration },
+      { name: "touchdown", ratio: touchdown / duration },
+      { name: "settled", ratio: settled / duration },
+      { name: "relax", ratio: 1 },
     ];
     const result: IAutoMovieMotionHumanActionPlan = {
-      duration,
+      end: duration,
       events,
       contacts,
       contact: "touchdown",

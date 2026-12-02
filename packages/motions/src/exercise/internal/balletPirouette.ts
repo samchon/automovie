@@ -377,7 +377,7 @@ export namespace balletPirouette {
       leave: number,
     ): IAutoMovieMotionHumanDanceFootKey {
       return {
-        at: 0,
+        time: 0,
         leave,
         place: {
           ankle: context.entry.feet[side].ankle,
@@ -390,7 +390,7 @@ export namespace balletPirouette {
     const supportingKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       stood(supporting, 0.05 * set),
       {
-        at: 0.45 * set,
+        time: 0.45 * set,
         leave: end,
         place: fourth[supporting],
         bears: true,
@@ -401,14 +401,14 @@ export namespace balletPirouette {
     const workingKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       stood(working, 0.55 * set),
       {
-        at: 0.95 * set,
+        time: 0.95 * set,
         leave: prepared,
         place: fourth[working],
         bears: true,
         clearance,
       },
       {
-        at: risen,
+        time: risen,
         leave: turned,
         place: retire(risen),
         bears: false,
@@ -416,7 +416,7 @@ export namespace balletPirouette {
         hold: retire,
       },
       {
-        at: landed,
+        time: landed,
         leave: end,
         place: fourth[working],
         bears: true,
@@ -424,17 +424,17 @@ export namespace balletPirouette {
       },
     ];
     return {
-      duration: end,
+      end: end,
       left: supporting === "left" ? supportingKeys : workingKeys,
       right: supporting === "left" ? workingKeys : supportingKeys,
       hips,
       yaw,
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
       instants: [
-        { name: "prepare", seconds: prepared },
-        { name: "turn", seconds: risen },
-        { name: "land", seconds: turned },
-        { name: "relax", seconds: landed },
+        { name: "prepare", time: prepared },
+        { name: "turn", time: risen },
+        { name: "land", time: turned },
+        { name: "relax", time: landed },
       ],
     };
   }

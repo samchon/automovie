@@ -62,7 +62,7 @@ export function planHumanHang(
   }
   // The last stance holds to the phases' end as one more stance on the same
   // holds, so the support law's own clock lasts the phases.
-  const rest: number = props.phases.duration - end;
+  const rest: number = props.phases.end - end;
   const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
   return frictional(
     context,
@@ -78,7 +78,7 @@ export function planHumanHang(
           const place: IStaged | undefined = stagedAt(staged, target.point);
           if (place === undefined) return context.aim(target, t);
           const frame: IAutoMovieRigidTransform = place.frame(
-            t - context.start,
+            t - context.offset,
           );
           return {
             point: frame.position,
@@ -100,7 +100,7 @@ export function planHumanHang(
                         kind: contact.kind,
                       }),
                     ),
-                    seconds: rest,
+                    duration: rest,
                     event: HELD,
                     ...(last.prefer === undefined
                       ? {}
@@ -163,12 +163,12 @@ function stanced(
   const staged: IStaged[] = [];
   let opened: number = 0;
   for (const [i, stance] of props.stances.entries()) {
-    const at: number = props.phases.at(stance.at);
+    const at: number = props.phases.time(stance.time);
     if (!(at > opened))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `stances[${i}].at`,
-        value: stance.at,
+        value: stance.time,
         feasible: {
           kind: "range",
           minimum: opened,
@@ -176,7 +176,7 @@ function stanced(
           unit: "s",
           open: "minimum",
         },
-        reason: `"${stance.at}" falls at ${at.toFixed(3)} s, not after ${opened.toFixed(3)} s`,
+        reason: `"${stance.time}" falls at ${at.toFixed(3)} s, not after ${opened.toFixed(3)} s`,
         fix: "order the stances by their instants",
       });
     if (stance.holds.length === 0)
@@ -196,8 +196,8 @@ function stanced(
       contacts: holds.map(
         ({ contact }: IHeld): IAutoMovieMotionHumanSupport.IContact => contact,
       ),
-      seconds: at - opened,
-      event: stance.at,
+      duration: at - opened,
+      event: stance.time,
       ...(stance.free === undefined
         ? {}
         : { free: stance.free.map(holdPart) }),
@@ -304,7 +304,7 @@ function bracedStances(
     )
       return null;
     out.push({
-      time: props.phases.at(stance.at),
+      time: props.phases.time(stance.time),
       holds: { leftHand, rightHand, leftFoot, rightFoot },
     });
   }
@@ -422,7 +422,7 @@ function frictional(
             ? []
             : [
                 {
-                  time: props.phases.at(stance.at),
+                  time: props.phases.time(stance.time),
                   part: holdPart(hold.effector),
                   bone: frictionBone(hold.effector),
                   friction: hold.friction,
@@ -439,13 +439,13 @@ function frictional(
   // effector's force.
   const gripped: number = plan.contacts.reduce(
     (least: number, window: IAutoMovieMotionHumanContactWindow): number =>
-      window.kind === "grip" ? Math.min(least, window.from) : least,
+      window.kind === "grip" ? Math.min(least, window.start) : least,
     1,
   );
   for (const window of plan.contacts) {
-    if (window.kind === "grip" || window.from >= gripped) continue;
+    if (window.kind === "grip" || window.start >= gripped) continue;
     const middle: number =
-      ((window.from + Math.min(window.to, gripped)) / 2) * plan.duration;
+      ((window.start + Math.min(window.end, gripped)) / 2) * plan.duration;
     // The rubbing hold this window bears: its part's, stanced nearest.
     const own: IRubbing | undefined = rubbing.reduce(
       (

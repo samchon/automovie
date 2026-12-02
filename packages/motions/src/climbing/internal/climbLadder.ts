@@ -197,7 +197,7 @@ export namespace climbLadder {
       level: readonly number[],
     ): IAutoMovieMotionHumanBase.IHangStance<string> {
       return {
-        at: arrival === arrivals.at(-1) ? "end" : arrival,
+        time: arrival === arrivals.at(-1) ? "end" : arrival,
         holds: ORDER.map(
           (
             limb: IAutoMovieMotionHumanClimbLadder.Limb,

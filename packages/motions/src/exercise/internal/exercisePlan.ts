@@ -57,25 +57,25 @@ export function exercisePlan(
     p.count ?? 3,
   );
   const tempo: IAutoMovieMotionHumanExercise.ITempo = p.tempo ?? {
-    eccentricSeconds: 2,
-    bottomPauseSeconds: 0,
-    concentricSeconds: 1,
+    eccentricDuration: 2,
+    bottomPauseDuration: 0,
+    concentricDuration: 1,
   };
   const eccentricSeconds: number = AutoMovieMotionHumanRefusal.Bound.least(
     "tempo",
-    tempo.eccentricSeconds,
+    tempo.eccentricDuration,
     0,
     "s",
   );
   const bottomPauseSeconds: number = AutoMovieMotionHumanRefusal.Bound.least(
     "tempo",
-    tempo.bottomPauseSeconds,
+    tempo.bottomPauseDuration,
     0,
     "s",
   );
   const concentricSeconds: number = AutoMovieMotionHumanRefusal.Bound.least(
     "tempo",
-    tempo.concentricSeconds,
+    tempo.concentricDuration,
     0,
     "s",
   );
@@ -87,18 +87,18 @@ export function exercisePlan(
   const timed: IAutoMovieMotionClock = motionClockSequence([
     ...motionClockRepeat(
       [
-        { name: "eccentricStart", seconds: eccentricSeconds },
-        { name: "bottom", seconds: bottomPauseSeconds },
-        { name: "concentricStart", seconds: concentricSeconds },
-        { name: "top", seconds: top },
+        { name: "eccentricStart", duration: eccentricSeconds },
+        { name: "bottom", duration: bottomPauseSeconds },
+        { name: "concentricStart", duration: concentricSeconds },
+        { name: "top", duration: top },
       ],
       reps,
     ),
   ]);
   const clock: IAutoMovieMotionClock = motionMannerTime(
-    motionClock(timed.duration, [
+    motionClock(timed.end, [
       ...timed.instants,
-      { name: "relax", seconds: timed.duration },
+      { name: "relax", time: timed.end },
     ]),
     modifiers,
     { holds: [] },
@@ -155,7 +155,7 @@ export function exercisePlan(
   // the duration: it bears from the start, between its moves and to the
   // end, a window of no length left out.
   function ratioOf(instant: string): number {
-    return clock.at(instant) / clock.duration;
+    return clock.time(instant) / clock.end;
   }
   function plant(
     part: PlanPlantPart,
@@ -168,8 +168,8 @@ export function exercisePlan(
         windows.push({
           part,
           kind: "plant",
-          from,
-          to: start,
+          start: from,
+          end: start,
           support: { kind: "ground" },
         });
       from = Math.max(from, end);
@@ -191,8 +191,8 @@ export function exercisePlan(
     return {
       channels: ["root"],
       reads: ["root"],
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
@@ -206,9 +206,9 @@ export function exercisePlan(
   const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
     p,
     p.kind === "squat" ? { balance: { by: "hips" } } : {},
-    context.start,
+    context.offset,
     clock,
-    context.instant,
+    context.time,
   );
   if (window !== null && p.kind !== "squat")
     HumanPhysics.unsupported(
@@ -274,7 +274,7 @@ export function exercisePlan(
         lead,
         any,
         extent: modifiers.extent,
-        duration: clock.duration,
+        duration: clock.end,
       });
       primitives.push(...lunge.primitives);
       contacts.push(...lunge.contacts);
@@ -340,8 +340,8 @@ export function exercisePlan(
           placeHumanLeg({
             body,
             side,
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             placement: (
               _: IAutoMovieMotionHumanPosture,
               t: number,
@@ -403,8 +403,8 @@ export function exercisePlan(
           placeHumanLeg({
             body,
             side,
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             placement: (
               _: IAutoMovieMotionHumanPosture,
               t: number,
@@ -426,7 +426,7 @@ export function exercisePlan(
             body,
             side,
             from: 0,
-            to: clock.duration,
+            to: clock.end,
             rest: humanArmAnglesAngles(context.entry.pose, side),
             weight: any,
             place: (posture: IAutoMovieMotionHumanPosture) => ({
@@ -458,7 +458,7 @@ export function exercisePlan(
     }
   }
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: humanBaseStill(clock.duration, entry, contacts),
+    base: humanBaseStill(clock.end, entry, contacts),
     clock,
     primitives,
   });

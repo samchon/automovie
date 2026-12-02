@@ -18,17 +18,17 @@ export namespace IAutoMovieMotionHumanJoints {
     channels: readonly AutoMovieMotionHumanChannel[];
 
     /** Seconds since the action's start from which the angles are added. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the angles are added. */
-    to: number;
+    end: number;
 
     /**
      * The angles added to what the posture holds.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns Degrees by bone; every bone belongs to one of the channels.
      */
-    delta(seconds: number): IAutoMovieMotionHumanJoints.Angles;
+    delta(t: number): IAutoMovieMotionHumanJoints.Angles;
   }
 }

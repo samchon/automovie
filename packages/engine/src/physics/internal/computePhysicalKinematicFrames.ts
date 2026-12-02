@@ -35,7 +35,7 @@ export async function computePhysicalKinematicFrames(
       cache.ownership.push({
         body: body.id,
         bone: segment.bone,
-        seconds: 0,
+        time: 0,
         kind: "authored",
       });
   const geometry:

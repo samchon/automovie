@@ -100,7 +100,7 @@ export function prepareHumanBoardHandoverStill(
     )
       return false;
     const resting: ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> =
-      colliders(other.bones(context.start + time, segments));
+      colliders(other.bones(context.offset + time, segments));
     return humanArmPlannedStands(
       context.body,
       {

@@ -20,7 +20,7 @@ export namespace IAutoMovieMotionHumanGroup {
     formation?: IAutoMovieMotionHumanFormation;
 
     /** The film second the station is kept until; to the end when absent. */
-    until?: number;
+    end?: number;
   }
 
   /** Members walking or running to goals without colliding. */
@@ -38,7 +38,7 @@ export namespace IAutoMovieMotionHumanGroup {
     start: number;
 
     /** The film second the steering ends, after `start`. */
-    until: number;
+    end: number;
 
     /** When each member sets out after `start`; `reaction` when absent. */
     latency?: IAutoMovieMotionHumanResponse.Latency;
@@ -70,10 +70,10 @@ export namespace IAutoMovieMotionHumanGroup {
     exit: IAutoMovieVector3;
 
     /** The film second the head leaves. */
-    at: number;
+    time: number;
 
     /** Seconds each member waits after the one ahead leaves; 0 when absent. */
-    wait?: number;
+    delay?: number;
   }
 
   /** One member's move along a queue or a manoeuvre. */
@@ -82,7 +82,7 @@ export namespace IAutoMovieMotionHumanGroup {
     member: number;
 
     /** The film second it sets out. */
-    at: number;
+    time: number;
 
     /** Points it passes, world metres, the last where it stops. */
     path: readonly IAutoMovieVector3[];
@@ -103,7 +103,7 @@ export namespace IAutoMovieMotionHumanGroup {
     direction: IAutoMovieVector3;
 
     /** The film second it starts. */
-    at: number;
+    time: number;
 
     /** Metres per second; 12 when absent (Farkas, Helbing and Vicsek 2002). */
     speed?: number;
@@ -133,10 +133,10 @@ export namespace IAutoMovieMotionHumanGroup {
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble;
 
     /** The film second the first member claps. */
-    from: number;
+    start: number;
 
     /** The film second the last member stops. */
-    until: number;
+    end: number;
 
     /**
      * How far the claps fall into step, from 0, each alone, to 1, all on one

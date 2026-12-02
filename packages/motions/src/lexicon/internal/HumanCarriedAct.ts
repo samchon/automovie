@@ -218,14 +218,14 @@ function window(
   phases: IAutoMovieMotionHumanPhases<Instant>,
 ): Pick<
   IAutoMovieMotionHumanBearing.ICouple<Instant>,
-  "phases" | "from" | "to" | "reach" | "back"
+  "phases" | "start" | "end" | "reach" | "back"
 > {
   return {
     phases,
-    from: "held",
-    to: "setDown",
-    ...(phases.at("held") > phases.at("start") ? { reach: "start" } : {}),
-    ...(phases.at("end") > phases.at("setDown") ? { back: "end" } : {}),
+    start: "held",
+    end: "setDown",
+    ...(phases.time("held") > phases.time("start") ? { reach: "start" } : {}),
+    ...(phases.time("end") > phases.time("setDown") ? { back: "end" } : {}),
   };
 }
 

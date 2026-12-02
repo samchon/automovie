@@ -28,10 +28,10 @@ export namespace IAutoMovieMotionHumanWarp {
     point?: IAutoMovieMotionFrameTargetLink;
 
     /** The instant the warp opens. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the motion lands on the target. */
-    at: Instant;
+    time: Instant;
 
     /** How the displacement is applied; `displace` when absent. */
     mode?: IAutoMovieMotionWarp.Mode;
@@ -58,10 +58,10 @@ export namespace IAutoMovieMotionHumanWarp {
     target: IAutoMovieMotionFrameTarget;
 
     /** The instant the warp opens. */
-    from: Instant;
+    start: Instant;
 
     /** The instant the path meets the target. */
-    at: Instant;
+    time: Instant;
 
     /** The frame the displacement is added in; `world` when absent. */
     frame?: "world" | "root" | "shoulder";

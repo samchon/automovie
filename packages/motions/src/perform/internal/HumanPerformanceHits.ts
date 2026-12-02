@@ -109,7 +109,7 @@ export namespace HumanPerformanceHits {
       (
         strike: IAutoMovieMotionHumanPerformanceState.IStrike,
       ): IAutoMovieInteractionEvent => {
-        const t: number = strike.seconds;
+        const t: number = strike.time;
         const striker: IAutoMovieMotionHumanSegment.IPerson =
           HumanPerformanceRead.person(self, strike.subject);
         const swept: IHumanSweptWeapon = prepareSweepHumanWeapon(
@@ -168,7 +168,7 @@ export namespace HumanPerformanceHits {
   ): IAutoMovieInteractionEvent[] {
     const out: IAutoMovieInteractionEvent[] = [];
     for (const blast of self.blasts) {
-      const t: number = HumanPerformanceLayers.instant(self, blast.at);
+      const t: number = HumanPerformanceLayers.instant(self, blast.time);
       for (const { subject, nearest } of people) {
         const struck: IPersonResult = nearest(t, blast.point, blast.point);
         if (struck.distance > blast.radius) continue;
@@ -260,7 +260,7 @@ export namespace HumanPerformanceHits {
             exit:
               next === undefined
                 ? { x: 0, y: 0, z: 0 }
-                : next.at(next.from).velocity,
+                : next.at(next.start).velocity,
           });
 
           // The outgoing leg's end carries the next impact on the launch clock.

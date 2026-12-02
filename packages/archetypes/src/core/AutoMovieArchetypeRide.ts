@@ -430,8 +430,8 @@ export namespace AutoMovieArchetypeRide {
           };
         },
         x0: front === null ? [yaw] : [yaw, yaw],
-        t0: 0,
-        t1: end,
+        start: 0,
+        end: end,
       });
     })();
 

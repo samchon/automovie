@@ -46,7 +46,7 @@ export namespace IAutoMovieMarkContacts {
      * timestamp (with 1e-9-second lookup tolerance) until, but not including,
      * timestamp plus duration.
      */
-    seconds: number;
+    time: number;
     /**
      * Arrow length per newton of mean force, metres/newton; markContacts
      * rejects nonpositive values.

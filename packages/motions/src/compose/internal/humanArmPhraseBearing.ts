@@ -29,8 +29,8 @@ export function humanArmPhraseBearing(
         {
           part: `${props.side}Hand`,
           kind: props.contact.kind,
-          from: props.clock.at(start) / props.clock.duration,
-          to: props.clock.at(end) / props.clock.duration,
+          start: props.clock.time(start) / props.clock.end,
+          end: props.clock.time(end) / props.clock.end,
           support: props.contact.support,
         },
       ];

@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
  * extrapolated offset; negative seconds read the rest state.
  */
 export function prepareHumanForceExchangeDrawn(
-  props: Omit<IAutoMovieMotionHumanForce.IDrawnProps, "seconds">,
+  props: Omit<IAutoMovieMotionHumanForce.IDrawnProps, "time">,
 ): (t: number) => IAutoMovieMotionHumanForce.IDrawnResult {
   const w: number = props.frequency;
   const a: number = props.force / (props.mass * w * w);

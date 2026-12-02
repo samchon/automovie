@@ -141,7 +141,7 @@ export function walkLocomote(
       gait,
       ...walkStationCadenced(context, gait, speed * share * weary),
     });
-  const duration: number = steps.duration;
+  const duration: number = steps.end;
   const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);
 
@@ -231,7 +231,7 @@ export function walkLocomote(
     duration,
   );
   const planned: IWalkStationPlan = {
-    duration,
+    end: duration,
     events,
     contacts: [...contacts, ...walkPoleCarriageGrips(poles)],
     ...(poles.length === 0

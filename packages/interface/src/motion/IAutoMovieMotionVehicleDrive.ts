@@ -35,10 +35,10 @@ export namespace IAutoMovieMotionVehicleDrive {
      * sets the tyres and struts on, or the water a hull floats on, such as a
      * sea sampled at that second. The trajectory's own height when absent.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns The surface then.
      */
-    surface?: (seconds: number) => IAutoMovieMotionGround;
+    surface?: (t: number) => IAutoMovieMotionGround;
 
     /**
      * Stretches a chain drive freewheels, in trajectory metres, increasing and not
@@ -106,10 +106,10 @@ export namespace IAutoMovieMotionVehicleDrive {
      * The film second the tow begins: the towed vehicle starts straight behind
      * the leader, its drawbar along the leader's heading then.
      */
-    from: number;
+    start: number;
 
     /** The film second the tow ends, after `from`; it holds its last pose after. */
-    to: number;
+    end: number;
   }
 
   /** A stretch an `ackermann` vehicle slides along. */

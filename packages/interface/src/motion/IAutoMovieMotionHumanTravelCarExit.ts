@@ -35,7 +35,7 @@ export namespace IAutoMovieMotionHumanTravelCarExit {
      * before tempo scaling. Positive. No natural value is defined: choose it
      * for the beat (provisional, missing).
      */
-    turnSeconds: number;
+    turnDuration: number;
 
     /** Gap from the sill and jambs, metres. Nonnegative. */
     clearance: number;

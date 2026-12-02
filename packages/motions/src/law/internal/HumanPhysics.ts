@@ -129,7 +129,7 @@ export namespace HumanPhysics {
   /*
    * The duration and named events a correction can read from its clock.
    */
-  export type IClock = Pick<IAutoMovieMotionClock, "duration" | "events">;
+  export type IClock = Pick<IAutoMovieMotionClock, "end" | "events">;
 
   /*
    * Name the requested part when the action cannot balance it on its actual
@@ -287,7 +287,7 @@ export namespace HumanPhysics {
     clock: IClock,
     resolve?: IAutoMovieMotionHumanActionContext.Instant,
   ): IAutoMovieMotionHumanBalance.Window {
-    const timing: ITiming = { duration: clock.duration, events: [] };
+    const timing: ITiming = { end: clock.end, events: [] };
     return prepareWindow(
       shift(params, law),
       offset,
@@ -306,13 +306,13 @@ export namespace HumanPhysics {
     window: IAutoMovieMotionHumanBalance.Window,
   ): (t: number) => number {
     if (window === null) return (): number => 0;
-    const { from: start, to: end, phase, weight }: NonNullable<IAutoMovieMotionHumanBalance.Window> =
+    const { start: start, end: end, phase, weight }: NonNullable<IAutoMovieMotionHumanBalance.Window> =
       window;
     const rise: number = window.ramp.in;
     const fall: number = window.ramp.out;
     return (t: number): number => {
       if (t < start || end <= t) return 0;
-      if (phase !== undefined && (t < phase.from || phase.to <= t)) return 0;
+      if (phase !== undefined && (t < phase.start || phase.end <= t)) return 0;
       const into: number = t - start;
       const out: number = end - t;
       if (into < rise)
@@ -340,8 +340,8 @@ export namespace HumanPhysics {
     const weightAt: (t: number) => number = prepareWeightAt(window);
     return (start: number, end: number): boolean => {
       const shared: { start: number; end: number } = {
-        start: Math.max(start, requested.from, window.from),
-        end: Math.min(end, requested.to, window.to),
+        start: Math.max(start, requested.start, window.start),
+        end: Math.min(end, requested.end, window.end),
       };
       return (
         shared.start < shared.end ||
@@ -368,10 +368,10 @@ export namespace HumanPhysics {
     ): IAutoMovieMotionHumanBalance.Window => {
       if (!intersects(start, end)) return null;
       const phase: IAutoMovieMotionHumanBalance.IInterval = {
-        from: Math.max(requested.from, start),
-        to: Math.min(requested.to, end),
+        start: Math.max(requested.start, start),
+        end: Math.min(requested.end, end),
       };
-      return phase.from === window.from && phase.to === window.to
+      return phase.start === window.start && phase.end === window.end
         ? window
         : { ...window, phase };
     };
@@ -412,8 +412,8 @@ export namespace HumanPhysics {
     const staged: boolean = span.law?.physical === true;
     const window: IAutoMovieMotionHumanBalance.Window | undefined =
       span.plan.balanceWindow;
-    const start: number = span.entryTime - span.start;
-    const end: number = span.end - span.start;
+    const start: number = span.entryTime - span.offset;
+    const end: number = span.end - span.offset;
     const weightAt: (t: number) => number = prepareWeightAt(window ?? null);
     return {
       any:
@@ -422,19 +422,19 @@ export namespace HumanPhysics {
           : (staged &&
               (physical === undefined ||
                 (physical !== null &&
-                  physical.from < end &&
-                  start < physical.to))) ||
+                  physical.start < end &&
+                  start < physical.end))) ||
             (window !== undefined && prepareIntersects(window)(start, end)),
       at: (t: number): boolean => {
         if (t < span.entryTime || span.end <= t) return false;
         if (span.physical !== undefined) return span.physical;
-        const local: number = t - span.start;
+        const local: number = t - span.offset;
         if (
           staged &&
           (physical === undefined ||
             (physical !== null &&
-              physical.from <= local &&
-              local < physical.to))
+              physical.start <= local &&
+              local < physical.end))
         )
           return true;
         return weightAt(local) > 0;
@@ -475,8 +475,8 @@ export namespace HumanPhysics {
     const result: IJudgedInterval[] = [];
     for (const local of [physical, balance?.phase ?? balance]) {
       if (local === null || local === undefined) continue;
-      const start: number = Math.max(span.entryTime, span.start + local.from);
-      const end: number = Math.min(span.end, span.start + local.to);
+      const start: number = Math.max(span.entryTime, span.offset + local.start);
+      const end: number = Math.min(span.end, span.offset + local.end);
       if (start <= end) result.push({ start, end });
     }
     return result;
@@ -520,6 +520,6 @@ function prepareWindow(
       : closing.read(events ?? clockEvents?.() ?? timing.events);
   if (end < start)
     throw HumanPhysicsInvalid("to", end, "end at or after the opening bound");
-  if (end < 0 || timing.duration < start) return null;
+  if (end < 0 || timing.end < start) return null;
   return HumanPhysicsAdmitWindow(active, start, end);
 }

@@ -89,7 +89,7 @@ export namespace AutoMovieEngineSchedulePlace {
       context,
     );
     const length: number =
-      cut === undefined ? timing.duration : cut.share * timing.duration;
+      cut === undefined ? timing.duration : cut.ratio * timing.duration;
     // The index is read after the timing, since a law's demand may have
     // placed another part's entries meanwhile (`IAutoMovieScheduleContext.demand`).
     const draft: IAutoMovieScheduleEntry = {
@@ -98,9 +98,9 @@ export namespace AutoMovieEngineSchedulePlace {
       intent,
       start,
       ...(contact === undefined ||
-      (cut !== undefined && contact.share > cut.share)
+      (cut !== undefined && contact.ratio > cut.ratio)
         ? {}
-        : { contact: start + contact.share * timing.duration }),
+        : { contact: start + contact.ratio * timing.duration }),
       end: start + length,
       ...(cut === undefined ? {} : { cut }),
       ...(timing.events === undefined
@@ -111,7 +111,7 @@ export namespace AutoMovieEngineSchedulePlace {
                 e: IAutoMovieMotionEvent,
               ): { name: string; seconds: number } => ({
                 name: e.name,
-                seconds: start + e.share * timing.duration,
+                seconds: start + e.ratio * timing.duration,
               }),
             ),
           }),

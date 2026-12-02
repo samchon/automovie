@@ -41,7 +41,7 @@ export function poleVaultTakeoffFrame(
     );
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const raw: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
-    takeoff.seconds,
+    takeoff.duration,
     undefined,
     projection,
   );

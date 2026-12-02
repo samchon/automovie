@@ -350,7 +350,7 @@ export namespace HumanMountedPaths {
       subject: on,
     };
     if (part === "leftHand" || part === "rightHand")
-      return { part, kind: "grip", from: 0, to: 1, support };
+      return { part, kind: "grip", start: 0, end: 1, support };
     // A sole on a named stirrup rides the stirrup's own frame, which swings
     // on the moving horse, not the horse's; the ball is what bears on the
     // tread, the point a leg aid turns the foot about, so it is the contact.
@@ -358,8 +358,8 @@ export namespace HumanMountedPaths {
       return {
         part,
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support:
           point === undefined ? support : { kind: "prop", subject: on, point },
         socket: "ball",
@@ -368,8 +368,8 @@ export namespace HumanMountedPaths {
       return {
         part: "leftLowerLeg",
         kind: "bear",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support,
         region: "kneeLeft",
       };
@@ -377,12 +377,12 @@ export namespace HumanMountedPaths {
       return {
         part: "rightLowerLeg",
         kind: "bear",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support,
         region: "kneeRight",
       };
-    return { part: "rightUpperLeg", kind: "bear", from: 0, to: 1, support };
+    return { part: "rightUpperLeg", kind: "bear", start: 0, end: 1, support };
   }
 
   /*

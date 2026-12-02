@@ -147,7 +147,7 @@ export namespace HumanMountOff {
         ? HumanMountOffSupports.prepareMaterial(
             context.prop(seat.support.subject),
             seat.support.point,
-            context.start,
+            context.offset,
             seatOff,
             {
               position: entry.pose.root?.translation ?? entry.posture.root,
@@ -469,15 +469,15 @@ export namespace HumanMountOff {
     );
 
     const contacts: IAutoMovieMotionHumanContactWindow[] =
-      seat === undefined ? [] : [{ ...seat, from: 0, to: seatOff / duration }];
+      seat === undefined ? [] : [{ ...seat, start: 0, end: seatOff / duration }];
     for (const side of ["left", "right"] as const) {
       const part: PlanPart = `${side}Foot`;
       if (entry.feet[side].planted)
         contacts.push({
           part,
           kind: "plant",
-          from: 0,
-          to: flight[side][0] / duration,
+          start: 0,
+          end: flight[side][0] / duration,
           // The foot bears where the entry held it, a stirrup or a rest,
           // under its ball.
           support: HumanSupportFrame.contact(context, part),
@@ -486,8 +486,8 @@ export namespace HumanMountOff {
       contacts.push({
         part,
         kind: "plant",
-        from: flight[side][1] / duration,
-        to: 1,
+        start: flight[side][1] / duration,
+        end: 1,
         // It lands on the floor under the seat, at that floor's height.
         support: { kind: "ground", height: under.origin.y },
       });
@@ -696,10 +696,10 @@ export namespace HumanMountOff {
     const swung: IAutoMovieMotionHumanActionPlan = HumanSwungLeg.plan(
       body,
       {
-        duration,
+        end: duration,
         events: [
-          { name: "seatOff", share: seatOff / duration },
-          { name: "standing", share: standing / duration },
+          { name: "seatOff", ratio: seatOff / duration },
+          { name: "standing", ratio: standing / duration },
         ],
         contacts,
         base: { kind: "standing" },
@@ -833,7 +833,7 @@ export namespace HumanMountOff {
         ? context.prop(seat.support.subject)
         : undefined;
     const travels: Readonly<Record<string, number>> =
-      reader?.state?.(context.start) ?? {};
+      reader?.state?.(context.offset) ?? {};
     const returns: IAutoMovieMotionPropDrive[] = [];
     for (const side of ["left", "right"] as const) {
       // The tread the foot bears on at entry.

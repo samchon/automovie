@@ -74,7 +74,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
     params.on,
     params.frame,
   );
-  const origin: IAutoMovieRigidTransform = carrier(context.start);
+  const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
     context,
@@ -155,7 +155,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
   if (params.stride !== undefined) {
     instants = context
       .cue(params.stride)
-      .map((c) => c.seconds - context.start)
+      .map((c) => c.time - context.offset)
       .filter((t: number): boolean => t >= 0)
       .sort((a: number, b: number): number => a - b);
     if (instants.length < 2)
@@ -199,8 +199,8 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
       film,
     );
   }
-  const at: IAutoMovieVector3 = target(context.start + caught);
-  const released: IAutoMovieRigidTransform = carrier(context.start + release);
+  const at: IAutoMovieVector3 = target(context.offset + caught);
+  const released: IAutoMovieRigidTransform = carrier(context.offset + release);
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(
       AutoMovieEngineQuaternion.rotateVector(
@@ -285,26 +285,26 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
       w: IAutoMovieMotionHumanContactWindow,
     ): IAutoMovieMotionHumanContactWindow => ({
       ...w,
-      to: Math.min(w.to, release / duration),
+      end: Math.min(w.end, release / duration),
     }),
   );
   if (params.dally !== undefined)
     windows.push({
       part: "rightHand",
       kind: "grip",
-      from: caught / duration,
-      to: 1,
+      start: caught / duration,
+      end: 1,
       support: { kind: "prop", subject: params.on },
     });
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: [
       ...Array.from({ length: params.swings }, (_: unknown, k: number) => ({
         name: `swing:${k}`,
         share: (phase0 + k * period) / duration,
       })),
-      { name: "release", share: release / duration },
-      { name: "catch", share: caught / duration },
+      { name: "release", ratio: release / duration },
+      { name: "catch", ratio: caught / duration },
       ...(params.dally === undefined
         ? []
         : [
@@ -318,8 +318,8 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
       {
         part: "seat",
         kind: "seat",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "prop", subject: params.on },
       },
       ...windows,
@@ -329,14 +329,14 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
     launches: [
       {
         prop: params.lariat,
-        seconds: context.start + release,
+        time: context.offset + release,
         point: out,
         velocity,
       },
     ],
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const time: number = context.start + clamped;
+      const time: number = context.offset + clamped;
       const placed: IAutoMovieRigidTransform = carrier(time);
       // The wrist on its circle, then out to the throw; after the release it
       // comes back to the horn while the loop flies and dallies round it, or
@@ -404,7 +404,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
   return HumanMountedFrame.traced(
     goals,
     carrier,
-    context.start,
+    context.offset,
     (laid: IAutoMovieMotionHumanActionPlan) =>
       trajectoryArmGoal({
         context,

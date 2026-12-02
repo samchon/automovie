@@ -63,14 +63,14 @@ export namespace IAutoMovieMotionHumanOperateDrive {
      * is shown at a film second: a held prop that moves meanwhile (a bow raised
      * while it is drawn) carries its part with it.
      *
-     * @param progress 0 at the stroke's start, 1 at its end.
-     * @param seconds The film second the prop is read at; the operation's start
+     * @param ratio 0 at the stroke's start, 1 at its end.
+     * @param t The film second the prop is read at; the operation's start
      *   when absent.
      * @returns The point and outward normal.
      */
     place(
-      progress: number,
-      seconds?: number,
+      ratio: number,
+      t?: number,
     ): IAutoMovieMotionHumanOperateDrive.IPlace;
 
     /**

@@ -157,14 +157,14 @@ export namespace AutoMovieMotionHumanAuthoring {
       });
     return {
       ...joined,
-      duration: props.phases.duration,
+      end: props.phases.end,
       tracks: orderHumanTracks(joined.tracks, joined.inputs),
       events,
       contacts: [
         ...releaseHumanContacts(
           props.base.contacts,
           added.tracks,
-          props.phases.duration,
+          props.phases.end,
         ),
         ...added.contacts,
       ],
@@ -178,7 +178,7 @@ export namespace AutoMovieMotionHumanAuthoring {
           a: IAutoMovieMotionHumanAuthoring.ICue,
           b: IAutoMovieMotionHumanAuthoring.ICue,
         ): number =>
-          a.seconds - b.seconds ||
+          a.time - b.time ||
           (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
           (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
       ),

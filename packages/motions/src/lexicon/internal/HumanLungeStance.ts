@@ -57,7 +57,7 @@ export function prepareHumanLungeStance(
   }).value;
   const dt: number = swing / 2;
   function raw(t: number): number {
-    const frame: IAutoMovieRigidTransform = support.frame(context.start + t);
+    const frame: IAutoMovieRigidTransform = support.frame(context.offset + t);
     return (
       (Math.atan2(frame.position.x - centre.x, frame.position.z - centre.z) *
         180) /

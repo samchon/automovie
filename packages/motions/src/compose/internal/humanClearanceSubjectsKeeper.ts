@@ -51,7 +51,7 @@ export function prepareHumanClearanceSubjectsKeeper(
     goal: IAutoMovieHumanLimbGoal,
     t: number,
   ): IAutoMovieHumanLimbGoal => {
-    const laid: IHumanClearanceSubjectsLaid = at(context.start + t);
+    const laid: IHumanClearanceSubjectsLaid = at(context.offset + t);
     return {
       ...goal,
       ...(laid.clear.length === 0

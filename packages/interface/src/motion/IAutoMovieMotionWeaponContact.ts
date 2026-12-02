@@ -11,5 +11,5 @@ export interface IAutoMovieMotionWeaponContact {
   against: string;
 
   /** Film second of contact. */
-  seconds: number;
+  time: number;
 }

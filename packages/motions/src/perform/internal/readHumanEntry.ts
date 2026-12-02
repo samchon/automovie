@@ -88,7 +88,7 @@ export function prepareReadHumanEntry(
       const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
         supportsAt(t);
       return {
-        seconds: t,
+        time: t,
         pose: state.pose,
         velocity: state.velocity,
         acceleration: AutoMovieEngineVector3.create(),
@@ -110,8 +110,8 @@ export function prepareReadHumanEntry(
   const base: ReturnType<typeof prepareHumanBaseAfter> = prepareHumanBaseAfter({
     declared: previous.motion.ends,
   });
-  const { start }: IAutoMovieMotionHumanSegment = previous;
-  const { duration } = previous.motion;
+  const { offset: start }: IAutoMovieMotionHumanSegment = previous;
+  const { end: duration } = previous.motion;
   const from: Omit<
     NonNullable<IAutoMovieMotionHumanEntryState["from"]>,
     "share"
@@ -120,7 +120,7 @@ export function prepareReadHumanEntry(
     family: previous.motion.family ?? previous.name,
     params: previous.params,
     motion: previous.motion,
-    start,
+    offset: start,
   };
   const entered: IAutoMovieMotionHumanBase = previous.context.entry.base;
   const shown: ReturnType<typeof prepareShown> = prepareShown(
@@ -155,7 +155,7 @@ export function prepareReadHumanEntry(
     const supports: IAutoMovieMotionHumanEntryState.ISupport[] = supportsAt(t);
     const share: number = (t - start) / duration;
     return {
-      seconds: t,
+      time: t,
       pose: state.pose,
       velocity: state.velocity,
       acceleration: second(
@@ -170,7 +170,7 @@ export function prepareReadHumanEntry(
         right: right(instant, feet, supports),
       },
       supports,
-      base: base({ entered, supports, share }),
+      base: base({ entered, supports, ratio: share }),
       ...holdsAt(t),
       from: { ...from, share: Math.min(1, Math.max(0, share)) },
     };
@@ -232,8 +232,8 @@ function prepareEntryPosture(
         each.type === "posture",
     );
   if (track === undefined) return (): undefined => undefined;
-  const { start }: IAutoMovieMotionHumanSegment = previous;
-  const { duration } = previous.motion;
+  const { offset: start }: IAutoMovieMotionHumanSegment = previous;
+  const { end: duration } = previous.motion;
   const layers: readonly IAutoMovieMotionHumanSegment.ILayered[] =
     person.layers.filter(
       ({ layer }: IAutoMovieMotionHumanSegment.ILayered): boolean =>
@@ -256,7 +256,7 @@ function prepareEntryPosture(
       person.performer.body,
       {
         ...joined,
-        duration: Infinity,
+        end: Infinity,
         interrupts: {},
         tracks: orderHumanTracks(joined.tracks, joined.inputs),
       },
@@ -279,7 +279,7 @@ function prepareEntryPosture(
         t,
         inputs.map(
           (sample: IHumanFrameReader["sample"]): IAutoMovieMotionFrameSample =>
-            sample(t - context.start, before),
+            sample(t - context.offset, before),
         ),
         undefined,
         read,
@@ -303,7 +303,7 @@ function prepareHeld(
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanGraspUse.IUse>
     > = {};
     for (const hold of holds) {
-      if (t < hold.from || hold.until <= t) continue;
+      if (t < hold.start || hold.end <= t) continue;
       taken[hold.side] = hold.prop;
       if (hold.use !== undefined) uses[hold.side] = hold.use;
     }

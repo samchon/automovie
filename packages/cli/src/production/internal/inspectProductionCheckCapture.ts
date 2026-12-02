@@ -60,7 +60,7 @@ export async function inspectProductionCheckCapture(
   const at: IAutoMovieProductionCheck.ICaptureTime = check.at;
   function atTime(time: IAutoMovieInspectionDiagnostics.ITime): boolean {
     return at.type === "second"
-      ? time.filmSeconds === at.second
+      ? time.filmTime === at.second
       : time.outputFrame !== undefined &&
           at.fromFrame <= time.outputFrame &&
           time.outputFrame < at.endFrame;
@@ -68,7 +68,7 @@ export async function inspectProductionCheckCapture(
   const rows: IAutoMovieCaptureRecord.IObservationCell[] = capture.rows.filter(
     (row: IAutoMovieCaptureRecord.IObservationCell): boolean =>
       atTime({
-        filmSeconds: row.time.seconds,
+        filmTime: row.time.seconds,
         ...(row.time.frame === null ? {} : { outputFrame: row.time.frame }),
       }),
   );
@@ -128,8 +128,8 @@ export async function inspectProductionCheckCapture(
               frame <= range.last.outputFrame &&
               range.samples ===
                 range.last.outputFrame - range.first.outputFrame + 1
-            : range.first.filmSeconds === seconds &&
-              range.last.filmSeconds === seconds,
+            : range.first.filmTime === seconds &&
+              range.last.filmTime === seconds,
       );
     if (
       matching.length !== 0 &&
@@ -203,9 +203,9 @@ function overlaps(
   from: number,
   to: number,
 ): boolean {
-  const first: number = episode.first.time.filmSeconds;
-  const last: number = episode.last.filmSeconds;
-  const worst: number = episode.worst.time.filmSeconds;
+  const first: number = episode.first.time.filmTime;
+  const last: number = episode.last.filmTime;
+  const worst: number = episode.worst.time.filmTime;
   return (
     Math.min(first, last, worst) <= to && from <= Math.max(first, last, worst)
   );
@@ -221,7 +221,7 @@ function touchesUncovered(
     ranges.length === 0 ||
     ranges.some(
       (range: IAutoMovieInspectionDiagnostics.IInterval): boolean =>
-        range.from <= to && from <= range.to,
+        range.start <= to && from <= range.end,
     )
   );
 }

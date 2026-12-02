@@ -56,7 +56,7 @@ export namespace AutoMovieMotionHumanVerdictInspection {
               ): IAutoMovieMotionHumanVerdicts.IFinding =>
                 finding.check === "timing"
                   ? finding
-                  : { ...finding, seconds: finding.seconds - start },
+                  : { ...finding, time: finding.time - start },
             ),
           },
       performers,
@@ -89,8 +89,8 @@ export namespace AutoMovieMotionHumanVerdictInspection {
         source.start === undefined && source.end === undefined
           ? undefined
           : {
-              from: start,
-              to: source.end ?? source.performance.duration,
+              start: start,
+              end: source.end ?? source.performance.end,
             },
       ),
       source.performance.performers.map(
@@ -238,7 +238,7 @@ function inspectHumanVerdictReport(
     else if (
       finding.value > group.worst.value ||
       (finding.value === group.worst.value &&
-        finding.seconds < group.worst.seconds)
+        finding.time < group.worst.time)
     )
       group.worst = finding;
   }
@@ -265,7 +265,7 @@ function toFinding(group: IGroup): IAutoMovieInspectionDiagnostics.IFinding {
     confidence: "confirmed",
     message: timing
       ? `${worst.subject} timing: ${group.faults.join("; ")}`
-      : `${worst.subject}${place(worst)} ${worst.check} ${reading(worst.value, unit)} over ${reading(worst.limit, unit)} at ${worst.seconds.toFixed(3)} s (${worst.where})`,
+      : `${worst.subject}${place(worst)} ${worst.check} ${reading(worst.value, unit)} over ${reading(worst.limit, unit)} at ${worst.time.toFixed(3)} s (${worst.where})`,
     witness: {
       // A non-finite angle reads infinitely out of range; a rank is finite.
       rank: rank === Infinity ? Number.MAX_VALUE : rank,
@@ -278,7 +278,7 @@ function toFinding(group: IGroup): IAutoMovieInspectionDiagnostics.IFinding {
               limit: worst.limit,
               unit,
             },
-            { name: "seconds", value: worst.seconds, unit: "s" },
+            { name: "seconds", value: worst.time, unit: "s" },
           ],
     },
   };

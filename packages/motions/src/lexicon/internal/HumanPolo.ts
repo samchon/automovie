@@ -85,7 +85,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     params.on,
     params.frame,
   );
-  const origin: IAutoMovieRigidTransform = carrier(context.start);
+  const origin: IAutoMovieRigidTransform = carrier(context.offset);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
     context,
@@ -101,7 +101,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     origin,
     HumanMountedFrame.LOCAL,
   );
-  const struck: number = context.start + contact;
+  const struck: number = context.offset + contact;
   const atContact: IAutoMovieRigidTransform = carrier(struck);
   const ballWorld: IAutoMovieVector3 = context
     .prop(params.ball)
@@ -354,7 +354,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   const hitStart: number = contact - HumanPoloForm.HIT;
   const hitEnd: number = contact + HumanPoloForm.HIT;
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
+    end: duration,
     events: timetable.events,
 
     contacts: [
@@ -365,8 +365,8 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
           (s): IAutoMovieMotionHumanContactWindow => ({
             part: `${s}Foot`,
             kind: "plant",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "prop", subject: params.on },
           }),
         ),
@@ -376,7 +376,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     launches: [
       {
         prop: params.ball,
-        seconds: struck,
+        time: struck,
         point: ballWorld,
         velocity: AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.normalize({ ...travel, y: 0 }),
@@ -386,7 +386,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     ],
     posture: (requested: number): IAutoMovieMotionHumanPosture => {
       const t: number = Math.max(0, Math.min(duration, requested));
-      const now: IAutoMovieRigidTransform = carrier(context.start + t);
+      const now: IAutoMovieRigidTransform = carrier(context.offset + t);
       // Before the lean begins the arm is the entry's; from it on the plan writes the swing's goal to the end, so the trajectory reads it everywhere it lays the arm.
       if (t < leanStart)
         return HumanMountedFrame.move(local, HumanMountedFrame.LOCAL, now);
@@ -442,7 +442,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   return HumanMountedFrame.traced(
     goals,
     carrier,
-    context.start,
+    context.offset,
     (laid: IAutoMovieMotionHumanActionPlan) =>
       trajectoryArmGoal({
         context,

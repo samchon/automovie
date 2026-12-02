@@ -305,8 +305,8 @@ export namespace AutoMovieMotionHumanPose {
     props: IAutoMovieMotionHumanPose.ITrajectory,
   ): (t: number) => number[] {
     return prepareHumanSampledTrajectory({
-      from: props.from,
-      to: props.to,
+      from: props.start,
+      to: props.end,
       sample: props.sample,
       tolerance: {
         kind: "absolute",
@@ -933,7 +933,7 @@ export namespace AutoMovieMotionHumanPose {
           maximum: error.max,
           unit: "m/s",
         },
-        reason: `the root's declared velocity at "${props.keys[error.key]!.at}" turns its path back between that key and a neighbour`,
+        reason: `the root's declared velocity at "${props.keys[error.key]!.time}" turns its path back between that key and a neighbour`,
         fix: `declare each component of the velocity in the world from ${error.min.toFixed(3)} to ${error.max.toFixed(3)} m/s, or add a key where the motion turns`,
       });
     }
@@ -1374,7 +1374,7 @@ function timed<Instant extends string>(
       fix: "give at least two keys at rising instants",
     });
   const times: number[] = keys.map((key: IKeyed<Instant>): number =>
-    phases.at(key.at),
+    phases.time(key.at),
   );
   times.forEach((time: number, i: number): void => {
     if (i > 0 && !(time > times[i - 1]!))

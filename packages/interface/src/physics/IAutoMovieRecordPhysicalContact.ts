@@ -30,7 +30,7 @@ export namespace IAutoMovieRecordPhysicalContact {
      * Completed native-step local second, shared by core and compliant
      * contributions being merged.
      */
-    seconds: number;
+    time: number;
 
     /**
      * Positive native integration duration represented by this sample, seconds;

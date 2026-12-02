@@ -248,8 +248,8 @@ export function humanArmCarryCarried(
     ...(span !== undefined && props.tracked === true ? { follows: true } : {}),
     reads: (t: number): readonly AutoMovieMotionHumanChannel[] =>
       t > readsFrom && t <= planEnd ? [] : HUMAN_CHANNEL_ORDER,
-    from: props.from,
-    to: props.to,
+    start: props.start,
+    end: props.end,
     // The group is planned when the action is, on the posture so far
     // before its first member, which leaves every member's arm out.
     ...(span === undefined
@@ -260,11 +260,11 @@ export function humanArmCarryCarried(
           ): void => void planned(before),
         }),
     ready: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
-      handed = entering(before(props.from));
+      handed = entering(before(props.start));
       if (span === undefined)
         chain = prepareHumanArmChainContinued(
           props.body,
-          props.to,
+          props.end,
           (t: number): IAutoMovieMotionHumanPosture => goaled(before(t), t),
           sides,
         );
@@ -280,12 +280,12 @@ export function humanArmCarryCarried(
       // (`onPlan` below), knotted adaptively there.
       const stretches: (readonly [number, number])[] = (
         span === undefined
-          ? [[props.from, props.to] as const]
+          ? [[props.start, props.end] as const]
           : [
-              [props.from, Math.min(props.to, span.start)] as const,
+              [props.start, Math.min(props.end, span.start)] as const,
               ...(span.relax >= span.end
                 ? []
-                : [[Math.max(props.from, span.end), props.to] as const]),
+                : [[Math.max(props.start, span.end), props.end] as const]),
             ]
       ).filter(([a, b]: readonly [number, number]): boolean => b > a);
       trajectory =
@@ -361,7 +361,7 @@ export function humanArmCarryCarried(
           sides,
           projection,
           undefined,
-          handed ?? entering(so(props.from)),
+          handed ?? entering(so(props.start)),
         );
       if (props.attitude === undefined || weight <= 0 || weight >= 1)
         return out;

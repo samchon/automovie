@@ -214,8 +214,8 @@ export namespace IAutoMovieMotionHumanArmPhrase {
      */
     path: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      progress: number,
+      t: number,
+      ratio: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieMotionHumanArmTarget.ITarget;
   };
@@ -269,7 +269,7 @@ export namespace IAutoMovieMotionHumanArmPhrase {
      */
     pose: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       swing: number,
     ) => IAutoMovieMotionHumanArmTarget.ITarget;
   };

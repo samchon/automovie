@@ -71,7 +71,7 @@ function plan(
     context,
     hand,
     mark,
-    clock.at("stroke"),
+    clock.time("stroke"),
   );
   const read: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.read(
     held,
@@ -221,7 +221,7 @@ function heldAtStroke(
   const posed:
     | ReturnType<NonNullable<typeof reader.prop.articulate>>
     | undefined = reader.prop.articulate?.(
-    reader.state?.(context.start + stroke) ?? {},
+    reader.state?.(context.offset + stroke) ?? {},
   );
   return posed === undefined
     ? held

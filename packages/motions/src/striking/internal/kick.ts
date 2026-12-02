@@ -137,8 +137,8 @@ function planKick(
   const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
     AutoMovieMotionHumanGuard.hold(context, {
       phases,
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
       lead: stance.lead,
     }),
     AutoMovieMotionHumanWeapon.strike(context, {
@@ -150,9 +150,9 @@ function planKick(
       target,
       outcome,
       peak: STRIKING_RANGES.kickPeak,
-      from: "start",
-      at: "impact",
-      to: "end",
+      start: "start",
+      time: "impact",
+      end: "end",
       ...(round ? {} : { impact: PUSH }),
       // The chamber: the knee raised toward a point a thigh's length before
       // the hips, at their height.

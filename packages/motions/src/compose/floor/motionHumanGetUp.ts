@@ -111,11 +111,11 @@ export function motionHumanGetUp<Instant extends string>(
     ? prepareSymmetricFeet(context.body)(entered, stood)
     : {};
   const clock = props.phases;
-  const opening: number = clock.at(props.from);
+  const opening: number = clock.time(props.start);
   // Each arrival's time, its name resolved once.
   const arrivals: number[] = route.map(
     (s: IAutoMovieMotionHumanBase.IRiseStage<Instant>): number =>
-      clock.at(s.at),
+      clock.time(s.time),
   );
   const stances: IAutoMovieMotionHumanSupport.IStance[] = route.map(
     (
@@ -133,10 +133,10 @@ export function motionHumanGetUp<Instant extends string>(
             { part: "leftHand", kind: "bear" },
             { part: "rightHand", kind: "bear" },
           ],
-          seconds,
+          duration: seconds,
           prefer: PUSH,
           turn: rolls ? 180 : 0,
-          event: s.at,
+          event: s.time,
         };
       }
       const stage: Exclude<IAutoMovieMotionHumanBase.RiseStage, "palmsDown"> =
@@ -164,7 +164,7 @@ export function motionHumanGetUp<Instant extends string>(
               : {}),
           }),
         ),
-        seconds,
+        duration: seconds,
         prefer:
           stage === "stood"
             ? stood
@@ -172,7 +172,7 @@ export function motionHumanGetUp<Instant extends string>(
               ? getUpPosesHalfKneeling(lead)
               : GET_UP_POSES_POSES[stage],
         turn: rolls ? 180 : 0,
-        event: s.at,
+        event: s.time,
       };
     },
   );

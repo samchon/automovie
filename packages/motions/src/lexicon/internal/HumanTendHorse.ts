@@ -126,7 +126,7 @@ function planHumanTendHorse(
     on,
     support,
     base.posture(0),
-    support.frame(context.start),
+    support.frame(context.offset),
     transition,
   );
   const channels = [`${side}Arm`, `${side}Hand`] as const;
@@ -162,8 +162,8 @@ function planHumanTendHorse(
           {
             part: `${side}Hand`,
             kind: "grip",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "prop", subject: context.params.tool.prop },
           },
         ];
@@ -174,13 +174,13 @@ function planHumanTendHorse(
   // it at every second, the fingers closing and opening over the
   // transitions.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration: seconds,
+    end: seconds,
     channels,
     enteredChannels: channels,
     hands: [side],
     events: [
-      { name: "careOn", share: onShare },
-      { name: "careOff", share: offShare },
+      { name: "careOn", ratio: onShare },
+      { name: "careOff", ratio: offShare },
     ],
     contacts: [
       {
@@ -188,8 +188,8 @@ function planHumanTendHorse(
         // A care touch (brush, poll, stirrup, hoof) rests the hand on the horse without bearing weight; a held part is gripped.
         kind: grasping ? "grip" : "bear",
         ...(grasping ? {} : { load: 0 }),
-        from: onShare,
-        to: offShare,
+        start: onShare,
+        end: offShare,
         support: { kind: "prop", subject: on },
       },
 
@@ -203,7 +203,7 @@ function planHumanTendHorse(
             {
               side,
               prop: context.params.tool.prop,
-              from: 1,
+              start: 1,
               ...(context.entry.uses[side] === undefined
                 ? {}
                 : { use: context.entry.uses[side] }),
@@ -218,7 +218,7 @@ function planHumanTendHorse(
         projection,
       );
       const share: number = timing.closure(time);
-      const film: number = context.start + time;
+      const film: number = context.offset + time;
       const reads: ReturnType<typeof gripsAt> = gripsAt(
         film,
         support.frame(film),
@@ -399,7 +399,7 @@ function heldTool(
       ? AutoMovieEngineBoneIndex.leftHand
       : AutoMovieEngineBoneIndex.rightHand
   ]!;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start);
+  const frame: IAutoMovieRigidTransform = reader.frame(context.offset);
   const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
     AutoMovieEngineQuaternion.rotateVector(

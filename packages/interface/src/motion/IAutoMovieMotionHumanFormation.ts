@@ -62,7 +62,7 @@ export namespace IAutoMovieMotionHumanFormation {
     slot: number;
 
     /** The film second the station ends; the frame's own end when absent. */
-    until?: number;
+    end?: number;
 
     /**
      * The member's slow deviation from its slot: its
@@ -143,7 +143,7 @@ export namespace IAutoMovieMotionHumanFormation {
   /** One speed mark of a path frame. */
   export interface IMark {
     /** The film second the speed starts changing. */
-    at: number;
+    time: number;
 
     /** The speed it changes to, metres per second, at least 0. */
     speed: number;
@@ -155,7 +155,7 @@ export namespace IAutoMovieMotionHumanFormation {
    */
   export interface ISample {
     /** The film second. */
-    seconds: number;
+    time: number;
 
     /** World metres, x. */
     x: number;
@@ -220,7 +220,7 @@ export namespace IAutoMovieMotionHumanFormation {
    */
   export type Reader = (
     subject: string,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanActionContext.IRoot;
 
   /**

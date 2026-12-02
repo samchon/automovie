@@ -178,7 +178,7 @@ export namespace ropeSupport {
     ): ropeHolds.IStep {
       return {
         stance: {
-          at,
+          time: at,
           holds: held,
           ...(prefer === undefined ? {} : { prefer }),
         },

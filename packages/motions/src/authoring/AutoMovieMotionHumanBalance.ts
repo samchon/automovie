@@ -299,8 +299,8 @@ export namespace AutoMovieMotionHumanBalance {
       instants === undefined
         ? props.window!
         : {
-            from: instants.phases.at(instants.from),
-            to: instants.phases.at(instants.to),
+            start: instants.phases.time(instants.start),
+            end: instants.phases.time(instants.end),
             by: instants.by ?? "hips",
             weight: 1,
             ramp: { in: 0, out: 0 },
@@ -308,15 +308,15 @@ export namespace AutoMovieMotionHumanBalance {
     const influence: IAutoMovieMotionInfluence =
       instants === undefined
         ? {
-            from: window.from,
-            to: window.to,
+            start: window.start,
+            end: window.end,
             rise: window.ramp.in,
             fall: window.ramp.out,
             peak: 1,
           }
-        : instants.phases.influence({ from: instants.from, to: instants.to });
+        : instants.phases.influence({ start: instants.start, end: instants.end });
     const admitKept: (t: number) => void = prepareAdmitKept(context, window);
-    for (const t of [window.from, (window.from + window.to) / 2, window.to])
+    for (const t of [window.start, (window.start + window.end) / 2, window.end])
       admitKept(t);
     const grounded: ReturnType<typeof prepareGroundedBalance> =
       prepareGroundedBalance(context.body, {
@@ -352,8 +352,8 @@ export namespace AutoMovieMotionHumanBalance {
             };
           },
         ),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
     });
   }
@@ -406,8 +406,8 @@ export namespace AutoMovieMotionHumanBalance {
     props: IAutoMovieMotionHumanBalance.ILeanInto<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const influence: IAutoMovieMotionInfluence = props.phases.influence({
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
     });
     const leant: (t: number) => IAutoMovieVector3 = prepareLeant(
       context,
@@ -417,7 +417,7 @@ export namespace AutoMovieMotionHumanBalance {
       posture: IAutoMovieMotionHumanPosture,
       delta: IAutoMovieVector3,
     ) => IAutoMovieMotionHumanPosture = prepareTipped(context);
-    const needed: IAutoMovieVector3 = leant(influence.from);
+    const needed: IAutoMovieVector3 = leant(influence.start);
     const length: number = Math.hypot(needed.x, needed.z);
     if (length > HUMAN_BALANCE_RANGE)
       throw new AutoMovieMotionHumanRefusal({
@@ -459,8 +459,8 @@ export namespace AutoMovieMotionHumanBalance {
             };
           },
         ),
-        influence.from,
-        influence.to,
+        influence.start,
+        influence.end,
       ),
     });
   }
