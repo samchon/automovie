@@ -294,9 +294,10 @@ function prepareToAnchor(
   // it.
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const thumb: number = AutoMovieEngineVector3.distance(
-    HumanHand.offset(context.body, side, "thumbTip", "relaxed", DRAW_CURL)
-      .point,
-    HumanHand.offset(context.body, side, "grip").point,
+    HumanHand.prepareOffset(context.body, side, "thumbTip", "relaxed")(
+      DRAW_CURL,
+    ).point,
+    HumanHand.prepareOffset(context.body, side, "grip")().point,
   );
   const toChin: number =
     AutoMovieEngineVector3.dot(
@@ -406,11 +407,11 @@ function prepareOnBowArm(
     bow,
   );
   const entered: IAutoMovieRigidTransform = reader.frame(context.entry.time);
-  const grip: IAutoMovieVector3 = HumanHand.offset(
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     side,
     "grip",
-  ).point;
+  )().point;
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const carrier: IAutoMovieMotionHumanActionContext.ICarrier | undefined =
     context.carrier;

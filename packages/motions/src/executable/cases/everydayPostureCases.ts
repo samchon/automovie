@@ -62,13 +62,13 @@ export function everydayPostureCases(
     function socket(t: number): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.sockets.seat,
-        performance.bones("a", t)[
+        performance.bones("a")(t)[
           AutoMovieEngineBoneIndex[body.surfaces.sockets.seat.bone]
         ]!,
       ).point;
     }
     function thighs(t: number): number {
-      const b = performance.bones("a", t);
+      const b = performance.bones("a")(t);
       let low: number = Infinity;
       for (const side of ["left", "right"] as const)
         for (let k: number = 0; k <= 20; k++) {
@@ -185,7 +185,7 @@ export function everydayPostureCases(
             AutoMovieEngineVector3.subtract(
               HumanHand.frame(
                 body,
-                performance.bones("a", t),
+                performance.bones("a")(t),
                 "right",
                 "palm",
                 "flat",
@@ -235,7 +235,7 @@ export function everydayPostureCases(
     const span: number = crossing.end - crossing.offset;
     let clearance: number = Infinity;
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
-      for (const p of readHumanFoot(body, performance.bones("a", t)).base())
+      for (const p of readHumanFoot(body, performance.bones("a")(t)).base())
         if (p.z > box.at.z && p.z < box.at.z + box.depth)
           clearance = Math.min(clearance, p.y - box.height);
     out.push({

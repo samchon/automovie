@@ -153,7 +153,7 @@ export function handoverCases(): IMotionCaptureCase[] {
     const closed: number = event(taking, "gripClosed");
     const release: number = event(giving, "release");
     function centre(t: number): IAutoMovieVector3 {
-      const f = performance.prop("bottle", t);
+      const f = performance.prop("bottle")(t);
       return AutoMovieEngineVector3.add(
         f.position,
         AutoMovieEngineQuaternion.rotateVector(f.rotation, {
@@ -170,7 +170,7 @@ export function handoverCases(): IMotionCaptureCase[] {
     ): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.regions.sternum,
-        performance.bones(subject, t)[
+        performance.bones(subject)(t)[
           AutoMovieEngineBoneIndex[body.surfaces.regions.sternum.bone]
         ]!,
       ).point;
@@ -187,20 +187,20 @@ export function handoverCases(): IMotionCaptureCase[] {
       middle,
     );
     let jump: number = 0;
-    let previous: IAutoMovieVector3 = performance.prop("bottle", 0).position;
+    let previous: IAutoMovieVector3 = performance.prop("bottle")(0).position;
     for (let t: number = 1 / 240; t <= performance.end; t += 1 / 240) {
-      const now: IAutoMovieVector3 = performance.prop("bottle", t).position;
+      const now: IAutoMovieVector3 = performance.prop("bottle")(t).position;
       jump = Math.max(jump, AutoMovieEngineVector3.distance(now, previous));
       previous = now;
     }
     function offset(t: number): IAutoMovieVector3 {
-      const hand: IAutoMovieResolvedBone = performance.bones("b", t)[
+      const hand: IAutoMovieResolvedBone = performance.bones("b")(t)[
         AutoMovieEngineBoneIndex.rightHand
       ]!;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(hand.worldRotation),
         AutoMovieEngineVector3.subtract(
-          performance.prop("bottle", t).position,
+          performance.prop("bottle")(t).position,
           hand.worldPosition,
         ),
       );
@@ -217,17 +217,16 @@ export function handoverCases(): IMotionCaptureCase[] {
         deepest,
         HandOverlap.deepest(
           a,
-          performance.bones("a", t),
+          performance.bones("a")(t),
           b,
-          performance.bones("b", t),
+          performance.bones("b")(t),
         ),
       );
     let overshoot: number = 0;
     let slip: number = 0;
     for (const subject of ["a", "b"]) {
       for (const foot of ["leftFoot", "rightFoot"] as const) {
-        const from: IAutoMovieVector3 = performance.bones(
-          subject,
+        const from: IAutoMovieVector3 = performance.bones(subject)(
           giving.entryTime,
         )[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
         for (
@@ -238,14 +237,14 @@ export function handoverCases(): IMotionCaptureCase[] {
           slip = Math.max(
             slip,
             AutoMovieEngineVector3.distance(
-              performance.bones(subject, t)[AutoMovieEngineBoneIndex[foot]]!
+              performance.bones(subject)(t)[AutoMovieEngineBoneIndex[foot]]!
                 .worldPosition,
               from,
             ),
           );
       }
       for (let t: number = 0; t <= performance.end; t += 1 / 24)
-        for (const j of performance.pose(subject, t).joints) {
+        for (const j of performance.pose(subject)(t).joints) {
           const c = AutoMovieEngineDefaultHumanoidRom[j.bone];
           if (c !== undefined)
             overshoot = Math.max(
@@ -271,12 +270,12 @@ export function handoverCases(): IMotionCaptureCase[] {
         {
           id: "a",
           body: one.body,
-          pose: (t: number) => performance.pose("a", t),
+          pose: performance.pose("a"),
         },
         {
           id: "b",
           body: two.body,
-          pose: (t: number) => performance.pose("b", t),
+          pose: performance.pose("b"),
           color: 0x7a8fa6,
         },
       ],

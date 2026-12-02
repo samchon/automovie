@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
+import { limbOf } from "../../compose/locomotion/supportContact";
 import { treeClimbRoute } from "./treeClimbRoute";
 import { treeClimbRouteForms } from "./treeClimbRouteForms";
 import { treeLimbs } from "./treeLimbs";
@@ -60,61 +61,60 @@ export function treeClimbRouteExpand(
   const staged: treeClimbRoute.IHold[] = [];
   const out: IAutoMovieMotionHumanSupport.IStance[] = [];
   let current: treeClimbRoute.IHold[] = [];
+  // The holds in `current` by the limb that bears each, kept in step with it.
+  const held: (treeClimbRoute.IHold | undefined)[] = [];
   for (const stance of stances) {
     if (out.length === 0) {
       out.push(emit(stance.holds, stance.event, stance.prefer));
       staged.push(...stance.holds);
       current = [...stance.holds];
+      for (const hold of stance.holds) held[limbOf(hold.part)] = hold;
       continue;
     }
-    const parts: string[] = [
-      ...[...current, ...stance.holds]
-        .map((hold: treeClimbRoute.IHold): string => hold.part)
-        .filter(
-          (value: string, index: number, list: readonly string[]): boolean =>
-            list.indexOf(value) === index,
-        ),
+    // The stance's holds by limb, and the limbs in the order they first
+    // appear in the holds so far and then in the stance's.
+    const wanted: (treeClimbRoute.IHold | undefined)[] = [];
+    for (const hold of stance.holds) wanted[limbOf(hold.part)] = hold;
+    const limbs: number[] = [
+      ...current.map((hold: treeClimbRoute.IHold): number =>
+        limbOf(hold.part),
+      ),
+      ...stance.holds
+        .map((hold: treeClimbRoute.IHold): number => limbOf(hold.part))
+        .filter((limb: number): boolean => held[limb] === undefined),
     ];
-    function of(
-      holds: readonly treeClimbRoute.IHold[],
-      part: string,
-    ): treeClimbRoute.IHold | undefined {
-      return holds.find(
-        (hold: treeClimbRoute.IHold): boolean => hold.part === part,
-      );
-    }
     // New holds first, then moves, the feet before the hands as a climber
     // steps before reaching on, then the holds let go.
-    function rank(part: string): number {
-      return of(current, part) === undefined
+    function rank(limb: number): number {
+      return held[limb] === undefined
         ? 0
-        : of(stance.holds, part) === undefined
+        : wanted[limb] === undefined
           ? 3
-          : part.endsWith("Foot")
+          : held[limb]!.part === "leftFoot" || held[limb]!.part === "rightFoot"
             ? 1
             : 2;
     }
-    const changes: string[] = parts
+    const changes: number[] = limbs
       .filter(
-        (part: string): boolean =>
-          of(current, part)?.key !== of(stance.holds, part)?.key,
+        (limb: number): boolean => held[limb]?.key !== wanted[limb]?.key,
       )
-      .sort((a: string, b: string): number => rank(a) - rank(b));
+      .sort((a: number, b: number): number => rank(a) - rank(b));
     // The changes of one rank go together: the new holds, then the feet,
     // then the hands, then the holds let go, each group one stance, so a
     // step costs at most four keys whatever the number of limbs it moves.
     const ranks: number[] = [0, 1, 2, 3].filter(
-      (r: number): boolean => changes.some((p: string): boolean => rank(p) === r),
+      (r: number): boolean => changes.some((l: number): boolean => rank(l) === r),
     );
     for (const [i, r] of ranks.entries()) {
-      for (const part of changes.filter(
-        (p: string): boolean => rank(p) === r,
+      for (const limb of changes.filter(
+        (l: number): boolean => rank(l) === r,
       )) {
-        const next: treeClimbRoute.IHold | undefined = of(stance.holds, part);
+        const next: treeClimbRoute.IHold | undefined = wanted[limb];
         current = current.filter(
-          (hold: treeClimbRoute.IHold): boolean => hold.part !== part,
+          (hold: treeClimbRoute.IHold): boolean => limbOf(hold.part) !== limb,
         );
         if (next !== undefined) current.push(next);
+        held[limb] = next;
       }
       const last: boolean = i === ranks.length - 1;
       out.push(

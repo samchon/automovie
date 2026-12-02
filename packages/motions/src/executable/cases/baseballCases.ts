@@ -81,7 +81,7 @@ export function baseballCases(
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const mid: number = (ready + relax) / 2;
-      const bones = performance.bones("a", mid);
+      const bones = performance.bones("a")(mid);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
         return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }

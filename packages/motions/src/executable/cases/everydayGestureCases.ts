@@ -71,7 +71,7 @@ export function everydayGestureCases(
     const e: number = event(performance, "a", 0, "strokeEnd");
     const r: number = event(performance, "a", 0, "retract");
     const end: number = performance.segments("a")[0]!.end;
-    const mid = performance.bones("a", (s + e) / 2);
+    const mid = performance.bones("a")((s + e) / 2);
     const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
       performance,
       "a",
@@ -164,7 +164,7 @@ export function everydayGestureCases(
     );
     if (kind === "clap")
       for (let k: number = 0; k < 4; k++) {
-        const b = performance.bones("a", s + ((k + 0.5) / 4) * (e - s));
+        const b = performance.bones("a")(s + ((k + 0.5) / 4) * (e - s));
         verdicts.push(
           within(
             `palms meet on beat ${k + 1}`,

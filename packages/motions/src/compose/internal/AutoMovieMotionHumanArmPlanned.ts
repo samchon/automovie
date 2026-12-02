@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { encodeHumanArm } from "../../posture/internal/encodeHumanArm";
+import { prepareEncodeHumanArm } from "../../posture/internal/encodeHumanArm";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
@@ -301,6 +301,9 @@ export function humanArmPlannedPlanned(
   // sites, from each arm's own fit there, and lays no trajectory; it refuses
   // as the trajectory would there.
   const instants: readonly number[] = [span.start, span.ready, span.end];
+  // The still problem is read of this body and these carries' sides, which
+  // are the sides the context is prepared for, so the prepared setups, bounds
+  // and tangle model serve every problem it is given.
   const contextOf:
     | ((
         problem: IHumanArmTrajectoryContextProblem,
@@ -319,19 +322,22 @@ export function humanArmPlannedPlanned(
   function stands(chosen: IChosen): void {
     const read: HumanArmTrajectory.IProblem = chosen.readers.problem(instants);
     const context: HumanArmTrajectoryModel.IContext = contextOf!(read);
-    HumanArmSeed.held(
+    HumanArmSeed.prepareHeld(
       read,
       context,
+    )(
       carries.map(
         (
           c: IAutoMovieMotionHumanArmPlanned.IPlanned,
           a: number,
         ): number[][] => {
           const setup: (typeof context.setups)[number] = context.setups[a]!;
+          const encode: ReturnType<typeof prepareEncodeHumanArm> =
+            prepareEncodeHumanArm(setup);
           return [
-            encodeHumanArm(setup, c.rest),
-            encodeHumanArm(setup, chosen.reads.fitted(a, span.ready)),
-            encodeHumanArm(setup, c.rest),
+            encode(c.rest),
+            encode(chosen.reads.fitted(a)(span.ready)),
+            encode(c.rest),
           ];
         },
       ),
@@ -345,8 +351,7 @@ export function humanArmPlannedPlanned(
   for (let a: number = 0; a < carries.length; ++a) {
     const family: IAutoMovieHumanLimbGoal.IFamily | undefined = written.aimed(
       a,
-      span.ready,
-    ).family;
+    )(span.ready).family;
     if (family !== undefined && placeHumanArmFamily(families, family) < 0)
       families.push(family);
   }
@@ -420,7 +425,7 @@ export function humanArmPlannedPlanned(
         return false;
       const context: (typeof laid.read)["context"] = laid.read.context;
       const timing: HumanArmTrajectoryRetime.ITiming =
-        HumanArmTrajectoryRetime.timing(context, laid.read.x);
+        HumanArmTrajectoryRetime.prepareTiming(context)(laid.read.x);
       return (
         timing.status === "ok" &&
         timing.timed.times[timing.timed.times.length - 1]! <=

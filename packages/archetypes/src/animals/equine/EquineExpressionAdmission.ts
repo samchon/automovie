@@ -24,6 +24,18 @@ export namespace EquineExpressionAdmission {
   export type Held = Exclude<AutoMovieArchetypeEquineExpressionCue.Cue, Marked>;
 
   /*
+   * The channels a held cue plays on, one cue at a time each.
+   */
+  export type Channel =
+    | "head"
+    | "leftEar"
+    | "rightEar"
+    | "tail"
+    | "jaw"
+    | "lip"
+    | "shake";
+
+  /*
    * A cue on the head channel that faces a target.
    */
   export type Facing =
@@ -121,7 +133,7 @@ export namespace EquineExpressionAdmission {
       if (cue.ease <= 0 || 2 * cue.ease > cue.to - cue.from)
         refuse("ease", cue.ease, `a ${cue.kind} cue needs from + 2 ease <= to`);
       if (cue.kind === "reach") {
-        const touching: boolean = TOUCHING.has(cue.act);
+        const touching: boolean = TOUCHING.includes(cue.act);
         if (touching ? cue.gap !== 0 : cue.gap <= 0)
           refuse(
             "gap",
@@ -133,7 +145,7 @@ export namespace EquineExpressionAdmission {
       }
       held.push(cue);
     }
-    function channel(cue: Held): string {
+    function channel(cue: Held): Channel {
       return cue.kind === "attend" ||
         cue.kind === "reach" ||
         cue.kind === "carriage"
@@ -145,16 +157,16 @@ export namespace EquineExpressionAdmission {
     const ordered: Held[] = [...held].sort(
       (p: Held, q: Held): number => p.from - q.from,
     );
-    const last: Map<string, Held> = new Map();
+    const last: Partial<Record<Channel, Held>> = {};
     for (const cue of ordered) {
-      const before: Held | undefined = last.get(channel(cue));
+      const before: Held | undefined = last[channel(cue)];
       if (before !== undefined && cue.from < before.to)
         refuse(
           "cues",
           channel(cue),
           `two cues overlap on the ${channel(cue)} channel at ${cue.from} s`,
         );
-      last.set(channel(cue), cue);
+      last[channel(cue)] = cue;
     }
     return held;
   }
@@ -163,8 +175,7 @@ export namespace EquineExpressionAdmission {
 /*
  * Acts whose muzzle touches its target.
  */
-const TOUCHING: ReadonlySet<AutoMovieArchetypeEquineExpressionCue.Act> =
-  new Set<AutoMovieArchetypeEquineExpressionCue.Act>([
+const TOUCHING: readonly AutoMovieArchetypeEquineExpressionCue.Act[] = [
     "greet",
     "graze",
     "hay",
@@ -173,7 +184,7 @@ const TOUCHING: ReadonlySet<AutoMovieArchetypeEquineExpressionCue.Act> =
     "groom",
     "bite",
     "suckle",
-  ]);
+];
 
 /*
  * A cue that poses nothing and only marks an instant.

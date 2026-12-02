@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { HumanEnsemble } from "./HumanEnsemble";
 import { humanQueueMarks } from "./humanQueueMarks";
 
@@ -53,10 +54,12 @@ export function humanQueueAdvance(
       const ahead: IAutoMovieMotionHumanEnsemble.IMember | undefined =
         members[member.index - 1];
       return chain
-        .walk(
-          { to: ahead?.place.at ?? request.exit },
-          `${member.subject}.queueAdvance`,
-        )
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to: ahead?.place.at ?? request.exit },
+          anchor: `${member.subject}.queueAdvance`,
+        })
         .sync(
           ahead === undefined
             ? request.on

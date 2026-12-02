@@ -97,7 +97,7 @@ export function crouchCases(
         );
       const contact: number = FamilyCaseKit.event(performance, "kneeContact");
       const settled: number = FamilyCaseKit.event(performance, "settled");
-      const bones = performance.bones("a", contact);
+      const bones = performance.bones("a")(contact);
       const kneeAt =
         bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
       const hipAt =

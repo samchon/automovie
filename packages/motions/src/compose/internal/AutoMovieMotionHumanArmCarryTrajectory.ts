@@ -96,7 +96,7 @@ export function prepareHumanArmCarryTrajectoryArms(
             ? []
             : [
                 {
-                  side: other.side,
+                  posed: posed[other.side],
                   read: j < i ? trajectories[j]! : other.plain,
                 },
               ],
@@ -107,8 +107,8 @@ export function prepareHumanArmCarryTrajectoryArms(
           arm,
           (ratio: number): IAutoMoviePose =>
             beside.reduce(
-              (pose: IAutoMoviePose, { side, read }: IBeside): IAutoMoviePose =>
-                posed[side](pose, read(ratio)),
+              (pose: IAutoMoviePose, { posed, read }: IBeside): IAutoMoviePose =>
+                posed(pose, read(ratio)),
               planning,
             ),
           planning === solved ? arm.plain : arm.blend(arm.held, arm.aimed),
@@ -228,7 +228,7 @@ interface IEnds {
  * Another carried arm as a trajectory reads it.
  */
 interface IBeside {
-  side: AutoMovieHumanSide;
+  posed: ReturnType<typeof HumanArmClearance.preparePosed>;
   read: Arm;
 }
 

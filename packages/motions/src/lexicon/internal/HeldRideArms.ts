@@ -13,9 +13,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -48,11 +48,10 @@ export function HeldRideArms(
     const chain: readonly AutoMovieHumanoidBone[] = left
       ? ["leftLowerArm", "leftHand"]
       : ["rightLowerArm", "rightHand"];
-    const shown: IAutoMovieResolvedBones = poseBones(
+    const shown: IAutoMovieResolvedBones = preparePoseBones(
       context.body,
-      context.entry.pose,
       chain,
-    );
+    )(context.entry.pose);
     const wrist: IAutoMovieResolvedBone =
       shown[
         left
@@ -70,10 +69,8 @@ export function HeldRideArms(
     };
     if (left) limbs.leftArm = goal;
     else limbs.rightArm = goal;
-    const angles: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
-      context.entry.pose,
-      side,
-    );
+    const angles: IAutoMovieMotionHumanArmAngles.IAngles =
+      prepareHumanArmAnglesAngles(side)(context.entry.pose);
     joints = { ...joints, ...angles.fingers };
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,

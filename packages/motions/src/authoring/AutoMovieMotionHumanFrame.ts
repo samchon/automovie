@@ -569,8 +569,22 @@ export namespace AutoMovieMotionHumanFrame {
   ) => IAutoMovieRigidTransform {
     const distance: number = props.distance ?? 1;
     const subject: string = props.entity ?? context.subject;
-    const cast: ReturnType<typeof humanFrameScope.prepareCast> =
-      humanFrameScope.prepareCast(context, { ...props, reach: distance });
+    // What its preparation refuses is refused at the ray's read, after the
+    // ray's own refusals.
+    const cast: ReturnType<typeof humanFrameScope.prepareCast> = ((): ReturnType<
+      typeof humanFrameScope.prepareCast
+    > => {
+      try {
+        return humanFrameScope.prepareCast(context, {
+          ...props,
+          reach: distance,
+        });
+      } catch (refusal: unknown) {
+        return (): never => {
+          throw refusal;
+        };
+      }
+    })();
     return (
       ray: Pick<
         IAutoMovieMotionHumanFrame.IHit,

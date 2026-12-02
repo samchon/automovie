@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanTreeClimb,
-  IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,6 +14,9 @@ import { treeClimbRoute } from "../treeClimb/treeClimbRoute";
 import { treeClimbRouteExpand } from "../treeClimb/treeClimbRouteExpand";
 import { treeLimbs } from "../treeClimb/treeLimbs";
 import { planSupport } from "../../compose/locomotion/support";
+import { supportContactPlacements } from "../../compose/locomotion/supportContact";
+import type { ISupportContactPlaced } from "../../compose/locomotion/supportContact";
+import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
 
 /*
  * Plan a tree climb, sit or descent on the shared support law over staged
@@ -113,25 +115,30 @@ export function planTreeClimb(
     tree,
     stances,
   );
-  const prepareAim: IAutoMovieMotionHumanActionContext["prepareAim"] = (
-    reference: IAutoMovieMotionTarget,
-  ) => {
-    const hold: treeClimbRoute.IHold | undefined =
-      reference.kind === "prop" && reference.subject === tree.subject
-        ? route.staged.find(
-            (one: treeClimbRoute.IHold): boolean =>
-              one.key === reference.point,
-          )
-        : undefined;
-    return hold === undefined
-      ? context.prepareAim(reference)
-      : () => ({ point: hold.point, normal: hold.normal });
-  };
-  const plan: IAutoMovieMotionHumanActionPlan = planSupport({
-    ...context,
-    params: { stances: route.stances },
-    prepareAim,
-  });
+  // The staged holds are in the order of the support stances' contacts, so each
+  // distinct contact of the plan (by its identity, as the support planner
+  // numbers them) takes the hold laid for its first appearance.
+  const stagedOf: (treeClimbRoute.IHold | undefined)[] = [];
+  let next: number = 0;
+  for (const stance of supportContactPlacements(route.stances))
+    for (const contact of stance.contacts) {
+      const hold: treeClimbRoute.IHold | undefined = route.staged[next++];
+      stagedOf[contact.identity] ??= hold;
+    }
+  const plan: IAutoMovieMotionHumanActionPlan = planSupport(
+    { ...context, params: { stances: route.stances } },
+    {
+      staged: (
+        contact: ISupportContactPlaced,
+      ): ISupportTrajectoryStaged | undefined => {
+        const hold: treeClimbRoute.IHold | undefined =
+          stagedOf[contact.identity];
+        return hold === undefined
+          ? undefined
+          : { point: hold.point, normal: hold.normal };
+      },
+    },
+  );
   if (drop) return treeClimbDrop(context, plan, tree.bole.foot.y);
   return {
     ...plan,

@@ -76,6 +76,8 @@ function prepareSocket(
     onto.articulate === undefined ? (onto.affordances ?? []) : undefined;
   const still: IAutoMovieAffordance | undefined =
     rest === undefined ? undefined : socket(rest, mount.point);
+  const moves: ReturnType<NonNullable<typeof onto.point>> | undefined =
+    onto.point?.(mount.point);
   return (
     t: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
@@ -84,7 +86,7 @@ function prepareSocket(
     // A receiver that publishes its contacts' displayed frames carries the
     // socket where it displays it, as a put-down onto it aimed.
     const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      onto.point?.(mount.point, t, HumanPerformanceObject.state(self, onto, t));
+      moves?.(t, HumanPerformanceObject.state(self, onto, t));
     if (placed?.rotation !== undefined)
       return { position: placed.point, rotation: placed.rotation };
     const frame: IAutoMovieRigidTransform = state.frame(t, own, path);

@@ -210,8 +210,10 @@ export namespace HumanBallPlay {
       );
 
     const inside: ReturnType<typeof prepareInside> = prepareInside(gate);
+    const ballAt: (t: number) => IAutoMovieRigidTransform =
+      performance.prop(ball);
     function point(t: number): IAutoMovieVector3 {
-      const frame: IAutoMovieRigidTransform = performance.prop(ball, t);
+      const frame: IAutoMovieRigidTransform = ballAt(t);
       return AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, offset),

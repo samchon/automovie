@@ -264,7 +264,7 @@ export function selfCases(
         ...everydayVerdicts.standard(performance, "a", body),
       ];
       if (kind === "stretch" || kind === "victory") {
-        const bones = performance.bones("a", stroke);
+        const bones = performance.bones("a")(stroke);
         const crown: number = TouchVerdicts.place(
           performance,
           { subject: "a", body, region: "crown" },
@@ -286,7 +286,7 @@ export function selfCases(
         const heights: number[] = [];
         for (let t: number = s; t <= e + 1e-9; t += 1 / 96)
           heights.push(
-            performance.bones("a", t)[AutoMovieEngineBoneIndex.rightHand]!
+            performance.bones("a")(t)[AutoMovieEngineBoneIndex.rightHand]!
               .worldPosition.y,
           );
         let drops: number = 0;

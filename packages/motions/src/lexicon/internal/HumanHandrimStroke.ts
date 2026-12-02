@@ -217,6 +217,8 @@ function planHumanHandrimStroke(
       (side === "left" ? 1 : -1) * (geometry.frame.translation.x - seatCentre);
     if (sideOffset <= 0) return HumanHandrimStrokeRefuseRim(on, rim, side);
     const radius: number = geometry.radius!;
+    const rimAt: ReturnType<NonNullable<typeof chair.prop.point>> | undefined =
+      chair.prop.point?.(rim);
 
     /*
      * Read the point supplied by the rotating part and its tangent in world
@@ -226,12 +228,9 @@ function planHumanHandrimStroke(
       t: number,
       frame: IAutoMovieRigidTransform,
     ): HumanHandrimStrokeData.Grip {
-      const hit: ReturnType<NonNullable<typeof chair.prop.point>> =
-        chair.prop.point?.(
-          rim,
-          context.offset + t,
-          chair.state?.(context.offset + t) ?? {},
-        );
+      const hit: ReturnType<
+        ReturnType<NonNullable<typeof chair.prop.point>>
+      > = rimAt?.(context.offset + t, chair.state?.(context.offset + t) ?? {});
       if (hit === undefined) return HumanHandrimStrokeRefuseRim(on, rim, side);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         frame.position,

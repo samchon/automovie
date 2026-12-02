@@ -57,10 +57,32 @@ export interface ISupportTrajectoryTrajectory {
   observe?: SupportWindowsObserve;
 
   /*
+   * The place and outward normal the route staged for a contact, read by the
+   * contact's identity in the plan; the contact's own target when undefined.
+   */
+  staged?(contact: ISupportContactPlaced): ISupportTrajectoryStaged | undefined;
+
+  /*
    * The named material frame a staged route keeps through an interval.
    * Omission keeps the solved world endpoint motion.
    */
   material?: PrepareSupportIntervalMaterial;
+}
+
+/*
+ * A point a route staged for a contact and the outward normal of the surface it
+ * lies on.
+ */
+export interface ISupportTrajectoryStaged {
+  /*
+   * The point, world metres.
+   */
+  point: IAutoMovieVector3;
+
+  /*
+   * The surface's outward unit normal.
+   */
+  normal: IAutoMovieVector3;
 }
 
 /*

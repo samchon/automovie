@@ -13,11 +13,13 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDuck,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMoviePhysicalShape,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -481,30 +483,31 @@ function prepareClearance(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => (edge: IAutoMovieRigidTransform) => number {
+  type Span = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
   const place: (
     bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
-    body,
-    HEAD,
-  );
+  ) => IHumanColliderPlacementPlaced<readonly Span[]>[] =
+    prepareHumanCollidersPlaced(
+      body,
+      HEAD,
+      (segment: IAutoMovieMotionHumanColliders.ISegment): readonly Span[] =>
+        segment.shapes.map(
+          (shape: IAutoMoviePhysicalShape): Span =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+        ),
+    );
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
     prepareResolveHumanTrunk(body, HEAD);
   return (posture: IAutoMovieMotionHumanPosture) => {
-    const parts: IHumanColliderPlacementPlaced[] = place(
+    const parts: IHumanColliderPlacementPlaced<readonly Span[]>[] = place(
       trunk(posture, posture.joints),
     );
     return (edge: IAutoMovieRigidTransform): number => {
       const up: IAutoMovieVector3 = above(edge);
       let crown: number = -Infinity;
       for (const part of parts)
-        for (const shape of part.shapes)
-          crown = Math.max(
-            crown,
-            AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(
-              part.pose,
-              up,
-            )[1],
-          );
+        for (const span of part.prepared)
+          crown = Math.max(crown, span(part.pose, up)[1]);
       return AutoMovieEngineVector3.dot(edge.position, up) - crown;
     };
   };

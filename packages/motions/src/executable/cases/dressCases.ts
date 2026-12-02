@@ -117,9 +117,9 @@ export function dressCases(
           bones[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;
       }
-      const bones = performance.bones("a", stroke);
+      const bones = performance.bones("a")(stroke);
       const region = who.body.surfaces.regions[WORN[item]];
-      const frame: IAutoMovieRigidTransform = performance.prop("item", stroke);
+      const frame: IAutoMovieRigidTransform = performance.prop("item")(stroke);
       const steadied: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           surface(bones, "left"),
@@ -144,7 +144,7 @@ export function dressCases(
       let inside: number = Infinity;
       let elevation: number = 0;
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
-        const all = performance.bones("a", t);
+        const all = performance.bones("a")(t);
         const head: (IAutoMovieResolvedBone | undefined)[] = [...all]
           .filter(([b]) => b === "head" || b === "neck")
           .slice();

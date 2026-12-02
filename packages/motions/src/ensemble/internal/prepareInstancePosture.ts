@@ -66,14 +66,18 @@ export function prepareInstancePosture<Body extends object>(
 
   const turn: number = entered.yaw - first.yaw;
   const offset: IAutoMovieVector3 =
-    AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
-      {
-        x: entered.root.x - first.root.x,
-        y: 0,
-        z: entered.root.z - first.root.z,
-      },
+    AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
       -first.yaw,
-    );
+    )({
+      x: entered.root.x - first.root.x,
+      y: 0,
+      z: entered.root.z - first.root.z,
+    });
+  const turned: ReturnType<
+    typeof AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset
+  > = AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+    turn,
+  );
   const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   )(turn);
@@ -83,18 +87,14 @@ export function prepareInstancePosture<Body extends object>(
     );
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       source.root,
-      AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
-        offset,
+      AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
         source.yaw,
-      ),
+      )(offset),
     );
     function move(point: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         root,
-        AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
-          AutoMovieEngineVector3.subtract(point, source.root),
-          turn,
-        ),
+        turned(AutoMovieEngineVector3.subtract(point, source.root)),
       );
     }
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};

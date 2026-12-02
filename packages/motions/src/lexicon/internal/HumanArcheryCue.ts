@@ -15,7 +15,6 @@ import { motionClock } from "../../compose/internal/motionClock";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 
 /*
@@ -129,12 +128,10 @@ export function prepareHumanArcheryCue(
         "the depicted crossbow must declare a trigger articulation",
       );
     const travel: number = trigger.travel;
-    const press: (t: number) => number =
-      prepareMotionClockEnvelope(
-        clock,
-        ["start", cue],
-        ["relax", "end"],
-      );
+    const press: (t: number) => number = clock.envelope(
+      ["start", cue],
+      ["relax", "end"],
+    );
     drives.push({
       prop: source,
       articulation: trigger.id,

@@ -122,7 +122,7 @@ export function everydayCases(
       const pb: IAutoMovieVector3 = sternum("b", walking.end);
       const gap: number = Math.hypot(pa.x - pb.x, pa.z - pb.z);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        performance.bones("a", walking.end)[AutoMovieEngineBoneIndex.hips]!
+        performance.bones("a")(walking.end)[AutoMovieEngineBoneIndex.hips]!
           .worldRotation,
         { x: 0, y: 0, z: 1 },
       );
@@ -185,7 +185,7 @@ export function everydayCases(
           seconds: t,
           label: i === 0 ? "side settled" : "floor settled",
         });
-        const bones = performance.bones("a", t);
+        const bones = performance.bones("a")(t);
         for (const eye of ["leftEye", "rightEye"] as const) {
           const e = bones[AutoMovieEngineBoneIndex[eye]]!;
           verdicts.push(
@@ -269,7 +269,7 @@ export function everydayCases(
       );
       const set: number = event(performance, "a", 0, "set");
       function margins(t: number): IEverydayCasesMarginsResult {
-        const held = humanBalanceSupport(body, performance.posture("a", t));
+        const held = humanBalanceSupport(body, performance.posture("a")(t));
         return {
           push: humanBalanceAlong(held.centre, held.points, {
             x: 0,

@@ -38,7 +38,7 @@ export namespace EquineStanceSupport {
     lift: number,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(from, to, share),
+      AutoMovieEngineVector3.prepareLerp(from, to)(share),
       { x: 0, y: lift * Math.sin(Math.PI * share), z: 0 },
     );
   }
@@ -140,8 +140,7 @@ export namespace EquineStanceSupport {
         z: 1,
       },
     );
-    return AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
     );
   }
@@ -176,7 +175,7 @@ export namespace EquineStanceSupport {
     height: number,
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(from, to, share),
+      AutoMovieEngineVector3.prepareLerp(from, to)(share),
       {
         x: 0,
         y: height * Math.sin(Math.PI * share),
@@ -199,11 +198,10 @@ export namespace EquineStanceSupport {
   ): AutoMovieArchetypeFrame.IMotion {
     return {
       rotation: to.rotation,
-      translation: AutoMovieEngineVector3.lerp(
+      translation: AutoMovieEngineVector3.prepareLerp(
         from.translation,
         to.translation,
-        share,
-      ),
+      )(share),
     };
   }
 

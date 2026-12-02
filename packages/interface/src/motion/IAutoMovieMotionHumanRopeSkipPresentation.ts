@@ -53,13 +53,9 @@ export namespace IAutoMovieMotionHumanRopeSkipPresentation {
      * A person's world bones at a film second.
      *
      * @param subject The person.
-     * @param t Film seconds.
-     * @returns Resolved bones by rig bone.
+     * @returns The reader of the resolved bones by rig bone from film seconds.
      */
-    bones(
-      subject: string,
-      t: number,
-    ): IAutoMovieResolvedBones;
+    bones(subject: string): (t: number) => IAutoMovieResolvedBones;
   }
 
   /** Rigid handle placements and the derived tube path at one film instant. */

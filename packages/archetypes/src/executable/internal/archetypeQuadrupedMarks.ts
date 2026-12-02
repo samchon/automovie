@@ -38,7 +38,7 @@ export function archetypeQuadrupedMarks(
   )
     return (): readonly IAutoMovieMark[] => [];
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.of(reference);
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(reference)(reference);
 
   return (
     animal: AutoMovieArchetype,

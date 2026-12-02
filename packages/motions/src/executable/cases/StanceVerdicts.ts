@@ -43,7 +43,7 @@ export namespace StanceVerdicts {
     function centre(t: number): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         body.massModel,
-        performance.bones(subject, t),
+        performance.bones(subject)(t),
       );
     }
     const before: number = Math.max(
@@ -73,7 +73,7 @@ export namespace StanceVerdicts {
           body.measure.hipHeight,
         ),
       ),
-      readHumanFoot(body, performance.bones(subject, seconds)).base([side]),
+      readHumanFoot(body, performance.bones(subject)(seconds)).base([side]),
     );
   }
   /*
@@ -116,7 +116,7 @@ export namespace StanceVerdicts {
     bone: AutoMovieHumanoidBone,
     seconds: number,
   ): [number, number, number] {
-    for (const j of performance.pose(subject, seconds)
+    for (const j of performance.pose(subject)(seconds)
       .joints as IAutoMovieJointPose[])
       if (j.bone === bone)
         return [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
@@ -142,7 +142,7 @@ export namespace StanceVerdicts {
     c: AutoMovieHumanoidBone,
     seconds: number,
   ): number {
-    const bones = performance.bones(subject, seconds);
+    const bones = performance.bones(subject)(seconds);
     const p: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex[a]]!.worldPosition;
     const q: IAutoMovieVector3 =

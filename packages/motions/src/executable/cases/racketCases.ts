@@ -97,7 +97,7 @@ export function racketCases(
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
           .worldPosition;
       }
       function width(t: number): number {
@@ -131,7 +131,7 @@ export function racketCases(
         }
         case "splitStep": {
           const peak: number = (strokeStart + stroke) / 2;
-          const bones = performance.bones("a", peak);
+          const bones = performance.bones("a")(peak);
           let low: number = Infinity;
           for (const side of ["left", "right"] as const)
             for (const s of humanFootSockets(body, bones, side))
@@ -145,7 +145,7 @@ export function racketCases(
           for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
             deepest = Math.min(
               deepest,
-              humanCollidersLowest(body, performance.bones("a", t)),
+              humanCollidersLowest(body, performance.bones("a")(t)),
             );
           verdicts.push(
             everydayVerdicts.within(

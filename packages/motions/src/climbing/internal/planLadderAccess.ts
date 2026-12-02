@@ -16,7 +16,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -33,6 +32,12 @@ import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
+import { supportContactPlacements } from "../../compose/locomotion/supportContact";
+import type {
+  ISupportContactPlaced,
+  ISupportContactStance,
+} from "../../compose/locomotion/supportContact";
+import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
@@ -396,8 +401,7 @@ export function planLadderAccess(
       stood: true,
     },
   ];
-  const history: IAutoMovieMotionHumanSupport.IStance[] =
-    ladderStances(ascent);
+  const history: ILadderStanced[] = ladderStances(ascent);
   // A descent replays the ascent backwards, but first steps each foot, one
   // at a time, from where the performer stands on the landing back to the
   // edge stance the ascent ends on, so the side rails are within reach.
@@ -414,54 +418,59 @@ export function planLadderAccess(
         [feet("left", true), entryFoot("right")],
       ]
     : [];
-  const staged: ILadderPoint[] = [...ascent.flatMap(
-    (step: ILadderStep): ILadderPlacing[] => step.place,
-  ), ...entry.flat()].flatMap(
-    (placing: ILadderPlacing): ILadderPoint[] =>
-      placing.staged === undefined ? [] : [placing.staged],
-  );
-  function placed(
-    subject: string,
-    key: string | undefined,
-  ): ILadderPoint | undefined {
-    let found: ILadderPoint | undefined;
-    for (const one of staged)
-      if (one.subject === subject && one.key === key) found = one;
-    return found;
-  }
-  const trajectory: IAutoMovieMotionHumanSupport.IStance[] = down
+  const trajectory: ILadderStanced[] = down
     ? [
         {
-          contacts: entry[0]!.map(
-            (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
-              placing.contact,
-          ),
-          event: "landingEntry",
-          duration: planLadderAccessBounds.SETTLE,
-          prefer: GET_UP_POSES_POSES.stood,
+          stance: {
+            contacts: entry[0]!.map(
+              (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
+                placing.contact,
+            ),
+            event: "landingEntry",
+            duration: planLadderAccessBounds.SETTLE,
+            prefer: GET_UP_POSES_POSES.stood,
+          },
+          placings: entry[0]!,
         },
         {
-          contacts: entry[1]!.map(
-            (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
-              placing.contact,
-          ),
-          event: "leftEdge",
-          duration: planLadderAccessBounds.BEAT,
-          prefer: GET_UP_POSES_POSES.stood,
+          stance: {
+            contacts: entry[1]!.map(
+              (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
+                placing.contact,
+            ),
+            event: "leftEdge",
+            duration: planLadderAccessBounds.BEAT,
+            prefer: GET_UP_POSES_POSES.stood,
+          },
+          placings: entry[1]!,
         },
         // Each key is solved from the one before; a descent that starts on
         // the landing would carry its lean onto the rungs, so every descending
         // stance prefers the upright stand over its feet.
         ...[...history].reverse().map(
-          (
-            stance: IAutoMovieMotionHumanSupport.IStance,
-          ): IAutoMovieMotionHumanSupport.IStance => ({
-            ...stance,
-            prefer: GET_UP_POSES_POSES.stood,
+          ({ stance, placings }: ILadderStanced): ILadderStanced => ({
+            stance: { ...stance, prefer: GET_UP_POSES_POSES.stood },
+            placings,
           }),
         ),
       ]
     : history;
+  // The point each distinct contact of the plan stages, by the contact's
+  // identity in the plan (`supportContactPlacements`, the numbering the support
+  // planner gives), read from the placing laid for it.
+  const stagedOf: (ILadderPoint | undefined)[] = [];
+  supportContactPlacements(
+    trajectory.map(
+      ({ stance }: ILadderStanced): IAutoMovieMotionHumanSupport.IStance =>
+        stance,
+    ),
+  ).forEach((stance: ISupportContactStance, i: number): void => {
+    stance.contacts.forEach(
+      (contact: ISupportContactPlaced, j: number): void => {
+        stagedOf[contact.identity] ??= trajectory[i]!.placings[j]!.staged;
+      },
+    );
+  });
   function landed(contact: IAutoMovieMotionHumanSupport.IContact): boolean {
     return (
       contact.target !== undefined &&
@@ -474,15 +483,11 @@ export function planLadderAccess(
   const plan: IAutoMovieMotionHumanActionPlan = planSupport(
     {
       ...context,
-      params: { stances: trajectory },
-      prepareAim: (reference: IAutoMovieMotionTarget) => {
-        const one: ILadderPoint | undefined =
-          reference.kind === "prop"
-            ? placed(reference.subject, reference.point)
-            : undefined;
-        return one === undefined
-          ? context.prepareAim(reference)
-          : () => ({ point: one.point, normal });
+      params: {
+        stances: trajectory.map(
+          ({ stance }: ILadderStanced): IAutoMovieMotionHumanSupport.IStance =>
+            stance,
+        ),
       },
     },
     {
@@ -513,25 +518,23 @@ export function planLadderAccess(
           : [beyondEdge, beforeEdge];
       },
       level: landed,
+      staged: (
+        contact: ISupportContactPlaced,
+      ): ISupportTrajectoryStaged | undefined => {
+        const one: ILadderPoint | undefined = stagedOf[contact.identity];
+        return one === undefined ? undefined : { point: one.point, normal };
+      },
       observe: (
         window: IAutoMovieMotionHumanContactWindow,
-        contact: IAutoMovieMotionHumanSupport.IContact,
+        contact: ISupportContactPlaced,
       ): void => {
-        const reference: IAutoMovieMotionHumanSupport.IContact["target"] =
-          contact.target;
+        const one: ILadderPoint | undefined = stagedOf[contact.identity];
         if (
           window.kind !== "grip" ||
-          reference === undefined ||
-          reference === "on" ||
-          reference.kind !== "prop" ||
-          reference.subject !== context.params.ladder
+          one === undefined ||
+          one.subject !== context.params.ladder
         )
           return;
-        const one: ILadderPoint | undefined = placed(
-          reference.subject,
-          reference.point,
-        );
-        if (one === undefined) return;
         const grip: ILadderPoint["grip"] = one.grip;
         if (grip === undefined) return;
         gripWindows.push({
@@ -616,35 +619,47 @@ interface ILadderStep {
  * limbs and lets its released hand go, and its stance holds every contact
  * placed so far, by limb.
  */
-function ladderStances(
-  steps: readonly ILadderStep[],
-): IAutoMovieMotionHumanSupport.IStance[] {
-  const current: (IAutoMovieMotionHumanSupport.IContact | undefined)[] = [];
-  const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
+function ladderStances(steps: readonly ILadderStep[]): ILadderStanced[] {
+  const current: (ILadderPlacing | undefined)[] = [];
+  const stances: ILadderStanced[] = [];
   for (const step of steps) {
     for (const placing of step.place)
       current[
         AutoMovieEngineBoneIndex[
           placing.contact.part as IAutoMovieMotionHumanClimbLadder.Limb
         ]
-      ] = placing.contact;
+      ] = placing;
     if (step.release !== undefined)
       current[
         AutoMovieEngineBoneIndex[
           step.release === "left" ? "leftHand" : "rightHand"
         ]
       ] = undefined;
+    const placings: ILadderPlacing[] = current.filter(
+      (placing: ILadderPlacing | undefined): placing is ILadderPlacing =>
+        placing !== undefined,
+    );
     stances.push({
-      contacts: current.filter(
-        (
-          contact: IAutoMovieMotionHumanSupport.IContact | undefined,
-        ): contact is IAutoMovieMotionHumanSupport.IContact =>
-          contact !== undefined,
-      ),
-      event: step.event,
-      duration: step.duration ?? planLadderAccessBounds.BEAT,
-      ...(step.stood === true ? { prefer: GET_UP_POSES_POSES.stood } : {}),
+      stance: {
+        contacts: placings.map(
+          (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
+            placing.contact,
+        ),
+        event: step.event,
+        duration: step.duration ?? planLadderAccessBounds.BEAT,
+        ...(step.stood === true ? { prefer: GET_UP_POSES_POSES.stood } : {}),
+      },
+      placings,
     });
   }
   return stances;
+}
+
+/*
+ * A stance of the route and the placing laid for each of its contacts, in the
+ * contacts' order.
+ */
+interface ILadderStanced {
+  stance: IAutoMovieMotionHumanSupport.IStance;
+  placings: readonly ILadderPlacing[];
 }

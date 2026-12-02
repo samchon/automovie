@@ -218,14 +218,13 @@ export namespace EquineLateral {
   export function prepareHeading(
     windows: readonly IWindow[],
   ): (t: number) => number {
-    const entered: (window: IWindow, t: number) => number = prepareEntered();
     const holding: (t: number) => ISpan | undefined =
       AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOf(windows));
     return (t: number): number => {
       // A figure holds the seconds strictly inside both of its ends.
       const span: ISpan | undefined = holding(t);
       if (span === undefined || t <= span.start) return 0;
-      return span.window.yaw * entered(span.window, t);
+      return span.window.yaw * span.entered(t);
     };
   }
 
@@ -271,7 +270,6 @@ export namespace EquineLateral {
         window.kind === "leg-yield" || window.kind === "half-pass",
     );
     if (crossed.length === 0) return undefined;
-    const entered: (window: IWindow, t: number) => number = prepareEntered();
     const holding: (t: number) => ISpan | undefined =
       AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOf(crossed));
 
@@ -310,7 +308,7 @@ export namespace EquineLateral {
       const span: ISpan | undefined = holding(middle);
       if (span === undefined || middle <= span.start) return undefined;
       const window: IWindow = span.window;
-      const share: number = entered(window, middle);
+      const share: number = span.entered(middle);
       const pair: IPair = front ? fore : hind;
       const lateral: number =
         Math.abs(travel) * Math.sin(Math.abs(window.yaw * share) / DEGREE);
@@ -339,12 +337,16 @@ export namespace EquineLateral {
    * The minimum-jerk share of a figure at a second inside its leg: zero at the
    * leg's ends, one between its ramps.
    */
-  function prepareEntered(): (window: IWindow, t: number) => number {
+  function prepareEntered(window: IWindow): (t: number) => number {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    return (window: IWindow, t: number): number =>
+    return (t: number): number =>
       share(
-        Math.min(1, (t - window.from) / window.blend, (window.to - t) / window.blend),
+        Math.min(
+          1,
+          (t - window.from) / window.blend,
+          (window.to - t) / window.blend,
+        ),
       );
   }
 
@@ -353,6 +355,7 @@ export namespace EquineLateral {
    */
   interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
     window: IWindow;
+    entered: (t: number) => number;
   }
 
   /*
@@ -364,6 +367,7 @@ export namespace EquineLateral {
         start: window.from,
         end: window.to,
         window,
+        entered: prepareEntered(window),
       }),
     );
   }

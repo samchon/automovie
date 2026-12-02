@@ -23,12 +23,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -68,8 +67,21 @@ export function prepareHumanCarriedGrip(
     ...(Object.keys(joints) as AutoMovieHumanoidBone[]),
     hand,
   ]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const anchoring: IHumanPoseBones = preparePoseBones(body, [anchor, shoulder]);
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    limb,
+  );
   const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"]["palmLeft"] =
     left ? body.surfaces.regions.palmLeft : body.surfaces.regions.palmRight;
+  const surfacePoint: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      surface,
+    );
   const hanging: ReturnType<typeof prepareHumanHandGoal> = prepareHumanHandGoal(
     body,
     side,
@@ -87,16 +99,12 @@ export function prepareHumanCarriedGrip(
     stance: IAutoMovieMotionHumanPosture,
     grip: IAutoMovieMotionHumanCarriedCouplingPose.IGrip,
   ): IAutoMovieVector3 | undefined => {
-  const source: IAutoMoviePose = resolveHumanPosture(
-    body,
+  const source: IAutoMoviePose = resolve(
     hold.shape === undefined
       ? stance
       : { ...stance, joints: { ...stance.joints, ...joints } },
   ).pose;
-  const anchors: IAutoMovieResolvedBones = poseBones(body, source, [
-    anchor,
-    shoulder,
-  ]);
+  const anchors: IAutoMovieResolvedBones = anchoring(source);
   const frame: IAutoMovieResolvedBone = anchors[anchorPlace]!;
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.worldRotation,
@@ -113,6 +121,8 @@ export function prepareHumanCarriedGrip(
     point,
     normal,
   };
+  const about: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(normal);
   const palm: ReturnType<typeof prepareHumanHandGoal> =
     grip.forward === undefined ? hanging : fronting;
   function transform(
@@ -178,14 +188,10 @@ export function prepareHumanCarriedGrip(
       rests,
     };
     const bones: IAutoMovieResolvedBones = read(
-      fitHumanLimb(body, source, limb, goal, placed).pose,
+      fit(source, goal, placed).pose,
     );
     const wrist: IAutoMovieResolvedBone = bones[handPlace]!;
-    const met: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-        surface,
-        wrist,
-      );
+    const met: IAutoMovieVector3 = surfacePoint(wrist);
     const miss: number = AutoMovieEngineVector3.distance(met, point);
     let violation: number = miss > AutoMovieEngineFilmTolerance.SELF ? miss : 0;
     for (let place: number = 0; place < bones.length; ++place) {
@@ -241,7 +247,7 @@ export function prepareHumanCarriedGrip(
       const circle: ReturnType<typeof humanCarriedWristCircle> =
         humanCarriedWristCircle(point, normal, wrist.point, shoulderPoint);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(normal, circle.degrees),
+        about(circle.degrees),
         tangent,
       );
       const tried: ITried = error(forward, radius);
@@ -261,10 +267,7 @@ export function prepareHumanCarriedGrip(
   for (let step: number = 1; step <= Math.ceil(intervals / 2); ++step)
     for (const sign of [-1, 1]) {
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          normal,
-          (sign * step * 360) / intervals,
-        ),
+        about((sign * step * 360) / intervals),
         tangent,
       );
       const tried: ITried = error(forward, radius);

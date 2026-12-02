@@ -102,8 +102,9 @@ export function prepareRopeSkip(
       HumanFootOutline(body, side);
     return { side, frames, sole: prepareSolePoints(frames) };
   });
-  const opened: ReturnType<typeof performance.bones> = performance.bones(
-    performer,
+  const bonesAt: ReturnType<typeof performance.bones> =
+    performance.bones(performer);
+  const opened: ReturnType<ReturnType<typeof performance.bones>> = bonesAt(
     segment.entryTime,
   );
   const soles: IAutoMovieVector3[] = outlines.flatMap(({ sole }) =>
@@ -177,10 +178,7 @@ export function prepareRopeSkip(
       handoff <= t + SEAM_SECONDS
     )
       return undefined;
-    const bones: ReturnType<typeof performance.bones> = performance.bones(
-      performer,
-      t,
-    );
+    const bones: ReturnType<ReturnType<typeof performance.bones>> = bonesAt(t);
     const leftGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
       body,
       bones,

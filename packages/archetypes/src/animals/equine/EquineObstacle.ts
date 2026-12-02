@@ -143,7 +143,7 @@ export namespace EquineObstacle {
     clearance: number,
     takeoff: number,
     landing: number,
-    sample: (seconds: number) => ISample,
+    sample: (t: number) => ISample,
   ): number {
     const leg: IAutoMovieTransform = plan.at(plan.when(start)).placement;
     const inverse: IAutoMovieTransform = {

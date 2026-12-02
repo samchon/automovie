@@ -143,10 +143,10 @@ export namespace AutoMovieMotionHumanVerdicts {
     // Range and unloaded read the canonical pose.
     const posed: IAutoMovieMotionHumanAuditRange.IPosed = {
       end: end - start,
-      pose:
-        (subject: string): ((t: number) => IAutoMoviePose) =>
-        (t: number): IAutoMoviePose =>
-          performance.pose(subject, start + t),
+      pose: (subject: string): ((t: number) => IAutoMoviePose) => {
+        const read: (t: number) => IAutoMoviePose = performance.pose(subject);
+        return (t: number): IAutoMoviePose => read(start + t);
+      },
     };
     const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
       performance.performers;
@@ -484,10 +484,8 @@ function prepareMotion(
       if (support.kind === "prop") {
         const { subject, point }: typeof support = support;
         return point !== undefined && performance.site !== undefined
-          ? (t: number): IAutoMovieRigidTransform =>
-              performance.site!(subject, point, t)
-          : (t: number): IAutoMovieRigidTransform =>
-              performance.prop(subject, t);
+          ? performance.site(subject, point)
+          : performance.prop(subject);
       }
       const destination: ReturnType<typeof personContactSupport> =
         personContactSupport(support);
@@ -500,10 +498,10 @@ function prepareMotion(
               ): boolean => p.subject === support.subject,
             )!.body.surfaces.regions[destination.region].bone;
       const place: number = AutoMovieEngineBoneIndex[bone];
+      const carried: (t: number) => IAutoMovieResolvedBones =
+        performance.bones(support.subject);
       return (t: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.bone(
-          performance.bones(support.subject, t)[place]!,
-        );
+        AutoMovieEngineRigidTransform.bone(carried(t)[place]!);
     },
     water: (subject: string): ((t: number) => boolean) => {
       const spans: ReturnType<
@@ -511,7 +509,6 @@ function prepareMotion(
       > = performance.segments(subject);
       return (t: number): boolean => inWater(spans, t);
     },
-    bones: (subject: string): ((t: number) => IAutoMovieResolvedBones) =>
-      (t: number): IAutoMovieResolvedBones => performance.bones(subject, t),
+    bones: performance.bones.bind(performance),
   };
 }

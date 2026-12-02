@@ -164,7 +164,7 @@ export namespace prepareHingedChainSource {
     chain: IAutoMovieHingedChainGeometry;
 
     /*
-     * The bend branches in `AutoMovieEngineHingedArmSwivel.branches` order, at least one.
+     * The bend branches in `IAutoMovieHingedArmSwivel.IPreparedTarget.branches` order, at least one.
      */
     branches: IAutoMovieHingedArmSwivel.IStop[];
   }

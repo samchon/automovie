@@ -81,7 +81,7 @@ export function standCases(
   let floorOk: boolean = true;
   names.forEach((name, i: number): void => {
     const body: IAutoMovieMotionHumanBody = bodies[i]!;
-    const bones: IAutoMovieResolvedBones = performance.bones(`s${i}`, end);
+    const bones: IAutoMovieResolvedBones = performance.bones(`s${i}`)(end);
     function z(bone: AutoMovieHumanoidBone): number {
       return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition.z;
     }
@@ -133,7 +133,7 @@ export function standCases(
           id: `s${i}`,
           body: men[i]!.body,
           pose: (seconds: number): IAutoMoviePose =>
-            performance.pose(`s${i}`, seconds),
+            performance.pose(`s${i}`)(seconds),
         }),
       ),
       verdicts: [

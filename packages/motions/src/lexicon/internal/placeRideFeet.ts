@@ -310,8 +310,7 @@ export namespace placeRideFeet {
         retained.push(held);
         continue;
       }
-      const began: IAutoMovieVector3 | undefined = support.prop.point?.(
-        id,
+      const began: IAutoMovieVector3 | undefined = support.prop.point?.(id)?.(
         context.offset,
         support.state?.(context.offset) ?? {},
       )?.point;
@@ -626,13 +625,16 @@ export namespace placeRideFeet {
         reason: id + " is not a material foot support",
         fix: "name a pedal, tread, stirrup or bearing surface",
       });
+    const pointAt:
+      | ReturnType<NonNullable<typeof support.prop.point>>
+      | undefined = support.prop.point?.(id);
     return {
       side,
       id,
       contact,
       at(t: number): IAutoMovieMotionHumanProp.IPlacedPoint {
         const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-          support.prop.point?.(id, t, support.state?.(t) ?? {});
+          pointAt?.(t, support.state?.(t) ?? {});
         if (point !== undefined) return point;
         const frame: IAutoMovieRigidTransform = support.frame(t);
         return {

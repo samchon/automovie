@@ -167,7 +167,7 @@ export function supportContactWindow(
 /*
  * The index of the limb a part belongs to (`ISupportContactPlaced.limb`).
  */
-function limbOf(part: IAutoMovieMotionHumanSupport.Part): number {
+export function limbOf(part: IAutoMovieMotionHumanSupport.Part): number {
   switch (part) {
     case "leftFoot":
     case "leftKnee":

@@ -26,12 +26,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 import { preparePointHumanLink } from "./pointHumanLink";
 import { prepareReadHumanCarrier } from "./readHumanCarrier";
 
@@ -57,13 +57,14 @@ export function prepareHumanFrameScope(
 ) => IAutoMovieMotionEntityReader.IScope {
   return (
     before?: (t: number) => IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionEntityReader.IScope => ({
-    actor: context.subject,
-    reader: (entity: string): IAutoMovieMotionEntityReader =>
-      entity === context.subject
-        ? acting(context, before)
-        : other(context, entity),
-  });
+  ): IAutoMovieMotionEntityReader.IScope => {
+    const actor: IAutoMovieMotionEntityReader = acting(context, before);
+    return {
+      actor: context.subject,
+      reader: (entity: string): IAutoMovieMotionEntityReader =>
+        entity === context.subject ? actor : other(context, entity),
+    };
+  };
 }
 
 export namespace humanFrameScope {
@@ -108,16 +109,14 @@ export namespace humanFrameScope {
     body: IAutoMovieMotionHumanBody,
     requested?: readonly AutoMovieHumanoidBone[],
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
-    if (requested === undefined)
-      return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-        poseBones(body, resolveHumanPosture(body, posture).pose);
-    const exact = { requested };
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, requested);
+    const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      requested,
+    );
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-      poseBones(
-        body,
-        resolveHumanPosture(body, posture, exact).pose,
-        requested,
-      );
+      posed(resolve(posture).pose);
   }
 
   /*
@@ -255,8 +254,10 @@ export namespace humanFrameScope {
     },
   ): (t: number) => IAutoMovieCurlChainUntilContact.ICollider[] {
     const { body, bones } = preparePlacedBody(context, props);
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
     return (t: number): IAutoMovieCurlChainUntilContact.ICollider[] =>
-      HumanColliderPlacement(body, bones(t))
+      place(bones(t))
         .filter(
           (part: IHumanColliderPlacementPlaced): boolean =>
             props.without?.includes(part.bone) !== true,
@@ -308,12 +309,14 @@ export namespace humanFrameScope {
                 AutoMovieEngineBoneIndex[link],
             ),
           );
+    const cast: ReturnType<typeof prepareHumanCollidersCast> =
+      prepareHumanCollidersCast(body);
     return (
       t: number,
       from: IAutoMovieVector3,
       direction: IAutoMovieVector3,
     ): IAutoMovieMotionHumanColliders.IHit | undefined =>
-      humanCollidersCast(body, tested(bones(t)), from, direction, props.reach);
+      cast(tested(bones(t)))(from, direction, props.reach);
   }
 
   /*
@@ -344,29 +347,29 @@ export namespace humanFrameScope {
     entity: string,
     performer: IAutoMovieMotionHumanPerformerReader,
   ): IAutoMovieMotionEntityReader {
-    function bone(
-      t: number,
+    function boneAt(
       name: AutoMovieHumanoidBone,
-    ): IAutoMovieResolvedBone {
-      return performer.bones(t, [name])[AutoMovieEngineBoneIndex[name]]!;
+    ): (t: number) => IAutoMovieResolvedBone {
+      const requested: readonly AutoMovieHumanoidBone[] = [name];
+      const index: number = AutoMovieEngineBoneIndex[name];
+      return (t: number): IAutoMovieResolvedBone =>
+        performer.bones(t, requested)[index]!;
     }
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     return {
       entity,
       root: (t: number): IAutoMovieRigidTransform => {
         const root: IAutoMovieMotionHumanActionContext.IRoot =
           performer.root(t);
-        return {
-          position: root.position,
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 1, z: 0 },
-            root.yaw,
-          ),
-        };
+        return { position: root.position, rotation: about(root.yaw) };
       },
-      link:
-        (link: string): ((t: number) => IAutoMovieRigidTransform) =>
-        (t: number): IAutoMovieRigidTransform =>
-          placed(bone(t, link as AutoMovieHumanoidBone)),
+      link: (link: string): ((t: number) => IAutoMovieRigidTransform) => {
+        const bone: (t: number) => IAutoMovieResolvedBone = boneAt(
+          link as AutoMovieHumanoidBone,
+        );
+        return (t: number): IAutoMovieRigidTransform => placed(bone(t));
+      },
       segment: (
         link: string,
         share: number,
@@ -376,11 +379,11 @@ export namespace humanFrameScope {
           performer.body,
           link as AutoMovieHumanoidBone,
         )(share, face);
+        const bone: (t: number) => IAutoMovieResolvedBone = boneAt(
+          link as AutoMovieHumanoidBone,
+        );
         return (t: number): IAutoMovieRigidTransform =>
-          AutoMovieEngineRigidTransform.compose(
-            placed(bone(t, link as AutoMovieHumanoidBone)),
-            point,
-          );
+          AutoMovieEngineRigidTransform.prepareCompose(placed(bone(t)))(point);
       },
       site: (site: string): ((t: number) => IAutoMovieRigidTransform) => {
         const frame: IAutoMovieHumanoidSurfaces.IFrame = surface(
@@ -390,8 +393,10 @@ export namespace humanFrameScope {
         const surfaced: (
           bone: IAutoMovieResolvedBone,
         ) => IAutoMovieRigidTransform = prepareSurfaced(frame);
-        return (t: number): IAutoMovieRigidTransform =>
-          surfaced(bone(t, frame.bone));
+        const bone: (t: number) => IAutoMovieResolvedBone = boneAt(
+          frame.bone,
+        );
+        return (t: number): IAutoMovieRigidTransform => surfaced(bone(t));
       },
       rate: (): (() => null) => (): null => null,
       cycle: (): undefined => undefined,
@@ -511,7 +516,9 @@ function acting(
         link as AutoMovieHumanoidBone,
       )(share, face);
       return (film: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.compose(read(posture(film)), point);
+        AutoMovieEngineRigidTransform.prepareCompose(read(posture(film)))(
+          point,
+        );
     },
     site: (site: string): ((film: number) => IAutoMovieRigidTransform) => {
       const read: (

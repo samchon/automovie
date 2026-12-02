@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { humanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
+import { prepareHumanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
@@ -54,6 +54,18 @@ export function prepareHumanCarriedPitch(
       region: AutoMovieHumanoidRegion | null,
     ): region is AutoMovieHumanoidRegion => region !== null,
   );
+  const placers: ReturnType<typeof prepareHumanCarriedCouplingPoseRegion>[] =
+    regions.map(
+      (
+        region: AutoMovieHumanoidRegion,
+      ): ReturnType<typeof prepareHumanCarriedCouplingPoseRegion> =>
+        prepareHumanCarriedCouplingPoseRegion(borne, region),
+    );
+  const massCentre: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    borne.massModel,
+  );
   return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
   const chest: IAutoMovieResolvedBone | undefined =
     read.theirs[AutoMovieEngineBoneIndex.chest];
@@ -69,16 +81,11 @@ export function prepareHumanCarriedPitch(
   const left: IAutoMovieVector3 = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
 
   // The supports where the fit places them, and the borne centre of mass.
-  const supports: IAutoMovieVector3[] = regions.map(
-    (region: AutoMovieHumanoidRegion): IAutoMovieVector3 =>
-      read.fit.place(humanCarriedCouplingPoseRegion(borne, read.mine, region)),
+  const supports: IAutoMovieVector3[] = placers.map(
+    (placer: ReturnType<typeof prepareHumanCarriedCouplingPoseRegion>): IAutoMovieVector3 =>
+      read.fit.place(placer(read.mine)),
   );
-  const centre: IAutoMovieVector3 = read.fit.place(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      borne.massModel,
-      read.mine,
-    ),
-  );
+  const centre: IAutoMovieVector3 = read.fit.place(massCentre(read.mine));
   const rearmost: IAutoMovieVector3 = supports.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineVector3.dot(b, forward) <
@@ -96,10 +103,8 @@ export function prepareHumanCarriedPitch(
   // Pitch forward about the rearmost support, about the bearer's left: the
   // turn that carries up toward forward until the centre's reach is nil.
   const degrees: number = (Math.atan2(-out, lever.y) * 180) / Math.PI;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    left,
-    degrees,
-  );
+  const turn: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(left)(degrees);
   const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
   return {
     ...read,

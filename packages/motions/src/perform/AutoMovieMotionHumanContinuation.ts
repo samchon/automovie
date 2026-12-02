@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
@@ -112,18 +114,32 @@ export namespace AutoMovieMotionHumanContinuation {
         );
       if (branch.overlays(id).some((overlay) => overlay.entry >= retained))
         refuse("the replacement cannot add an overlay");
+      const sourcePose: (t: number) => IAutoMoviePose = source.pose(id);
+      const branchPose: (t: number) => IAutoMoviePose = branch.pose(id);
       for (const t of times)
-        if (!same(source.pose(id, t), branch.pose(id, t)))
+        if (!same(sourcePose(t), branchPose(t)))
           refuse(
             `the replacement changed the preserved pose of ${id} at ${t} s`,
           );
     }
     for (const prop of input.props ?? []) {
       checkFlights(source, branch, prop, branchStart);
+      const sourceProp: (t: number) => IAutoMovieRigidTransform = source.prop(
+        prop.subject,
+      );
+      const branchProp: (t: number) => IAutoMovieRigidTransform = branch.prop(
+        prop.subject,
+      );
+      const sourceState: (t: number) => Record<string, number> = source.state(
+        prop.subject,
+      );
+      const branchState: (t: number) => Record<string, number> = branch.state(
+        prop.subject,
+      );
       for (const t of [...times, branchStart])
         if (
-          !same(source.prop(prop.subject, t), branch.prop(prop.subject, t)) ||
-          !same(source.state(prop.subject, t), branch.state(prop.subject, t))
+          !same(sourceProp(t), branchProp(t)) ||
+          !same(sourceState(t), branchState(t))
         )
           refuse(
             `the replacement changed the preserved frame or articulation of ${prop.subject} at ${t} s`,

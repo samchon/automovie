@@ -70,7 +70,7 @@ export function carryCases(
           return {
             part: c.part,
             from: c.from,
-            z: performance.bones("a", t)[
+            z: performance.bones("a")(t)[
               AutoMovieEngineBoneIndex[
                 c.part === "leftFoot" ? "leftFoot" : "rightFoot"
               ]
@@ -96,7 +96,7 @@ export function carryCases(
 
       // The trunk's lean against the start.
       function chest(t: number): IAutoMovieVector3 {
-        const bones = performance.bones("a", t);
+        const bones = performance.bones("a")(t);
         return AutoMovieEngineVector3.subtract(
           bones[AutoMovieEngineBoneIndex.upperChest]?.worldPosition ??
             bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
@@ -155,7 +155,7 @@ export function carryCases(
           const frame = who.body.surfaces.sockets[name(side)];
           return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             frame,
-            performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
+            performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
           ).point;
         }
         let low: number = Infinity;

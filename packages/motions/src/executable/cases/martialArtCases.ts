@@ -86,7 +86,7 @@ export function martialArtCases(
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const mid: number = (ready + relax) / 2;
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
           .worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
@@ -130,7 +130,7 @@ export function martialArtCases(
               AutoMovieEngineVector3.subtract(
                 humanTouchEffectorPoint(
                   body,
-                  performance.bones("a", t),
+                  performance.bones("a")(t),
                   side,
                   fist,
                 ),
@@ -184,7 +184,7 @@ export function martialArtCases(
           for (const side of ["left", "right"] as const) {
             const p: IAutoMovieVector3 = humanTouchEffectorPoint(
               body,
-              performance.bones("a", end),
+              performance.bones("a")(end),
               side,
               palm,
             );
@@ -204,13 +204,13 @@ export function martialArtCases(
             ) {
               const a = humanTouchEffectorPoint(
                 body,
-                performance.bones("a", t),
+                performance.bones("a")(t),
                 side,
                 palm,
               );
               const b = humanTouchEffectorPoint(
                 body,
-                performance.bones("a", t + 1 / 24),
+                performance.bones("a")(t + 1 / 24),
                 side,
                 palm,
               );

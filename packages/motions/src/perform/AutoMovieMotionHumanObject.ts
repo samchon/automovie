@@ -152,10 +152,11 @@ export namespace AutoMovieMotionHumanObject {
    * @param motion Where it is at a film second, for an object that moves by
    *   itself, such as a vehicle on its trajectory; it stays at its placement when
    *   absent.
-   * @param contact The world frame of one of its contacts at a film second, for
-   *   an object whose parts move within it, such as a pedal on its crank (an
-   *   archetype ride's `frame`), with the performance's articulation state at
-   *   that second composed on the object's own movement
+   * @param contact The reader of one of its contacts, by its id, giving the
+   *   world frame at a film second, for an object whose parts move within it,
+   *   such as a pedal on its crank (an archetype ride's `frame`), with the
+   *   performance's articulation state at that second composed on the object's
+   *   own movement
    *   (`IAutoMovieMotionHumanProp.point`): an articulation the state names is
    *   set on the moved model, one it leaves out keeps the travel the movement
    *   gives it. Each contact moves rigidly with the object when absent.
@@ -173,11 +174,7 @@ export namespace AutoMovieMotionHumanObject {
     model: IAutoMovieMotionHumanObject.IModel,
     placement: IAutoMovieMotionHumanObject.IPlacement,
     motion?: (t: number) => IAutoMovieMotionHumanObject.IPlacement,
-    contact?: (
-      id: string,
-      t: number,
-      state: Readonly<Record<string, number>>,
-    ) => IAutoMovieTransform,
+    contact?: AutoMovieEngineRigidCarrierSample.Point,
     tracks?: readonly IAutoMovieMotionHumanProp.ITrack[],
     modelAt?: (
       t: number,
@@ -247,18 +244,25 @@ export namespace AutoMovieMotionHumanObject {
         : {
             point: (
               id: string,
+            ): ((
               t: number,
               state: Readonly<Record<string, number>>,
-            ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
-              if (!ids.includes(id)) return undefined;
-              const placed: IAutoMovieTransform = contact(id, t, state);
-              return {
-                point: placed.translation,
-                rotation: placed.rotation,
-                normal: AutoMovieEngineQuaternion.rotateVector(
-                  placed.rotation,
-                  { x: 0, y: 1, z: 0 },
-                ),
+            ) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined) => {
+              if (!ids.includes(id)) return (): undefined => undefined;
+              const read: ReturnType<typeof contact> = contact(id);
+              return (
+                t: number,
+                state: Readonly<Record<string, number>>,
+              ): IAutoMovieMotionHumanProp.IPlacedPoint => {
+                const placed: IAutoMovieTransform = read(t, state);
+                return {
+                  point: placed.translation,
+                  rotation: placed.rotation,
+                  normal: AutoMovieEngineQuaternion.rotateVector(
+                    placed.rotation,
+                    { x: 0, y: 1, z: 0 },
+                  ),
+                };
               };
             },
           }),

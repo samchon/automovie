@@ -128,6 +128,9 @@ export function HumanRideHands(
     sample?: AutoMovieEngineRigidCarrierSample.IRead,
   ) => HumanRideHands.IMaterialGrip {
     const { id, rest, affordance } = source;
+    const partAt:
+      | ReturnType<NonNullable<typeof support.prop.point>>
+      | undefined = support.prop.point?.(id);
     return (
       t: number,
       frame: IAutoMovieRigidTransform,
@@ -136,7 +139,7 @@ export function HumanRideHands(
     const placed: IAutoMovieTransform | undefined = sample?.point(id);
     const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       placed === undefined
-        ? support.prop.point?.(id, t, support.state?.(t) ?? {})
+        ? partAt?.(t, support.state?.(t) ?? {})
         : {
             point: placed.translation,
             rotation: placed.rotation,
@@ -192,6 +195,10 @@ export function HumanRideHands(
     };
   }
 
+  // The seat's own reader, where the support publishes its contacts' frames.
+  const seatAt: ReturnType<NonNullable<typeof support.prop.point>> | undefined =
+    seat === undefined ? undefined : support.prop.point?.(seat.id);
+
   // The lean for what the hands hold at a second: carried back into the frame the rider sat down in, where the circles of `reach` were read.
   type WristPoints = Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
   function wristPoints(
@@ -237,16 +244,12 @@ export function HumanRideHands(
       check(
         points.left,
         points.right,
-        support.prop.point === undefined
+        seatAt === undefined
           ? undefined
           : (): IAutoMovieRigidTransform | undefined => {
               const current:
                 | IAutoMovieMotionHumanProp.IPlacedPoint
-                | undefined = support.prop.point!(
-                seat.id,
-                heldAt,
-                support.state?.(heldAt) ?? {},
-              );
+                | undefined = seatAt(heldAt, support.state?.(heldAt) ?? {});
               if (current?.rotation === undefined) return undefined;
               return {
                 position: AutoMovieEngineVector3.add(

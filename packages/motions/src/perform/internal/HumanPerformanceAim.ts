@@ -219,6 +219,8 @@ export namespace HumanPerformanceAim {
       HumanPerformanceObject.prepareState(self, prop);
     const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
       HumanPerformanceRead.prepareProp(self, target.subject);
+    const moves: ReturnType<NonNullable<typeof prop.point>> | undefined =
+      prop.point?.(target.point);
     return (
       t: number,
       frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
@@ -239,7 +241,7 @@ export namespace HumanPerformanceAim {
         });
       // A part that moves within the prop is where the prop says it is.
       const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-        prop.point?.(target.point, t, state(t));
+        moves?.(t, state(t));
       if (moving !== undefined) return moving;
       // A prop the performer carries is read on the performer's own body,
       // as their own region is (`HumanPerformanceRead.prepareProp`).

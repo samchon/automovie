@@ -109,12 +109,12 @@ export namespace EquineHoofRows {
                 PAW.lift / 2,
               ),
             ),
-      hold: (seconds: number): EquineBodyPose.IGoal => {
+      hold: (t: number): EquineBodyPose.IGoal => {
         const k: number = Math.min(
           cue.strokes - 1,
-          Math.floor(seconds / period),
+          Math.floor(t / period),
         );
-        const u: number = Math.min(1, seconds / period - k);
+        const u: number = Math.min(1, t / period - k);
         return placed(
           u < 0.5
             ? EquineStanceSupport.arc(

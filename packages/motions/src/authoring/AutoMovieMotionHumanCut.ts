@@ -43,10 +43,7 @@ export namespace AutoMovieMotionHumanCut {
    */
   export function blend(name: IAutoMovieMotionHumanCut.Blend): number {
     const key: IAutoMovieMotionHumanDefault.Key = `cut.${name}`;
-    return AutoMovieMotionHumanDefaults.ENTRIES.find(
-      (candidate: IAutoMovieMotionHumanDefault.IEntry): boolean =>
-        candidate.key === key,
-    )!.value as number;
+    return AutoMovieMotionHumanDefaults.ENTRIES[key].value as number;
   }
 
   /**

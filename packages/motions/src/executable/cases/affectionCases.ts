@@ -332,7 +332,7 @@ export function affectionCases(
         function at(subject: string) {
           return humanTouchEffectorPoint(
             body,
-            performance.bones(subject, meet),
+            performance.bones(subject)(meet),
             "right",
             palm,
           );

@@ -11,7 +11,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -76,6 +78,50 @@ export function solveHumanCarryAbduction(
     : "rightUpperArm";
   const lowered: readonly [number, number, number] = [flexion, 0, 0];
   const straight: readonly [number, number, number] = [0, 0, 0];
+  // The forearm's colliders and the trunk's, by their place in the placement's
+  // order, and the distance of each shape pair, taken once on the standing
+  // body: the placement lists the same colliders in the same order at every
+  // abduction.
+  const standing: IAutoMovieMotionHumanColliders.IPlaced[] = place(
+    posed(resolve(posture).pose),
+  );
+  const pairs: {
+    arm: number;
+    other: number;
+    distance: (
+      poseA: IAutoMovieRigidTransform,
+      poseB: IAutoMovieRigidTransform,
+    ) => number;
+  }[] = standing.flatMap(
+    (
+      arm: IAutoMovieMotionHumanColliders.IPlaced,
+      i: number,
+    ): (typeof pairs)[number][] =>
+      arm.bone !== forearm
+        ? []
+        : standing.flatMap(
+            (
+              other: IAutoMovieMotionHumanColliders.IPlaced,
+              j: number,
+            ): (typeof pairs)[number][] =>
+              !trunk.includes(other.bone)
+                ? []
+                : arm.shapes.flatMap(
+                    (a: IAutoMoviePhysicalShape): (typeof pairs)[number][] =>
+                      other.shapes.map(
+                        (b: IAutoMoviePhysicalShape): (typeof pairs)[number] => ({
+                          arm: i,
+                          other: j,
+                          distance:
+                            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                              a,
+                              b,
+                            ),
+                        }),
+                      ),
+                  ),
+          ),
+  );
   // The forearm's least signed distance to the trunk less the skin at an
   // abduction, metres: negative where it sinks within the skin.
   function clearance(abduction: number): number {
@@ -100,19 +146,8 @@ export function solveHumanCarryAbduction(
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
     let least: number = Infinity;
-    for (const arm of placed)
-      if (arm.bone === forearm)
-        for (const other of placed)
-          if (trunk.includes(other.bone))
-            for (const a of arm.shapes)
-              for (const b of other.shapes)
-                least = Math.min(
-                  least,
-                  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                    a,
-                    b,
-                  )(arm.pose, other.pose),
-                );
+    for (const { arm, other, distance } of pairs)
+      least = Math.min(least, distance(placed[arm]!.pose, placed[other]!.pose));
     return least - AutoMovieEngineFilmTolerance.SELF;
   }
   const range: number =

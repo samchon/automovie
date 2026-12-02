@@ -167,8 +167,9 @@ export namespace EquinePack {
           {
             color: CANVAS,
             share: (100 * size.mass) / d.mass / (2 * steps),
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
               AutoMovieEngineVector3.create(0, 0, 1),
+            )(
               Math.atan((b.y - a.y) / (b.x - a.x)) /
                 AutoMovieArchetypeUnits.DEGREE,
             ),

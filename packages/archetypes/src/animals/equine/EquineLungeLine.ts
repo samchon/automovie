@@ -93,7 +93,7 @@ export namespace EquineLungeLine {
       ride,
       lead,
       (
-        seconds: number,
+        t: number,
         sample: AutoMovieArchetypeRide.ISample<Id, D>,
       ): IAutoMovieVector3 => {
         const root: IAutoMovieVector3 = sample.placement.translation;
@@ -102,7 +102,7 @@ export namespace EquineLungeLine {
           y: 0,
           z: root.z - centre.z,
         });
-        const across: number = hand.spread * aside(seconds);
+        const across: number = hand.spread * aside(t);
         return {
           x: centre.x + out.x * hand.reach + out.z * across,
           y: hand.height,

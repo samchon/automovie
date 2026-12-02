@@ -203,8 +203,7 @@ export namespace HumanRide {
       const sat: IAutoMovieVector3 | undefined =
         saddle === undefined
           ? undefined
-          : support.prop.point?.(
-              saddle,
+          : support.prop.point?.(saddle)?.(
               context.offset,
               support.state?.(context.offset) ?? {},
             )?.point;
@@ -255,6 +254,8 @@ export namespace HumanRide {
           began,
           origin.position,
         );
+        const at: ReturnType<NonNullable<typeof support.prop.point>> | undefined =
+          support.prop.point?.(id);
         return (
           film: number,
           now: IAutoMovieRigidTransform,
@@ -262,7 +263,7 @@ export namespace HumanRide {
         ): IAutoMovieVector3 => {
           const moved: IAutoMovieVector3 | undefined =
             sample?.point(id).translation ??
-            support.prop.point?.(id, film, support.state?.(film) ?? {})?.point;
+            at?.(film, support.state?.(film) ?? {})?.point;
           return moved === undefined
             ? { x: 0, y: 0, z: 0 }
             : AutoMovieEngineVector3.subtract(

@@ -32,7 +32,7 @@ export function readGoals(
     mouth.height <= 0
   )
     throw invalidGoal(goal);
-  const frame: IAutoMovieRigidTransform = film.prop(goal.subject, 0);
+  const frame: IAutoMovieRigidTransform = film.prop(goal.subject)(0);
   const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
     AutoMovieEngineQuaternion.rotateVector(

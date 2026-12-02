@@ -176,26 +176,26 @@ export namespace EquineBodyPose {
   ): IPrepared<Id, D> {
     const rest: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(
-        AutoMovieArchetypeQuadrupedSkeleton.of(animal),
+        AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal),
       )
         .demand()
         .read();
-    const lengths: Map<string, number> = new Map(
-      animal.parts.flatMap((part: IAutoMovieModelPart): [string, number][] =>
-        part.geometry.type === "primitive" &&
-        (part.geometry.shape.type === "capsule" ||
-          part.geometry.shape.type === "cylinder")
-          ? [[part.id, part.geometry.shape.height]]
-          : [],
-      ),
-    );
     function read(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
     ): readonly IAutoMovieVector3[] {
       const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
         AutoMovieArchetypeQuadrupedBody.BONES[limb];
       const last: IAutoMovieTransform = rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bones[3]!]]!;
-      const length: number | undefined = lengths.get(bones[3]!);
+      // The terminal bar, found where the limb's chain enters.
+      const bar: IAutoMovieModelPart | undefined = animal.parts.find(
+        (part: IAutoMovieModelPart): boolean => part.id === bones[3],
+      );
+      const length: number | undefined =
+        bar?.geometry.type === "primitive" &&
+        (bar.geometry.shape.type === "capsule" ||
+          bar.geometry.shape.type === "cylinder")
+          ? bar.geometry.shape.height
+          : undefined;
       if (length === undefined)
         throw new Error(
           `equine part ${bones[3]} is not a capsule or cylinder bar`,

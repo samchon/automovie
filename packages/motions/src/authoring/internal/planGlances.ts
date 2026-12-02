@@ -270,9 +270,6 @@ const AWAY_RANGE: number = HUMAN_GAPS.personal;
  * with no action occurrence to override or report a default in.
  */
 const EYE_SHARE: number =
-  ((AutoMovieMotionHumanDefaults.ENTRIES.find(
-    (entry: IAutoMovieMotionHumanDefault.IEntry): boolean =>
-      entry.key === "gaze.eyeShare",
-  )!.value as number) *
+  ((AutoMovieMotionHumanDefaults.ENTRIES["gaze.eyeShare"].value as number) *
     Math.PI) /
   180;

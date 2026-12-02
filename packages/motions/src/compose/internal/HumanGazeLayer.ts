@@ -11,10 +11,10 @@ import type {
 import { HUMAN_GAZE_EYES } from "./HUMAN_GAZE_EYES";
 import { HUMAN_GAZE_HEAD } from "./HUMAN_GAZE_HEAD";
 import { HUMAN_GAZE_TRUNK } from "./HUMAN_GAZE_TRUNK";
-import { humanGazeAim } from "./humanGazeAim";
-import { humanGazeDirection } from "./humanGazeDirection";
-import { humanGazeSaccade } from "./humanGazeSaccade";
-import { humanGazeTurn } from "./humanGazeTurn";
+import { prepareHumanGazeAim } from "./humanGazeAim";
+import { prepareHumanGazeDirection } from "./humanGazeDirection";
+import { prepareHumanGazeSaccade } from "./humanGazeSaccade";
+import { prepareHumanGazeTurn } from "./humanGazeTurn";
 import { prepareSplitHumanGaze } from "./splitHumanGaze";
 
 /*
@@ -47,20 +47,23 @@ export function prepareHumanGazeLayer(
   // eye's own saccade saturates near 30 degrees while the head carries the
   // rest (Freedman and Sparks 1997, J Neurophysiol 77:2328; Freedman 2008).
   const most: number = 2 * HUMAN_GAZE_EYES;
+  const saccade: ReturnType<typeof prepareHumanGazeSaccade> =
+    prepareHumanGazeSaccade();
+  const turn: ReturnType<typeof prepareHumanGazeTurn> = prepareHumanGazeTurn();
 
   // The longest any part takes to turn onto a target or back, seconds: the
   // saccade of `most`, the head's turn over its whole share `HEAD` and the
   // trunk's over `TRUNK`, so a request this long past its start or its return
   // has finished turning.
   const longest: number = Math.max(
-    humanGazeSaccade(most),
-    humanGazeTurn(
+    saccade(most),
+    turn(
       Math.hypot(
         HUMAN_GAZE_HEAD.yaw,
         Math.max(HUMAN_GAZE_HEAD.down, HUMAN_GAZE_HEAD.up),
       ),
     ),
-    humanGazeTurn(HUMAN_GAZE_TRUNK),
+    turn(HUMAN_GAZE_TRUNK),
   );
   // The start of the request at an index.
   function startAt(index: number): number {
@@ -110,7 +113,7 @@ export function prepareHumanGazeLayer(
           t,
         ).point;
         const towards: IAutoMovieMotionHumanGaze.IDirectionResult =
-          humanGazeDirection(context.body, posture, point);
+          prepareHumanGazeDirection(context.body)(posture, point);
         const parts: IAutoMovieMotionHumanGaze.ISplit = split(
           towards.yaw,
           towards.pitch,
@@ -121,15 +124,13 @@ export function prepareHumanGazeLayer(
           recruit,
           eyes: turned(
             t,
-            humanGazeSaccade(
-              Math.min(Math.hypot(towards.yaw, towards.pitch), most),
-            ),
+            saccade(Math.min(Math.hypot(towards.yaw, towards.pitch), most)),
           ),
           head: turned(
             t,
-            humanGazeTurn(Math.hypot(parts.head.yaw, parts.head.pitch)),
+            turn(Math.hypot(parts.head.yaw, parts.head.pitch)),
           ),
-          trunk: turned(t, humanGazeTurn(parts.trunk)),
+          trunk: turned(t, turn(parts.trunk)),
         });
       }
 
@@ -162,11 +163,9 @@ export function prepareHumanGazeLayer(
           out: IAutoMovieMotionHumanPosture,
           { stage, weights }: IAim,
         ): IAutoMovieMotionHumanPosture =>
-          humanGazeAim(
-            context.body,
+          prepareHumanGazeAim(context.body, stage.recruit)(
             out,
             stage.point,
-            stage.recruit,
             weights,
             stage === stages[0] ? stage.towards : undefined,
           ),
@@ -271,13 +270,11 @@ function prepareTransition(
   start: number,
   end: number | undefined,
 ): (t: number, duration: number) => ITransition {
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number, duration: number): ITransition => ({
-    onset: AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - start) / duration,
-    ),
-    release:
-      end === undefined
-        ? 0
-        : AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / duration),
+    onset: share((t - start) / duration),
+    release: end === undefined ? 0 : share((t - end) / duration),
   });
 }

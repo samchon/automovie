@@ -85,13 +85,10 @@ export function prepareHumanArmChainContinued(
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const seeds: Record<
-    TrajectoryHumanElbowPathLimb,
-    ReturnType<typeof prepareTrajectoryHumanElbowPathSeed>
-  > = {
-    leftArm: prepareTrajectoryHumanElbowPathSeed(body, "leftArm"),
-    rightArm: prepareTrajectoryHumanElbowPathSeed(body, "rightArm"),
-  };
+  const leftSeed: ReturnType<typeof prepareTrajectoryHumanElbowPathSeed> =
+    prepareTrajectoryHumanElbowPathSeed(body, "leftArm");
+  const rightSeed: ReturnType<typeof prepareTrajectoryHumanElbowPathSeed> =
+    prepareTrajectoryHumanElbowPathSeed(body, "rightArm");
   const leftWritten: ReturnType<typeof prepareHumanArmPlayedWritten> =
     prepareHumanArmPlayedWritten("left");
   const rightWritten: ReturnType<typeof prepareHumanArmPlayedWritten> =
@@ -211,7 +208,10 @@ export function prepareHumanArmChainContinued(
           (left ? leftWritten : rightWritten)(goaled, arm, arm.digits),
           before.near,
         );
-        const seed: IAutoMovieSwivelSeed | null = seeds[limb](goaled, arm);
+        const seed: IAutoMovieSwivelSeed | null = (left ? leftSeed : rightSeed)(
+          goaled,
+          arm,
+        );
         if (seed === null) return instant;
         const refined: IAutoMovieSwivelSeed & { tolerance: number } = {
           ...seed,

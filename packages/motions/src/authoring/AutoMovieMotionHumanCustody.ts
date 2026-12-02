@@ -728,7 +728,7 @@ export namespace AutoMovieMotionHumanCustody {
       );
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
-    const duration: number = props.phases.end;
+    const motionEnd: number = props.phases.end;
     const helds: readonly IAutoMovieMotionHumanHeld.IHeld[] = props.sides.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanHeld.IHeld =>
         motionHumanHeld(context, side, props.prop),
@@ -739,14 +739,14 @@ export namespace AutoMovieMotionHumanCustody {
           humanCustodyGrip(
             held.side,
             props.prop,
-            start / duration,
-            end / duration,
+            start / motionEnd,
+            end / motionEnd,
           ),
       ),
       holds: helds.map(
         (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedHold => ({
           ...humanHeldHold(context, held),
-          start: start / duration,
+          start: start / motionEnd,
         }),
       ),
     });
@@ -876,7 +876,7 @@ export namespace AutoMovieMotionHumanCustody {
     };
     const release: Instant = props.holdEnd ?? props.time;
     const end: number = props.phases.time(release);
-    const duration: number = props.phases.end;
+    const motionEnd: number = props.phases.end;
     return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
@@ -899,14 +899,14 @@ export namespace AutoMovieMotionHumanCustody {
         end: props.end,
       }),
       prepareHumanPart({
-        contacts: [humanCustodyGrip(held.side, props.prop, 0, end / duration)],
+        contacts: [humanCustodyGrip(held.side, props.prop, 0, end / motionEnd)],
         defaults: read === undefined ? [] : [read.use],
         ...prepareHumanCustodyPlaced(
           context,
           props.prop,
           props.target,
           props.bond,
-        )(end / duration),
+        )(end / motionEnd),
       }),
     ]);
   }
@@ -1021,9 +1021,9 @@ export namespace AutoMovieMotionHumanCustody {
       align: "frame",
       track: "frozen",
     };
-    const duration: number = props.phases.end;
+    const motionEnd: number = props.phases.end;
     const kept: boolean = outcome !== "transfer";
-    const end: number = kept ? duration : props.phases.time(release);
+    const end: number = kept ? motionEnd : props.phases.time(release);
     return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
@@ -1047,7 +1047,7 @@ export namespace AutoMovieMotionHumanCustody {
             }),
           ]),
       prepareHumanPart({
-        contacts: [humanCustodyGrip(props.side, prop, 0, end / duration)],
+        contacts: [humanCustodyGrip(props.side, prop, 0, end / motionEnd)],
         defaults: [overlap.use],
         holds: kept ? [humanHeldHold(context, held)] : [],
       }),
@@ -1339,7 +1339,7 @@ export namespace AutoMovieMotionHumanCustody {
     );
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
-    const duration: number = props.phases.end;
+    const motionEnd: number = props.phases.end;
     if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -1348,7 +1348,7 @@ export namespace AutoMovieMotionHumanCustody {
         feasible: {
           kind: "range",
           minimum: start,
-          maximum: duration,
+          maximum: motionEnd,
           unit: "s",
           open: "minimum",
         },
@@ -1462,7 +1462,7 @@ export namespace AutoMovieMotionHumanCustody {
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const release: number = props.phases.time(props.time);
-    const duration: number = props.phases.end;
+    const motionEnd: number = props.phases.end;
     // The hands take the prop at the entry, or from a rebound of the same act.
     const taken: number =
       props.start === undefined ? 0 : props.phases.time(props.start);
@@ -1511,7 +1511,7 @@ export namespace AutoMovieMotionHumanCustody {
         feasible: {
           kind: "range",
           minimum: release,
-          maximum: duration,
+          maximum: motionEnd,
           unit: "s",
           open: "minimum",
         },
@@ -1567,8 +1567,8 @@ export namespace AutoMovieMotionHumanCustody {
           humanCustodyGrip(
             side,
             props.prop,
-            taken / duration,
-            release / duration,
+            taken / motionEnd,
+            release / motionEnd,
           ),
       ),
       launches: [
@@ -1602,7 +1602,7 @@ export namespace AutoMovieMotionHumanCustody {
               (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedHold => ({
                 side,
                 prop: props.prop,
-                start: back / duration,
+                start: back / motionEnd,
               }),
             ),
     });
@@ -1846,7 +1846,7 @@ function passed<Instant extends string>(
   move: IAutoMovieMotionHumanCustodyRegripPass,
   window: IWindow,
 ): IAutoMovieMotionHumanPreparedPart {
-  const duration: number = props.phases.end;
+  const motionEnd: number = props.phases.end;
   const receiving: AutoMovieHumanSide =
     props.side === "left" ? "right" : "left";
   if ((move.site.entity ?? props.prop) !== props.prop)
@@ -1886,7 +1886,7 @@ function passed<Instant extends string>(
     "handover.overlap",
   );
   const release: number = window.end + overlap.value;
-  if (release > duration + 1e-9)
+  if (release > motionEnd + 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",
@@ -1894,7 +1894,7 @@ function passed<Instant extends string>(
       feasible: {
         kind: "range",
         minimum: window.start,
-        maximum: duration - overlap.value,
+        maximum: motionEnd - overlap.value,
         unit: "s",
         open: "minimum",
       },
@@ -1913,7 +1913,7 @@ function passed<Instant extends string>(
     }),
     prepareHumanPart({
       contacts: [
-        humanCustodyGrip(props.side, props.prop, 0, release / duration),
+        humanCustodyGrip(props.side, props.prop, 0, release / motionEnd),
       ],
       defaults: [overlap.use],
     }),

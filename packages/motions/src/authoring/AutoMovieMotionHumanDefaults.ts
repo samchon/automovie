@@ -45,7 +45,12 @@ export namespace AutoMovieMotionHumanDefaults {
    * depends on the body or a load, how it scales. Read a value through `value`,
    * not from this list, so the reading is scaled, overridden and reported.
    */
-  export const ENTRIES: readonly IAutoMovieMotionHumanDefault.IEntry[] = [
+  export const ENTRIES: Readonly<
+    Record<
+      IAutoMovieMotionHumanDefault.Key,
+      IAutoMovieMotionHumanDefault.IEntry
+    >
+  > = byKey([
     entry("contact.point", 0.001, "m", {
       type: "derived",
       formula:
@@ -824,7 +829,7 @@ export namespace AutoMovieMotionHumanDefaults {
         "the blend of a cut that changes the whole body's action (sitting down, standing up, setting off, putting a task down)",
       ),
     ),
-  ];
+  ]);
 
   /**
    * Read one default for this performer and occurrence: the number to use and
@@ -861,7 +866,7 @@ export namespace AutoMovieMotionHumanDefaults {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IValue,
   ): IAutoMovieMotionHumanDefault.IValued {
-    const given: IAutoMovieMotionHumanDefault.IEntry = keyed(props.key);
+    const given: IAutoMovieMotionHumanDefault.IEntry = ENTRIES[props.key];
     // An override reaches this read as an overridden use of a part beneath,
     // the latest one winning, so the occurrence's overrides travel with its
     // context and nothing is kept between reads.
@@ -1000,7 +1005,7 @@ export namespace AutoMovieMotionHumanDefaults {
         (
           item: IAutoMovieMotionHumanDefault.IOverride,
         ): IAutoMovieMotionHumanDefault.IUse =>
-          valued(keyed(item.key), item.value, true, {
+          valued(ENTRIES[item.key], item.value, true, {
             type: "cited",
             citation: item.citation,
           }).use,
@@ -1010,15 +1015,23 @@ export namespace AutoMovieMotionHumanDefaults {
 }
 
 /*
- * The entry of an authored key.
+ * The entries by their keys: the one scan of the list, where it is written.
  */
-function keyed(
-  key: IAutoMovieMotionHumanDefault.Key,
-): IAutoMovieMotionHumanDefault.IEntry {
-  return AutoMovieMotionHumanDefaults.ENTRIES.find(
-    (candidate: IAutoMovieMotionHumanDefault.IEntry): boolean =>
-      candidate.key === key,
-  )!;
+function byKey(
+  entries: readonly IAutoMovieMotionHumanDefault.IEntry[],
+): Readonly<
+  Record<IAutoMovieMotionHumanDefault.Key, IAutoMovieMotionHumanDefault.IEntry>
+> {
+  const record: Partial<
+    Record<IAutoMovieMotionHumanDefault.Key, IAutoMovieMotionHumanDefault.IEntry>
+  > = {};
+  for (const item of entries) record[item.key] = item;
+  return record as Readonly<
+    Record<
+      IAutoMovieMotionHumanDefault.Key,
+      IAutoMovieMotionHumanDefault.IEntry
+    >
+  >;
 }
 
 /*

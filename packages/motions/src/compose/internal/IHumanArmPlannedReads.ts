@@ -39,7 +39,7 @@ export interface IHumanArmPlannedReads {
    * Parameter t: The second.
    * Returns: The goal.
    */
-  aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal;
+  aimed: (a: number) => (t: number) => IAutoMovieHumanLimbGoal;
 
   /*
    * An arm's own fit of its goal at a second.
@@ -47,7 +47,9 @@ export interface IHumanArmPlannedReads {
    * Parameter t: The second.
    * Returns: The arm's angles.
    */
-  fitted: (a: number, t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
+  fitted: (
+    a: number,
+  ) => (t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
 
   /*
    * The longest probe arc of the reach (1) or the return (-1) to a second.

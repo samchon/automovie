@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
     const species: AutoMovieArchetypeQuadruped.ISpecies =
       QuadrupedRecord(animal).species;
     const rig: IAutoMovieArticulatedRig<AutoMovieQuadrupedLink> =
-      AutoMovieArchetypeQuadrupedSkeleton.of(animal);
+      AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
     const rest: Readonly<
       Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>
     > = AutoMovieEngineEntity.prepare<AutoMovieQuadrupedLink, string>({

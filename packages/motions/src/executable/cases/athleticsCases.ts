@@ -119,7 +119,7 @@ export function athleticsCases(
             Math.abs(
               humanTouchEffectorPoint(
                 body,
-                performance.bones("a", t),
+                performance.bones("a")(t),
                 side,
                 palm,
               ).y - humanTouchEffectorPad(body, side, palm),
@@ -132,7 +132,7 @@ export function athleticsCases(
       TouchVerdicts.within(
         "centre of mass behind the start line",
         (t: number): number => {
-          const bones: IAutoMovieResolvedBones = performance.bones("a", t);
+          const bones: IAutoMovieResolvedBones = performance.bones("a")(t);
           const centre: IAutoMovieVector3 =
             AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
               mass,

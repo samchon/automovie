@@ -1,7 +1,7 @@
 import type { IAutoMovieHingedArmSwivel } from "@automovie/interface";
 
 /*
- * One bend branch with its index among `AutoMovieEngineHingedArmSwivel.branches`.
+ * One bend branch with its index among `IAutoMovieHingedArmSwivel.IPreparedTarget.branches`.
  */
 export interface IHingedArmBranch extends IAutoMovieHingedArmSwivel.IStop {
   /*

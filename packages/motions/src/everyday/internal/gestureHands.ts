@@ -18,14 +18,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
+import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
 import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { humanArmPlayedWritten } from "../../compose/internal/humanArmPlayedWritten";
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmPlayedWritten } from "../../compose/internal/humanArmPlayedWritten";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
-import { aimHumanHand } from "../../posture/internal/HumanHandShape";
+import { prepareAimHumanHand } from "../../posture/internal/HumanHandShape";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -292,7 +292,7 @@ export namespace gestureHands {
     prior: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ) => IPrior,
-    envelope: (seconds: number) => number,
+    envelope: (t: number) => number,
     plan?: Parameters<typeof humanArmPlannedPlanned>[4],
   ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
     return humanArmPlannedPlanned(
@@ -302,18 +302,22 @@ export namespace gestureHands {
         (
           { side, begin, rest }: IMovingArm,
           k: number,
-        ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({
-          side,
-          rest: begin,
-          back: rest,
-          goal: (
-            _posture: IAutoMovieMotionHumanPosture,
-            t: number,
-          ): IAutoMovieHumanLimbGoal =>
-            // One request per moving hand, in the hands' order.
-            humanArmTargetGoal(body, side, prior(t).requests[k]!),
-          weight: envelope,
-        }),
+        ): IAutoMovieMotionHumanArmPlanned.IPlanned => {
+          const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
+            prepareHumanArmTargetGoal(body, side);
+          return {
+            side,
+            rest: begin,
+            back: rest,
+            goal: (
+              _posture: IAutoMovieMotionHumanPosture,
+              t: number,
+            ): IAutoMovieHumanLimbGoal =>
+              // One request per moving hand, in the hands' order.
+              goalOf(prior(t).requests[k]!),
+            weight: envelope,
+          };
+        },
       ),
       (
         t: number,
@@ -340,11 +344,12 @@ export namespace gestureHands {
   ) => IAutoMovieMotionHumanPosture {
     // Each hand with its arm's trajectory.
     const played: {
-      side: AutoMovieHumanSide;
+      write: ReturnType<typeof prepareHumanArmPlayedWritten>;
       arm: IAutoMovieMotionHumanArmTrajectory.Played;
-    }[] = sides.map(
-      (side: AutoMovieHumanSide, k: number) => ({ side, arm: arms[k]! }),
-    );
+    }[] = sides.map((side: AutoMovieHumanSide, k: number) => ({
+      write: prepareHumanArmPlayedWritten(side),
+      arm: arms[k]!,
+    }));
     return (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -352,9 +357,9 @@ export namespace gestureHands {
       // Each planned arm, its hand's fingers as the plan plays them
       // (`humanArmPlayedWritten`).
       let out: IAutoMovieMotionHumanPosture = posture;
-      for (const { side, arm } of played) {
+      for (const { write, arm } of played) {
         const at: IAutoMovieMotionHumanArmTrajectory.IPlayed = arm(t);
-        out = humanArmPlayedWritten(out, side, at, at.digits);
+        out = write(out, at, at.digits);
       }
       return out;
     };

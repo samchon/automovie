@@ -119,8 +119,8 @@ export function locomotionCase(
     };
     for (let k: number = 0; k <= Math.ceil(end * 24); k++) {
       const t: number = Math.min(end, k / 24);
-      const bones: IAutoMovieResolvedBones = performance.bones(subject, t);
-      const posture = performance.posture(subject, t);
+      const bones: IAutoMovieResolvedBones = performance.bones(subject)(t);
+      const posture = performance.posture(subject)(t);
       for (const v of extra.via ?? [])
         via = Math.min(
           via,
@@ -269,12 +269,12 @@ export function locomotionCase(
       { color: 0x3070c0, points: ankles.left },
       { color: 0xc07030, points: ankles.right },
     );
-    const hips: IAutoMovieVector3 = performance.bones(subject, segment.end)[
+    const hips: IAutoMovieVector3 = performance.bones(subject)(segment.end)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
     misses.push(Math.hypot(hips.x - goals[i]!.x, hips.z - goals[i]!.z));
     const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      performance.bones(subject, segment.end)[AutoMovieEngineBoneIndex.hips]!
+      performance.bones(subject)(segment.end)[AutoMovieEngineBoneIndex.hips]!
         .worldRotation,
       { x: 0, y: 0, z: 1 },
     );
@@ -283,11 +283,11 @@ export function locomotionCase(
     const strikes: number[] = segment.plan.events
       .filter((e) => /^leftHeelStrike\d+$/.test(e.name))
       .map((e) => at(e.name));
-    const a: IAutoMovieVector3 = performance.bones(subject, strikes[0]!)[
+    const a: IAutoMovieVector3 = performance.bones(subject)(strikes[0]!)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
     const until: number = strikes[Math.max(0, strikes.length - 2)]!;
-    const b: IAutoMovieVector3 = performance.bones(subject, until)[
+    const b: IAutoMovieVector3 = performance.bones(subject)(until)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
     const span: number = until - strikes[0]!;
@@ -300,7 +300,7 @@ export function locomotionCase(
     if (Math.abs(speed / froude - 1) > 0.1) speedOk = false;
     // Continuity of every displayed channel at every contact event.
     function channels(seconds: number): IChannel[] {
-      const pose: IAutoMoviePose = performance.pose(subject, seconds);
+      const pose: IAutoMoviePose = performance.pose(subject)(seconds);
       const r: IAutoMovieVector3 = pose.root?.translation ?? {
         x: 0,
         y: 0,
@@ -341,7 +341,7 @@ export function locomotionCase(
         id: `w${i}`,
         body: men[i]!.body,
         pose: (seconds: number): IAutoMoviePose =>
-          performance.pose(`w${i}`, seconds),
+          performance.pose(`w${i}`)(seconds),
       }),
     ),
     trails,

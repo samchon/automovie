@@ -70,7 +70,8 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
       const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
-      let parts: IAutoMovieModelPart[] | undefined;
+      // The fore limbs in their swing, each with its progress through it.
+      const swinging: { limb: ILimb; progress: number }[] = [];
       for (const limb of limbs) {
         const places: readonly number[] = limb.places;
         const terminal: IAutoMovieModelPart = base.archetype.parts[places[3]!]!;
@@ -87,14 +88,19 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
           to === from
             ? 0
             : Math.max(0, Math.min(1, (now - from) / (to - from)));
+        swinging.push({ limb, progress });
+      }
+      if (swinging.length === 0) return base;
+      const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
+        (each: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...each }),
+      );
+      for (const { limb, progress } of swinging) {
+        const places: readonly number[] = limb.places;
         const turn: IAutoMovieQuaternion = lift(
           -RAISE * Math.sin(Math.PI * progress),
         );
         const shoulder: IAutoMovieVector3 = start(
           base.archetype.parts[places[0]!]!,
-        );
-        parts ??= base.archetype.parts.map(
-          (each: IAutoMovieModelPart): IAutoMovieModelPart => ({ ...each }),
         );
 
         // The carpus straightens on the same share: the cannon and pastern turn about the carpus toward the forearm's line.
@@ -141,7 +147,6 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
           };
         }
       }
-      if (parts === undefined) return base;
       return {
         ...base,
         archetype: base.archetype.reposed(

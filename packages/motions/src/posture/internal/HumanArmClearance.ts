@@ -10,13 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { solveHumanArmClearing } from "./solveHumanArmClearing";
+import { prepareSolveHumanArmClearing } from "./solveHumanArmClearing";
 import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
 import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
 import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -312,8 +312,12 @@ export namespace HumanArmClearance {
     );
     const outside: ReturnType<typeof prepareHumanJointRom> =
       prepareHumanJointRom(body);
+    const upperOutside: ReturnType<ReturnType<typeof prepareHumanJointRom>> =
+      outside(upper);
+    const lowerOutside: ReturnType<ReturnType<typeof prepareHumanJointRom>> =
+      outside(lower);
     function range(of: IAutoMovieMotionHumanArmClearance.IArm): number {
-      return outside(upper, of.upper) + outside(lower, of.lower);
+      return upperOutside(of.upper) + lowerOutside(of.lower);
     }
     return (allowed: number) =>
       (
@@ -321,12 +325,11 @@ export namespace HumanArmClearance {
         arm: IAutoMovieMotionHumanArmClearance.IArm,
         baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
       ): IAutoMovieMotionHumanArmClearance.IArm =>
-        solveHumanArmClearing({
-          arm,
+        prepareSolveHumanArmClearing({
           over: (of: IAutoMovieMotionHumanArmClearance.IArm): number =>
             room(pose, of, baseline) - allowed,
           range,
-        });
+        })(arm);
   }
 }
 
@@ -350,14 +353,19 @@ function prepareRoomTerms(
     ]);
   const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
     prepareHumanArmOvershoot(body, side, others, false);
+  const poseBonesOf: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  const tangle: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
+    AutoMovieMotionHumanAuditTangle.prepareArm(body, side);
   return (
     pose: IAutoMoviePose,
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
   ): IAutoMovieMotionHumanArmClearance.IBaseline => {
-    const bones: IAutoMovieResolvedBones = poseBones(body, posed(pose, arm));
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(body, bones);
+    const bones: IAutoMovieResolvedBones = poseBonesOf(posed(pose, arm));
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
     return {
       forearm:
         overshoot(obstacles(bones, placed))(
@@ -365,8 +373,7 @@ function prepareRoomTerms(
           bones[handIndex]!.worldPosition,
         ) - baseline.forearm,
       segments:
-        AutoMovieMotionHumanAuditTangle.arm(body, bones, side, placed) -
-        baseline.segments,
+        tangle(bones, placed) - baseline.segments,
     };
   };
 }

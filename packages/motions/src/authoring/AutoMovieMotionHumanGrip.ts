@@ -1446,21 +1446,20 @@ function prepareAffordance<Instant extends string>(
     });
   // The grip socket in the hand, and its turn whose +Y and +Z are the socket's
   // normal and forward, the alignment the reach reads a hand surface's goal by.
-  const socketRest: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
-    context.body,
-    props.side,
-    "grip",
-  )();
-  const rest: {
+  const gripSocket: () => {
     point: IAutoMovieVector3;
     aligned: IAutoMovieQuaternion;
-  } = {
-    point: socketRest.point,
-    aligned: prepareAlignHumanHandSurface({ normal: UP, forward: AHEAD })({
-      normal: socketRest.normal,
-      forward: socketRest.forward,
-    }),
-  };
+  } = prepareHeld(() => {
+    const socketRest: IAutoMovieMotionHumanHand.IFrame =
+      HumanHand.prepareOffset(context.body, props.side, "grip")();
+    return {
+      point: socketRest.point,
+      aligned: prepareAlignHumanHandSurface({ normal: UP, forward: AHEAD })({
+        normal: socketRest.normal,
+        forward: socketRest.forward,
+      }),
+    };
+  });
   const siteFrame: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
   const propFrame: (t: number) => IAutoMovieRigidTransform =
@@ -1518,6 +1517,7 @@ function prepareAffordance<Instant extends string>(
       freedom: chosen.freedom,
     };
     const rotation: IAutoMovieQuaternion = held.rotation;
+    const rest: ReturnType<typeof gripSocket> = gripSocket();
     const socket: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(
         held.point,
@@ -2115,6 +2115,25 @@ function clearPreshape(
       ? undefined
       : AutoMovieMotionHumanFrame.prepareAt(context, { target: input.target });
   const delay: number = input?.delay ?? 0;
+  // Each collider's frame in the part's frame at the closing instant and its
+  // shape's bounds reader: the same at every second.
+  const relatives: readonly (IAutoMovieRigidTransform | undefined)[] =
+    colliders.map(
+      (
+        c: IAutoMovieCurlChainUntilContact.ICollider,
+      ): IAutoMovieRigidTransform | undefined =>
+        closing === undefined
+          ? undefined
+          : AutoMovieEngineRigidTransform.prepareRelative(closing)(c.frame),
+    );
+  const bounded: readonly ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+  >[] = colliders.map(
+    (
+      c: IAutoMovieCurlChainUntilContact.ICollider,
+    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =>
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(c.shape),
+  );
   // The hand where the reach puts it and the part where it is at a second.
   interface IKnot {
     time: number;
@@ -2138,10 +2157,11 @@ function clearPreshape(
         : colliders.map(
             (
               c: IAutoMovieCurlChainUntilContact.ICollider,
+              i: number,
             ): IAutoMovieCurlChainUntilContact.ICollider => ({
               ...c,
               frame: AutoMovieEngineRigidTransform.prepareCompose(frame)(
-                AutoMovieEngineRigidTransform.prepareRelative(closing)(c.frame),
+                relatives[i]!,
               ),
             }),
           );
@@ -2157,9 +2177,10 @@ function clearPreshape(
       // No digit reaches past the hand's length from the wrist: a collider
       // whose bounds lie farther cannot meet one.
       part: moved.filter(
-        (c: IAutoMovieCurlChainUntilContact.ICollider): boolean => {
-          const box: IAutoMoviePhysicalShapeBounds.IResult =
-            AutoMovieEnginePhysics.preparePhysicalShapeBounds(c.shape)(c.frame);
+        (c: IAutoMovieCurlChainUntilContact.ICollider, i: number): boolean => {
+          const box: IAutoMoviePhysicalShapeBounds.IResult = bounded[i]!(
+            c.frame,
+          );
           return (
             Math.hypot(
               Math.max(0, box.min.x - point.x, point.x - box.max.x),
@@ -2485,6 +2506,20 @@ function readProp(
     return context.prop(subject);
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * A value prepared once; what its preparation refuses is refused by each read.
+ */
+function prepareHeld<Value>(prepare: () => Value): () => Value {
+  try {
+    const value: Value = prepare();
+    return (): Value => value;
+  } catch (refusal: unknown) {
+    return (): never => {
+      throw refusal;
+    };
   }
 }
 

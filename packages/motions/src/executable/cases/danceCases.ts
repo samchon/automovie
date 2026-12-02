@@ -82,7 +82,7 @@ export function danceCases(
       for (let k: number = 1; k <= 8; k++)
         beats.push(TouchVerdicts.event(performance, "a", `beat${k}`));
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
           .worldPosition;
       }
       const grid: number[] = [];

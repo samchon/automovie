@@ -54,6 +54,8 @@ export function prepareHumanPerformanceSite(
     };
   const rest: IAutoMovieAffordance | undefined = named(prop.affordances, id);
   const stated: IAutoMovieVector3 | undefined = prop.points[id]?.point;
+  const moves: ReturnType<NonNullable<typeof prop.point>> | undefined =
+    prop.point?.(id);
   return (t: number): IAutoMovieRigidTransform => {
     const world: IAutoMovieRigidTransform =
       frame?.(t) ?? HumanPerformanceRead.prop(self, subject, t);
@@ -61,7 +63,7 @@ export function prepareHumanPerformanceSite(
     // trotting horse) is where the prop places it, in the world, with the
     // articulations the performance has moved composed on it.
     const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      prop.point?.(id, t, HumanPerformanceObject.state(self, prop, t));
+      moves?.(t, HumanPerformanceObject.state(self, prop, t));
     if (placed !== undefined)
       return {
         position: placed.point,

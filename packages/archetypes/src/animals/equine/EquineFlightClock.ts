@@ -114,7 +114,7 @@ export namespace EquineFlightClock {
    */
   export function swing(
     aim: (state: AutoMovieArchetypeTrajectory.IState, amount: number) => IAim,
-    shown: (seconds: number) => AutoMovieArchetypeTrajectory.IState,
+    shown: (t: number) => AutoMovieArchetypeTrajectory.IState,
     current: AutoMovieArchetypeTrajectory.IState,
     liftoff: number,
     landing: number,

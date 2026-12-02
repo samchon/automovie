@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanWeaponIncoming,
@@ -29,6 +30,7 @@ import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
@@ -577,8 +579,28 @@ export namespace AutoMovieMotionHumanWeapon {
       variations,
     });
     if (outcome.type !== "stop") return joinHumanParts([shown, own]);
-    // A stop offers the limb's capsules over the run to the contact; the
-    // contact the performance commits reaches this act as `context.stops`.
+    // A stop offers the limb's capsules over the run to the contact and
+    // records the strike: the point it planned at the contact and how far the
+    // aim lay from the target there. The contact the performance commits
+    // reaches this act as `context.stops`.
+    const planned: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
+      context,
+      { target: aimed },
+    )(time).position;
+    const record: IAutoMovieMotionHumanStrikingRecord.IRecord = {
+      limb: ENDS[limb],
+      offset: AutoMovieEngineVector3.subtract(
+        planned,
+        AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+          time,
+        ).position,
+      ),
+      planned,
+      // `Reach.strike` refuses a goal beyond the limb, so the planned contact
+      // is reached.
+      reached: planned,
+      status: "reached",
+    };
     return joinHumanParts([
       shown,
       own,
@@ -587,6 +609,7 @@ export namespace AutoMovieMotionHumanWeapon {
         weapon: { type: "limb", limb },
         start: props.start,
         end: props.time,
+        record,
       }),
     ]);
   }
@@ -862,6 +885,18 @@ function carries(
  * Straight into the surface, the default strike direction.
  */
 const STRAIGHT: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+
+/*
+ * Each limb's end joint, as a strike record names it.
+ */
+const ENDS: Readonly<
+  Record<AutoMovieHumanLimb, IAutoMovieMotionHumanStrikingRecord.IRecord["limb"]>
+> = {
+  leftArm: "leftHand",
+  rightArm: "rightHand",
+  leftLeg: "leftFoot",
+  rightLeg: "rightFoot",
+};
 
 /*
  * The identity rotation.

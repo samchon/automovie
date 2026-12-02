@@ -132,7 +132,7 @@ function prepare<Id extends string, Dimension extends string>(
         .join("; ")}`,
     );
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.of(animal);
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();

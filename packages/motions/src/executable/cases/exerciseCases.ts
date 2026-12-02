@@ -86,7 +86,7 @@ export function exerciseCases(
         TouchVerdicts.event(performance, "a", `bottom${i}`),
       );
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
           .worldPosition;
       }
       function thigh(t: number, side: AutoMovieHumanSide): number {

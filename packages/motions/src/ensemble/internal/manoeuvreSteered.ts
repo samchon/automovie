@@ -41,7 +41,7 @@ export function manoeuvreSteered(
         ),
     ),
   );
-  const until: number =
+  const end: number =
     manoeuvre.time + (HumanManoeuvre.SPAN * longest) / slowest;
   const placed: IAutoMovieMotionHumanEnsemble.IEnsemble = {
     ...ensemble,
@@ -57,7 +57,7 @@ export function manoeuvreSteered(
       walks[m.index]!.end.at,
     gait: manoeuvre.gait === "run" ? "run" : "walk",
     start: manoeuvre.time,
-    end: until,
+    end,
   });
   return result.frames.map(
     (

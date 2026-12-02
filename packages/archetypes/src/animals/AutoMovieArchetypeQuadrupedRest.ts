@@ -69,12 +69,15 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       fore: window(params.windows.fore),
       hind: window(params.windows.hind),
     };
-    const progress: Record<"body" | "fore" | "hind", (value: number) => number> =
-      {
-        body: prepareProgress(windows.body),
-        fore: prepareProgress(windows.fore),
-        hind: prepareProgress(windows.hind),
-      };
+    const bodyProgress: (value: number) => number = prepareProgress(
+      windows.body,
+    );
+    // Each limb's reader, at the limb's place in LIMBS.
+    const limbProgress: readonly ((value: number) => number)[] =
+      AutoMovieArchetypeQuadrupedBody.LIMBS.map(
+        (limb: AutoMovieArchetypeQuadrupedBody.Limb): ((value: number) => number) =>
+          prepareProgress(windows[limb.endsWith("Fore") ? "fore" : "hind"]),
+      );
     const folded: Record<"fore" | "hind", readonly [number, number]> = {
       fore: directions(params.folded.fore),
       hind: directions(params.folded.hind),
@@ -221,7 +224,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
           : phase === "resting"
             ? 0
             : (t - riseStart) / rising;
-      const body: number = progress.body(u);
+      const body: number = bodyProgress(u);
       const root: IAutoMovieTransform = {
         translation: { x: 0, y: lowRoot + (highRoot - lowRoot) * body, z: 0 },
         rotation: tilt(pitch * (1 - body)),
@@ -236,11 +239,11 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         AutoMovieArchetypeQuadrupedBody.Limb,
         readonly IAutoMovieVector3[]
       > = new Map();
-      for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+      for (const [place, limb] of AutoMovieArchetypeQuadrupedBody.LIMBS.entries()) {
         const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
           AutoMovieArchetypeQuadrupedBody.BONES[limb];
         const end: "fore" | "hind" = limb.endsWith("Fore") ? "fore" : "hind";
-        const current: number = progress[end](u);
+        const current: number = limbProgress[place]!(u);
         const points: readonly IAutoMovieVector3[] = source.limbs[limb];
         function angle(index: 2 | 3): number {
           const vector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

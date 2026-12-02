@@ -174,10 +174,12 @@ export namespace HumanPerformanceSimulation {
           (performer: IAutoMovieMotionHumanPerformer): boolean =>
             performer.subject === subject,
         )!.body;
+        const bonesAt: (t: number) => IAutoMovieResolvedBones =
+          performance.bones(subject);
         const bones: readonly IAutoMovieResolvedBones[] = Array.from(
           { length: count + 1 },
           (_: unknown, step: number): IAutoMovieResolvedBones =>
-            performance.bones(subject, window.start + step / RATE),
+            bonesAt(window.start + step / RATE),
         );
         return {
           subject,

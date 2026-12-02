@@ -75,6 +75,13 @@ export namespace AquaticProp {
           (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
         ),
     );
+    const moves: (
+      | ReturnType<NonNullable<typeof carrier.prop.point>>
+      | undefined
+    )[] = wanted.map(
+      ({ id }: IWanted): ReturnType<NonNullable<typeof carrier.prop.point>> | undefined =>
+        carrier.prop.point?.(id),
+    );
     return (
       t: number,
       driven?: Readonly<Record<string, number>>,
@@ -129,7 +136,7 @@ export namespace AquaticProp {
           });
         const placed = articulated
           ? undefined
-          : carrier.prop.point?.(id, t, state);
+          : moves[i]?.(t, state);
         return {
           affordance,
           world: {

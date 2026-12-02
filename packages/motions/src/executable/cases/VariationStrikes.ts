@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStrikingRecord,
@@ -345,7 +346,10 @@ function defended(
       .segments("a")
       .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "punch")!;
     const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-      punch.plan.record?.();
+      punch.motion.weapons.find(
+        (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
+          weapon.record !== undefined,
+      )?.record;
     if (record === undefined || punch.plan.contact === undefined)
       throw new Error("A punch records its aim and has a contact");
     return {

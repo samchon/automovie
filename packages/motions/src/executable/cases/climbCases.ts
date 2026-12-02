@@ -78,7 +78,7 @@ export function climbCases(
         who.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         frame,
-        performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
+        performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
       ).point;
     }
     function at(share: number): number {
@@ -105,7 +105,7 @@ export function climbCases(
       t <= performance.end + 1e-9;
       t += 1 / 24
     ) {
-      const bones = performance.bones("a", t);
+      const bones = performance.bones("a")(t);
       let count: number = 0;
       for (const side of ["left", "right"] as const) {
         if (toRung(grip(side, t)) <= 0.015) count++;

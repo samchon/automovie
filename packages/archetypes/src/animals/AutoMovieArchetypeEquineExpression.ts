@@ -101,9 +101,11 @@ export namespace AutoMovieArchetypeEquineExpression {
       animal.archetype,
       cues,
     );
+    const rigOf: ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf> =
+      AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal);
     const rest: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(
-        AutoMovieArchetypeQuadrupedSkeleton.of(animal),
+        rigOf(animal),
       )
         .demand()
         .read();
@@ -283,7 +285,7 @@ export namespace AutoMovieArchetypeEquineExpression {
         return base;
       const current: readonly (IAutoMovieTransform | undefined)[] =
         AutoMovieEngineKinematics.prepareArticulatedRig(
-          AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
+          rigOf(base.archetype),
         )
           .demand()
           .read();

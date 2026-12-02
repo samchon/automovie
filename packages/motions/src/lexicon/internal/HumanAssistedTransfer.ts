@@ -55,12 +55,12 @@ import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
  * al. (2021, https://pubmed.ncbi.nlm.nih.gov/33070065/) observe the helper
  * and the occupant separately over the same motion, as these two roles do.
  *
- * Seven phases of `seconds` each (0.55 s when absent), their instants the
+ * Seven phases of `duration` each (0.55 s when absent), their instants the
  * events `sourceSupported`, `clasped`, `standingTogether`, `leadingFoot`,
  * `destinationFeet`, `destinationSupported` and `released`. The helped act
  * ends seated on the second seat.
  *
- * Refused: `seconds` not above 0 (`parameter`); a seat the prop does not
+ * Refused: `duration` not above 0 (`parameter`); a seat the prop does not
  * declare as a bounded seat, one not level or above 0.4 of the stature, a
  * station past the seat's edge (`affordance` on `from` or `to`); the same
  * prop for both seats, or a helped person not seated on the first
@@ -105,8 +105,8 @@ function act(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanAssistedTransfer.IRoleParams =
     context.params;
-  const seconds: number = AutoMovieMotionHumanRefusal.Bound.above(
-    "seconds",
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "duration",
     params.duration ?? PHASE,
     0,
     "s",
@@ -118,7 +118,7 @@ function act(
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: STEPS.map((name: Step) => ({
         name,
-        length: seconds,
+        length: duration,
         fixed: true,
       })),
       names: EVENTS,
@@ -223,10 +223,10 @@ function act(
   // it lies at the action's start, read live as an attached body rides its
   // link (moveit2 5399d2990c18, moveit_core/robot_state/src/attached_body.cpp),
   // so the clasp moves with the trunk and the helper's grip follows the palm.
-  const chest: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+  const chest: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
-    { target: { type: "link", link: "chest" }, seconds: 0 },
-  );
+    { target: { type: "link", link: "chest" } },
+  )(0);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     chest.rotation,
   );
@@ -342,10 +342,10 @@ function seated(
     entity: ref.prop,
     site: ref.point,
   };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
-    { target: site, seconds: 0 },
-  );
+    { target: site },
+  )(0);
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     frame.rotation,
     { x: 0, y: 1, z: 0 },
@@ -367,7 +367,10 @@ function seated(
     .prop(ref.prop)
     .frame(context.offset);
   const record: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.seat({ affordances }, placed, ref.point);
+    AutoMovieMotionHumanObject.prepareSeat(
+      { affordances },
+      ref.point,
+    )(placed);
   const edge: IAutoMovieVector3 = at(
     context,
     offset(site, { x: along, y: 0, z: 0 }),
@@ -397,7 +400,7 @@ function at(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): IAutoMovieVector3 {
-  return AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 }).position;
+  return AutoMovieMotionHumanFrame.prepareAt(context, { target })(0).position;
 }
 
 /*
@@ -442,7 +445,7 @@ function refuse(axis: string, value: unknown, reason: string): never {
 }
 
 /*
- * The seconds of each contact phase when `seconds` is absent, as the
+ * The seconds of each contact phase when `duration` is absent, as the
  * transfer's contract states.
  */
 const PHASE: number = 0.55;

@@ -195,9 +195,11 @@ export namespace EquineHeadReach {
         z: 0,
       },
     );
+    const pitch: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(lateral);
     return {
-      neck: AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(neck),
-      head: AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(neck + head),
+      neck: pitch(neck),
+      head: pitch(neck + head),
     };
   }
 

@@ -19,9 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -79,6 +78,8 @@ export function prepareHumanGraspSearch(
 ) => IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const fit: ReturnType<typeof prepareFit> = prepareFit(body, side);
+  const referenceOf: ReturnType<typeof prepareHumanLimbReference> =
+    prepareHumanLimbReference(limb);
   return (
     posture: IAutoMovieMotionHumanPosture,
     bend: IAutoMovieVector3,
@@ -117,9 +118,8 @@ export function prepareHumanGraspSearch(
         best: IBest,
         { turn, tilt, wrist, grasp, preference }: ICandidate,
       ): IBest {
-        const reference: IAutoMovieHumanLimbReference = humanLimbReference(
+        const reference: IAutoMovieHumanLimbReference = referenceOf(
           grasp.pose,
-          limb,
         );
         let miss: number = grasp.miss;
         let departure: number = grasp.departure;
@@ -305,6 +305,11 @@ function prepareFit(
   const lowerPlace: number = AutoMovieEngineBoneIndex[lowerBone];
   const handPlace: number = AutoMovieEngineBoneIndex[handBone];
   const readArm: IHumanPoseBones = preparePoseBones(body, chain);
+  const readBody: IHumanPoseBones = preparePoseBones(body);
+  const resolveChain: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, chain);
+  const resolveBody: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
 
   /*
    * The hand's characteristic length a rotation's miss is carried over,
@@ -343,21 +348,18 @@ function prepareFit(
       }),
       ...(anchored === undefined ? {} : { reference: anchored }),
     };
-    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(
-        body,
-        {
-          ...key.posture,
-          limbs: left
-            ? { ...key.posture.limbs, leftArm: goal }
-            : { ...key.posture.limbs, rightArm: goal },
-        },
-        { requested: partial ? chain : undefined },
-      );
+    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = (
+      partial ? resolveChain : resolveBody
+    )({
+      ...key.posture,
+      limbs: left
+        ? { ...key.posture.limbs, leftArm: goal }
+        : { ...key.posture.limbs, rightArm: goal },
+    });
     const pose: IAutoMoviePose = resolved.pose;
     const bones: IAutoMovieResolvedBones = partial
       ? readArm(pose)
-      : poseBones(body, pose);
+      : readBody(pose);
     const hand: IAutoMovieResolvedBone = bones[handPlace]!;
 
     // The reports: the elbow's departure from the hint and the hand's

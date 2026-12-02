@@ -112,7 +112,7 @@ export function affordanceCases(
         return mechanism.kind === "button"
           ? HumanHand.frame(
               who.body,
-              performance.bones("a", t),
+              performance.bones("a")(t),
               "right",
               "indexTip",
               "point",
@@ -182,7 +182,7 @@ export function affordanceCases(
       }
       if (mechanism.kind === "knob") {
         function turn(t: number) {
-          return performance.bones("a", t)[AutoMovieEngineBoneIndex.rightHand]!
+          return performance.bones("a")(t)[AutoMovieEngineBoneIndex.rightHand]!
             .worldRotation;
         }
         // The shorter of the two quaternions of one rotation (w >= 0), so a

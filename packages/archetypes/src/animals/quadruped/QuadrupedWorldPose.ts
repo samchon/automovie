@@ -41,7 +41,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   carriers: QuadrupedWorldPose.ICarriers,
 ): QuadrupedWorldPose.IPrepared<Id, D> {
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.of(animal);
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
   const neutral: readonly (IAutoMovieTransform | undefined)[] =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig).demand().read();
   const bones: readonly QuadrupedWorldPose.ILink[] = rig.bones.map(
@@ -64,7 +64,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   ): QuadrupedWorldPose.IPose {
     const local: IAutoMovieQuaternion[] = [];
     let root: IAutoMovieTransform | undefined;
-    for (const bone of AutoMovieArchetypeQuadrupedSkeleton.of(model).bones)
+    for (const bone of AutoMovieArchetypeQuadrupedSkeleton.prepareOf(model)(model).bones)
       if (bone.parent === null)
         root = AutoMovieArchetypeFrame.compose(placement, bone.rest);
       else local[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone.bone]] = { ...bone.rest.rotation };

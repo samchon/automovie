@@ -83,11 +83,11 @@ export function grappleCases(
           const hand =
             AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
               frame,
-              performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
+              performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
             ).point;
           const want = clinch.place(
             who.body,
-            performance.bones("b", t),
+            performance.bones("b")(t),
             table[side].region,
             table[side].across,
           ).point;

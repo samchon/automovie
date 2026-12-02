@@ -438,10 +438,9 @@ export namespace AutoMovieRenderFormation {
                   time ?? 0,
                 );
               const offset: IAutoMovieVector3 =
-                AutoMovieEnginePopulationFormation.rotateFormationLocalOffset(
-                  state.offset,
+                AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
                   input.formation.facingDeg,
-                );
+                )(state.offset);
               const position: THREE.Vector3 = formationSpacingOffset(
                 reform === null
                   ? exception.designed.position

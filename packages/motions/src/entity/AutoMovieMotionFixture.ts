@@ -78,8 +78,8 @@ export namespace AutoMovieMotionFixture {
       };
     }
     const velocity: number = props.direction * props.speed;
-    function travel(seconds: number): number {
-      return velocity * (seconds - props.epoch);
+    function travel(t: number): number {
+      return velocity * (t - props.epoch);
     }
     const band:
       | IAutoMovieMotionConveyor.ISuccess
@@ -115,16 +115,16 @@ export namespace AutoMovieMotionFixture {
         entity: props.entity,
         start: -Infinity,
         end: Infinity,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+        pose: (t: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
-          travels: { [props.band]: travel(seconds) } as Partial<
+          travels: { [props.band]: travel(t) } as Partial<
             Record<Link, number>
           >,
         }),
         rate: (): null => null,
         cycles: [
-          AutoMovieEngineMotionCycle.fromTime({
+          AutoMovieEngineMotionCycle.prepareFromTime({
             name: "tread",
             start: props.epoch,
             frequency: props.speed / props.pitch,
@@ -136,7 +136,7 @@ export namespace AutoMovieMotionFixture {
       rail: (
         name: string,
         station: number,
-        seconds: number,
+        t: number,
       ): IAutoMovieRigidTransform => {
         const rail: IRailReader | undefined = readers.find(
           (one: IRailReader): boolean => one.name === name,
@@ -145,7 +145,7 @@ export namespace AutoMovieMotionFixture {
           throw new Error(
             `AutoMovieMotionFixture: the conveyor has no rail ${name}`,
           );
-        return rail.read(station, seconds);
+        return rail.read(station, t);
       },
     };
   }
@@ -218,9 +218,9 @@ export namespace AutoMovieMotionFixture {
       );
       turns.push(turns[k]! >= 0 ? -amplitude : amplitude);
     }
-    function angle(seconds: number): number {
+    function angle(t: number): number {
       if (props.halves === 0) return props.start;
-      const elapsed: number = seconds - props.epoch;
+      const elapsed: number = t - props.epoch;
       const k: number = Math.max(
         0,
         Math.min(props.halves - 1, Math.floor(elapsed / half)),
@@ -237,10 +237,10 @@ export namespace AutoMovieMotionFixture {
         entity: props.entity,
         start: props.epoch,
         end: end,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+        pose: (t: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
-          travels: { [props.hanger]: angle(seconds) } as Partial<
+          travels: { [props.hanger]: angle(t) } as Partial<
             Record<Link, number>
           >,
         }),
@@ -249,7 +249,7 @@ export namespace AutoMovieMotionFixture {
           props.halves === 0
             ? []
             : [
-                AutoMovieEngineMotionCycle.fromTime({
+                AutoMovieEngineMotionCycle.prepareFromTime({
                   name: "swing",
                   start: props.epoch,
                   end,
@@ -303,20 +303,19 @@ export namespace AutoMovieMotionFixture {
         return { start, from, to: -from };
       }),
     ];
-    function angle(seconds: number): number {
-      const phase: IRock | undefined =
-        rocks[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            rocks.length,
-            (index: number): number => rocks[index]!.start,
-            seconds,
-          ) - 1
-        ];
+    const rocking: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      rocks.length,
+      (index: number): number => rocks[index]!.start,
+    );
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function angle(t: number): number {
+      const phase: IRock | undefined = rocks[rocking(t) - 1];
       if (phase === undefined) return 0;
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - phase.start) / rock,
-      );
-      return phase.from + (phase.to - phase.from) * share;
+      return phase.from + (phase.to - phase.from) * share((t - phase.start) / rock);
     }
     return {
       success: true,
@@ -324,10 +323,10 @@ export namespace AutoMovieMotionFixture {
         entity: props.entity,
         start: -Infinity,
         end: Infinity,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+        pose: (t: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
-          travels: { [props.beam]: angle(seconds) } as Partial<
+          travels: { [props.beam]: angle(t) } as Partial<
             Record<Link, number>
           >,
         }),
@@ -388,10 +387,10 @@ export namespace AutoMovieMotionFixture {
     if (releasing !== null) return releasing;
     // The disc keeps the angle and angular speed it had when let go.
     const released: IAutoMovieMotionProfile.IState = push.at(props.release);
-    function angle(seconds: number): number {
-      return seconds < props.release
-        ? push.at(seconds).value
-        : released.value + released.rate * (seconds - props.release);
+    function angle(t: number): number {
+      return t < props.release
+        ? push.at(t).value
+        : released.value + released.rate * (t - props.release);
     }
     return {
       success: true,
@@ -399,10 +398,10 @@ export namespace AutoMovieMotionFixture {
         entity: props.entity,
         start: -Infinity,
         end: Infinity,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+        pose: (t: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
-          travels: { [props.spindle]: angle(seconds) } as Partial<
+          travels: { [props.spindle]: angle(t) } as Partial<
             Record<Link, number>
           >,
         }),
@@ -528,30 +527,27 @@ export namespace AutoMovieMotionFixture {
       at = trip.to;
       ready = move.end + props.doorDuration;
     }
-    function car(seconds: number): number {
-      return (
-        moves[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            moves.length,
-            (index: number): number => moves[index]!.start,
-            seconds,
-          ) - 1
-        ]?.at(seconds).value ?? initialHeight
-      );
+    const driving: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      moves.length,
+      (index: number): number => moves[index]!.start,
+    );
+    const shutting: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      doors.length,
+      (index: number): number => doors[index]!.start,
+    );
+    function car(t: number): number {
+      return moves[driving(t) - 1]?.at(t).value ?? initialHeight;
     }
     const doorShare: (start: number, t: number) => number =
       prepareDoorShare(props.doorDuration);
-    function door(seconds: number): number {
-      const move: IDoorMove | undefined =
-        doors[
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            doors.length,
-            (index: number): number => doors[index]!.start,
-            seconds,
-          ) - 1
-        ];
+    function door(t: number): number {
+      const move: IDoorMove | undefined = doors[shutting(t) - 1];
       if (move === undefined) return 0;
-      const share: number = doorShare(move.start, seconds);
+      const share: number = doorShare(move.start, t);
       return move.opening ? share : 1 - share;
     }
     const last: number = props.trips.length === 0 ? -Infinity : ready;
@@ -561,10 +557,10 @@ export namespace AutoMovieMotionFixture {
         entity: props.entity,
         start: props.trips[0]?.start ?? -Infinity,
         end: last,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => {
+        pose: (t: number): IAutoMovieMotionPose<Link> => {
           const travels: Partial<Record<Link, number>> = {};
-          travels[props.car] = car(seconds);
-          const share: number = door(seconds);
+          travels[props.car] = car(t);
+          const share: number = door(t);
           for (const each of props.doors ?? [])
             travels[each.link] = share * each.open;
           return { root, links: {}, travels };
@@ -593,13 +589,12 @@ function prepareTread(
   placement: IAutoMovieRigidTransform,
   prepared: IAutoMovieMotionConveyor.IPrepared,
 ): (station: number, t: number) => IAutoMovieRigidTransform {
+  const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
+    AutoMovieEngineRigidTransform.preparePoint(placement);
   return (station: number, t: number): IAutoMovieRigidTransform => {
-    const local: IAutoMovieTransform = prepared.frame(station, t);
+    const local: IAutoMovieTransform = prepared.frame(station)(t);
     return {
-      position: AutoMovieEngineRigidTransform.point(
-        placement,
-        local.translation,
-      ),
+      position: point(local.translation),
       rotation: placement.rotation,
     };
   };
@@ -617,10 +612,12 @@ function prepareRail(
   prepared: IAutoMovieMotionConveyor.IPrepared,
   rail: IAutoMovieMotionFixture.IRail,
 ): (station: number, t: number) => IAutoMovieRigidTransform {
+  const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
+    AutoMovieEngineRigidTransform.preparePoint(placement);
   return (station: number, t: number): IAutoMovieRigidTransform => {
-    const under: IAutoMovieVector3 = prepared.frame(station, t).translation;
+    const under: IAutoMovieVector3 = prepared.frame(station)(t).translation;
     return {
-      position: AutoMovieEngineRigidTransform.point(placement, {
+      position: point({
         x: under.x + rail.offset,
         y: under.y + rail.height,
         z: under.z,
@@ -701,6 +698,8 @@ interface IDoorMove {
 function prepareDoorShare(
   duration: number,
 ): (start: number, t: number) => number {
-  return (start: number, t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / duration);
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (start: number, t: number): number => share((t - start) / duration);
 }

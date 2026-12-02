@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
       );
     const neutral: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(
-        AutoMovieArchetypeQuadrupedSkeleton.of(held.animal),
+        AutoMovieArchetypeQuadrupedSkeleton.prepareOf(held.animal)(held.animal),
       )
         .demand()
         .read();

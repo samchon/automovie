@@ -113,7 +113,7 @@ export namespace FamilyCaseKit {
     return {
       id,
       body: man.body,
-      pose: (seconds: number): IAutoMoviePose => performance.pose(id, seconds),
+      pose: performance.pose(id),
     };
   }
 
@@ -257,7 +257,7 @@ export namespace FamilyCaseKit {
     // The collider floor minimum's one owner, over the selected bones.
     return prepareHumanColliderMinima(body, [
       [...humanColliderBones(body)].filter(of),
-    ])(performance.bones(subject, seconds))[0]!;
+    ])(performance.bones(subject)(seconds))[0]!;
   }
 
   /*
@@ -343,8 +343,10 @@ export namespace FamilyCaseKit {
     to: number,
   ): number {
     let worst: number = 0;
+    const bones: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-      const at: IAutoMovieVector3 = performance.bones(subject, t)[
+      const at: IAutoMovieVector3 = bones(t)[
         AutoMovieEngineBoneIndex[bone]
       ]!.worldPosition;
       const goal: IAutoMovieVector3 = point(t);

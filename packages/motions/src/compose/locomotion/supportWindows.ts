@@ -117,7 +117,7 @@ export interface ISupportWindowsKey {
  */
 export type SupportWindowsObserve = (
   window: IAutoMovieMotionHumanContactWindow,
-  contact: IAutoMovieMotionHumanSupport.IContact,
+  contact: ISupportContactPlaced,
 ) => void;
 
 /*

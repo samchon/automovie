@@ -39,7 +39,6 @@ export function fractureHumanPerformanceProp<
     : prepareHumanPropFracture(
         request,
         hit,
-        (t: number): IAutoMovieRigidTransform =>
-          performance.prop(subject, t),
+        performance.prop(subject),
       );
 }

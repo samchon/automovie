@@ -22,7 +22,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { stuntFallPose } from "./stuntFallPose";
-import { standPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
@@ -187,9 +187,9 @@ export function stuntFallHigh(
   const touch: IAutoMovieVector3 = hipsAt(flight);
   const contacted: IAutoMovieMotionHumanPosture = flying(flight);
   const endpoint: IAutoMovieMotionHumanPosture = descend
-    ? { ...standPosture(body, { ...touch, y: base }, yaw), limbs: {} }
+    ? { ...prepareStandPosture(body)({ ...touch, y: base }, yaw), limbs: {} }
     : stuntFallPose.at(lying, touch, flatOffset);
-  // The settle's blend from the contact to the endpoint, by the eased share.
+  // The settle's blend from the contact to the endpoint, by the eased ratio.
   const settled: ReturnType<typeof stuntFallPose.prepareBlend> =
     stuntFallPose.prepareBlend(contacted, endpoint);
   const fit: ((t: number) => number[]) | undefined =
@@ -222,10 +222,10 @@ export function stuntFallHigh(
     const clamped: number = Math.max(0, Math.min(end, t));
     if (clamped <= flight) return flying(clamped);
     const settling: number = clamped - flight;
-    const share: number = minimumJerk.share(settling / SETTLE);
-    const shown: IAutoMovieMotionHumanPosture = settled(share);
+    const ratio: number = minimumJerk.share(settling / SETTLE);
+    const shown: IAutoMovieMotionHumanPosture = settled(ratio);
     if (fit === undefined) return shown;
-    const sink: number = descend ? 0 : YIELD * Math.sin(Math.PI * share);
+    const sink: number = descend ? 0 : YIELD * Math.sin(Math.PI * ratio);
     shown.root.y -= fit(settling)[0]! + sink;
     return shown;
   };

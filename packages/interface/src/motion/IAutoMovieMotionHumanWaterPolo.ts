@@ -28,10 +28,9 @@ export namespace IAutoMovieMotionHumanWaterPolo {
      * A prop's world frame at a film second.
      *
      * @param subject The prop.
-     * @param t Film seconds.
-     * @returns Its frame.
+     * @returns The reader of its frame from film seconds.
      */
-    prop(subject: string, t: number): IAutoMovieRigidTransform;
+    prop(subject: string): (t: number) => IAutoMovieRigidTransform;
   }
 
   /** One ball and one fixed goal read from the same play. */

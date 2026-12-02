@@ -93,7 +93,7 @@ export function stretchCases(
       const reach: number = TouchVerdicts.event(performance, "a", "reachEnd");
       const release: number = TouchVerdicts.event(performance, "a", "release");
       const mid: number = (reach + release) / 2;
-      const bones = performance.bones("a", mid);
+      const bones = performance.bones("a")(mid);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
         return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }

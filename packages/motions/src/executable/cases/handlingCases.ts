@@ -199,7 +199,7 @@ export function handlingCases(
       const closed: number = at(up, "gripClosed");
       const placed: number = at(down, "placed");
       function centre(t: number): IAutoMovieVector3 {
-        const f = performance.prop("bottle", t);
+        const f = performance.prop("bottle")(t);
         return AutoMovieEngineVector3.add(
           f.position,
           AutoMovieEngineQuaternion.rotateVector(f.rotation, {
@@ -217,7 +217,7 @@ export function handlingCases(
         const aperture: number = humanGripAperture(
           body,
           "right",
-          humanGripFingers(performance.pose("a", t), "right"),
+          humanGripFingers(performance.pose("a")(t), "right"),
         );
         if (aperture > peak) {
           peak = aperture;
@@ -227,8 +227,8 @@ export function handlingCases(
       const share: number = (peakAt - up.entryTime) / (closed - up.entryTime);
 
       // Digits against the bottle's capsule at the grip.
-      const bones = performance.bones("a", closed);
-      const frame = performance.prop("bottle", closed);
+      const bones = performance.bones("a")(closed);
+      const frame = performance.prop("bottle")(closed);
       const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         frame.rotation,
         {
@@ -290,13 +290,13 @@ export function handlingCases(
 
       // The carry: the bottle's offset in the hand from the grip to the placing.
       function offset(t: number): IAutoMovieVector3 {
-        const hand: IAutoMovieResolvedBone = performance.bones("a", t)[
+        const hand: IAutoMovieResolvedBone = performance.bones("a")(t)[
           AutoMovieEngineBoneIndex.rightHand
         ]!;
         return AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(hand.worldRotation),
           AutoMovieEngineVector3.subtract(
-            performance.prop("bottle", t).position,
+            performance.prop("bottle")(t).position,
             hand.worldPosition,
           ),
         );
@@ -309,7 +309,7 @@ export function handlingCases(
         );
 
       // Put down, slip during the handling, range of motion.
-      const rest = performance.prop("bottle", performance.end);
+      const rest = performance.prop("bottle")(performance.end);
       const tilt: number =
         (Math.acos(
           Math.min(
@@ -326,15 +326,14 @@ export function handlingCases(
       let slip: number = 0;
       for (const segment of [up, down])
         for (const foot of ["leftFoot", "rightFoot"] as const) {
-          const from: IAutoMovieVector3 = performance.bones(
-            "a",
+          const from: IAutoMovieVector3 = performance.bones("a")(
             segment.entryTime,
           )[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
           for (let t: number = segment.entryTime; t <= segment.end; t += 1 / 24)
             slip = Math.max(
               slip,
               AutoMovieEngineVector3.distance(
-                performance.bones("a", t)[AutoMovieEngineBoneIndex[foot]]!
+                performance.bones("a")(t)[AutoMovieEngineBoneIndex[foot]]!
                   .worldPosition,
                 from,
               ),
@@ -342,7 +341,7 @@ export function handlingCases(
         }
       let overshoot: number = 0;
       for (let t: number = 0; t <= performance.end; t += 1 / 24)
-        for (const j of performance.pose("a", t).joints) {
+        for (const j of performance.pose("a")(t).joints) {
           const c = AutoMovieEngineDefaultHumanoidRom[j.bone];
           if (c !== undefined)
             overshoot = Math.max(
@@ -358,7 +357,7 @@ export function handlingCases(
         t += 1 / 48
       ) {
         trail.push(
-          performance.bones("a", t)[AutoMovieEngineBoneIndex.rightHand]!
+          performance.bones("a")(t)[AutoMovieEngineBoneIndex.rightHand]!
             .worldPosition,
         );
         path.push(centre(t));
@@ -385,7 +384,7 @@ export function handlingCases(
           {
             id: "a",
             body: man.body,
-            pose: (t: number) => performance.pose("a", t),
+            pose: performance.pose("a"),
           },
         ],
         trails: [

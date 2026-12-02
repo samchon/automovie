@@ -104,9 +104,11 @@ export namespace AutoMovieArchetypeCanineAttention {
     });
     if (sorted.length === 0) return ride;
 
+    const rigOf: ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf> =
+      AutoMovieArchetypeQuadrupedSkeleton.prepareOf(dog);
     const rest: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(
-        AutoMovieArchetypeQuadrupedSkeleton.of(dog),
+        rigOf(dog),
       )
         .demand()
         .read();
@@ -143,7 +145,7 @@ export namespace AutoMovieArchetypeCanineAttention {
       const cue: IAttend = hit.cue;
       const current: readonly (IAutoMovieTransform | undefined)[] =
         AutoMovieEngineKinematics.prepareArticulatedRig(
-          AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
+          rigOf(base.archetype),
         )
           .demand()
           .read();

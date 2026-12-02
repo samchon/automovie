@@ -99,7 +99,7 @@ export function everydayTypeCases(
       const k = typeText.key(letter);
       const tip: IAutoMovieVector3 = HumanHand.frame(
         body,
-        performance.bones("a", t),
+        performance.bones("a")(t),
         k.side,
         "indexTip",
         "point",

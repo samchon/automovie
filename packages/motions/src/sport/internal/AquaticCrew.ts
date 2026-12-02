@@ -113,12 +113,10 @@ export namespace AquaticCrew {
       name: string | undefined,
     ): (t: number) => IAutoMovieVector3 | undefined {
       if (name === undefined) return (): undefined => undefined;
+      const at: ReturnType<NonNullable<typeof carrier.prop.point>> | undefined =
+        carrier.prop.point?.(name);
       return (t: number): IAutoMovieVector3 | undefined =>
-        carrier.prop.point?.(
-          name,
-          start + t,
-          carrier.state?.(start + t) ?? {},
-        )?.point;
+        at?.(start + t, carrier.state?.(start + t) ?? {})?.point;
     }
     const grip: IHull["grip"] = {
       left: prepareGrip(params.leftGrip),

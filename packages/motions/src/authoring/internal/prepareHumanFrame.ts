@@ -34,10 +34,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
-import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
@@ -529,10 +529,9 @@ function prepareWorn(
       return {
         type: "offset",
         of: bone,
-        transform: AutoMovieEngineRigidTransform.relative(
+        transform: AutoMovieEngineRigidTransform.prepareRelative(
           reader.frame(film),
-          point,
-        ),
+        )(point),
       };
     },
   };
@@ -603,10 +602,9 @@ function preparePlace(
           return {
             type: "offset",
             of: { type: "root" },
-            transform: AutoMovieEngineRigidTransform.relative(
+            transform: AutoMovieEngineRigidTransform.prepareRelative(
               humanFrameScope.root(posture),
-              frame(posture),
-            ),
+            )(frame(posture)),
           };
         },
       };
@@ -619,15 +617,13 @@ function preparePlace(
     side === undefined || defaults.lateral !== undefined
       ? defaults
       : { ...defaults, lateral: side === "left" ? 1 : -1 };
-  const placed: IAutoMovieMotionHumanTarget.IPlace = humanTargetFallback(
+  const placed: IAutoMovieMotionHumanTarget.IPlace = prepareHumanTargetFallback(
     context.body,
-    context.entry.posture,
     shifted,
-  );
+  )(context.entry.posture);
   const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(placed.normal);
   const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       context.entry.posture.yaw,
     ),
     { x: 1, y: 0, z: 0 },
@@ -760,13 +756,15 @@ function prepareLimbPlace(
         ? "soleLeft"
         : "soleRight",
   );
+  const omit: ReturnType<typeof prepareOmitHumanLimbs> =
+    prepareOmitHumanLimbs(omitted);
   // The limb hangs by its joints alone: its goal, if the posture holds one,
   // is dropped.
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform =>
     site({
       ...posture,
       joints: { ...posture.joints, ...hung },
-      limbs: omitHumanLimbs(posture.limbs, omitted),
+      limbs: omit(posture.limbs),
     });
 }
 
@@ -871,6 +869,8 @@ function prepareBehindHead(
     across: IAutoMovieVector3,
   ) => (cosine: number, sine: number) => IHumanBehindHeadRay =
     prepareRayHumanBehindHead(body.measure.headRadius, side);
+  const colliders: ReturnType<typeof prepareHumanCollidersCast> =
+    prepareHumanCollidersCast(body);
   const cosine: number = Math.cos(turn);
   const sine: number = Math.sin(turn);
   const fingers: (
@@ -894,14 +894,9 @@ function prepareBehindHead(
         z: 0,
       }),
     )(cosine, sine);
-    const found: IAutoMovieMotionHumanColliders.IHit | undefined =
-      humanCollidersCast(
-        body,
-        only(bones),
-        ray.from,
-        ray.direction,
-        2 * HUMAN_BEHIND_HEAD_OUTSIDE,
-      );
+    const found: IAutoMovieMotionHumanColliders.IHit | undefined = colliders(
+      only(bones),
+    )(ray.from, ray.direction, 2 * HUMAN_BEHIND_HEAD_OUTSIDE);
     if (found === undefined)
       throw new Error(
         "The body's head has no colliders behind it to lay a palm on",
@@ -984,7 +979,7 @@ function prepareAboveKnee(
   function skin(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieRigidTransform {
-    return AutoMovieEngineRigidTransform.compose(link(posture), point);
+    return AutoMovieEngineRigidTransform.prepareCompose(link(posture))(point);
   }
   if (normal === "surface") return skin;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -1044,6 +1039,6 @@ function held(
   return {
     type: "offset",
     of: link,
-    transform: AutoMovieEngineRigidTransform.relative(hand, item),
+    transform: AutoMovieEngineRigidTransform.prepareRelative(hand)(item),
   };
 }

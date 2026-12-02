@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * The body shapes held in flight: tuck, pike, layout, straddle and the twisting
@@ -176,6 +176,8 @@ export namespace HumanAirborneShape {
       demands[limb] = chain;
       requested.push(...chain);
     }
+    const omit: ReturnType<typeof prepareOmitHumanLimbs> =
+      prepareOmitHumanLimbs(claimed);
     const blend: ShapeBlend = (
       posture: IAutoMovieMotionHumanPosture,
       _t: number,
@@ -184,10 +186,7 @@ export namespace HumanAirborneShape {
       assembly?: IAutoMovieMotionHumanPosture.ReceiveAssembly,
     ): IAutoMovieMotionHumanPosture => {
       if (weight <= 0) return posture;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = omitHumanLimbs(
-        posture.limbs,
-        claimed,
-      );
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = omit(posture.limbs);
       const held: AutoMovieHumanLimb[] = [];
       for (const limb of claimed)
         if (posture.limbs[limb] !== undefined) held.push(limb);
@@ -201,10 +200,8 @@ export namespace HumanAirborneShape {
         const base: IAutoMoviePose | undefined =
           held.length === 0
             ? undefined
-            : resolveHumanPosture(
-                context.body,
-                posture, { requested },
-              ).pose;
+            : prepareResolveHumanPosture(context.body, requested)(posture)
+                .pose;
         for (const limb of claimed) {
           for (const bone of CHAIN[limb]) {
             const to: readonly [number, number, number] | undefined =
@@ -251,17 +248,15 @@ export namespace HumanAirborneShape {
         limbs.rightArm === undefined &&
         limbs.leftLeg === undefined &&
         limbs.rightLeg === undefined
-          ? assembleHumanPosture(context.body, still)
+          ? prepareAssembleHumanPosture(context.body)(still)
           : undefined;
       const pose: IAutoMoviePose =
         direct?.pose ??
-        resolveHumanPosture(context.body, still, { requested: observed })
-          .pose;
-      const bones: IAutoMovieResolvedBones = poseBones(
+        prepareResolveHumanPosture(context.body, observed)(still).pose;
+      const bones: IAutoMovieResolvedBones = preparePoseBones(
         context.body,
-        pose,
         observed,
-      );
+      )(pose);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
         return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }

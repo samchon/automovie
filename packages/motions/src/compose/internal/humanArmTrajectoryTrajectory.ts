@@ -70,14 +70,19 @@ export function prepareHumanArmTrajectoryTrajectory(
   // the reader's to lay between the rest and these. The full frame-grid
   // admission still checks every displayed instant.
   const problem: HumanArmTrajectory.IProblem = props.problem(times);
+  // Each arm's goal at a time, prepared once.
+  const goalOf: ((t: number) => IAutoMovieHumanLimbGoal)[] = arms.map(
+    (
+      _: IHumanArmTrajectoryProps["arms"][number],
+      a: number,
+    ): ((t: number) => IAutoMovieHumanLimbGoal) => props.aimed(a),
+  );
   // What a hold's instant is fitted of: every arm's goal and the base pose.
   function knotOf(k: number): IKnot {
     const t: number = times[k]!;
-    const goals: IAutoMovieHumanLimbGoal[] = arms.map(
-      (
-        _: IHumanArmTrajectoryProps["arms"][number],
-        a: number,
-      ): IAutoMovieHumanLimbGoal => props.aimed(a, t),
+    const goals: IAutoMovieHumanLimbGoal[] = goalOf.map(
+      (goal: (t: number) => IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal =>
+        goal(t),
     );
     const pose: IAutoMoviePose = props.at(t).pose;
     return { t, goals, pose, text: JSON.stringify([goals, pose]) };

@@ -441,10 +441,9 @@ export namespace AutoMovieEnginePopulationFormation {
       props.unit,
       props.baseFacingDeg,
     );
-    const offset: IAutoMovieVector3 = rotateFormationLocalOffset(
-      props.member.offset,
+    const offset: IAutoMovieVector3 = prepareRotateFormationLocalOffset(
       props.baseFacingDeg + props.unit.facingOffsetDeg,
-    );
+    )(props.member.offset);
     return {
       present: props.member.present,
       position: {
@@ -478,18 +477,17 @@ export namespace AutoMovieEnginePopulationFormation {
    * and offset arithmetic are caller premises; a heading whose degree-to-radian
    * product overflows propagates nonfinite coordinates.
    */
-  export function rotateFormationLocalOffset(
-    offset: IAutoMovieVector3,
+  export function prepareRotateFormationLocalOffset(
     headingDeg: number,
-  ): IAutoMovieVector3 {
+  ): (offset: IAutoMovieVector3) => IAutoMovieVector3 {
     const radians: number = (headingDeg * Math.PI) / 180;
     const cosine: number = Math.cos(radians);
     const sine: number = Math.sin(radians);
-    return {
+    return (offset: IAutoMovieVector3): IAutoMovieVector3 => ({
       x: offset.x * cosine + offset.z * sine,
       y: offset.y,
       z: -offset.x * sine + offset.z * cosine,
-    };
+    });
   }
 
   /** Bound all eight transformed corners of a formation's axis-aligned box. */

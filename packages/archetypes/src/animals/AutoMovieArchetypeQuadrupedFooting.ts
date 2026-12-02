@@ -161,7 +161,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
         "The scene needs named support planes and a nonnegative swing lift.",
         scene,
       );
-    const names: Set<string> = new Set();
+    const names: string[] = [];
     const surfaces: IPrepareSurface[] = planes.map((plane: IPlane) => {
       const { slope, origin, x, z } = plane;
       name(plane.id);
@@ -219,9 +219,9 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
      * Give each terrain component one stable public diagnostic identity.
      */
     function name(id: string): void {
-      if (id.length === 0 || names.has(id))
+      if (id.length === 0 || names.includes(id))
         throw refusal("Terrain names must be nonempty and unique.", id);
-      names.add(id);
+      names.push(id);
     }
 
     /*

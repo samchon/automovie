@@ -53,14 +53,14 @@ export function ballStrikeCases(
         [ballStrikeCaseBall(centre, radius)],
       );
     const contact: number = FamilyCaseKit.event(performance, "stroke");
-    const instep: IAutoMovieVector3 = performance.bones("a", contact)[
+    const instep: IAutoMovieVector3 = performance.bones("a")(contact)[
       AutoMovieEngineBoneIndex.rightToes
     ]!.worldPosition;
     let under: number = Infinity;
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
       for (const s of humanFootSockets(
         who.body,
-        performance.bones("a", t),
+        performance.bones("a")(t),
         "right",
       ))
         under = Math.min(under, s.point.y);

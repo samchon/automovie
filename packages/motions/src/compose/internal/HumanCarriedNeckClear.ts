@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
@@ -75,26 +75,36 @@ export function prepareHumanCarriedNeckClear(
   const neckShapes: IAutoMovieMotionHumanColliders.IPlaced[] = neckOf(
     read.theirs,
   );
+  // Each shape of the pelvis against each shape of the neck, the distance
+  // of the pair prepared once.
+  const pairs: IPair[] = [];
+  for (const m of pelvic)
+    for (const y of neckShapes)
+      for (const s of m.shapes)
+        for (const t of y.shapes)
+          pairs.push({
+            pose: m.pose,
+            other: y.pose,
+            distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+              s,
+              t,
+            ),
+          });
   // The least signed distance between the pelvis, moved by an offset, and
   // the neck.
   function least(offset: IAutoMovieVector3): number {
     let found: number = Infinity;
-    for (const m of pelvic)
-      for (const y of neckShapes)
-        for (const s of m.shapes)
-          for (const t of y.shapes)
-            found = Math.min(
-              found,
-              AutoMovieEnginePhysics.physicalShapePairDistance(
-                {
-                  ...m.pose,
-                  position: AutoMovieEngineVector3.add(m.pose.position, offset),
-                },
-                s,
-                y.pose,
-                t,
-              ),
-            );
+    for (const { pose, other, distance } of pairs)
+      found = Math.min(
+        found,
+        distance(
+          {
+            ...pose,
+            position: AutoMovieEngineVector3.add(pose.position, offset),
+          },
+          other,
+        ),
+      );
     return found;
   }
   const gap: number = least({ x: 0, y: 0, z: 0 });
@@ -137,10 +147,24 @@ function prepareShapes(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[] {
+  const placement: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   return (
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieMotionHumanColliders.IPlaced[] =>
-    HumanColliderPlacement(body, bones).filter(
+    placement(bones).filter(
       (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
     );
+}
+
+/*
+ * One shape of the pelvis against one of the neck: their poses and the
+ * prepared distance between them.
+ */
+interface IPair {
+  pose: IAutoMovieMotionHumanColliders.IPlaced["pose"];
+  other: IAutoMovieMotionHumanColliders.IPlaced["pose"];
+  distance: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+  >;
 }

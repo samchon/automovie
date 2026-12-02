@@ -151,7 +151,7 @@ export namespace EquineSideSaddle {
       id: "leapingHead",
       kind: "bar",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.lerp(from, to, 0.5),
+        AutoMovieEngineVector3.prepareLerp(from, to)(0.5),
         AutoMovieEngineVector3.create(0, -1, 0),
         AutoMovieEngineVector3.subtract(to, from),
       ),

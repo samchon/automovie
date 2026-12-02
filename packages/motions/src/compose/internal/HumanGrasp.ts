@@ -29,7 +29,7 @@ import { HumanGraspTarget } from "./HumanGraspTarget";
  *
  * The grasped width is the affordance's `aperture`, or else the extent along
  * the approach axis of the prop's collider nearest the grip point (the span the
- * closing hand must clear), read from the engine's `physicalShapeSpan`.
+ * closing hand must clear), read from the engine's `preparePhysicalShapeSpan`.
  * `HumanPreshape` opens the hand for it on the way.
  */
 
@@ -90,7 +90,7 @@ export function prepareHumanGraspSpan(
     let hi: number = -Infinity;
     for (const c of colliders) {
       const [low, high]: readonly [number, number] =
-        AutoMovieEnginePhysics.physicalShapeSpan(c.frame, c.shape, axis);
+        AutoMovieEnginePhysics.preparePhysicalShapeSpan(c.shape)(c.frame, axis);
       lo = Math.min(lo, low);
       hi = Math.max(hi, high);
     }

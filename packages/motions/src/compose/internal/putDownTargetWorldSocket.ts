@@ -25,9 +25,13 @@ export function preparePutDownTargetWorldSocket(
     preparePutDownTargetRequireRigid(prop.subject);
   const socket: (t: number) => IAutoMovieRigidTransform =
     preparePutDownTargetSocketFrame(reader, id);
+  const point: ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>> | undefined =
+    prop.point?.(id);
   return (t: number): IAutoMovieRigidTransform => {
-    const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      prop.point?.(id, t, reader.state?.(t) ?? {});
+    const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined = point?.(
+      t,
+      reader.state?.(t) ?? {},
+    );
     if (placed?.rotation !== undefined) {
       const moving: IAutoMovieRigidTransform = {
         position: placed.point,

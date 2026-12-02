@@ -96,7 +96,7 @@ export function stairsCases(
         where: "none",
       };
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
-        const bones = performance.bones("a", t);
+        const bones = performance.bones("a")(t);
         for (const side of ["left", "right"] as const) {
           const sockets = humanFootSockets(who.body, bones, side);
           const gaps = sockets.map((s) => {

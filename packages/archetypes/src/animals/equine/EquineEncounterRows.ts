@@ -38,7 +38,7 @@ export namespace EquineEncounterRows {
   export function owns(
     cue: AutoMovieArchetypeEquineStanceCue.Cue,
   ): cue is AutoMovieArchetypeEquineEncounterCue.Row {
-    return KINDS.has(cue.kind);
+    return cue.kind === "strike" || cue.kind === "kick";
   }
 
   /*
@@ -186,13 +186,6 @@ const LIFT: number = 0.08;
  * The zero vector.
  */
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/*
- * The kinds of the encounter rows.
- */
-const KINDS: ReadonlySet<string> = new Set<
-  AutoMovieArchetypeEquineEncounterCue.Row["kind"]
->(["strike", "kick"]);
 
 /*
  * A limb end of the body.

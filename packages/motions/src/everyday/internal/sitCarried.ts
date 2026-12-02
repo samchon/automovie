@@ -106,21 +106,38 @@ export namespace sitCarried {
     );
     function named(
       id: string,
+    ): (
       film: number,
       fallback: IAutoMovieQuaternion,
-    ): IAutoMovieRigidTransform | undefined {
-      if (read.site !== undefined) return read.site(id, film);
-      const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-        read.prop.point?.(id, film, read.state?.(film) ?? {});
-      return point === undefined
-        ? undefined
-        : { position: point.point, rotation: point.rotation ?? fallback };
+    ) => IAutoMovieRigidTransform | undefined {
+      if (read.site !== undefined) {
+        const site: IAutoMovieMotionHumanPropReader["site"] = read.site;
+        return (film: number): IAutoMovieRigidTransform | undefined =>
+          site(id, film);
+      }
+      const at:
+        | ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>>
+        | undefined = read.prop.point?.(id);
+      return (
+        film: number,
+        fallback: IAutoMovieQuaternion,
+      ): IAutoMovieRigidTransform | undefined => {
+        const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined = at?.(
+          film,
+          read.state?.(film) ?? {},
+        );
+        return point === undefined
+          ? undefined
+          : { position: point.point, rotation: point.rotation ?? fallback };
+      };
     }
     const seatId: string | undefined = seat.point;
-    const began: IAutoMovieVector3 | undefined =
-      seatId === undefined
-        ? undefined
-        : named(seatId, context.offset, origin.rotation)?.position;
+    const seatAt: ReturnType<typeof named> | undefined =
+      seatId === undefined ? undefined : named(seatId);
+    const began: IAutoMovieVector3 | undefined = seatAt?.(
+      context.offset,
+      origin.rotation,
+    )?.position;
     const feet: readonly IFootSupport[] =
       contacts === undefined
         ? []
@@ -141,22 +158,24 @@ export namespace sitCarried {
               window?.support.kind === "prop"
                 ? window.support.point
                 : undefined;
-            const frame: IAutoMovieRigidTransform | undefined =
-              id === undefined
-                ? undefined
-                : named(id, context.offset, origin.rotation);
+            const footAt: ReturnType<typeof named> | undefined =
+              id === undefined ? undefined : named(id);
+            const frame: IAutoMovieRigidTransform | undefined = footAt?.(
+              context.offset,
+              origin.rotation,
+            );
             const floor: IAutoMovieMotionHumanContactWindow | undefined =
               ground.find((item) => item.start === 0);
             return {
               side,
               grounded: prepareGroundWindows(ground, duration),
               ...(window === undefined ||
-              id === undefined ||
+              footAt === undefined ||
               frame === undefined
                 ? {}
                 : {
                     part: {
-                      id,
+                      at: footAt,
                       position: frame.position,
                       inverse: AutoMovieEngineQuaternion.inverse(
                         frame.rotation,
@@ -188,8 +207,7 @@ export namespace sitCarried {
           continue;
         }
         if (part === undefined || clamped < part.release) continue;
-        const target: IAutoMovieRigidTransform | undefined = named(
-          part.id,
+        const target: IAutoMovieRigidTransform | undefined = part.at(
           film,
           now.rotation,
         );
@@ -244,9 +262,9 @@ export namespace sitCarried {
         else posture.limbs.rightLeg = carriedGoal;
       }
       const moved: IAutoMovieVector3 | undefined =
-        began === undefined || seatId === undefined
+        began === undefined || seatAt === undefined
           ? undefined
-          : named(seatId, film, now.rotation)?.position;
+          : seatAt(film, now.rotation)?.position;
       if (began === undefined || moved === undefined) return posture;
       const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         now.position,
@@ -363,9 +381,13 @@ interface IFootSupport {
 namespace IFootSupport {
   export interface IPart {
     /*
-     * The prop's affordance id.
+     * The reader of the prop's affordance, at a film second and the rotation
+     * that stands for a frame without one.
      */
-    id: string;
+    at: (
+      film: number,
+      fallback: IAutoMovieQuaternion,
+    ) => IAutoMovieRigidTransform | undefined;
 
     /*
      * The foothold where the mount starts, world metres.

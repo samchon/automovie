@@ -102,7 +102,7 @@ export namespace everydayCaseKit {
       id: subject,
       body: man.body,
       pose: (seconds: number): IAutoMoviePose =>
-        performance.pose(subject, seconds),
+        performance.pose(subject)(seconds),
       ...(color === undefined ? {} : { color }),
     };
   }

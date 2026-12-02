@@ -24,7 +24,10 @@ import { supportContactsByIdentity } from "./supportContact";
 import { prepareSupportContactOnSurface } from "./supportContact";
 import { prepareSupportTrajectoryLevels } from "./supportTrajectory";
 import { prepareSupportKeySolved } from "./supportKey";
-import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
+import type {
+  ISupportTrajectoryStaged,
+  ISupportTrajectoryTrajectory,
+} from "./supportTrajectory";
 import type { ISupportPlanKey } from "./supportPlan";
 import type { ISupportContactPlaced } from "./supportContact";
 import type { ISupportContactStance } from "./supportContact";
@@ -163,10 +166,16 @@ export function planSupport(
           stance.contacts,
       ),
     ),
-    (contact: ISupportContactPlaced | undefined) =>
-      contact?.target === undefined || contact.target === "on"
-        ? undefined
-        : context.prepareAim(contact.target),
+    (contact: ISupportContactPlaced | undefined) => {
+      if (contact?.target === undefined || contact.target === "on")
+        return undefined;
+      // A route's own staged place for the contact, read by its identity.
+      const staged: ISupportTrajectoryStaged | undefined =
+        trajectory?.staged?.(contact);
+      return staged === undefined
+        ? context.prepareAim(contact.target)
+        : (): ISupportTrajectoryStaged => staged;
+    },
   );
   const aimOn: ReturnType<typeof context.prepareAim> | undefined =
     on === undefined ? undefined : context.prepareAim(on);

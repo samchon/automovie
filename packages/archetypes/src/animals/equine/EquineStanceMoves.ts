@@ -69,22 +69,19 @@ export namespace EquineStanceMoves {
       1,
       Math.ceil(Math.abs(cue.degrees) / STEP),
     );
-    const hinds: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const hinds: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       start.anchors.leftHind,
       start.anchors.rightHind,
-      0.5,
-    );
+    )(0.5);
     const pivot: IAutoMovieVector3 =
       cue.about === "centre"
-        ? AutoMovieEngineVector3.lerp(
+        ? AutoMovieEngineVector3.prepareLerp(
             hinds,
-            AutoMovieEngineVector3.lerp(
+            AutoMovieEngineVector3.prepareLerp(
               start.anchors.leftFore,
               start.anchors.rightFore,
-              0.5,
-            ),
-            0.5,
-          )
+            )(0.5),
+          )(0.5)
         : hinds;
     function turned(k: number): AutoMovieArchetypeFrame.IMotion {
       return AutoMovieArchetypeFrame.turn(
@@ -144,6 +141,10 @@ export namespace EquineStanceMoves {
     const steps: number = increments * order.length;
     const piece: number = 1 / steps;
     const events: EquineStanceRows.IEvent[] = [];
+    const timeOf: (travel: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     for (let s: number = 0; s < steps; ++s) {
       const limb: AutoMovieArchetypeQuadrupedBody.Limb =
         order[s % order.length]!;
@@ -151,14 +152,14 @@ export namespace EquineStanceMoves {
         {
           label: `${limb}Off`,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime(
+          time: timeOf(
             (s + LOAD) * piece,
           ),
         },
         {
           label: `${limb}On`,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime((s + 1) * piece),
+          time: timeOf((s + 1) * piece),
         },
       );
     }
@@ -195,7 +196,7 @@ export namespace EquineStanceMoves {
             ),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
-        const swing: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        const swing: number = eased(
           (local - LOAD) / (1 - LOAD),
         );
         const anchor: IAutoMovieVector3 = EquineStanceSupport.swingAnchor(
@@ -242,19 +243,23 @@ export namespace EquineStanceMoves {
       kind: "buck",
     });
     const events: EquineStanceRows.IEvent[] = [];
+    const timeOf: (travel: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     // A buck event at entry time t falls where the buck's share is minimum-jerk(t); each hop reaches that share on its way up and again on its way down, rising events on the first and falling ones on the second, and the run's own entry clock is minimum-jerk too.
     for (let k: number = 0; k < cue.count; ++k)
       for (const event of hop.events) {
         const rise: number =
           Math.asin(
             Math.sqrt(
-              AutoMovieEngineMotionSampling.minimumJerkShare(event.time),
+              eased(event.time),
             ),
           ) / Math.PI;
         events.push({
           label: event.label,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime(
+          time: timeOf(
             (k + (event.entry ? rise : 1 - rise)) / cue.count,
           ),
         });

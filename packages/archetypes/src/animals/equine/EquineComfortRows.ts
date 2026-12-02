@@ -44,7 +44,14 @@ export namespace EquineComfortRows {
   export function owns(
     cue: AutoMovieArchetypeEquineStanceCue.Cue,
   ): cue is AutoMovieArchetypeEquineComfortCue.Row {
-    return KINDS.has(cue.kind);
+    return (
+      cue.kind === "rest" ||
+      cue.kind === "paw" ||
+      cue.kind === "stamp" ||
+      cue.kind === "cowKick" ||
+      cue.kind === "shake" ||
+      cue.kind === "camp"
+    );
   }
 
   /*
@@ -218,11 +225,11 @@ export namespace EquineComfortRows {
       keys: [1],
       events: [],
       goal: (): EquineBodyPose.IGoal => still,
-      hold: (seconds: number): EquineBodyPose.IGoal => ({
+      hold: (t: number): EquineBodyPose.IGoal => ({
         trunk: AutoMovieArchetypeFrame.chain(
           EquineBodyPose.turn(
             0,
-            SHAKE.roll * Math.sin((2 * Math.PI * cycles * seconds) / cue.hold),
+            SHAKE.roll * Math.sin((2 * Math.PI * cycles * t) / cue.hold),
             pivot,
             ZERO,
             heading,
@@ -262,13 +269,6 @@ const REST: Readonly<IRestShape> = {
  * A trunk shake's roll, degrees, and rate, Hz: authored.
  */
 const SHAKE: Readonly<IShakeShape> = { roll: 6, hertz: 3 };
-
-/*
- * The comfort rows' kinds.
- */
-const KINDS: ReadonlySet<string> = new Set<
-  AutoMovieArchetypeEquineComfortCue.Row["kind"]
->(["rest", "paw", "stamp", "cowKick", "shake", "camp"]);
 
 /*
  * The standing rest's authored shape.

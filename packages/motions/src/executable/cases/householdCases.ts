@@ -87,7 +87,7 @@ export function householdCases(
         const frame = who.body.surfaces.sockets.palmRight;
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
+          performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;
       }
       let height: IHouseholdCasesHeight = {

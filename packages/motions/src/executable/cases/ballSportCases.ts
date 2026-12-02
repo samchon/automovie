@@ -96,7 +96,7 @@ export function ballSportCases(
         "strokeEnd",
       );
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
           .worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
@@ -115,7 +115,7 @@ export function ballSportCases(
           ) {
             const y: number = humanTouchEffectorPoint(
               body,
-              performance.bones("a", t),
+              performance.bones("a")(t),
               "right",
               palm,
             ).y;
@@ -133,7 +133,7 @@ export function ballSportCases(
           });
           let worst: number = 0;
           for (const t of lows) {
-            const hand = performance.bones("a", t)[
+            const hand = performance.bones("a")(t)[
               AutoMovieEngineBoneIndex.rightHand
             ]!;
             const local = humanTouchEffectorLocal(body, "right", palm);

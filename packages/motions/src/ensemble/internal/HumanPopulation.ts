@@ -141,7 +141,7 @@ export namespace HumanPopulation {
       )
       .filter(
         (s: ICycleStrikesB): boolean =>
-          s.time >= from && s.time <= segment!.end,
+          s.time >= from && s.time < segment!.end,
       )
       .sort((a: ICycleStrikesB, b: ICycleStrikesB): number => a.time - b.time);
     const start: ICycleNextS | undefined = strikes[0];
@@ -247,16 +247,16 @@ export namespace HumanPopulation {
       segment === undefined || settled === undefined
         ? null
         : segment.offset + settled.ratio * segment.motion.end;
-    // Display treats a successor at the settled instant as the active action,
-    // within the same placement tolerance used by HumanSegmentPose.displayed.
+    // Display treats a successor that starts at the settled instant as the
+    // active action: a segment holds `entryTime <= t < end`.
     if (
       segment?.name !== "stand" ||
       t === null ||
       t < segment.entryTime ||
-      t > segment.end ||
+      t >= segment.end ||
       segments.some(
         (next: HumanPopulation.ISegment): boolean =>
-          next.index > segment.index && next.entryTime <= t + 1e-12,
+          next.index > segment.index && next.entryTime <= t,
       ) ||
       segment.motion.contacts.some(
         (contact: IAutoMovieMotionHumanContactWindow): boolean =>

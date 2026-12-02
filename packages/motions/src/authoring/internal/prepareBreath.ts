@@ -319,21 +319,18 @@ function prepareExertion(
   function timeAt(index: number): number {
     return cuts[index]!.time;
   }
-  const zero: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-    cuts.length,
-    timeAt,
-    0,
-  );
+  const firstAtOrAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(cuts.length, timeAt);
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(cuts.length, timeAt);
+  const zero: number = firstAtOrAfter(0);
   for (let i: number = zero + 1; i < cuts.length; ++i)
     cuts[i]!.area = areaTo(cuts[i - 1]!, cuts[i]!.time, cuts[i]!.value);
   for (let i: number = zero - 1; i >= 0; --i)
     cuts[i]!.area = areaTo(cuts[i + 1]!, cuts[i]!.time, cuts[i]!.value);
 
   return (t: number): IExertionRead => {
-    const boundary: number =
-      t >= 0
-        ? AutoMovieEngineKeyframeSearch.firstAfter(cuts.length, timeAt, t) - 1
-        : AutoMovieEngineKeyframeSearch.firstAtOrAfter(cuts.length, timeAt, t);
+    const boundary: number = t >= 0 ? firstAfter(t) - 1 : firstAtOrAfter(t);
     const value: number = envelope(t);
     return {
       drive: value ** 3,

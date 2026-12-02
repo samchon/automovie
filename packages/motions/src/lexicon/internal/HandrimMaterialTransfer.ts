@@ -52,20 +52,19 @@ export namespace HandrimMaterialTransfer {
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
     t: number,
   ) => IAutoMovieMotionHumanMountRider.IHoldGrip {
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (
       grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
       t: number,
     ): IAutoMovieMotionHumanMountRider.IHoldGrip => {
       const u: number = Math.min(1, Math.abs(t) / span);
-      const lead: number =
-        t * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(u));
+      const lead: number = t * (1 - share(u));
       if (lead === 0 || rate === 0) return grip;
 
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieEngineVector3.cross(grip.normal, grip.axis!),
-          (lead * rate) / AutoMovieEngineQuaternion.DEG2RAD,
-        );
+        )((lead * rate) / AutoMovieEngineQuaternion.DEG2RAD);
       const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         rotation,
         grip.normal,

@@ -109,7 +109,7 @@ export function manoeuvreWheel(
         ? whole
         : t < ramp
           ? 0.5 * gather * t * t
-          : t <= total - ramp
+          : t < total - ramp
             ? 0.5 * gather * ramp * ramp + peak * (t - ramp)
             : whole - 0.5 * gather * (total - t) ** 2;
   }

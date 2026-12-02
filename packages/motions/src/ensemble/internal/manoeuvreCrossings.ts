@@ -125,16 +125,16 @@ function prepareWalker(
       dz: part.via[k + 1]!.z - part.via[k]!.z,
     });
   const reached: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
     arcs.length,
     (index: number): number => arcs[index]!,
   );
   const where = (t: number): IAutoMovieVector3 => {
     if (part.via.length === 1) return part.via[0]!;
     const s: number = Math.max(0, (t - part.delay) * speed);
-    // The first stretch that ends at or after the arc distance, the last
-    // stretch for any beyond it.
+    // The last stretch that has started at the arc distance, so a corner
+    // belongs to the stretch it opens; the last stretch for any beyond it.
     const stretch: IStretch =
       stretches[
         Math.min(stretches.length - 1, Math.max(0, reached(s) - 1))

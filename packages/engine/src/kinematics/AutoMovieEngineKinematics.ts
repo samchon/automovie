@@ -4029,7 +4029,7 @@ export namespace AutoMovieEngineKinematics {
       ...stops.map((stop: IHingedArmBranch): number => stop.shortfall),
     );
     // The candidates of one branch: the chain posed at its hinge angle and a
-    // swivel (`AutoMovieEngineHingedArmSwivel.pose`), scored, and named by both so the chosen
+    // swivel (`IAutoMovieHingedArmSwivel.IPreparedTarget.pose`), scored, and named by both so the chosen
     // one can seed a nearby fit.
     const prober = (
       stop: IHingedArmBranch,

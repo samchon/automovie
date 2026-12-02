@@ -497,7 +497,7 @@ export namespace AutoMovieMotionHumanForce {
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const start: number = props.phases.time(props.start);
-    const duration: number = props.phases.end;
+    const end: number = props.phases.end;
     const answered: IHumanForceExchangeAnswer = prepareHumanForceExchangeAnswer(
       context,
       start,
@@ -512,18 +512,18 @@ export namespace AutoMovieMotionHumanForce {
     const land: number = broken + thrown.land;
     // Phases sized on `response` sum the same seconds in another order, so a
     // landing within rounding of their end is in them.
-    if (land > duration + 1e-9 * Math.max(1, duration))
+    if (land > end + 1e-9 * Math.max(1, end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "phases",
-        value: duration,
+        value: end,
         feasible: {
           kind: "range",
           minimum: land,
           maximum: null,
           unit: "s",
         },
-        reason: `the thrown body lands at ${land.toFixed(3)} s, after the phases end at ${duration.toFixed(3)} s`,
+        reason: `the thrown body lands at ${land.toFixed(3)} s, after the phases end at ${end.toFixed(3)} s`,
         fix: "size the phases on `AutoMovieMotionHumanForce.response` with the fulcrum",
       });
     // The rigid body is the throw's alone: its joints hold the shape it was
@@ -536,7 +536,7 @@ export namespace AutoMovieMotionHumanForce {
     );
     const keys: readonly IHumanPathKey[] = prepareKeyHumanPath(path)(
       placeHumanKeys({
-        times: [broken, broken + thrown.release, land, duration].filter(
+        times: [broken, broken + thrown.release, land, end].filter(
           (time: number, i: number, times: readonly number[]): boolean =>
             i === 0 || time > times[i - 1]!,
         ),
@@ -547,7 +547,7 @@ export namespace AutoMovieMotionHumanForce {
       tracks: [
         prepareHumanRootTrack({
           start: broken,
-          end: duration,
+          end,
           position: keys.map(
             (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
               type: key.type,
@@ -575,7 +575,7 @@ export namespace AutoMovieMotionHumanForce {
           ]): IAutoMovieMotionHumanPreparedJoint =>
             prepareHumanJointTrack({
               start: broken,
-              end: duration,
+              end,
               bone,
               blend: "replace",
               angles: [
@@ -593,14 +593,14 @@ export namespace AutoMovieMotionHumanForce {
           part: "back",
           kind: "bear",
           region: props.on ?? "abdomen",
-          start: broken / duration,
-          end: (broken + thrown.release) / duration,
+          start: broken / end,
+          end: (broken + thrown.release) / end,
           support: { kind: "person", subject: props.by, region: props.fulcrum },
         },
       ],
       events: [
-        { name: "release", ratio: (broken + thrown.release) / duration },
-        { name: "land", ratio: land / duration },
+        { name: "release", ratio: (broken + thrown.release) / end },
+        { name: "land", ratio: land / end },
       ],
     });
   }

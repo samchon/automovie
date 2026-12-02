@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanMountRider } from "./HumanMountRider";
 import { humanAidWalkGrip } from "./humanAidWalkGrip";
 import { humanAidWalkSteps } from "./humanAidWalkSteps";
-import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
+import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
 
 /*
@@ -104,16 +104,17 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       moves,
       start,
     );
-    const initial: readonly IAutoMovieVector3[] = supportContactOnFloors(
+    const initial: readonly IAutoMovieVector3[] = prepareSupportContactOnFloors(
       body,
-      entry,
       [`${lead}Foot`, `${trail}Foot`],
-    );
+    )(entry);
     // The feet turn with the aid about the entry station, or about their own
     // midpoint when the walk gives none.
     const center: IAutoMovieVector3 =
       params.origin ??
-      AutoMovieEngineVector3.lerp(initial[0]!, initial[1]!, 0.5);
+      AutoMovieEngineVector3.prepareLerp(initial[0]!, initial[1]!)(0.5);
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
       standQuietKey(body);
     let leadAt: IAutoMovieVector3 = initial[0]!;
@@ -136,8 +137,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         y: 0,
         z: station.z,
       });
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(UP, heading);
+      const rotation: IAutoMovieQuaternion = about(heading);
       // The station's authored seconds split by skill and seed between both
       // feet, the lead step and the trailing step, each step landing with
       // its endpoint scatter (`humanAidWalkSteps`).
@@ -281,6 +281,21 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       refuse,
     );
 
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const grips: readonly {
+      hand: humanAidWalkGrip.IHand;
+      hold: ReturnType<typeof HumanMountRider.prepareHold>;
+      target: ReturnType<typeof humanAidWalkGrip.prepareTarget>;
+    }[] = hands.map((hand: humanAidWalkGrip.IHand) => ({
+      hand,
+      hold: HumanMountRider.prepareHold(body, hand.side),
+      target: humanAidWalkGrip.prepareTarget(
+        hand.affordance,
+        hand.offset,
+        hand.angle,
+        hand.palm,
+      ),
+    }));
     const stage: IAutoMovieMotionHumanActionPlan["posture"] = (
       t,
       channels,
@@ -294,25 +309,14 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       const frame: IAutoMovieRigidTransform = frameAt(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...base.joints };
-      const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, t / ready)),
-      );
-      for (const hand of hands) {
-        const held: IAutoMovieMotionHumanMountRider.IHoldResult =
-          HumanMountRider.hold(
-            body,
-            hand.side,
-            base,
-            humanAidWalkGrip.target(
-              hand.affordance,
-              frame,
-              hand.offset,
-              hand.angle,
-              hand.palm,
-            ),
-            weight,
-            hand.digits,
-          );
+      const weight: number = share(Math.min(1, Math.max(0, t / ready)));
+      for (const { hand, hold, target } of grips) {
+        const held: IAutoMovieMotionHumanMountRider.IHoldResult = hold(
+          base,
+          target(frame),
+          weight,
+          hand.digits,
+        );
         if (hand.side === "left") limbs.leftArm = held.arm;
         else limbs.rightArm = held.arm;
         Object.assign(joints, held.fingers);
@@ -404,6 +408,8 @@ function trajectory(
   let t: number = ready;
   let old: IAutoMovieRigidTransform = start;
   const moves: IAdvance[] = [];
+  const about: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
   for (const [index, station] of props.stations.entries()) {
     const heading: number = station.turn ?? 0;
     if (station.duration <= 0)
@@ -412,10 +418,7 @@ function trajectory(
     // The aid moves rigidly with the walker: displaced by the station and
     // turned about the entry station (`origin`), or about its own staged
     // frame when none is given: p' = p + d + (R - I)(p - origin).
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      UP,
-      heading,
-    );
+    const turn: IAutoMovieQuaternion = about(heading);
     const pivot: IAutoMovieVector3 = props.origin ?? start.position;
     const pose: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(
@@ -462,28 +465,32 @@ function prepareFrameAt(
   moves: readonly IAdvance[],
   start: IAutoMovieRigidTransform,
 ): (t: number) => IAutoMovieRigidTransform {
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const swings: readonly {
+    position: (ratio: number) => IAutoMovieVector3;
+    rotation: (ratio: number) => IAutoMovieQuaternion;
+  }[] = moves.map((move: IAdvance) => ({
+    position: AutoMovieEngineVector3.prepareLerp(
+      move.floor[0].position,
+      move.floor[1].position,
+    ),
+    rotation: AutoMovieEngineQuaternion.prepareSlerp(
+      move.floor[0].rotation,
+      move.floor[1].rotation,
+    ),
+  }));
   return (t: number): IAutoMovieRigidTransform => {
     let stable: IAutoMovieRigidTransform = start;
-    for (const move of moves) {
+    for (const [i, move] of moves.entries()) {
       if (t < move.start) return stable;
       if (t < move.end) {
         const u: number = (t - move.start) / (move.end - move.start);
-        const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
-        const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          move.floor[0].position,
-          move.floor[1].position,
-          blend,
-        );
-        const height: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          2 * Math.min(u, 1 - u),
-        );
+        const blend: number = share(u);
+        const position: IAutoMovieVector3 = swings[i]!.position(blend);
+        const height: number = share(2 * Math.min(u, 1 - u));
         return {
           position: { ...position, y: position.y + LIFT * height },
-          rotation: AutoMovieEngineQuaternion.slerp(
-            move.floor[0].rotation,
-            move.floor[1].rotation,
-            blend,
-          ),
+          rotation: swings[i]!.rotation(blend),
         };
       }
       stable = move.floor[1];

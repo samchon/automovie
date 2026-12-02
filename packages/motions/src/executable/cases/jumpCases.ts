@@ -139,7 +139,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     const touchdown: number = event("touchdown");
     const end: number = performance.end;
     function bones(t: number): IAutoMovieResolvedBones {
-      return performance.bones("a", t);
+      return performance.bones("a")(t);
     }
 
     // Slip: the planted point on the floor inside either action's plant window.
@@ -233,8 +233,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     // difference at the cut -/+ 1/240 s.
     function channel(cut: number): string {
       function rate(t: number): IChannel[] {
-        const a: IChannel[] = channels(performance.pose("a", t - h));
-        const b: IChannel[] = channels(performance.pose("a", t + h));
+        const a: IChannel[] = channels(performance.pose("a")(t - h));
+        const b: IChannel[] = channels(performance.pose("a")(t + h));
         return a.map(
           ({ name, value }: IChannel, i: number): IChannel => ({
             name,
@@ -274,8 +274,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       };
 
     // Continuity of every displayed channel at the cut itself.
-    const before0 = channels(performance.pose("a", at - 1e-6));
-    const after0 = channels(performance.pose("a", at + 1e-6));
+    const before0 = channels(performance.pose("a")(at - 1e-6));
+    const after0 = channels(performance.pose("a")(at + 1e-6));
     for (const [i, { name: key, value: x }] of before0.entries()) {
       const d: number = Math.abs((after0[i]?.value ?? 0) - x);
       const scaled: number = key.startsWith("root.t") ? d * 1000 : d;
@@ -382,7 +382,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
           id: "a",
           body: man.body,
           pose: (seconds: number): IAutoMoviePose =>
-            performance.pose("a", seconds),
+            performance.pose("a")(seconds),
         },
       ],
       verdicts: [

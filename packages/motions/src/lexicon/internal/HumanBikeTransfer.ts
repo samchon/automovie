@@ -98,19 +98,16 @@ function planHumanBikeTransfer(
       "saddle",
     );
   // The pedals' live points at a second, those the bicycle declares.
+  const leftPedal: ReturnType<NonNullable<typeof bicycle.prop.point>> | undefined =
+    bicycle.prop.point?.("leftPedal");
+  const rightPedal: ReturnType<NonNullable<typeof bicycle.prop.point>> | undefined =
+    bicycle.prop.point?.("rightPedal");
   function pedalsAt(
     t: number,
   ): Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> {
-    const left: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
-      "leftPedal",
-      t,
-      bicycle.state?.(t) ?? {},
-    )?.point;
-    const right: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
-      "rightPedal",
-      t,
-      bicycle.state?.(t) ?? {},
-    )?.point;
+    const state: Readonly<Record<string, number>> = bicycle.state?.(t) ?? {};
+    const left: IAutoMovieVector3 | undefined = leftPedal?.(t, state)?.point;
+    const right: IAutoMovieVector3 | undefined = rightPedal?.(t, state)?.point;
     return {
       ...(left === undefined ? {} : { left }),
       ...(right === undefined ? {} : { right }),

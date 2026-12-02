@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { readHumanArmJointRotation } from "./readHumanArmJointRotation";
+import { prepareReadHumanArmJointRotation } from "./readHumanArmJointRotation";
 
 /*
  * A shoulder's clinical triple on the reading nearest another triple.
@@ -40,6 +40,8 @@ export function prepareHumanArmBranch(
   );
   const upper: IAutoMovieMotionHumanArmGeometry.ISetup["bones"]["upper"] =
     setup.bones.upper;
+  const rotation: ReturnType<typeof prepareReadHumanArmJointRotation> =
+    prepareReadHumanArmJointRotation(setup, upper);
   return (
     shoulder: IAutoMovieQuaternion,
     read: readonly [number, number, number],
@@ -53,11 +55,7 @@ export function prepareHumanArmBranch(
         other[k] = wrap(k === middle ? 180 - read[k]! : read[k]! + 180);
       const distance: number = apart(other, near);
       if (distance >= least) continue;
-      const made: IAutoMovieQuaternion = readHumanArmJointRotation(
-        setup,
-        upper,
-        other,
-      );
+      const made: IAutoMovieQuaternion = rotation(other);
       const same: number =
         made.x * shoulder.x +
         made.y * shoulder.y +

@@ -85,10 +85,9 @@ export namespace EquineRecumbency {
       halt.placement.rotation,
       { x: 0, y: 0, z: 1 },
     );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
       AutoMovieEngineVector3.normalize({ x: along.x, y: 0, z: along.z }),
-      cue.side === "left" ? -90 : 90,
-    );
+    )(cue.side === "left" ? -90 : 90);
     const turned: IAutoMovieTransform = {
       ...halt.placement,
       rotation: AutoMovieEngineQuaternion.normalize(
@@ -130,15 +129,17 @@ export namespace EquineRecumbency {
     };
     const rise: number = cue.from + cue.down + cue.hold;
     const end: number = rise + cue.down;
-    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      if (seconds <= cue.from || seconds >= end)
-        return ride.at(Math.min(seconds, ride.duration));
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        seconds < cue.from + cue.down
-          ? (seconds - cue.from) / cue.down
-          : seconds < rise
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      if (t <= cue.from || t >= end)
+        return ride.at(Math.min(t, ride.duration));
+      const share: number = eased(
+        t < cue.from + cue.down
+          ? (t - cue.from) / cue.down
+          : t < rise
             ? 1
-            : (end - seconds) / cue.down,
+            : (end - t) / cue.down,
       );
       return {
         archetype:
@@ -165,8 +166,8 @@ export namespace EquineRecumbency {
         { seconds: end, label: "lie:standing" },
       ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds),
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,

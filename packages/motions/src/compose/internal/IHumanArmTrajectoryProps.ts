@@ -68,7 +68,7 @@ export interface IHumanArmTrajectoryProps {
   /*
    * An arm's goal at an instant, as the plan perceives it.
    */
-  aimed: (arm: number, t: number) => IAutoMovieHumanLimbGoal;
+  aimed: (arm: number) => (t: number) => IAutoMovieHumanLimbGoal;
 
   /*
    * The trajectory problem on given waypoints, the optimiser's own.

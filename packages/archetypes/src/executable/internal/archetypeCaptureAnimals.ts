@@ -19,7 +19,7 @@ export function archetypeCaptureAnimals(): Readonly<
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({ tack: "both" }, 12);
   const bones: Set<string> = new Set(
-    AutoMovieArchetypeQuadrupedSkeleton.of(horse).bones.map(
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(horse)(horse).bones.map(
       (
         bone: ReturnType<
           typeof AutoMovieArchetypeQuadrupedSkeleton.of

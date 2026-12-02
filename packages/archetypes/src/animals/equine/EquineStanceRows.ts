@@ -107,7 +107,7 @@ export namespace EquineStanceRows {
      * The pose at a second into the hold, for a response that moves while held,
      * such as an air's leaps; absent, the hold keeps the pose at share 1.
      */
-    hold?(seconds: number): EquineBodyPose.IGoal;
+    hold?(t: number): EquineBodyPose.IGoal;
   }
 
   /*
@@ -166,7 +166,8 @@ export namespace EquineStanceRows {
       });
       const turns: readonly [number, number, number, number] =
         cue.limb.endsWith("Fore") ? FOLDS.foreLift : FOLDS.hindLift;
-      const time: number = AutoMovieEngineMotionSampling.minimumJerkTime(LOAD);
+      const time: number =
+        AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
       return {
         ...base,
         keys: [LOAD, 1],
@@ -262,19 +263,23 @@ export namespace EquineStanceRows {
       anchors: states.at(-1)!.anchors,
     };
     const quarter: number = 1 / order.length;
+    const timeOf: (travel: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const events: IEvent[] = order.flatMap(
       (limb: AutoMovieArchetypeQuadrupedBody.Limb, k: number): IEvent[] => [
         {
           label: `${limb}Off`,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime(
+          time: timeOf(
             (k + LOAD) * quarter,
           ),
         },
         {
           label: `${limb}On`,
           entry: true,
-          time: AutoMovieEngineMotionSampling.minimumJerkTime(
+          time: timeOf(
             (k + 1) * quarter,
           ),
         },
@@ -319,7 +324,7 @@ export namespace EquineStanceRows {
             ),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
-        const swing: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        const swing: number = eased(
           (local - LOAD) / (1 - LOAD),
         );
         const anchor: IAutoMovieVector3 = EquineStanceSupport.swingAnchor(
@@ -407,7 +412,8 @@ export namespace EquineStanceRows {
       rear ? hips : shoulders,
     );
     const target: number = rear ? cue.pitch : -cue.pitch;
-    const time: number = AutoMovieEngineMotionSampling.minimumJerkTime(LOAD);
+    const time: number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     return {
       cue,
       start,

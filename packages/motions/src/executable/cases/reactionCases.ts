@@ -78,19 +78,19 @@ export function reactionCases(
       function gap(seconds: number): number {
         return AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            performance.bones("a", seconds)[AutoMovieEngineBoneIndex.head]!
+            performance.bones("a")(seconds)[AutoMovieEngineBoneIndex.head]!
               .worldPosition,
             at,
           ),
         );
       }
-      const bones = performance.bones("a", peak);
+      const bones = performance.bones("a")(peak);
       const face = StrikingBody.region(body, bones, "face");
       const reach: number =
         body.measure.forearmRadius +
         2 * StrikingQuality.fist(body.measure.hand) +
         body.measure.hand;
-      const start = performance.bones("a", 0);
+      const start = performance.bones("a")(0);
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
         planted(performance, body),
@@ -184,11 +184,11 @@ export function reactionCases(
       for (let t: number = 0; t <= end + 1e-9; t += 1 / 120)
         deepest = Math.min(
           deepest,
-          humanCollidersLowest(body, performance.bones("a", t)),
+          humanCollidersLowest(body, performance.bones("a")(t)),
         );
       const lying: number = humanCollidersLowest(
         body,
-        performance.bones("a", end),
+        performance.bones("a")(end),
       );
       function low(of: (bone: string) => boolean): number {
         return FamilyCaseKit.lowest(

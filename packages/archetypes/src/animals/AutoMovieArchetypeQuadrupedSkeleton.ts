@@ -80,46 +80,56 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     rightForePastern: 22,
   };
 
-  /** Each bone's parent, at the bone's place in {@link BONES}. */
-  const PARENTS: readonly (AutoMovieArchetypeQuadrupedBody.Bone | null)[] = [
-    null,
-    "trunk",
-    "trunk",
-    "trunk",
-    "trunk",
-    "hindquarters",
-    "hindquarters",
-    "hindquarters",
-    "neck",
-    "leftForeScapula",
-    "rightForeScapula",
-    "leftHindFemur",
-    "rightHindFemur",
-    "leftForeHumerus",
-    "rightForeHumerus",
-    "leftHindTibia",
-    "rightHindTibia",
-    "leftForeRadius",
-    "rightForeRadius",
-    "leftHindCannon",
-    "rightHindCannon",
-    "leftForeCannon",
-    "rightForeCannon",
-  ];
-
   /**
    * Read the built links into the shared generic rig representation.
    *
-   * @param animal An animal built from the closed quadruped bone vocabulary,
-   *   with the barrel its producer published.
-   * @returns Independent parent-local neutral data with explicitly unknown
-   *   anatomical limits.
-   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
-   * @throws {RangeError} For a missing bone part or transform.
+   * @param source The animal as its producer built it: the parts every
+   *   sample of it keeps in order.
+   * @returns The reader of an animal built from the closed quadruped bone
+   *   vocabulary, with the barrel its producer published: independent
+   *   parent-local neutral data with explicitly unknown anatomical limits.
+   *   The reader refuses an animal that is no quadruped's and throws a
+   *   `RangeError` for a missing bone part or transform.
    */
-  export function of(
+  export function prepareOf(
+    source: Pick<AutoMovieArchetype, "parts">,
+  ): (
     animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
-  ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
+  ) => IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
+    // Each bone's place among the parts and its parent, at the bone's place in BONES.
+    const places: number[] = [];
+    const parents: (AutoMovieArchetypeQuadrupedBody.Bone | null)[] = [];
+    for (const bone of BONES) {
+      places[INDEX[bone]] = source.parts.findIndex(
+        (part: IAutoMovieModelPart): boolean => part.id === bone,
+      );
+      parents[INDEX[bone]] = null;
+    }
+    parents[INDEX.hindquarters] = "trunk";
+    parents[INDEX.neck] = "trunk";
+    parents[INDEX.head] = "neck";
+    parents[INDEX.tail] = "hindquarters";
+    parents[INDEX.leftForeScapula] = "trunk";
+    parents[INDEX.rightForeScapula] = "trunk";
+    for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+      const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
+        AutoMovieArchetypeQuadrupedBody.BONES[limb];
+      for (let index: number = 0; index < chain.length; index++)
+        parents[INDEX[chain[index]!]] =
+          index === 0
+            ? limb === "leftFore" || limb === "rightFore"
+              ? QuadrupedScapula.BONES[limb]
+              : "hindquarters"
+            : chain[index - 1]!;
+    }
+    return (
+      animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
+    ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =>
+      read(animal);
+
+    function read(
+      animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
+    ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
     const frames: (IAutoMovieTransform | undefined)[] = [];
     const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
       "trunk",
@@ -143,7 +153,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
           bone: AutoMovieArchetypeQuadrupedBody.Bone,
         ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] => {
           const parent: AutoMovieArchetypeQuadrupedBody.Bone | null =
-            PARENTS[INDEX[bone]]!;
+            parents[INDEX[bone]]!;
           const frame: IAutoMovieTransform = frameOf(bone);
           const base: IAutoMovieTransform =
             parent === null
@@ -215,9 +225,8 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
           rotation: { ...barrel.frame.rotation },
           scale: { ...barrel.frame.scale },
         };
-      const part: IAutoMovieModelPart | undefined = animal.parts.find(
-        (each: IAutoMovieModelPart): boolean => each.id === bone,
-      );
+      const part: IAutoMovieModelPart | undefined =
+        animal.parts[places[INDEX[bone]]!];
       if (part?.transform === undefined || part.transform === null)
         throw new RangeError(`The quadruped has no transformed ${bone} part`);
       const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
@@ -241,6 +250,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
         rotation: { ...part.transform.rotation },
         scale: { ...part.transform.scale },
       };
+    }
     }
   }
 
@@ -268,7 +278,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     root?: IAutoMovieTransform,
   ): AutoMovieArchetype<Id, Dimension> {
     const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-      of(animal);
+      prepareOf(animal)(animal);
     const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
       AutoMovieEngineKinematics.prepareArticulatedRig(rig);
     const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();

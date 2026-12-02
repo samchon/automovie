@@ -100,12 +100,11 @@ export function HumanGraspTarget(
         }
       }
       const [low, high]: readonly [number, number] =
-        AutoMovieEnginePhysics.physicalShapeSpan(
+        AutoMovieEnginePhysics.preparePhysicalShapeSpan(nearest)(
           {
             position: { x: 0, y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
-          nearest,
           AutoMovieEngineQuaternion.rotateVector(affordance.frame.rotation, {
             x: 0,
             y: -1,

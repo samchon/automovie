@@ -6,7 +6,7 @@ import type { IHingedArmScored } from "./IHingedArmScored";
  */
 export interface IHingedArmSweep {
   /*
-   * Its index among `AutoMovieEngineHingedArmSwivel.branches`.
+   * Its index among `IAutoMovieHingedArmSwivel.IPreparedTarget.branches`.
    */
   branch: number;
 

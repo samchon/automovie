@@ -160,7 +160,7 @@ export function handToFaceCases(
       }
       if (task === "drink") {
         const at: number = TouchVerdicts.event(performance, "a", "atMouth");
-        const hand = performance.bones("a", at)[
+        const hand = performance.bones("a")(at)[
           AutoMovieEngineBoneIndex.rightHand
         ]!;
         // The cup's axis is the axis of the cylinder the fist holds.
@@ -182,7 +182,7 @@ export function handToFaceCases(
       }
       if (task === "read") {
         const at: number = TouchVerdicts.event(performance, "a", "atSheet");
-        const bones = performance.bones("a", at);
+        const bones = performance.bones("a")(at);
         const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.add(
             bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
@@ -211,7 +211,7 @@ export function handToFaceCases(
           [at, 1],
           [0, -1],
         ] as const)
-          for (const joint of performance.pose("a", seconds)
+          for (const joint of performance.pose("a")(seconds)
             .joints as IAutoMovieJointPose[])
             if (joint.bone === "neck" || joint.bone === "head")
               flexion += sign * (joint.flexion ?? 0);

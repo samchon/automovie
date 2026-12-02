@@ -104,7 +104,7 @@ export function floorCases(
           who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
+          performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;
       }
       let slip: IFloorCasesSlip = { value: 0, where: "none" };

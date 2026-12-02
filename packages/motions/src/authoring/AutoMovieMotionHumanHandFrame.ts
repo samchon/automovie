@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPerformer,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
@@ -116,8 +117,9 @@ export namespace AutoMovieMotionHumanHandFrame {
       surface,
       shape,
     );
-    return (t: number): IAutoMovieMotionHumanHand.IFrame =>
-      frame(performance.bones(subject, t));
+    const bones: (t: number) => IAutoMovieResolvedBones =
+      performance.bones(subject);
+    return (t: number): IAutoMovieMotionHumanHand.IFrame => frame(bones(t));
   }
 
   /**
