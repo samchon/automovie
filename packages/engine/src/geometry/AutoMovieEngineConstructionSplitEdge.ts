@@ -110,75 +110,7 @@ export namespace AutoMovieEngineConstructionSplitEdge {
       };
     };
     return {
-      surface: {
-        name: strip.name,
-        orientation: strip.orientation,
-        ...(strip.period === undefined ? {} : { period: strip.period }),
-        ...(strip.domain === undefined ? {} : { domain: strip.domain }),
-        jet: (u: number, c: number): IAutoMovieSolidSurface.IJet => {
-          const base: IAutoMovieSolidSurface.IJet = strip.jet(u, c);
-          const s: number = u / length;
-          const V: number = s * s * s * (10 - 15 * s + 6 * s * s);
-          const V1: number = (30 * s * s * (1 - s) * (1 - s)) / length;
-          const V2: number =
-            (60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
-          const zero: Vec3 = [0, 0, 0];
-
-          // Each edge's displacement onto its owner's curve; its weight vanishes with its first two derivatives at the other edge.
-          let [D, D1, D2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
-          if (s !== 0) {
-            const last: IAutoMovieSolidSurface.IJet = strip.jet(length, c);
-            const E: { p: Vec3; d1: Vec3; d2: Vec3 } = edge(c);
-            [D, D1, D2] = [
-              sub(E.p, last.p),
-              sub(E.d1, last.v),
-              sub(E.d2, last.vv),
-            ];
-          }
-          let [A, A1, A2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
-          if (start !== undefined && s !== 1) {
-            const first: IAutoMovieSolidSurface.IJet = strip.jet(0, c);
-            const E: { p: Vec3; d1: Vec3; d2: Vec3 } = start(c);
-            [A, A1, A2] = [
-              sub(E.p, first.p),
-              sub(E.d1, first.v),
-              sub(E.d2, first.vv),
-            ];
-          }
-          return {
-            p: combine([
-              [1, base.p],
-              [V, D],
-              [1 - V, A],
-            ]),
-            u: combine([
-              [1, base.u],
-              [V1, D],
-              [-V1, A],
-            ]),
-            v: combine([
-              [1, base.v],
-              [V, D1],
-              [1 - V, A1],
-            ]),
-            uu: combine([
-              [1, base.uu],
-              [V2, D],
-              [-V2, A],
-            ]),
-            uv: combine([
-              [1, base.uv],
-              [V1, D1],
-              [-V1, A1],
-            ]),
-            vv: combine([
-              [1, base.vv],
-              [V, D2],
-              [1 - V, A2],
-            ]),
-          };
-        },
-      },
+      surface: carrySurface(strip, length, edge, start),
       rail: (c: number): [number, number] => {
         const chi: number = phase(c)[0];
         return [rail(chi)[0], chi];
@@ -199,6 +131,85 @@ export namespace AutoMovieEngineConstructionSplitEdge {
           Math.abs(sense * (phase(hi)[0] - goal))
           ? lo
           : hi % turn;
+      },
+    };
+  }
+  /**
+   * Carry the ends of a strip onto their actual curves with a quintic cross
+   * weight whose first two derivatives vanish at both ends.
+   */
+  export function carrySurface(
+    strip: IAutoMovieSolidSurface,
+    length: number,
+    edge: (clock: number) => { p: Vec3; d1: Vec3; d2: Vec3 },
+    start?: (clock: number) => { p: Vec3; d1: Vec3; d2: Vec3 },
+  ): IAutoMovieSolidSurface {
+    return {
+      name: strip.name,
+      orientation: strip.orientation,
+      ...(strip.period === undefined ? {} : { period: strip.period }),
+      ...(strip.domain === undefined ? {} : { domain: strip.domain }),
+      jet: (u: number, c: number): IAutoMovieSolidSurface.IJet => {
+        const base: IAutoMovieSolidSurface.IJet = strip.jet(u, c);
+        const s: number = u / length;
+        const V: number = s * s * s * (10 - 15 * s + 6 * s * s);
+        const V1: number = (30 * s * s * (1 - s) * (1 - s)) / length;
+        const V2: number = (60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
+        const zero: Vec3 = [0, 0, 0];
+
+        // Each edge's displacement onto its owner's curve; its weight vanishes with its first two derivatives at the other edge.
+        let [D, D1, D2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
+        if (s !== 0) {
+          const last: IAutoMovieSolidSurface.IJet = strip.jet(length, c);
+          const E: { p: Vec3; d1: Vec3; d2: Vec3 } = edge(c);
+          [D, D1, D2] = [
+            sub(E.p, last.p),
+            sub(E.d1, last.v),
+            sub(E.d2, last.vv),
+          ];
+        }
+        let [A, A1, A2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
+        if (start !== undefined && s !== 1) {
+          const first: IAutoMovieSolidSurface.IJet = strip.jet(0, c);
+          const E: { p: Vec3; d1: Vec3; d2: Vec3 } = start(c);
+          [A, A1, A2] = [
+            sub(E.p, first.p),
+            sub(E.d1, first.v),
+            sub(E.d2, first.vv),
+          ];
+        }
+        return {
+          p: combine([
+            [1, base.p],
+            [V, D],
+            [1 - V, A],
+          ]),
+          u: combine([
+            [1, base.u],
+            [V1, D],
+            [-V1, A],
+          ]),
+          v: combine([
+            [1, base.v],
+            [V, D1],
+            [1 - V, A1],
+          ]),
+          uu: combine([
+            [1, base.uu],
+            [V2, D],
+            [-V2, A],
+          ]),
+          uv: combine([
+            [1, base.uv],
+            [V1, D1],
+            [-V1, A1],
+          ]),
+          vv: combine([
+            [1, base.vv],
+            [V, D2],
+            [1 - V, A2],
+          ]),
+        };
       },
     };
   }

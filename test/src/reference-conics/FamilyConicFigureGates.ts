@@ -1,4 +1,8 @@
-import { AutoMovieEngineConstruction, AutoMovieEngineMeshCrossingQuery } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMeshCrossingQuery,
+} from "@automovie/engine";
 import { AutoMovieHumanF1, AutoMovieHumanF1Bind, AutoMovieHumanF1NativeLaw, AutoMovieHumanF1Placement as P } from "@automovie/human";
 import type { IAutoMovieConstructionRealization, IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieHumanF1Placement, IAutoMovieMesh } from "@automovie/interface";
 import fs from "node:fs/promises";
@@ -10,11 +14,13 @@ import { FamilyConicMeshTopology } from "./FamilyConicMeshTopology";
 
 /**
  * The physical gates of #3151 on one whole figure: its diagnostics, closed edges, components and genus, outward volume, the pairs of
- * triangles that cross and how deep, and the winding number at points that must lie inside and at points that must lie outside.
+ * triangles that cross, their local plane depth and the winding number at the declared inside and outside probes. Tissue cases also
+ * compare the source section origins with the reference at common material stations.
  *
  * Usage, from `test/`, on a bundle of this file: `FamilyConicFigureGates.cjs <case>`, where a case is `neutral` (f1's neutral, bound),
  * `reference` (f1's reference pose) or a row of `FamilyConicBodyCases` by its identifier. It writes
- * `test/.shots/family-conic-figure-gates/<case>.json` and prints one line.
+ * `test/.shots/family-conic-figure-gates/<case>.json` and prints one line. Use
+ * `--out-dir=<directory>` to compare receipts from separate observations.
  */
 namespace FamilyConicFigureGates {
   type V3 = readonly [number, number, number];
@@ -39,6 +45,34 @@ namespace FamilyConicFigureGates {
     name: string;
     point: V3;
     inside: boolean;
+  }
+
+  /** Sample each paired source axis at its published stations and across their common span, in millimetres. */
+  function centreLines(
+    reference: IAutoMovieHumanF1.IConstruction["sources"],
+    changed: IAutoMovieHumanF1.IConstruction["sources"],
+  ) {
+    return Array.from(new Set([...reference.keys(), ...changed.keys()]), (owner) => {
+      const a = reference.get(owner);
+      const b = changed.get(owner);
+      if (a === undefined || b === undefined) return { owner, sampled: 0, greatest: null };
+      const lo = Math.max(a.stations[0] ?? Infinity, b.stations[0] ?? Infinity);
+      const hi = Math.min(a.stations.at(-1) ?? -Infinity, b.stations.at(-1) ?? -Infinity);
+      if (lo > hi) return { owner, sampled: 0, greatest: null };
+      const stations = new Set([
+        ...[...a.stations, ...b.stations].filter((s) => lo <= s && s <= hi),
+        ...Array.from({ length: 65 }, (_, i) => lo + ((hi - lo) * i) / 64),
+      ]);
+      let greatest: { station: number; displacementMm: number; referenceMm: number[]; currentMm: number[] } | null = null;
+      for (const station of stations) {
+        const ref = a.axis.at(station).origin;
+        const now = b.axis.at(station).origin;
+        const displacementMm = Math.hypot(...ref.map((x, i) => now[i]! - x));
+        if (greatest === null || displacementMm > greatest.displacementMm)
+          greatest = { station, displacementMm, referenceMm: [...ref], currentMm: [...now] };
+      }
+      return { owner, sampled: stations.size, greatest };
+    });
   }
 
   /** The points the skin must enclose and the empty places it must not, mm. */
@@ -69,22 +103,7 @@ namespace FamilyConicFigureGates {
     );
   }
 
-  /** The generalized winding number of a closed mesh about a point, metres (Jacobson, Kavan and Sorkine-Hornung 2013). */
-  function winding(positions: ArrayLike<number>, indices: ArrayLike<number>, point: V3): number {
-    let total: number = 0;
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const v: number[][] = [0, 1, 2].map((k) => [0, 1, 2].map((d) => positions[3 * indices[t + k]! + d]! - point[d]!));
-      const [a, b, c] = v as [number[], number[], number[]];
-      const [la, lb, lc] = v.map((x) => Math.hypot(x[0]!, x[1]!, x[2]!)) as [number, number, number];
-      const dot = (x: number[], y: number[]): number => x[0]! * y[0]! + x[1]! * y[1]! + x[2]! * y[2]!;
-      const det: number =
-        a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) - a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!) + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!);
-      total += 2 * Math.atan2(det, la * lb * lc + dot(a, b) * lc + dot(b, c) * la + dot(c, a) * lb);
-    }
-    return total / (4 * Math.PI);
-  }
-
-  /** How deep two crossing triangles enter each other, mm: the least of what either has on the lesser side of the other's plane. */
+  /** Local depth of a transverse triangle pair in mm, bounded by both planes. */
   function depth(positions: ArrayLike<number>, indices: ArrayLike<number>, s: number, t: number): number {
     const corners = (k: number): number[][] => [0, 1, 2].map((i) => [0, 1, 2].map((d) => 1000 * positions[3 * indices[3 * k + i]! + d]!));
     const past = (of: number[][], by: number[][]): number => {
@@ -101,62 +120,87 @@ namespace FamilyConicFigureGates {
   }
 
   /** The figure a case names, and the frames its probes are read in. */
-  function figure(name: string): { real: IAutoMovieConstructionRealization.IRealization; positions: ArrayLike<number>; placed: IAutoMovieHumanF1.IAssembly; frames: IAutoMovieHumanF1Placement.IFrames } {
-    function realize(placed: IAutoMovieHumanF1.IAssembly): IAutoMovieConstructionRealization.IRealization {
-      const declared: IAutoMovieHumanF1.IConstruction = AutoMovieHumanF1.constructionFrom(placed);
+  function figure(name: string): { real: IAutoMovieConstructionRealization.IRealization; positions: number[]; placed: IAutoMovieHumanF1.IAssembly; frames: IAutoMovieHumanF1Placement.IFrames; sourceCentreLines?: ReturnType<typeof centreLines> } {
+    function realize(declared: IAutoMovieHumanF1.IConstruction): IAutoMovieConstructionRealization.IRealization {
       return AutoMovieEngineConstruction.realize({ name: "f1." + name, root: declared.root, fills: declared.fills }, { chord: 0.001, sources: declared.sources });
     }
     if (name === "neutral") {
       const built: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(P.NEUTRAL);
-      const real = realize(built);
+      const real = realize(AutoMovieHumanF1.constructionFrom(built));
       const target = AutoMovieHumanF1.neutralTarget(built);
       const bound = AutoMovieHumanF1Bind.apply(built, target, real.mesh);
       const pose: IAutoMovieHumanF1Placement.IPose = (joint) => (P.BOUND.includes(joint) ? target(joint) : P.NEUTRAL(joint));
-      return { real, positions: bound.positions, placed: built, frames: P.frames(pose) };
+      return { real, positions: Array.from(bound.positions), placed: built, frames: P.frames(pose) };
     }
     const original: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
+    const baseline = AutoMovieHumanF1.constructionFrom(original);
     if (name === "reference") {
-      const real = realize(original);
+      const real = realize(baseline);
       return { real, positions: real.mesh.positions, placed: original, frames: original.frames };
     }
     const row = FamilyConicBodyCases.CASES.find((c): boolean => c.id === name);
     if (row === undefined) throw new Error("no case " + name);
-    const prepared = AutoMovieHumanF1NativeLaw.prepare(original, AutoMovieHumanF1.constructionFrom(original).sources);
+    const prepared = AutoMovieHumanF1NativeLaw.prepare(original, baseline.sources);
     const outcome = FamilyConicBodyCaseResolve.resolve(row, prepared.fields);
     if (!("resolved" in outcome)) throw new Error(name + " is unresolved: " + outcome.unresolved);
     const fields: IAutoMovieHumanF1NativeLaw.IFields = outcome.resolved.fields;
     const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(fields, prepared);
-    const real = realize(placed);
-    return { real, positions: real.mesh.positions, placed, frames: placed.frames };
+    const declared = AutoMovieHumanF1.constructionFrom(placed);
+    const sourceCentreLines = row.kind === "tissue" ? centreLines(baseline.sources, declared.sources) : undefined;
+    const real = realize(declared);
+    return { real, positions: real.mesh.positions, placed, frames: placed.frames, ...(sourceCentreLines === undefined ? {} : { sourceCentreLines }) };
   }
 
   export async function main(): Promise<void> {
     const name: string = process.argv[2] ?? "neutral";
     const started: number = performance.now();
-    const { real, positions, placed, frames } = figure(name);
+    const { real, positions, placed, frames, sourceCentreLines } = figure(name);
     const built: number = performance.now();
-    const mesh: IAutoMovieMesh = { ...real.mesh, positions: positions as number[], normals: null, uvs: null, skin: null } as IAutoMovieMesh;
+    const { indices, coordinates, owners } = real.mesh;
+    const mesh: IAutoMovieMesh = { positions, indices, normals: null, uvs: null, skin: null };
     const { topology, usedIndexComponents } = FamilyConicMeshTopology(mesh);
-    const used: Set<number> = new Set(mesh.indices as Iterable<number>);
-    const edges: number = (3 * (topology.triangles - topology.degenerate)) / 2;
-    const euler: number = used.size - edges + (topology.triangles - topology.degenerate);
-    const owner = (t: number): string => real.mesh.owners[real.mesh.coordinates[3 * mesh.indices![3 * t]!]!]!;
-    const crossings = AutoMovieEngineMeshCrossingQuery.measure(mesh, mesh, { interiorTolerance: CONTACT })
-      .filter(({ coplanar }): boolean => !coplanar)
-      .map(({ triangle, other }) => ({
-        owners: [owner(triangle), owner(other)].sort((a, b) => (a < b ? -1 : 1)).join(" x "),
-        depth: depth(positions, mesh.indices!, triangle, other),
-        at: [0, 1, 2].map((d): number => Math.round(10000 * positions[3 * mesh.indices![3 * triangle]! + d]!) / 10),
-      }));
-    const pairs: Record<string, { count: number; deepest: number; at: number[] }> = {};
-    for (const c of crossings) {
-      const row = (pairs[c.owners] ??= { count: 0, deepest: 0, at: c.at });
-      ++row.count;
-      if (c.depth > row.deepest) Object.assign(row, { deepest: c.depth, at: c.at });
+    const pieces = AutoMovieEngineGeometry.measureMeshPieces(mesh);
+    const genus: number | null =
+      topology.watertight &&
+      pieces.length > 0 &&
+      pieces.every(({ genus, boundaryLoops }) => genus !== null && boundaryLoops === 0)
+        ? pieces.reduce((total, piece) => total + piece.genus!, 0)
+        : null;
+    /** The owner of the first indexed corner used to label a witness. */
+    const owner = (t: number): string => owners[coordinates[3 * indices[3 * t]!]!]!;
+    const pairsById: Map<string, { triangle: number; other: number; coplanar: boolean }> = new Map();
+    for (const { triangle, other, coplanar } of AutoMovieEngineMeshCrossingQuery.measure(mesh, mesh, {
+      allPairs: true,
+      interiorTolerance: CONTACT,
+    })) {
+      if (triangle === other) continue;
+      const first: number = Math.min(triangle, other);
+      const second: number = Math.max(triangle, other);
+      const key: string = `${first}/${second}`;
+      if (!coplanar || !pairsById.has(key)) pairsById.set(key, { triangle: first, other: second, coplanar });
     }
+    const crossings = [...pairsById.values()].map(({ triangle, other, coplanar }) => ({
+      owners: [owner(triangle), owner(other)].sort((a, b) => a.localeCompare(b)).join(" x "),
+      depth: coplanar ? null : depth(positions, indices, triangle, other),
+      firstCornerMm: [0, 1, 2].map((d): number => 1000 * positions[3 * indices[3 * triangle]! + d]!),
+    }));
+    const pairs: Record<string, { count: number; coplanar: number; deepest: number | null; firstCornerMm: number[] }> = {};
+    for (const c of crossings) {
+      const row = (pairs[c.owners] ??= { count: 0, coplanar: 0, deepest: null, firstCornerMm: c.firstCornerMm });
+      ++row.count;
+      if (c.depth === null) ++row.coplanar;
+      else if (row.deepest === null || c.depth > row.deepest)
+        Object.assign(row, { deepest: c.depth, firstCornerMm: c.firstCornerMm });
+    }
+    const winding = AutoMovieEngineGeometry.createMeshWindingQuery(mesh);
     const wound = probes(placed, frames).map((p) => {
-      const w: number = winding(positions, mesh.indices!, p.point.map((x) => x / 1000) as unknown as V3);
-      return { ...p, winding: w, passed: Math.abs(w - (p.inside ? 1 : 0)) < 1e-3 };
+      const observed = winding(p.point.map((x) => x / 1000));
+      return {
+        ...p,
+        winding: observed.surface ? null : observed.winding,
+        surface: observed.surface,
+        passed: !observed.surface && Math.abs(observed.winding - (p.inside ? 1 : 0)) < 1e-3,
+      };
     });
     const report = {
       case: name,
@@ -166,23 +210,27 @@ namespace FamilyConicFigureGates {
       boundaryEdges: topology.boundaryEdges,
       nonManifoldEdges: topology.nonManifoldEdges,
       components: usedIndexComponents,
-      genus: (2 * usedIndexComponents - euler) / 2,
+      genus,
+      pieces,
       litres: 1000 * topology.volume,
       overlaps: Object.entries(pairs)
         .map(([owners, row]) => ({ owners, ...row }))
-        .sort((a, b): number => b.deepest - a.deepest),
-      over: crossings.filter((c): boolean => c.depth > OVERLAP_MM).length,
+        .sort((a, b): number => (b.deepest ?? 0) - (a.deepest ?? 0)),
+      coplanar: crossings.filter((c): boolean => c.depth === null).length,
+      over: crossings.filter((c): boolean => c.depth !== null && c.depth > OVERLAP_MM).length,
+      depthScope: "minimum plane penetration of each transverse triangle pair, mm",
       probes: wound,
+      sourceCentreLines,
       buildMs: built - started,
       queryMs: performance.now() - built,
     };
-    const out: string = path.resolve(".shots/family-conic-figure-gates");
+    const out: string = path.resolve(process.argv.find((arg) => arg.startsWith("--out-dir="))?.slice("--out-dir=".length) ?? ".shots/family-conic-figure-gates");
     await fs.mkdir(out, { recursive: true });
     await fs.writeFile(path.join(out, name + ".json"), JSON.stringify(report, null, 2));
     process.stdout.write(
       `${name}: ${report.diagnostics.length} diagnostics, ${report.boundaryEdges} open and ${report.nonManifoldEdges} non-manifold edges, ${report.degenerate} degenerate, ` +
-        `${report.components} components, genus ${report.genus}, ${report.litres.toFixed(2)} litres, ${crossings.length} crossings (${report.over} over ${OVERLAP_MM} mm), ` +
-        `probes failed: ${wound.filter((p): boolean => !p.passed).map((p): string => `${p.name} ${p.winding.toFixed(2)}`).join(", ") || "none"}; ` +
+        `${report.components} components, genus ${report.genus}, ${report.litres.toFixed(2)} litres, ${crossings.length} pairs (${report.coplanar} coplanar, ${report.over} deeper than ${OVERLAP_MM} mm locally), ` +
+        `probes failed: ${wound.filter((p): boolean => !p.passed).map((p): string => `${p.name} ${p.winding?.toFixed(2) ?? "on surface"}`).join(", ") || "none"}; ` +
         `${Math.round(report.buildMs / 1000)} + ${Math.round(report.queryMs / 1000)} s\n`,
     );
   }

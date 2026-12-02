@@ -271,8 +271,14 @@ export function constructionPortRealize(
             shaped.surface,
             band.surface,
           );
-    const published: IAutoMovieLoftChain =
-      shaped === null ? band.chain : shaped.chain;
+    const stations: number[] = Array.from(
+      { length: node.rows + 1 },
+      (_: unknown, i: number): number => (band.length * i) / node.rows,
+    );
+    const published: IAutoMovieLoftChain = {
+      ...(shaped === null ? band.chain : shaped.chain),
+      solid: { surface, stations },
+    };
 
     // Shared vertices: the port curve on the host, the rail on the part.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
@@ -293,10 +299,7 @@ export function constructionPortRealize(
     const face: number =
       body.faces.push({
         surface,
-        stations: Array.from(
-          { length: node.rows + 1 },
-          (_: unknown, i: number): number => (band.length * i) / node.rows,
-        ),
+        stations,
         phases: Array.from({ length: n }, (_: unknown, k: number): number =>
           clock(k),
         ),

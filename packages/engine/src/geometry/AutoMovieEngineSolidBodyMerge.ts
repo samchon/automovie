@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidBlendChain } from "./AutoMovieEngineSolidBlendChain";
+import { AutoMovieEngineSolidBlendGuide } from "./AutoMovieEngineSolidBlendGuide";
+import { AutoMovieEngineSolidBlendRail } from "./AutoMovieEngineSolidBlendRail";
 import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidClip } from "./AutoMovieEngineSolidClip";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
@@ -292,7 +294,6 @@ export namespace AutoMovieEngineSolidBodyMerge {
       AutoMovieEngineSolidChain.surface(blend.chain);
     if (blendSurface === null)
       return fail("blend surface", "the blend chain carries no jets");
-
     // The faces: the part's (new or known) and the blend's.
 
     /*
@@ -311,12 +312,37 @@ export namespace AutoMovieEngineSolidBodyMerge {
      * Body index reserved for the next blend face.
      */
     const blendFace: number = body.faces.length;
+    const carried =
+      input.kind === "merge" && blend.parameter === "arc"
+        ? AutoMovieEngineSolidBlendRail.carry(
+            blendSurface,
+            blend,
+            host.faces,
+            partSurface,
+          )
+        : null;
+    const registered: IAutoMovieSolidSurface = carried?.surface ?? blendSurface;
+    const guidedSurface: IAutoMovieSolidSurface | null =
+      input.interiorGuide === undefined
+        ? registered
+        : AutoMovieEngineSolidBlendGuide.raise(
+            registered,
+            blend,
+            input.interiorGuide,
+          );
+    if (guidedSurface === null)
+      return fail(
+        "blend surface",
+        "the interior guide has no regular rail chord",
+      );
+    const rows: number = Math.max(input.rows, carried?.minimumRows ?? 0);
+    const stations: number[] = Array.from(
+      { length: rows + 1 },
+      (_: unknown, i: number): number => (blend.length * i) / rows,
+    );
     body.faces.push({
-      surface: blendSurface,
-      stations: Array.from(
-        { length: input.rows + 1 },
-        (_: unknown, i: number): number => (blend.length * i) / input.rows,
-      ),
+      surface: guidedSurface,
+      stations,
       phases: Array.from(
         { length: input.count },
         (_: unknown, k: number): number => (2 * Math.PI * k) / input.count,
@@ -366,6 +392,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
     body.faces[blendFace]!.cycles.push(
       {
         kind: "start",
+        ...(carried === null ? {} : { exact: carried.start.band }),
         vertices: rail.map(
           (r: IAutoMovieSolidClip.IRailPoint): number => r.vertex,
         ),
@@ -399,6 +426,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
       },
       {
         kind: "end",
+        ...(carried === null ? {} : { exact: carried.end.band }),
         // Its own copy: a later clip splices vertices into one face's cycle in place, which must not reach the other's.
         vertices: partVertices.slice(),
         chart: partVertices.map((_: number, k: number): [number, number] => [
@@ -418,6 +446,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
     // The part face's rail cycle.
     body.faces[part]!.cycles.push({
       kind: blend.part.kind,
+      ...(carried === null ? {} : { exact: carried.end.owner }),
       vertices: partVertices,
       chart: blend.part.chart.map((c: [number, number]): [number, number] => [
         c[0],
@@ -446,10 +475,18 @@ export namespace AutoMovieEngineSolidBodyMerge {
       rail,
       blendFace,
       blend.host.kind,
+      carried?.start.owner,
     );
     if (clipped !== null) return fail("trim", clipped);
-    body.blends.push(blend);
-    return { blend, join, diagnostics };
+    const published: IAutoMovieSolidBlendChain.IBlend =
+      guidedSurface === blendSurface
+        ? blend
+        : {
+            ...blend,
+            chain: { ...blend.chain, solid: { surface: guidedSurface, stations } },
+          };
+    body.blends.push(published);
+    return { blend: published, join, diagnostics };
   }
 
   /**

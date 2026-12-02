@@ -29,6 +29,7 @@ Every rule and coefficient f1's construction reads, with its basis. The numbers 
 | The crossing marched by arclength where a child lies along its parent | `AutoMovieEngineSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
 | Chords that give way where they do not fit | `AutoMovieEngineSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
 | Each child's chords, reaches and places | `AutoMovieHumanF1DigitRoots`, `AutoMovieHumanF1ArmRoot` | ESTIMATE, within what the surfaces' curvatures admit |
+| Axillary floor between the arm and trunk rails | `AutoMovieHumanF1ArmRoot.interiorGuide` | ESTIMATE, one local rail chord above the lowest traced contact. Fit to the F1 scan's front and back clearance. Both owner surfaces and the blend's boundary jets are preserved. |
 | The thumb's ray over the thenar | `AutoMovieHumanF1FingerThumb` | ESTIMATE for the four sections inside the hand, own for the rest |
 | The crotch's fork and its arch | `AutoMovieHumanF1.CROTCH` | Source for the arrangement: HM08's strip between the thighs. Depths own |
 | The wrist's band | `AutoMovieHumanF1.WRIST` | Own |
@@ -55,7 +56,8 @@ A net is f1's own surface stored as numbers. It scales with its site, so a chang
 | A fingernail's width, radius, length and thickness | `AutoMovieHumanF1Nails` | Source: Jung 2015, Bellinato 2023, as means over their samples |
 | A plate's wrap round the digit | `AutoMovieHumanF1Nails` | Source: Ha 2024 |
 | A toenail's width and length | `AutoMovieHumanF1Nails` | Source: MakeHuman's `toenails` group |
-| The toes' plate thickness, the fold's depth and the lunula | `AutoMovieHumanF1Nails` | ESTIMATE |
+| The hallux plate thickness | `AutoMovieHumanF1Nails` | Source: longitudinal ultrasound of healthy left halluces in 38 women, mean 0.60 mm. [López Ripado et al. 2024, Table 3](https://doi.org/10.1002/ca.24145) |
+| The lesser toes' plate thickness, the fold's depth and the lunula | `AutoMovieHumanF1Nails` | ESTIMATE |
 | A nail's roll against its segment's frame | `AutoMovieHumanNail` | Own spread, ESTIMATE as a prior |
 
 ## Persons

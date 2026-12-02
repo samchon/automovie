@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionWidth,
   IAutoMovieHumanConicLoft,
@@ -218,7 +219,7 @@ export namespace AutoMovieHumanRootMerge {
   }
 
   /** One child merged onto its parent. */
-  export function merge(props: IMerge): IAutoMovieConstructionNode {
+  export function merge(props: IMerge): IAutoMovieConstructionJoin {
     const n: number = props.chords.length;
     const chords: number[] = props.chords.map(
       (_: number, k: number): number =>

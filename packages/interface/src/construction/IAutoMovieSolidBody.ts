@@ -1,3 +1,4 @@
+import type { IAutoMovieConstructionJoin } from "./IAutoMovieConstructionJoin";
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
 import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidBlendChain } from "./IAutoMovieSolidBlendChain";
@@ -114,6 +115,9 @@ export namespace IAutoMovieSolidBody {
 
     /** The join's seed, parameter, trace limits and widths. */
     join: Omit<IAutoMovieSolidJoin.IInput, "part" | "host">;
+
+    /** A directional floor within the published blend strip. */
+    interiorGuide?: IAutoMovieConstructionJoin.IInteriorGuide;
 
     /**
      * Uniform columns of the published blend, an integer at least 8 divisible

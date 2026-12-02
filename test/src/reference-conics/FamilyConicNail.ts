@@ -489,7 +489,9 @@ namespace FamilyConicNail {
             return [a[0]!, a[1]!, side * a[2]!];
           }
           const frame: { origin: V; distal: V; dorsal: V } = { origin: flip(made.nail.frame.origin), distal: flip(made.nail.frame.distal), dorsal: flip(made.nail.frame.dorsal) };
-          const lateral: V = cross(frame.distal, frame.dorsal);
+          // Reflect the camera's lateral direction with the nail. Crossing
+          // the reflected axes reverses it and looks from the neighbouring toe.
+          const lateral: V = flip(cross(made.nail.frame.distal, made.nail.frame.dorsal));
           function near(v: number): boolean {
             const d: V = sub([mesh.positions[v * 3]! * 1000, mesh.positions[v * 3 + 1]! * 1000, mesh.positions[v * 3 + 2]! * 1000], frame.origin);
             return dot(d, frame.distal) > -6 && Math.hypot(dot(d, frame.dorsal), dot(d, lateral)) < 1.2 * made.nail.readings.breadth;

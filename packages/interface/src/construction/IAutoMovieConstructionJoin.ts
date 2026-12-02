@@ -1,3 +1,4 @@
+import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { AutoMovieConstructionContinuity } from "./AutoMovieConstructionContinuity";
 import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 import type { IAutoMovieConstructionNode } from "./IAutoMovieConstructionNode";
@@ -137,6 +138,12 @@ export interface IAutoMovieConstructionJoin {
   clamp?: boolean;
 
   /**
+   * A directional floor for the centre of an arclength merge's blend. The blend
+   * moves only between its rails and keeps their complete boundary jets.
+   */
+  interiorGuide?: IAutoMovieConstructionJoin.IInteriorGuide;
+
+  /**
    * The width, metres, of the band about the blend over which the drawn skin is
    * faired: every vertex whose path along the mesh from the nearest of the
    * blend's own vertices is shorter than it, the blend's included, moves to the
@@ -146,4 +153,18 @@ export interface IAutoMovieConstructionJoin {
    * web. Positive and finite; absent, the blend stays as drawn.
    */
   fair?: number;
+}
+
+export namespace IAutoMovieConstructionJoin {
+  /** An interior floor measured along a direction in the tree frame. */
+  export interface IInteriorGuide {
+    /** Direction from the lowest part of the contact into the desired recess. */
+    direction: AutoMovieVector3Tuple;
+
+    /**
+     * Raise the target above the lowest contact by this share of the local rail
+     * chord.
+     */
+    chordShare: number;
+  }
 }

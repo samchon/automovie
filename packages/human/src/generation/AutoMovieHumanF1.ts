@@ -2592,7 +2592,7 @@ export namespace AutoMovieHumanF1 {
       arm: { node: IAutoMovieConstructionNode; face: string },
       side: 1 | -1,
     ): IAutoMovieConstructionNode {
-      return AutoMovieHumanRootMerge.merge({
+      const shoulder = AutoMovieHumanRootMerge.merge({
         name: "root." + arm.face,
         host,
         hostFace: trunk,
@@ -2607,6 +2607,11 @@ export namespace AutoMovieHumanF1 {
         columns: AutoMovieHumanF1ArmRoot.columns,
         rows: AutoMovieHumanF1ArmRoot.rows,
       });
+      const { direction, chordShare } = AutoMovieHumanF1ArmRoot.interiorGuide;
+      return {
+        ...shoulder,
+        interiorGuide: { direction: [...direction], chordShare },
+      };
     }
 
     if (neutralShoulder !== undefined)

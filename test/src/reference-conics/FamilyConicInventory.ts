@@ -18,6 +18,8 @@ import type {
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { AutoMovieHumanF1ArmRoot } from "../../../packages/human/src/generation/f1/AutoMovieHumanF1ArmRoot";
+
 /**
  * The inventory of what f1 is stored as, by control group (issue #3151, step 1; #3172 and #3173, their first halves): one row per stored
  * group of numbers, never per number, each with its meaning in the layout, its unit, its frame, the segment it lies on, its stations, its
@@ -64,6 +66,7 @@ namespace FamilyConicInventory {
    */
   const NETS: Record<string, { kind: "volume" | "feature"; feature: string; carries: string }> = {
     "trunk.low": { kind: "volume", feature: "natal cleft; perineal notch between the thighs", carries: "the hips, abdomen and lower back inside the tape; 60 to 80 mm at 808 to 848 mm high between the thigh roots front and back (run 1), 22 to 35 mm up to 928 mm on the back median" },
+    "trunk.fork": { kind: "feature", feature: "anterior crotch saddle", carries: "the anterior midline of the lower trunk at the point where the two thigh bands leave it" },
     "trunk.crotch": { kind: "feature", feature: "inguinal fold", carries: "the groin's fold, -0.28 to 0.53 mm" },
     "trunk.crotch.twin": { kind: "feature", feature: "inguinal fold (other side)", carries: "the twin of trunk.crotch" },
     "trunk.chest.back": { kind: "volume", feature: "thoracic spinal furrow; scapulae's medial borders", carries: "the upper back, -6.5 to 16.7 mm" },
@@ -94,6 +97,9 @@ namespace FamilyConicInventory {
     "leg.hollow.1": { kind: "feature", feature: "popliteal fossa; patella's borders", carries: "the knee, -1.1 to 2.6 mm" },
     "leg.hollow.2": { kind: "feature", feature: "Achilles tendon's hollows; malleoli's surround", carries: "the heel and ankle, -5.6 to 15.4 mm (the wall stands up to 11 mm off round the heel)" },
     "leg.sole": { kind: "feature", feature: "sole's arch", carries: "the sole, -1.0 to 1.7 mm" },
+    "auricle.radius": { kind: "volume", feature: "auricle ring outlines", carries: "radial departures from the four conics as the rings pass from the sulcus over the rim into the concha" },
+    "auricle.height": { kind: "volume", feature: "auricle folds and recesses", carries: "axial heights around the rings at the outer rim, the inner folds and the concha" },
+    "auricle.pole": { kind: "feature", feature: "concha floor", carries: "the axial heights near the closing pole at the floor of the concha" },
     "nose.floor": { kind: "feature", feature: "nostril sill", carries: "the nose's floor, -1.6 to 3.4 mm" },
     "nose.under": { kind: "feature", feature: "columella's base", carries: "under the tip, -0.2 to 0.4 mm" },
     "nose.side": { kind: "feature", feature: "alar crease; supra-alar crease", carries: "the nose's sides, -1.3 to 1.7 mm" },
@@ -273,6 +279,32 @@ namespace FamilyConicInventory {
       if (courses.length > 0) rows.push({ group: "placing", family: "-", field: "course centres: " + courses.join(", "), unit: "mm", frame: joint.name, segment: joint.name, stations: "-", count: 3 * courses.length, role: "placing", anatomy: "the courses the families are lofted along" });
       if (directions.length > 0) rows.push({ group: "placing", family: "-", field: "directions: " + directions.map(([n]): string => n).join(", "), unit: "unit vector", frame: joint.name, segment: joint.name, stations: "-", count: 3 * directions.length, role: "placing", anatomy: "chart ups of the families and casts of the nets" });
     }
+
+    const guide = AutoMovieHumanF1ArmRoot.interiorGuide;
+    rows.push({
+      group: "placing",
+      family: "arm",
+      field: "axillary floor direction",
+      unit: "unit vector",
+      frame: "figure",
+      segment: "thorax",
+      stations: "-",
+      count: guide.direction.length,
+      role: "placing",
+      anatomy: "the direction into the axillary recess between the two rails",
+    });
+    rows.push({
+      group: "constant",
+      family: "arm",
+      field: "axillary floor chord share",
+      unit: "ratio",
+      frame: "arm-root blend",
+      segment: "humerus",
+      stations: "-",
+      count: 1,
+      role: "constant",
+      anatomy: "the floor's estimated rise in local rail chords at the lowest traced contact",
+    });
 
     // Constants, by block, from the count tool's record.
     if (countDir !== undefined) {

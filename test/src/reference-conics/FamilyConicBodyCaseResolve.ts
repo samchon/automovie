@@ -121,7 +121,7 @@ export namespace FamilyConicBodyCaseResolve {
         rawDrivers: { mode: row.kind === "f1" ? "f1" : "full-field", ratios: { hip: 1, omphalion: 1, underbust: 1, bust: 1, neck: 1 }, hipJointCentreBreadth: fields.hipJointCentreBreadth },
         resolution: { status: "resolved", target: null, actual: null, residual: null, reason: null },
         girthResiduals: null,
-        qualification: ["the body round's case table: " + row.basis, "holds " + row.holds, "left side and median trunk; the right is the mirror"],
+        qualification: ["the body round's case table: " + row.basis, "requested constraints include " + row.holds, "left side and median trunk; the right is the mirror"],
       },
     };
   }

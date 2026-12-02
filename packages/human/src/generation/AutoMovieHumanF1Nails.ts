@@ -35,6 +35,8 @@ import { AutoMovieHumanF1NailsData } from "./internal/AutoMovieHumanF1NailsData"
  *   toe's, and over the length from its fold to the toe's tip: hallux 0.58 and 0.81, second 0.66 and 0.87, third 0.66 and 1.05,
  *   fourth 0.63 and 1.03, fifth 0.52 and 0.81. Palomo-Lopez P et al. Diagnostics 2020;10(3):147 gives a second toe's matrix 8.80 mm
  *   wide and its nail bed 5.68 mm long; the bed excludes the lunula and the free edge, so it is no measure of the plate in view.
+ * - López Ripado O et al. Clin Anat 2024;37(3):366-374, figure 2 and table 3 (10.1002/ca.24145): longitudinal ultrasound of healthy
+ *   hallux plates in 38 women, 0.60 mm for the left hallux and 0.57 mm for the right. The generated pair uses the left source row.
  * - Ha GU, Kim JH, Ha D-L, Lee H, Lee S-J. J Dermatol 2024;51(8):1117-1119 (read as extracted text): on axial ultrasound the
  *   plate's lateral tip under its apex over the height to the bottom of the distal phalanx: thumb 40.1 %, middle finger 40.2 %, hallux
  *   34.3 %, third toe 31.7 %.
@@ -43,10 +45,7 @@ import { AutoMovieHumanF1NailsData } from "./internal/AutoMovieHumanF1NailsData"
  *
  * - `fold`: the proximal fold's lip stands one fingernail plate's thickness over the plate (0.46 mm, the mean of Bellinato's five).
  * - `lunula`: the proximal fold's arc has a radius of one plate width.
- * - The toes' plate thickness: a hallux plate of 1.38 mm is cited for women without its
- *   primary source; the lesser toes take the fingernails' mean. The 1.38 mm is the figure widely quoted for a woman's great toenail
- *   and attributed to Hamilton, Terada and Mestler, J Gerontol 1955, which was not read: it is an estimate here. Its check is the
- *   free edge's step on a median cut, which on f1's reference is about 0.7 mm, so it may be about twice too thick.
+ * - The lesser toes use the fingernail plate mean until measurements by toe are available.
  */
 export namespace AutoMovieHumanF1Nails {
 
@@ -57,7 +56,7 @@ export namespace AutoMovieHumanF1Nails {
     AutoMovieHumanF1NailsData.finger("finger.middle", "middle.distal", 11.5 / 15.1, 7.3 / 11.5, 0.47),
     AutoMovieHumanF1NailsData.finger("finger.ring", "ring.distal", 10.7 / 14.4, 6.8 / 10.7, 0.45),
     AutoMovieHumanF1NailsData.finger("finger.pinky", "pinky.distal", 8.8 / 12.0, 5.2 / 8.8, 0.42),
-    AutoMovieHumanF1NailsData.toe("toe.big", "bigtoe.distal", 0.58, 0.81, null, 1.38, 0.343),
+    AutoMovieHumanF1NailsData.toe("toe.big", "bigtoe.distal", 0.58, 0.81, null, 0.60, 0.343),
     AutoMovieHumanF1NailsData.toe("toe.index", "indextoe.distal", 0.66, 0.87, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
     AutoMovieHumanF1NailsData.toe("toe.middle", "middletoe.distal", 0.66, 1.05, null, AutoMovieHumanF1NailsData.PLATE, 0.317),
     AutoMovieHumanF1NailsData.toe("toe.ring", "ringtoe.distal", 0.63, 1.03, null, AutoMovieHumanF1NailsData.PLATE, 0.317),

@@ -7,6 +7,7 @@ import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
 import type { IAutoMovieLoftSectionConnect } from "./IAutoMovieLoftSectionConnect";
 import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * Principal layers and explicit source owners of one lofted chain.
@@ -101,6 +102,16 @@ export interface IAutoMovieLoftChain {
    * rewrites must re-express their bindings.
    */
   sectionSpans?: IAutoMovieLoftSectionConnect.ISpan[];
+
+  /**
+   * An exact realized blend retained for solid reconstruction. Its surface
+   * owns the rectangular chart and its stations are the realized sampling
+   * grid. Both are runtime source data and live as long as the chain.
+   */
+  solid?: {
+    surface: IAutoMovieSolidSurface;
+    stations: number[];
+  };
 
   /**
    * Features written as heights over this chain's surface (the nose and lips

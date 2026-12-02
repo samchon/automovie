@@ -357,6 +357,9 @@ export function realizeConstruction(
       join: input,
       count: node.count,
       rows: node.rows,
+      ...(node.interiorGuide === undefined
+        ? {}
+        : { interiorGuide: node.interiorGuide }),
     });
     absorb(node.name, merged.diagnostics);
     if (merged.blend === null || merged.join === null)

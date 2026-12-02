@@ -70,6 +70,21 @@ export namespace AutoMovieEngineConstructionAdmission {
             throw new Error(
               `realizeAutoMovieConstruction: ${name}'s fair ${node.fair} m is not positive and finite`,
             );
+          if (node.interiorGuide !== undefined) {
+            const { direction, chordShare } = node.interiorGuide;
+            const length: number = Math.hypot(...direction);
+            if (
+              node.kind !== "merge" ||
+              node.parameter.type !== "arc" ||
+              !Number.isFinite(length) ||
+              length <= 0 ||
+              !Number.isFinite(chordShare) ||
+              chordShare <= 0
+            )
+              throw new Error(
+                `realizeAutoMovieConstruction: ${name}'s interior guide requires an arclength merge, a finite nonzero direction and a positive finite chord share`,
+              );
+          }
 
           // A mixed join's declared loop and each fold's reach (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth.reach`).
           const loop: typeof node.loop = node.loop;
