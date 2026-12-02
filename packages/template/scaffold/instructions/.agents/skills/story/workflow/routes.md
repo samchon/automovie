@@ -43,7 +43,7 @@ Start an authorized fresh context with the author's model. Pass the job and inpu
 
 ## Completion
 
-For each Evidence pass, read the unfiltered report while its required stages are active. Resolve its findings, record the checked revision in `docs/acceptance/<output>.md`, and disable the finished stages before independent review.
+For each Evidence pass, run the check with its required stages active in the production's saved `evidence.config.ts`. Read the unfiltered report. If it reports gaps, resolve them and rerun the check. Record the passing revision in `docs/acceptance/<output>.md` before saving the finished stages as disabled. Finish this handoff before independent review.
 
 If an Evidence pass serves several outputs, record its closure once with the checked revision and all affected outputs. Link to the closure from their other acceptance records.
 

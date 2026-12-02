@@ -45,7 +45,7 @@ To add a production, follow the workspace README.
 By default run Codex, with `$model` and `$effort` from the commission. Read the session ID from the `thread.started` event.
 
 ```powershell
-$brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -
+$brief | codex exec --sandbox workspace-write --enable multi_agent_v2 -m $model -c "model_reasoning_effort=$effort" --json -
 ```
 
 When the user selects Claude Code, use their model and effort. Set `$allowedTools` to the commission's approved tool rules, including agent dispatch and its verification commands.
@@ -61,7 +61,7 @@ Record the session ID and observed runtime settings in the [run record](../../..
 
 ```powershell
 # Codex
-$answer | codex exec --sandbox workspace-write resume --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json $sessionId -
+$answer | codex exec --sandbox workspace-write resume --enable multi_agent_v2 -m $model -c "model_reasoning_effort=$effort" --json $sessionId -
 # Claude Code
 $answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --resume $sessionId --verbose --output-format stream-json
 ```

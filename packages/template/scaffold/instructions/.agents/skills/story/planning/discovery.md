@@ -20,4 +20,6 @@ Update the discovery result at each applicable checkpoint. Leave an applicable c
 
 ## Result
 
-Record actual findings under [document layout](../document-layout.md#documents). For a negative, name the inspected scope, tested risks and existing owners.
+When a discovery item needs a work-specific requirement, put its [file-level `@evidence` annotation](../answers.md#file-level-annotations) on the work contract that states the requirement.
+
+When the item needs no work-specific requirement, put its file-level `@evidenceExclude` in the [discovery result](../document-layout.md#documents). Name the inspected scope, tested risks and existing owners.

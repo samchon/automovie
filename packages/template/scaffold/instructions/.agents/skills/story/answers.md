@@ -14,11 +14,21 @@ Update affected answers after repairs in an open pass. Return the body and answe
 
 ## Answer placement
 
-Keep construction answers separate under [document layout](document-layout.md#documents). The H1 names the exact file or file and anchor. Follow it with Evidence headings and support using the installed package's syntax.
+<!-- @reference `@wrtnlabs/evidence` uses `EvidenceMarkdownScanner` for Markdown hosts, `EvidenceTagProgrammer` for tag reasons, and `EvidenceDetachedEvidence` for separate answer bindings. -->
 
-Record a supported exclusion in the same answer document, as an `@evidenceExclude` heading under the respondent's H1 with its scope and reason. The body stays free of answers and exclusions. Use the designated discovery carrier for a discovery negative and the relationship's allowed form. Exclude a population only when all of it is inapplicable.
+For work- or language-specific questions, follow [adoption](../evidence/adoption.md) to choose the respondent.
 
-A work- or language-specific question is adopted through [adoption](../evidence/adoption.md), which also chooses its respondent.
+### Construction answers
+
+Keep construction answers in the [separate answer files](document-layout.md#documents). Use the respondent's production-relative path in the H1. Append `#<anchor>` for a unit.
+
+Write `## @evidence <target>` for an answer or `## @evidenceExclude <target>` for a permitted exclusion. Put the reason in prose below its heading. When the reason starts with inline code, put it after the target on the heading line.
+
+State the scope of an exclusion. Exclude a population only when all of it is inapplicable.
+
+### File-level annotations
+
+Put file-level annotations in an HTML comment before the respondent's first heading. On separate lines, write `@evidence <target> <reason>` or a permitted `@evidenceExclude <target> <reason>`.
 
 ## Grounds for retaining a candidate
 

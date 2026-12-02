@@ -6,19 +6,7 @@ Read the [instructions](../planning/requirements.md#requirements) and finish [di
 
 ## Records
 
-Follow [canon records](../document-layout.md#canon-records) for subject files, anchors, fixed interpretations and references.
-
-Write only the facets the planned scenes and arcs use, leaving an unused facet out, not marked `N/A`:
-
-| Domain | Facets the scenes may need |
-| --- | --- |
-| `world` | Rules of the world and any practice shown, defaults and tone |
-| `cast` | The cast facets listed below |
-| `crowds` | Makeup, arrangement and what the crowd does and reacts to |
-| `props` | Form, material, markings, handling and state changes |
-| `sets` | Shape, routes, levels, landmarks, dressing, use and state changes |
-| `cinematography` | Framing grammar, camera movement and look |
-| `sound` | Ambience and music palettes; voices belong to the cast |
+Follow [canon records](../document-layout.md#canon-records) for domain folders, subject files and references.
 
 `world` records time of day, weather and season defaults.
 
@@ -49,12 +37,9 @@ A cast member's record may need these facets:
 
 ## Outline and changes
 
-Keep `outline/index.md` as a finding guide:
+Start `outline/index.md` with one H1. Put H3 file entries under H2 groups in canon file order. Match each entry's title to its file's H1, append `{#<anchor>}` and link to the file below the H3. Derive the anchor from the file's settings-relative path. Drop `.md` and replace `/` with `--`.
 
-- domain H2s and file H3s in reading order;
-- each file entry anchored by its settings-relative path;
-  - Drop `.md` and replace `/` with `--` in that anchor.
-- each record citing its entry.
+In each settings file, cite its entry as `settings/outline/index.md#<anchor>` in one [file-level `@evidence` annotation](../answers.md#file-level-annotations).
 
 When later work establishes a state other consumers must preserve, add an anchored fact citing the establishing unit in the same repair. Follow [closed passes](../correction/repair.md#closed-passes).
 
