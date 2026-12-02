@@ -35,10 +35,6 @@ import { TestValidator } from "@nestia/e2e";
  * 3. The held prop reads its stored bits between frames.
  * 4. The playback archive stores the held prop's record once and reads every seek
  *    as the cache does, bit for bit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the cubic, contact and impulse fallbacks, held record, and archive seek behavior.
- * @evidence contracts/development/testing.md#behavioral-verification Supplies two synthetic segment histories to the cache, reads them at non-frame times, then encodes and decodes the same histories through physical playback.
- * @evidence contracts/development/testing.md#independent-expectations The analytic parabola and composed spin give a pose and velocity reference, and the endpoint midpoint gives the fallback reference. The held record preserves signed zero, and its six-frame run occupies one archive record. The producer cache supplies the replay reference.
  */
 export async function test_engine_physics_cache_cubic_interpolation(): Promise<void> {
   const rate: number = 10;

@@ -17,10 +17,6 @@ const { admitted, near, slide } = PhysicalPropSlideFixture;
  * 1. A tiny across-slope launch at film second 1 has a positive physical
  *    stop duration below half a floating-point step of the film clock.
  *    The stop appears at 1 and subsequent samples hold within 1 nm of release.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the film-clock rounding boundary and the held post-stop position.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a transverse slide at film second 1 and reads its rest instant and a later sample.
- * @evidence contracts/development/testing.md#independent-expectations At twice the grade threshold the stop duration is two thirds of launch speed over downhill pull. Its film second rounds to 1, and speed times duration independently bounds travel below 1 nm.
  */
 export function test_engine_physics_prop_slide_rounded_rest(): void {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

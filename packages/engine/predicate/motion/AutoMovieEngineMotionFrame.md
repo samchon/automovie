@@ -44,7 +44,7 @@ Preparation walks the shape once. Binding a set of values prepares its compositi
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The declaration explains the fixed and time-dependent forms of target values, which derivatives can be carried analytically, the central difference step, and how the provider receives its time and input. The stencil uses the same fixed step as trajectory integration, sourced from a dependency-free internal module.
+The declaration explains the fixed and time-dependent forms of target values, which derivatives can be carried analytically, the central difference step, and how the provider receives its time and input.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

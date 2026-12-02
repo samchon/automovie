@@ -27,9 +27,9 @@ import { TestValidator } from "@nestia/e2e";
  * 4. A repeated or decreasing sample time reports the offending sample's
  *    `time` field before reading geometry.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the monotone region, sample passes, no-dip property, departure facing and time refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public timed planner with collinear samples and with two invalid time orders, observing whether either reads geometry.
- * @evidence contracts/development/testing.md#independent-expectations Collinear samples ordered along +X require non-decreasing x and +X facing while moving. Both invalid orders first violate strict increase at index 1, so the axis names that sample's public time field.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the monotone region, the sample passes, the no-dip property and the facing after a hold.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans a timed trajectory through the public owner and samples its states densely.
+ * @evidence contracts/development/testing.md#independent-expectations A path monotone between collinear samples ordered along +X has non-decreasing x and faces +X wherever it moves.
  */
 export function test_engine_motion_trajectory_monotone_tangents(): void {
   const samples: IAutoMovieMotionTrajectory.ISample[] = [

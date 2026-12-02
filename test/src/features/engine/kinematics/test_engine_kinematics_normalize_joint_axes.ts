@@ -31,7 +31,7 @@ const BASIS: IAutoMovieJointAxes = {
  * 5. That record's twist set in place to zero throws, naming the second
  *    caller's path, although the record was admitted before.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Covers unit normalization with preserved frame metadata, refusal of a zero joint axis, repeated reads, and re-reading after an in-place change.
+ * @evidence contracts/development/common.md#meaningful-documentation Covers unit normalization with preserved frame metadata, refusal of a zero joint axis, and the remembered basis's reuse and re-reading after an in-place change.
  * @evidence contracts/development/testing.md#behavioral-verification Passes literal scaled cardinal axes and rotation metadata to normalizeJointAxes, calls it again on the same record, then on that record after changing it in place.
  * @evidence contracts/development/testing.md#independent-expectations The three axis directions stay cardinal while their lengths become one. The placement and order are named choices, while a zero axis has no normalized direction. A changed record must read as a fresh literal of its new values would.
  */

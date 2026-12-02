@@ -14,10 +14,6 @@ import { vclose } from "../../internal/vclose";
  * 2. An uphill slide with unit friction stops before lift and holds there.
  * 3. A rooted foothold holds its position. A separating velocity, negative
  *    friction, and an empty slip duration each refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the support grade, uphill stop, held branch, clock and refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Finds a foothold on a planar height field, then prepares slide readers and reads elapsed seconds through the two public operations.
- * @evidence contracts/development/testing.md#independent-expectations The grade supplies sine 3/5 and cosine 4/5. Applying gravity and friction along the slope gives the downhill and uphill positions. The reader must hold the correct endpoint based on lift or rest.
  */
 export function test_engine_motion_foothold_slide(): void {
   const normal: IAutoMovieVector3 = { x: -0.6, y: 0.8, z: 0 };

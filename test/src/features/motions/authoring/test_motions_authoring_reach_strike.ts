@@ -50,9 +50,9 @@ import { vclose } from "../../internal/vclose";
  * 4. A zero stated speed and an oversized follow-through give typed
  *    parameter refusals on their respective inputs.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the two speed profiles, contact, attitude and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Samples the strike's public position curve and reads its contact, attitude and refusals on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations The quintic speed share at one quarter is 53 / 512, rising from and falling to rest. A rest-to-rest minimum-jerk position peaks after half its travel time at 1.875 times mean speed. The contact's fist position follows from its rig socket.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the scope of the prepared keys, contact, attitude and refusals and record the open speed-profile obligation.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the public reach measurement and strike part on a stored body.
+ * @evidence contracts/development/testing.md#independent-expectations Derives the tangent and boundary displacements from the requested drive and the travel equations, and places the fist from the rig's socket.
  */
 export async function test_motions_authoring_reach_strike(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

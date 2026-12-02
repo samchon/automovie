@@ -31,10 +31,6 @@ const { admitted, near, refused, slide } = PhysicalPropSlideFixture;
  *    balanced friction preserve both motion and the endpoint holds.
  * 6. A transverse launch stops at its Coulomb event and holds the solved
  *    position within the 1 mm film refinement.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the continuing, braking, reversing and held motions, the film clock and the refusal witnesses.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares each slide through the Engine entry point and observes pose, acceleration, velocity, rest and the typed refusals.
- * @evidence contracts/development/testing.md#independent-expectations Constant-acceleration travel and the transverse Coulomb integral give the expected times and positions. The test uses the film's 1 mm bound for the transverse position and tighter arithmetic bounds for the closed forms.
  */
 export function test_engine_physics_prop_slide(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
