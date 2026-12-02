@@ -38,7 +38,7 @@ export function test_engine_composition_resolve_schedule_index_event(): void {
         ? {
             duration: 2,
             contact: "impact",
-            events: [{ name: "impact", ratio: 0.5 }],
+            events: [{ name: "impact", time: 1 }],
           }
         : { duration: 1 },
   };

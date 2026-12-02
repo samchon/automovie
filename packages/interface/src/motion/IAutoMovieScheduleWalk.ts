@@ -1,9 +1,19 @@
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
+import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
 import type { IAutoMovieScheduleLaws } from "./IAutoMovieScheduleLaws";
 
 /** Data and callback contracts shared by the ScheduleWalk operations. */
 export namespace IAutoMovieScheduleWalk {
+  /** The instants available from one anchored action or cue track. */
+  export interface IAnchorReading {
+    /** Contact or start of an anchored action, absent for a cue track. */
+    readonly time?: number;
+
+    /** The instants available to name or count, in declaration order. */
+    readonly events: readonly IAutoMovieScheduleCue[];
+  }
+
   /** What one walk keeps. */
   export interface IWalk {
     /** The production's pure laws. */

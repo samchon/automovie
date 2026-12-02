@@ -61,15 +61,15 @@ export function test_engine_composition_resolve_schedule_cut(): void {
             duration: 2,
             contact: "impact",
             events: [
-              { name: "chamber", ratio: 0.3 },
-              { name: "impact", ratio: 0.5 },
+              { name: "chamber", time: 0.6 },
+              { name: "impact", time: 1 },
             ],
           }
         : intent.capability === "sit"
           ? {
               duration: SIT,
               contact: "seatContact",
-              events: [{ name: "seatContact", ratio: SEATED / SIT }],
+              events: [{ name: "seatContact", time: SEATED }],
             }
           : intent.capability === "guard"
             ? { duration: 2 }
@@ -402,7 +402,7 @@ export function test_engine_composition_resolve_schedule_cut(): void {
   }).entries[0]!;
   TestValidator.predicate(
     "a cut at the contact's event keeps the contact at the cut",
-    seated.contact !== undefined && seated.contact === seated.end,
+    seated.contact === SEATED && seated.end === SEATED,
   );
 }
 

@@ -42,6 +42,15 @@ export interface IAutoMovieScheduleLaws {
     context: IAutoMovieScheduleAlignment,
   ): number;
 
+  /**
+   * An earlier closing film second accepted by a later placement.
+   *
+   * Return undefined to keep the entry's scheduled end. Otherwise give a
+   * second from its start through its scheduled end. Anchor reads use this
+   * end to decide which events played, including an event at the cut.
+   */
+  realizedEnd?(entry: IAutoMovieScheduleEntry): number | undefined;
+
   /** Duration and contact of an intent. */
   timing(
     intent: IAutoMovieIntent,

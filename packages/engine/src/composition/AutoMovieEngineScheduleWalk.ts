@@ -48,33 +48,51 @@ export namespace AutoMovieEngineScheduleWalk {
     walk: IAutoMovieScheduleWalk.IWalk,
     of: string,
   ): readonly IAutoMovieScheduleCue[] | undefined {
-    const entry: IAutoMovieScheduleEntry | undefined = anchored(
-      walk,
-      of,
-    );
+    return readAnchor(walk, of)?.events;
+  }
 
-    // A name that is no anchor and no fixed track may be a track the laws
-    // compute from what is placed so far (a struck person's hits).
-    if (entry === undefined)
-      return (
-        track(walk, of) ?? walk.laws.instants?.(of, walk.entries)
-      );
-    const events: readonly IAutoMovieScheduleCue[] = (
-      entry.events ?? []
-    ).filter(
+  /**
+   * Read the instants and default alignment time of a cue source.
+   *
+   * An anchored action uses its realized end, including the event at a cut.
+   * A contact after that end falls back to the action's start. A cue track
+   * supplies its named events and requires an explicit name for alignment.
+   *
+   * @param walk The current placement walk.
+   * @param of The anchor or cue track id.
+   * @returns The cue source, or undefined if it has no placed source.
+   */
+  export function readAnchor(
+    walk: IAutoMovieScheduleWalk.IWalk,
+    of: string,
+  ): IAutoMovieScheduleWalk.IAnchorReading | undefined {
+    const entry: IAutoMovieScheduleEntry | undefined = anchored(walk, of);
+    if (entry === undefined) {
+      const events: readonly IAutoMovieScheduleCue[] | undefined =
+        track(walk, of) ?? walk.laws.instants?.(of, walk.entries);
+      return events === undefined ? undefined : { events };
+    }
+    const end: number = walk.laws.realizedEnd?.(entry) ?? entry.end;
+    const events: readonly IAutoMovieScheduleCue[] = (entry.events ?? []).filter(
       (event: IAutoMovieScheduleCue): boolean =>
-        event.time >= entry.start && event.time <= entry.end,
+        event.time >= entry.start && event.time <= end,
     );
     function named(name: string): boolean {
       return events.some(
         (e: IAutoMovieScheduleCue): boolean => e.name === name,
       );
     }
-    return [
-      ...(named("start") ? [] : [{ name: "start", time: entry.start }]),
-      ...events,
-      ...(named("end") ? [] : [{ name: "end", time: entry.end }]),
-    ];
+    const { contact, start }: IAutoMovieScheduleEntry = entry;
+    return {
+      time: contact !== undefined && contact >= start && contact <= end
+        ? contact
+        : start,
+      events: [
+        ...(named("start") ? [] : [{ name: "start", time: entry.start }]),
+        ...events,
+        ...(named("end") ? [] : [{ name: "end", time: end }]),
+      ],
+    };
   }
 
   /**

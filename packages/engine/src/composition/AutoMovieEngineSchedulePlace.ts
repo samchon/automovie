@@ -25,8 +25,8 @@ export namespace AutoMovieEngineSchedulePlace {
   /**
    * Prepare to place one intent: its timing, its cut, its entry with the outcome and the
    * state the laws read of it, and its anchor. The entry's contact is the
-   * timing's contact event placed as every event is, `start + ratio *
-   * duration`, kept when its ratio is no later than the cut's.
+   * timing's contact event placed as every event is, `start + event.time`,
+   * kept when the event occurs at or before the cut.
    *
    * @param walk The walk.
    * @param intent The intent.
@@ -83,7 +83,7 @@ export namespace AutoMovieEngineSchedulePlace {
         { ...who, code: "timing", value: timing.contact },
       );
     // A cut ends the entry early at a share or a named event; a contact
-    // after the cut never happens. Both are shares of the duration, so a cut
+    // after the cut never happens. Both use action-local seconds, so a cut
     // at the contact's own event keeps it.
     const cut: IAutoMovieScheduleCut.ICut | undefined = cutOf(
       timing,
@@ -91,7 +91,7 @@ export namespace AutoMovieEngineSchedulePlace {
       context,
     );
     const length: number =
-      cut === undefined ? timing.duration : cut.ratio * timing.duration;
+      cut?.time ?? timing.duration;
     // Timing may place dependencies before this draft. Reserve the draft's
     // index before outcome and state, which can place dependencies too.
     const draft: IAutoMovieScheduleEntry = {
@@ -100,9 +100,9 @@ export namespace AutoMovieEngineSchedulePlace {
       intent,
       start,
       ...(contact === undefined ||
-      (cut !== undefined && contact.ratio > cut.ratio)
+      (cut !== undefined && contact.time > cut.time)
         ? {}
-        : { contact: start + contact.ratio * timing.duration }),
+        : { contact: start + contact.time }),
       end: start + length,
       ...(cut === undefined ? {} : { cut }),
       ...(timing.events === undefined
@@ -113,7 +113,7 @@ export namespace AutoMovieEngineSchedulePlace {
                 e: IAutoMovieMotionEvent,
               ): IAutoMovieScheduleCue => ({
                 name: e.name,
-                time: start + e.ratio * timing.duration,
+                time: start + e.time,
               }),
             ),
           }),
@@ -152,6 +152,10 @@ export namespace AutoMovieEngineSchedulePlace {
    * Prepare to place a part at an anchor's instant plus an offset, or, when it
    * names an `align`, at the start the laws say makes its instant fall there.
    *
+   * An anchored action offers events through its realized closing second.
+   * Without an event name, placement uses its contact if it still plays
+   * and its start otherwise.
+   *
    * @param walk The walk.
    * @param node The `at` node.
    * @param place The walk's placement of a node, for the part.
@@ -172,8 +176,6 @@ export namespace AutoMovieEngineSchedulePlace {
     const placePart: (start: number) => number = place(node.part);
     const resume: IResume = prepareResume(walk, first);
     return (start: number): number => {
-    const events: readonly IAutoMovieScheduleCue[] | undefined =
-      AutoMovieEngineScheduleWalk.instants(walk, node.anchor);
     // An index counts the occurrences of an event; with no event it would
     // be read as nothing and the part placed at the anchor's contact.
     if (node.event === undefined && node.index !== undefined)
@@ -195,11 +197,12 @@ export namespace AutoMovieEngineSchedulePlace {
       walk.demandAnchor !== undefined
     )
       walk.demandAnchor(node.anchor);
-    const own: IAutoMovieScheduleEntry | undefined =
-      AutoMovieEngineScheduleWalk.anchored(walk, node.anchor);
+    const source: IAutoMovieScheduleWalk.IAnchorReading | undefined =
+      AutoMovieEngineScheduleWalk.readAnchor(walk, node.anchor);
+    const events: readonly IAutoMovieScheduleCue[] | undefined = source?.events;
     const anchor: number | undefined =
       node.event === undefined
-        ? (own?.contact ?? own?.start)
+        ? source?.time
         : events === undefined
           ? undefined
           : AutoMovieEngineScheduleWalk.instant(

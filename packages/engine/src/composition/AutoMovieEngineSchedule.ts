@@ -270,7 +270,7 @@ export namespace AutoMovieEngineSchedule {
    * which may then be a cue track of the laws, and one that names `align` asks
    * the laws' `align` when its part must start for that instant of the part's
    * first intent to fall there. An intent with `until` ends at its cut (a share
-   * of its duration, the share of one of the events its timing names, or the
+   * of its duration, the local second of a named event, or the
    * share at which the `until` law finds a proximity) and drops a contact after
    * the cut; a proximity the law reports as never met leaves the intent uncut,
    * so it runs to its end, while laws with no `until` at all cannot place a
@@ -350,6 +350,9 @@ export namespace AutoMovieEngineSchedule {
         ...(laws.until && { until: callback("until", laws.until) }),
         ...(laws.align && { align: callback("align", laws.align) }),
         ...(laws.instants && { instants: callback("instants", laws.instants) }),
+        ...(laws.realizedEnd && {
+          realizedEnd: callback("realizedEnd", laws.realizedEnd),
+        }),
         ...(laws.outcome && { outcome: callback("outcome", laws.outcome) }),
         ...(laws.state && { state: callback("state", laws.state) }),
       }),

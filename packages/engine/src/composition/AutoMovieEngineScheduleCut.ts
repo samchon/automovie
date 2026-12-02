@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
   IAutoMovieScheduleContext,
@@ -192,7 +192,7 @@ export namespace AutoMovieEngineScheduleCut {
           { start, duration: timing.duration },
           context,
         );
-        if (ratio !== undefined) cut = { ratio };
+        if (ratio !== undefined) cut = { ratio, time: ratio * timing.duration };
         break;
       }
       case "anchor-event": {
@@ -216,8 +216,10 @@ export namespace AutoMovieEngineScheduleCut {
           until.index ?? 0,
           intent,
         );
+        const time: number = t - start;
         cut = {
-          ratio: timing.duration === 0 ? 0 : (t - start) / timing.duration,
+          ratio: timing.duration === 0 ? 0 : time / timing.duration,
+          time,
           event: `${until.of}.${until.event}`,
         };
         break;
@@ -238,14 +240,22 @@ export namespace AutoMovieEngineScheduleCut {
               ),
             },
           );
-        cut = { ratio: event.ratio, event: event.name };
+        cut = {
+          ratio: timing.duration === 0 ? 0 : event.time / timing.duration,
+          time: event.time,
+          event: event.name,
+        };
         break;
       }
       case "share":
-        cut = { ratio: until.ratio };
+        cut = { ratio: until.ratio, time: until.ratio * timing.duration };
         break;
     }
-    if (cut !== undefined && (cut.ratio < 0 || cut.ratio > 1))
+    if (
+      cut !== undefined &&
+      (!(cut.ratio >= 0 && cut.ratio <= 1) ||
+        !(cut.time >= 0 && cut.time <= timing.duration))
+    )
       throw new AutoMovieEngineScheduleError(
         `Cut share of ${intent.subject}.${intent.capability} lies outside [0, 1]`,
         {

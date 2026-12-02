@@ -114,6 +114,8 @@ export namespace HumanPerformanceSchedule {
         if (entry.cut !== undefined)
           HumanPerformanceContacts.cutHolds(person, entry.index, entry.end);
       },
+      realizedEnd: (entry: IAutoMovieScheduleEntry): number | undefined =>
+        self.clipped[entry.index],
       // A struck subject's hits are a track computed from what is placed.
       instants: (of: string): readonly IAutoMovieScheduleCue[] | undefined =>
         HumanHitTrack.instants(self, of),
@@ -310,12 +312,12 @@ export namespace HumanPerformanceSchedule {
       const timing: IAutoMovieIntentTiming = place(start);
       self.meetings.length = meetings;
       self.timings.length = timings;
-      const share: number | undefined =
+      const second: number | undefined =
         (timing.events ?? []).find(
           (e: IAutoMovieMotionEvent): boolean => e.name === instant,
-        )?.ratio ??
-        (instant === "start" ? 0 : instant === "end" ? 1 : undefined);
-      if (share === undefined)
+        )?.time ??
+        (instant === "start" ? 0 : instant === "end" ? timing.duration : undefined);
+      if (second === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "sync",
@@ -333,7 +335,7 @@ export namespace HumanPerformanceSchedule {
           reason: `${intent.capability} has no instant named ${instant}`,
           fix: "align one of the instants the action has",
         });
-      return share * timing.duration;
+      return second;
     };
   }
 
