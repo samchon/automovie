@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
+import { assembleHumanArmTarget } from "../../compose/internal/assembleHumanArmTarget";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { HumanHand } from "./HumanHand";
 import { assembleHumanHandTarget } from "./assembleHumanHandTarget";
@@ -335,8 +335,10 @@ export function prepareHumanHandGoal(
   );
   const wrist: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(local.point);
-  const goal: ReturnType<typeof prepareHumanArmTargetFromWrist> =
-    prepareHumanArmTargetFromWrist({ ...local.point });
+  // Each goal carries its own copy of the contact; a contact shorter than
+  // 1e-9 metres is absent.
+  const hasContact: boolean =
+    AutoMovieEngineVector3.length(local.point) >= 1e-9;
   return (
     posture: IPosture,
     place: Pick<
@@ -370,7 +372,12 @@ export function prepareHumanHandGoal(
         rotation,
         (): IAutoMovieVector3 => placed.point,
       );
-    return goal(placed, current.bend);
+    return assembleHumanArmTarget(
+      placed,
+      current.bend,
+      { ...local.point },
+      hasContact,
+    );
   };
 }
 

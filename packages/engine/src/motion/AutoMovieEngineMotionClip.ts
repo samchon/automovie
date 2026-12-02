@@ -38,7 +38,6 @@ import {
 
 import { AutoMovieEngineEntity } from "../entity/AutoMovieEngineEntity";
 import { pendingKernel } from "../internal/pendingKernel";
-import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
@@ -128,23 +127,28 @@ export namespace AutoMovieEngineMotionClip {
         `motionToClip motion "${motion.id}" must have keyframes to bake`,
       );
 
-    const records: (IAutoMovieBone | undefined)[] = [];
-    for (const bone of skeleton.bones)
-      records[AutoMovieEngineBoneIndex[bone.bone]] = bone;
-    // The last record the keys give each bone, by the bone's index.
-    const articulated: (IAutoMovieJointPose | undefined)[] = [];
+    // Each skeleton bone in declaration order and whether the keys articulate
+    // it: a key's bone resolves to its first record where the key enters.
+    const entries: IClipBone[] = skeleton.bones.map(
+      (bone: IAutoMovieBone): IClipBone => ({ bone, articulated: false }),
+    );
     let hasRoot: boolean = false;
     for (const frame of motion.keyframes) {
       for (const joint of frame.pose.joints) {
-        const index: number = AutoMovieEngineBoneIndex[joint.bone];
-        if (records[index] === undefined)
+        const entry: IClipBone | undefined = entries.find(
+          (each: IClipBone): boolean => each.bone.bone === joint.bone,
+        );
+        if (entry === undefined)
           throw new Error(
             `motionToClip motion "${motion.id}" articulates bone "${joint.bone}" that skeleton "${skeleton.id}" does not have`,
           );
-        articulated[index] = joint;
+        entry.articulated = true;
       }
       if (frame.pose.root !== null) hasRoot = true;
     }
+    const tracked: readonly IAutoMovieBone[] = entries
+      .filter(({ articulated }: IClipBone): boolean => articulated)
+      .map(({ bone }: IClipBone): IAutoMovieBone => bone);
 
     const nodes: IAutoMovieNode[] = AutoMovieEngineResolve.lowerSkeletonNodes({
       skeleton,
@@ -169,14 +173,17 @@ export namespace AutoMovieEngineMotionClip {
     const samples: IAutoMoviePose[] = times.map(
       AutoMovieEngineMotionSampling.prepareSamplePose(motion),
     );
-    // Each sample's first record of a bone, by the bone's index.
-    const posed: (IAutoMovieJointPose | undefined)[][] = samples.map(
-      ({ joints }: IAutoMoviePose): (IAutoMovieJointPose | undefined)[] => {
-        const own: (IAutoMovieJointPose | undefined)[] = [];
-        for (let k: number = joints.length - 1; k >= 0; --k)
-          own[AutoMovieEngineBoneIndex[joints[k]!.bone]] = joints[k];
-        return own;
-      },
+    // Each sample's first record of every tracked bone, in the tracked order:
+    // a sampled pose's bones resolve where the sample enters.
+    const posed: readonly (IAutoMovieJointPose | undefined)[][] = samples.map(
+      ({ joints }: IAutoMoviePose): (IAutoMovieJointPose | undefined)[] =>
+        tracked.map(
+          (bone: IAutoMovieBone): IAutoMovieJointPose | undefined =>
+            joints.find(
+              (candidate: IAutoMovieJointPose): boolean =>
+                candidate.bone === bone.bone,
+            ),
+        ),
     );
 
     const tracks: IAutoMovieTrack[] = [];
@@ -189,9 +196,7 @@ export namespace AutoMovieEngineMotionClip {
     // Deterministic track order: skeleton declaration order, articulated only.
     // An unarticulated bone keeps its node rest transform, which already equals
     // resolvePose's identity-articulation local rotation.
-    for (const bone of skeleton.bones) {
-      const index: number = AutoMovieEngineBoneIndex[bone.bone];
-      if (articulated[index] === undefined) continue;
+    for (const [index, bone] of tracked.entries()) {
       const compose: (joint: IAutoMovieJointPose) => IAutoMovieQuaternion =
         AutoMovieEngineKinematics.prepareJointToQuaternion(
           jointAxes[bone.bone],
@@ -359,13 +364,17 @@ export namespace AutoMovieEngineMotionClip {
         "imported motion requires an explicit node-to-bone mapping",
       );
 
-    const sourceBones: (IAutoMovieSkeleton["bones"][number] | undefined)[] = [];
-    for (const bone of props.sourceSkeleton.bones) {
-      if (sourceBones[AutoMovieEngineBoneIndex[bone.bone]] !== undefined)
+    const sourceBones: readonly IAutoMovieSkeleton["bones"][number][] =
+      props.sourceSkeleton.bones;
+    for (const [index, bone] of sourceBones.entries()) {
+      if (
+        sourceBones
+          .slice(0, index)
+          .some((other): boolean => other.bone === bone.bone)
+      )
         throw new Error(
           `imported motion source skeleton repeats bone "${bone.bone}"`,
         );
-      sourceBones[AutoMovieEngineBoneIndex[bone.bone]] = bone;
       prepareUnitQuaternion(`${bone.bone} rest`)(
         [
           bone.rest.rotation.x,
@@ -376,6 +385,8 @@ export namespace AutoMovieEngineMotionClip {
         0,
       );
     }
+    // Each mapped bone's source record, resolved where the mapping enters.
+    const sources: IAutoMovieSkeleton["bones"][number][] = [];
     for (const [index, entry] of props.mapping.entries()) {
       const earlier: readonly IAutoMovieImportedNodeBoneMapping[] =
         props.mapping.slice(0, index);
@@ -383,11 +394,13 @@ export namespace AutoMovieEngineMotionClip {
         throw new Error(`imported motion mapping repeats node "${entry.node}"`);
       if (earlier.some((other): boolean => other.bone === entry.bone))
         throw new Error(`imported motion mapping repeats bone "${entry.bone}"`);
-      if (sourceBones[AutoMovieEngineBoneIndex[entry.bone]] === undefined)
+      const source: IAutoMovieSkeleton["bones"][number] | undefined =
+        sourceBones.find((bone): boolean => bone.bone === entry.bone);
+      if (source === undefined)
         throw new Error(
           `imported motion mapping bone "${entry.bone}" is absent from source skeleton "${props.sourceSkeleton.id}"`,
         );
-
+      sources.push(source);
     }
 
     // Each mapped node's tracks, by their position in the clip.
@@ -439,6 +452,7 @@ export namespace AutoMovieEngineMotionClip {
       .map(
         (entry: IAutoMovieImportedNodeBoneMapping, index: number): IOrdered => ({
           entry,
+          source: sources[index]!,
           rotation: rotations[index],
           translation: translations[index],
         }),
@@ -447,13 +461,11 @@ export namespace AutoMovieEngineMotionClip {
         AutoMovieEngineText.compareCodeUnits(left.entry.bone, right.entry.bone),
       );
     const bones: readonly IMappedBone[] = orderedMapping.map(
-      ({ entry, rotation }: IOrdered): IMappedBone => {
+      ({ entry, source, rotation }: IOrdered): IMappedBone => {
         if (rotation === undefined)
           throw new Error(
             `imported motion mapped node "${entry.node}" has no rotation channel`,
           );
-        const source: IAutoMovieSkeleton["bones"][number] =
-          sourceBones[AutoMovieEngineBoneIndex[entry.bone]]!;
         return {
           bone: entry.bone,
           track: rotation,
@@ -494,7 +506,7 @@ export namespace AutoMovieEngineMotionClip {
         ? (): null => null
         : prepareRoot(
             rootTrack,
-            sourceBones[AutoMovieEngineBoneIndex.hips]!.rest.translation,
+            hips!.source.rest.translation,
           );
     const readers: readonly ILowerBone[] = bones.map(prepareLowerBone);
 
@@ -1511,18 +1523,21 @@ function prepareGaitJoints(
   limbs: readonly IAutoMovieGaitLimb[],
   period: number,
 ): (t: number) => IAutoMovieJointPose[] {
-  const placed: (IGaitJoint | undefined)[] = [];
+  // A limb's bone resolves to its joint where the limb enters.
   const joints: IGaitJoint[] = [];
   for (const limb of limbs) {
-    const index: number = AutoMovieEngineBoneIndex[limb.bone];
-    const joint: IGaitJoint = placed[index] ?? {
-      bone: limb.bone,
-      flexion: (): null => null,
-      abduction: (): null => null,
-      twist: (): null => null,
-    };
-    if (placed[index] === undefined) joints.push(joint);
-    placed[index] = joint;
+    let joint: IGaitJoint | undefined = joints.find(
+      (candidate: IGaitJoint): boolean => candidate.bone === limb.bone,
+    );
+    if (joint === undefined) {
+      joint = {
+        bone: limb.bone,
+        flexion: (): null => null,
+        abduction: (): null => null,
+        twist: (): null => null,
+      };
+      joints.push(joint);
+    }
     const angle: (t: number) => number =
       AutoMovieEngineMotionClip.prepareGaitLimbFlexion(limb, period);
     if (limb.axis === "abduction") joint.abduction = angle;
@@ -1914,10 +1929,24 @@ interface ILowered {
 }
 
 /*
+ * A skeleton bone and whether a motion's keys articulate it.
+ */
+interface IClipBone {
+  bone: IAutoMovieBone;
+  articulated: boolean;
+}
+
+/*
  * A mapping entry with its tracks' positions in the clip.
  */
 interface IOrdered {
   entry: IAutoMovieImportedNodeBoneMapping;
+
+  /*
+   * Its bone's record in the source skeleton.
+   */
+  source: IAutoMovieSkeleton["bones"][number];
+
   rotation: number | undefined;
   translation: number | undefined;
 }
@@ -1997,8 +2026,10 @@ function prepareLowerBone({
 }
 
 /*
- * A reader of each mapped bone's local rotation in a pose that holds a joint of
- * every one, the last where it holds several.
+ * A reader of each mapped bone's local rotation in a pose interpolated between
+ * two lowered keyframes: each keyframe holds one joint of every mapped bone in
+ * the canonical order, and the interpolation keeps that order, so the pose's
+ * joint at a bone's place is that bone's.
  */
 function prepareLocals(
   bones: readonly IMappedBone[],
@@ -2011,21 +2042,14 @@ function prepareLocals(
       }: IMappedBone): AutoMovieEngineKinematicsJointRotation.IComposer =>
         AutoMovieEngineKinematics.prepareJointToQuaternion(axes, frame),
     );
-  const places: readonly number[] = bones.map(
-    ({ bone }: IMappedBone): number => AutoMovieEngineBoneIndex[bone],
-  );
-  return (pose: IAutoMoviePose): readonly IAutoMovieQuaternion[] => {
-    const joints: (IAutoMovieJointPose | undefined)[] = [];
-    for (const joint of pose.joints)
-      joints[AutoMovieEngineBoneIndex[joint.bone]] = joint;
-    return bones.map(
+  return (pose: IAutoMoviePose): readonly IAutoMovieQuaternion[] =>
+    bones.map(
       ({ rest }: IMappedBone, index: number): IAutoMovieQuaternion =>
         AutoMovieEngineQuaternion.multiply(
           rest,
-          composers[index]!(joints[places[index]!]!),
+          composers[index]!(pose.joints[index]!),
         ),
     );
-  };
 }
 
 /*
