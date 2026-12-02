@@ -13,6 +13,7 @@ import type {
 import { AutoMovieEngineFrameClock } from "../film/AutoMovieEngineFrameClock";
 import { AutoMovieEnginePicture } from "./AutoMovieEnginePicture";
 import { readCaptureMotionTrails } from "./internal/readCaptureMotionTrails";
+import { readCaptureValues } from "./internal/readCaptureValues";
 import { readStoredWorldRoot } from "./internal/readStoredWorldRoot";
 
 /** Admit stored capture journals and expose the data each reader can use. */
@@ -50,16 +51,15 @@ export namespace AutoMovieEngineCaptureRecord {
   ): IAutoMovieCaptureRecord.IComparison | null {
     const record: IRecord | null = readRecord(fieldsOf(value));
     if (record?.type !== "complete") return null;
-    const { rows, diagnostics, files }: IFields = record.fields;
-    if (
-      !Array.isArray(files) ||
-      !files.every(isFileName) ||
-      !Array.isArray(rows) ||
-      !rows.every(isComparisonCell) ||
-      (diagnostics !== undefined && !isAudit(diagnostics))
-    )
-      return null;
-    return { rows, ...(diagnostics === undefined ? {} : { diagnostics }) };
+    const { files }: IFields = record.fields;
+    if (!Array.isArray(files) || !files.every(isFileName)) return null;
+    const rows: readonly IAutoMovieCaptureCellRecord[] | null =
+      readCaptureValues(record.fields.rows, readComparisonCell);
+    if (rows === null) return null;
+    if (record.fields.diagnostics === undefined) return { rows };
+    const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | null =
+      readAudit(record.fields.diagnostics);
+    return diagnostics === null ? null : { rows, diagnostics };
   }
 
   /**
@@ -215,22 +215,17 @@ export namespace AutoMovieEngineCaptureRecord {
     const record: IRecord | null = readRecord(raw);
     if (record?.type !== "complete")
       return { success: false, reason: "unfinished" };
-    const { subject, rows, diagnostics, comparison }: IFields = record.fields;
+    const { subject, rows, comparison }: IFields = record.fields;
     const name: unknown = fieldsOf(subject)?.name;
-    if (
-      typeof name !== "string" ||
-      !Array.isArray(rows) ||
-      !hasObservations(diagnostics)
-    )
+    if (typeof name !== "string" || !Array.isArray(rows))
       return { success: false, reason: "malformed" };
 
-    const admitted: IAutoMovieCaptureRecord.IObservationCell[] = [];
-    for (const row of rows) {
-      const cell: IAutoMovieCaptureRecord.IObservationCell | null =
-        readCell(row);
-      if (cell === null) return { success: false, reason: "malformed" };
-      admitted.push(cell);
-    }
+    const diagnostics: IAutoMovieInspectionDiagnostics.IObservations | null =
+      readObservations(record.fields.diagnostics);
+    if (diagnostics === null) return { success: false, reason: "malformed" };
+    const admitted: readonly IAutoMovieCaptureRecord.IObservationCell[] | null =
+      readCaptureValues(rows, readCell);
+    if (admitted === null) return { success: false, reason: "malformed" };
     const unmatched: readonly IAutoMovieCaptureRecord.IUnmatchedError[] | null =
       readUnmatchedErrors(comparison);
     if (unmatched === null) return { success: false, reason: "malformed" };
@@ -425,17 +420,22 @@ interface IStoredStill {
 }
 
 /*
- * Check the persisted still fields that both readers trust.
+ * Read the persisted still fields that both consumers trust.
  */
-function isStill(row: IFields): row is IFields & IStoredStill {
-  return (
-    row.success === true &&
-    AutoMovieEngineCaptureRecord.isFileName(row.file) &&
-    (row.hash === undefined || typeof row.hash === "string") &&
-    (row.fileSha256 === undefined || typeof row.fileSha256 === "string") &&
-    (row.motionTrails === undefined ||
-      readCaptureMotionTrails(row.motionTrails, isTime))
-  );
+function readStill<T extends IFields>(row: T): (T & IStoredStill) | null {
+  if (
+    row.success !== true ||
+    !AutoMovieEngineCaptureRecord.isFileName(row.file) ||
+    (row.hash !== undefined && typeof row.hash !== "string") ||
+    (row.fileSha256 !== undefined && typeof row.fileSha256 !== "string")
+  )
+    return null;
+  const still: T & IStoredStill = row as T & IStoredStill;
+  if (row.motionTrails === undefined) return still;
+  const motionTrails: readonly IAutoMovieInspectionTrail[] | null =
+    readCaptureMotionTrails(row.motionTrails, readTime);
+  if (motionTrails === null) return null;
+  return motionTrails === row.motionTrails ? still : { ...still, motionTrails };
 }
 
 /*
@@ -452,30 +452,31 @@ function readCell(
     return row.motionTrails === undefined
       ? { success: false, view, pass, time }
       : null;
-  if (!isStill(row)) return null;
+  const still: (IFields & IStoredStill) | null = readStill(row);
+  if (still === null) return null;
   return {
     success: true,
     view,
     pass,
     time,
-    file: row.file,
-    ...(row.hash === undefined ? {} : { hash: row.hash }),
-    ...(row.fileSha256 === undefined ? {} : { fileSha256: row.fileSha256 }),
-    ...(row.motionTrails === undefined
+    file: still.file,
+    ...(still.hash === undefined ? {} : { hash: still.hash }),
+    ...(still.fileSha256 === undefined ? {} : { fileSha256: still.fileSha256 }),
+    ...(still.motionTrails === undefined
       ? {}
-      : { motionTrails: row.motionTrails }),
+      : { motionTrails: still.motionTrails }),
   };
 }
 
 /*
- * Check the full cell metadata retained for round comparison, including the
+ * Read the full cell metadata retained for round comparison, including the
  * build-up stage a staged round pairs its cells by.
  */
-function isComparisonCell(
+function readComparisonCell(
   value: unknown,
-): value is IAutoMovieCaptureCellRecord {
+): IAutoMovieCaptureCellRecord | null {
   const row: IFields | null = fieldsOf(value);
-  if (row === null || !hasCellAddress(row)) return false;
+  if (row === null || !hasCellAddress(row)) return null;
   const selection: IFields | null = fieldsOf(row.selection);
   if (
     !isCount(row.index) ||
@@ -493,18 +494,21 @@ function isComparisonCell(
         typeof selection.unit === "string")
     )
   )
-    return false;
+    return null;
   if (row.success === false)
-    return typeof row.cause === "string" && row.motionTrails === undefined;
-  return (
-    isStill(row) &&
-    typeof row.hash === "string" &&
-    isNullableString(row.backend) &&
-    isNullableString(row.camera) &&
-    isNullableString(row.repeat) &&
-    (row.resolved === null ||
-      (Array.isArray(row.resolved) && row.resolved.every(isResolution)))
-  );
+    return typeof row.cause === "string" && row.motionTrails === undefined
+      ? (value as IAutoMovieCaptureCellRecord)
+      : null;
+  if (
+    typeof row.hash !== "string" ||
+    !isNullableString(row.backend) ||
+    !isNullableString(row.camera) ||
+    !isNullableString(row.repeat) ||
+    (row.resolved !== null &&
+      (!Array.isArray(row.resolved) || !row.resolved.every(isResolution)))
+  )
+    return null;
+  return readStill(row) as IAutoMovieCaptureCellRecord | null;
 }
 
 /*
@@ -552,99 +556,162 @@ function isNullableString(value: unknown): value is string | null {
 /*
  * Read ordered episodes and coverage before either consumer accesses them.
  */
-function hasObservations(
+function readObservations(
   value: unknown,
-): value is IAutoMovieInspectionDiagnostics.IObservations {
+): IAutoMovieInspectionDiagnostics.IObservations | null {
   const fields: IFields | null = fieldsOf(value);
-  return (
-    fields !== null &&
-    Array.isArray(fields.episodes) &&
-    fields.episodes.every(isEpisode) &&
-    Array.isArray(fields.coverage) &&
-    fields.coverage.every(isCoverage)
-  );
+  if (fields === null) return null;
+  const episodes: readonly IAutoMovieInspectionDiagnostics.IEpisode[] | null =
+    readCaptureValues(fields.episodes, readEpisode);
+  if (episodes === null) return null;
+  const coverage: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[] | null =
+    readCaptureValues(fields.coverage, readCoverage);
+  if (coverage === null) return null;
+  return episodes === fields.episodes && coverage === fields.coverage
+    ? (value as IAutoMovieInspectionDiagnostics.IObservations)
+    : { ...fields, episodes, coverage };
 }
 
 /*
  * Check those audit summary fields a complete comparison retains.
  */
-function isAudit(
+function readAudit(
   value: unknown,
-): value is IAutoMovieInspectionDiagnostics.IAudit {
-  const fields: IFields | null = fieldsOf(value);
-  return (
-    fields !== null &&
-    hasObservations(fields) &&
-    isCount(fields.observedOutputFrames) &&
-    (fields.expectedOutputFrames === undefined ||
-      isCount(fields.expectedOutputFrames)) &&
-    typeof fields.hasBlockingFinding === "boolean" &&
-    typeof fields.unresolvedRequiredCoverage === "boolean"
-  );
-}
-
-/*
- * Check a recorded film clock and any source-local address.
- */
-function isTime(value: unknown): boolean {
+): IAutoMovieInspectionDiagnostics.IAudit | null {
   const fields: IFields | null = fieldsOf(value);
   if (
     fields === null ||
-    typeof fields.filmSeconds !== "number" ||
+    !isCount(fields.observedOutputFrames) ||
+    (fields.expectedOutputFrames !== undefined &&
+      !isCount(fields.expectedOutputFrames)) ||
+    typeof fields.hasBlockingFinding !== "boolean" ||
+    typeof fields.unresolvedRequiredCoverage !== "boolean"
+  )
+    return null;
+  return readObservations(value) as IAutoMovieInspectionDiagnostics.IAudit | null;
+}
+
+/*
+ * Read a recorded film clock and any source-local address. Stored captures
+ * can still use the former seconds field names.
+ */
+function readTime(
+  value: unknown,
+): IAutoMovieInspectionDiagnostics.ITime | null {
+  const fields: IFields | null = fieldsOf(value);
+  if (fields === null) return null;
+  const filmTime: number | null = readTimeField(fields.filmTime, fields.filmSeconds);
+  if (
+    filmTime === null ||
     (fields.outputFrame !== undefined && !isCount(fields.outputFrame))
   )
-    return false;
-  if (fields.shot === undefined) return true;
-  const shot: IFields | null = fieldsOf(fields.shot);
-  return (
-    shot !== null &&
-    typeof shot.path === "string" &&
-    typeof shot.seconds === "number"
-  );
+    return null;
+  const shot: IAutoMovieInspectionDiagnostics.IShotTime | null | undefined =
+    fields.shot === undefined ? undefined : readShotTime(fields.shot);
+  if (shot === null) return null;
+  if (fields.filmSeconds === undefined && shot === fields.shot)
+    return value as IAutoMovieInspectionDiagnostics.ITime;
+  const { filmSeconds: _filmSeconds, shot: _shot, ...rest } = fields;
+  return { ...rest, filmTime, ...(shot === undefined ? {} : { shot }) };
 }
 
 /*
- * Check one ordered witness or uncovered interval.
+ * Read the shot-local clock attached to an inspection time.
  */
-function isInterval(
+function readShotTime(
   value: unknown,
-): value is IAutoMovieInspectionDiagnostics.IInterval {
+): IAutoMovieInspectionDiagnostics.IShotTime | null {
   const fields: IFields | null = fieldsOf(value);
-  return (
-    fields !== null &&
-    typeof fields.from === "number" &&
-    typeof fields.to === "number" &&
-    fields.from <= fields.to
-  );
+  if (fields === null || typeof fields.path !== "string") return null;
+  const time: number | null = readTimeField(fields.time, fields.seconds);
+  if (time === null) return null;
+  if (fields.seconds === undefined)
+    return value as IAutoMovieInspectionDiagnostics.IShotTime;
+  const { seconds: _seconds, path, ...rest } = fields;
+  return { ...rest, path, time };
 }
 
 /*
- * Check the finding payload read and carried by a round comparison.
+ * Accept an old spelling when the new one is absent. Both spellings must
+ * identify the same instant when recorded together.
  */
-function isObservation(value: unknown): boolean {
+function readTimeField(current: unknown, legacy: unknown): number | null {
+  if (current === undefined) return typeof legacy === "number" ? legacy : null;
+  return typeof current === "number" &&
+    (legacy === undefined || legacy === current)
+    ? current
+    : null;
+}
+
+/*
+ * Read one ordered witness or uncovered interval on the film clock.
+ */
+function readInterval(
+  value: unknown,
+): IAutoMovieInspectionDiagnostics.IInterval | null {
+  const fields: IFields | null = fieldsOf(value);
+  if (fields === null) return null;
+  const start: number | null = readTimeField(fields.start, fields.from);
+  const end: number | null = readTimeField(fields.end, fields.to);
+  if (start === null || end === null || !(start <= end)) return null;
+  if (fields.from === undefined && fields.to === undefined)
+    return value as IAutoMovieInspectionDiagnostics.IInterval;
+  const { from: _from, to: _to, ...rest } = fields;
+  return { ...rest, start, end };
+}
+
+/*
+ * Read the finding payload carried by a round comparison.
+ */
+function readObservation(
+  value: unknown,
+): IAutoMovieInspectionDiagnostics.IObservation | null {
   const fields: IFields | null = fieldsOf(value);
   const finding: IFields | null = fieldsOf(fields?.finding);
   const witness: IFields | null = fieldsOf(finding?.witness);
-  return (
-    isTime(fields?.time) &&
-    finding !== null &&
-    witness !== null &&
-    typeof finding.check === "string" &&
-    typeof finding.key === "string" &&
-    typeof finding.code === "string" &&
-    isStrings(finding.paths) &&
-    (finding.category === "error" || finding.category === "warning") &&
-    (finding.confidence === "candidate" ||
-      finding.confidence === "confirmed") &&
-    typeof finding.message === "string" &&
-    (witness.time === undefined || isTime(witness.time)) &&
-    (witness.rank === undefined || typeof witness.rank === "number") &&
-    (witness.interval === undefined || isInterval(witness.interval)) &&
-    (witness.point === undefined || isPoint(witness.point)) &&
-    (witness.measurements === undefined ||
-      (Array.isArray(witness.measurements) &&
-        witness.measurements.every(isMeasurement)))
-  );
+  if (
+    fields === null ||
+    finding === null ||
+    witness === null ||
+    typeof finding.check !== "string" ||
+    typeof finding.key !== "string" ||
+    typeof finding.code !== "string" ||
+    !isStrings(finding.paths) ||
+    (finding.category !== "error" && finding.category !== "warning") ||
+    (finding.confidence !== "candidate" &&
+      finding.confidence !== "confirmed") ||
+    typeof finding.message !== "string" ||
+    (witness.rank !== undefined && typeof witness.rank !== "number") ||
+    (witness.point !== undefined && !isPoint(witness.point)) ||
+    (witness.measurements !== undefined &&
+      (!Array.isArray(witness.measurements) ||
+        !witness.measurements.every(isMeasurement)))
+  )
+    return null;
+  const time: IAutoMovieInspectionDiagnostics.ITime | null =
+    readTime(fields.time);
+  const witnessTime: IAutoMovieInspectionDiagnostics.ITime | null | undefined =
+    witness.time === undefined ? undefined : readTime(witness.time);
+  const interval: IAutoMovieInspectionDiagnostics.IInterval | null | undefined =
+    witness.interval === undefined ? undefined : readInterval(witness.interval);
+  if (time === null || witnessTime === null || interval === null) return null;
+
+  const observation: IAutoMovieInspectionDiagnostics.IObservation =
+    value as IAutoMovieInspectionDiagnostics.IObservation;
+  if (witnessTime === witness.time && interval === witness.interval)
+    return time === fields.time ? observation : { ...observation, time };
+  return {
+    ...observation,
+    time,
+    finding: {
+      ...observation.finding,
+      witness: {
+        ...observation.finding.witness,
+        ...(witnessTime === undefined ? {} : { time: witnessTime }),
+        ...(interval === undefined ? {} : { interval }),
+      },
+    },
+  };
 }
 
 /*
@@ -677,57 +744,82 @@ function isMeasurement(value: unknown): boolean {
 }
 
 /*
- * Check a finding episode's identity, sample count and observed witnesses.
+ * Read a finding episode's identity, sample count and observed witnesses.
  */
-function isEpisode(value: unknown): boolean {
+function readEpisode(
+  value: unknown,
+): IAutoMovieInspectionDiagnostics.IEpisode | null {
   const fields: IFields | null = fieldsOf(value);
-  return (
-    fields !== null &&
-    typeof fields.scope === "string" &&
-    isCount(fields.samples) &&
-    fields.samples > 0 &&
-    (fields.sampledShotClock === undefined ||
-      typeof fields.sampledShotClock === "boolean") &&
-    isObservation(fields.first) &&
-    isObservation(fields.worst) &&
-    isTime(fields.last)
-  );
+  if (
+    fields === null ||
+    typeof fields.scope !== "string" ||
+    !isCount(fields.samples) ||
+    fields.samples === 0 ||
+    (fields.sampledShotClock !== undefined &&
+      typeof fields.sampledShotClock !== "boolean")
+  )
+    return null;
+  const first: IAutoMovieInspectionDiagnostics.IObservation | null =
+    readObservation(fields.first);
+  const worst: IAutoMovieInspectionDiagnostics.IObservation | null =
+    readObservation(fields.worst);
+  const last: IAutoMovieInspectionDiagnostics.ITime | null =
+    readTime(fields.last);
+  if (first === null || worst === null || last === null) return null;
+  const episode: IAutoMovieInspectionDiagnostics.IEpisode =
+    value as IAutoMovieInspectionDiagnostics.IEpisode;
+  return first === fields.first && worst === fields.worst && last === fields.last
+    ? episode
+    : { ...episode, first, worst, last };
 }
 
 /*
- * Check a coverage interval and the diagnostic outcome spanning it.
+ * Read a coverage interval and the diagnostic outcome spanning it.
  */
-function isCoverage(value: unknown): boolean {
+function readCoverage(
+  value: unknown,
+): IAutoMovieInspectionDiagnostics.ICoverageRange | null {
   const fields: IFields | null = fieldsOf(value);
   const coverage: IFields | null = fieldsOf(fields?.coverage);
-  return (
-    fields !== null &&
-    coverage !== null &&
-    typeof fields.scope === "string" &&
-    isTime(fields.first) &&
-    isTime(fields.last) &&
-    isCount(fields.samples) &&
-    fields.samples > 0 &&
-    (fields.sampledShotClock === undefined ||
-      fields.sampledShotClock === true) &&
-    typeof coverage.check === "string" &&
-    typeof coverage.key === "string" &&
-    typeof coverage.required === "boolean" &&
-    (coverage.paths === undefined ||
-      (Array.isArray(coverage.paths) &&
-        coverage.paths.every(
+  if (
+    fields === null ||
+    coverage === null ||
+    typeof fields.scope !== "string" ||
+    !isCount(fields.samples) ||
+    fields.samples === 0 ||
+    (fields.sampledShotClock !== undefined &&
+      fields.sampledShotClock !== true) ||
+    typeof coverage.check !== "string" ||
+    typeof coverage.key !== "string" ||
+    typeof coverage.required !== "boolean" ||
+    (coverage.paths !== undefined &&
+      (!Array.isArray(coverage.paths) ||
+        !coverage.paths.every(
           (path: unknown) => typeof path === "string" && path.trim() !== "",
-        ))) &&
-    (coverage.basis === undefined ||
-      coverage.basis === "static" ||
-      coverage.basis === "swept") &&
-    (coverage.success === true ||
+        ))) ||
+    (coverage.basis !== undefined &&
+      coverage.basis !== "static" &&
+      coverage.basis !== "swept") ||
+    !(
+      coverage.success === true ||
       (coverage.success === false &&
         (coverage.type === "deferred" ||
           coverage.type === "unsupported" ||
           coverage.type === "excluded") &&
-        typeof coverage.reason === "string"))
-  );
+        typeof coverage.reason === "string")
+    )
+  )
+    return null;
+  const first: IAutoMovieInspectionDiagnostics.ITime | null =
+    readTime(fields.first);
+  const last: IAutoMovieInspectionDiagnostics.ITime | null =
+    readTime(fields.last);
+  if (first === null || last === null) return null;
+  const range: IAutoMovieInspectionDiagnostics.ICoverageRange =
+    value as IAutoMovieInspectionDiagnostics.ICoverageRange;
+  return first === fields.first && last === fields.last
+    ? range
+    : { ...range, first, last };
 }
 
 /*
@@ -754,20 +846,20 @@ function readUnmatchedErrors(
     )
       return null;
     if (entry.state !== "unmatched" || entry.category !== "error") continue;
-    const { scope, check, key, uncovered }: IFields = entry;
+    const { scope, check, key }: IFields = entry;
     if (
       typeof scope !== "string" ||
       typeof check !== "string" ||
       typeof key !== "string"
     )
       return null;
+    const uncovered: readonly IAutoMovieInspectionDiagnostics.IInterval[] | null =
+      readCaptureValues(entry.uncovered, readInterval);
     errors.push({
       scope,
       check,
       key,
-      ...(Array.isArray(uncovered) && uncovered.every(isInterval)
-        ? { uncovered }
-        : {}),
+      ...(uncovered === null ? {} : { uncovered }),
     });
   }
   return errors;
