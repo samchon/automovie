@@ -204,13 +204,13 @@ export namespace AutoMovieEngineCameraClearance {
     // camera sample succeeds, so an earlier refusal still wins.
     const scheduled: IScheduledTake[] = takes.map((take): IScheduledTake => {
       try {
+        const clock: IClearanceClockSample[] = clockOf(take.motion).map(
+          (time) => ({ time, place: -1 }),
+        );
         const cameraAt = AutoMovieEngineCamera.prepareResolveCameraAt(
           take.camera.transform,
           take.motion,
           take.camera.id,
-        );
-        const clock: IClearanceClockSample[] = clockOf(take.motion).map(
-          (time) => ({ time, place: -1 }),
         );
         return { take, ready: true, cameraAt, clock };
       } catch (error) {
