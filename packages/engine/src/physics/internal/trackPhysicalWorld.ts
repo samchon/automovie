@@ -30,6 +30,7 @@ import type {
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { preparePhysicalBodyWithdrawn } from "./physicalBodyWithdrawn";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
+import type { PreparePhysicalReleaseSampler } from "./preparePhysicalReleaseReceiptIndex";
 import { prepareReadPhysicalScene } from "./readPhysicalScene";
 import { prepareSamplePhysicalAuthoredTargets } from "./samplePhysicalAuthoredTargets";
 import {
@@ -48,6 +49,8 @@ export function prepareTrackPhysicalWorld(
   world: AutoMovieEngineXpbdWorld,
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
+  supportReceipts?: SupportReceipts,
+  prepareReleaseSampler?: PreparePhysicalReleaseSampler,
 ): (
   step: number,
 ) => (
@@ -62,7 +65,8 @@ export function prepareTrackPhysicalWorld(
     body,
     index,
     seed: preparePhysicalContactTargetSeed(body, index, bound),
-    sample: AutoMovieEnginePhysicalTracking.prepareSampleTarget(body),
+    sample: prepareReleaseSampler?.(body.id) ??
+      AutoMovieEnginePhysicalTracking.prepareSampleTarget(body),
     supports: AutoMovieEnginePhysics.preparePhysicalContactSupportGoals(
       body,
       input.floor,
@@ -75,7 +79,9 @@ export function prepareTrackPhysicalWorld(
     : prepareTrackPhysicalCoupledTargets(input, bound, preparedBodies);
   const bodies: ((step: number) => PhysicalBodyTrack)[] = preparedBodies.map(
     (body): ((step: number) => PhysicalBodyTrack) =>
-      prepareTrackPhysicalBody(world, input, bound, body, readScene, trackCoupled),
+      prepareTrackPhysicalBody(
+        world, input, bound, body, readScene, trackCoupled, supportReceipts,
+      ),
   );
   return (
     step: number,
@@ -107,6 +113,12 @@ export function prepareTrackPhysicalWorld(
  */
 type PhysicalScene = Record<string, Record<string, IAutoMovieRigidTransform>>;
 
+/** Recent floor receipts for one body in contact-ledger order. */
+type SupportReceipts = (
+  body: string,
+  t: number,
+) => readonly IAutoMovieContactReceipt[];
+
 /*
  * Track one body at one substep of a step, given the interval's scene read so
  * far, and return the scene it leaves.
@@ -129,6 +141,7 @@ function prepareTrackPhysicalBody(
   preparedBody: IPhysicalContactTrackingBody,
   readScene: ReturnType<typeof prepareReadPhysicalScene>,
   trackCoupled: ReturnType<typeof prepareTrackPhysicalCoupledTargets> | undefined,
+  supportReceipts: SupportReceipts | undefined,
 ): (step: number) => PhysicalBodyTrack {
   const { body, index: at, sample: sampleTarget } = preparedBody;
   const withdrawn: (
@@ -372,14 +385,18 @@ function prepareTrackPhysicalBody(
         : undefined;
     const supported: boolean =
       (actuation !== undefined || body.balance !== undefined) && rootDynamic;
+    const recent: readonly IAutoMovieContactReceipt[] =
+      supported && (balanceSupportsAt !== undefined || endpointSupportsAt !== undefined)
+        ? supportReceipts?.(body.id, t) ?? contacts
+        : contacts;
     const balanceSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
-      supported ? (balanceSupportsAt?.(contacts, t) ?? []) : [];
+      supported ? (balanceSupportsAt?.(recent, t) ?? []) : [];
     const endpointSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
       body.supportTracking
         ? shared
           ? balanceSupports
           : supported
-            ? endpointSupportsAt!(contacts, t)
+            ? endpointSupportsAt!(recent, t)
             : []
         : [];
     const supports: IAutoMovieCollectPhysicalSupports.ISupport[] =

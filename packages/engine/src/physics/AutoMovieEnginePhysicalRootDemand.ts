@@ -17,6 +17,7 @@ import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysical
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalStanceDemand } from "./AutoMovieEnginePhysicalStanceDemand";
 import { AutoMovieEnginePhysicalStanceSwing } from "./AutoMovieEnginePhysicalStanceSwing";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
@@ -37,9 +38,10 @@ export namespace AutoMovieEnginePhysicalRootDemand {
    * trunk's servo and any swinging hip's reaction (Yin, Loken and van de Panne
    * 2007, Section 3.2), within the centre of pressure's room
    * (`AutoMovieEnginePhysicalStanceDemand.prepareDemand`), each stance foot by its
-   * bearing and flatness shares, a foot that is not flat bearing toward its
-   * ankle joint centre and an unseated one on its edge where it is now (Coros,
-   * Beaudoin and van de Panne 2010, Section 3.3); the trunk is held in the
+   * bearing and flatness shares. A foot that is not flat bears toward its
+   * ankle joint centre or its declared support point on a jointless carrier.
+   * An unseated foot bears on its current edge (Coros, Beaudoin and van de
+   * Panne 2010, Section 3.3). The trunk is held in the
    * world frame as motion, its angular velocity after the step turning it
    * toward the intended attitude at its servo's rate, stiffness over damping,
    * on an error saturated as Feng et al. 2013 saturate theirs (Section III-B),
@@ -72,17 +74,21 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     const { settings, body, segments, base, limbs } = prepared;
     const nativeSupport = preparePhysicalSupportFootprint.native(body.profile, segments);
     const edge = limbs.map((limb) => preparePhysicalSupportFootprint(body.profile, limb, settings.floor));
-    const ankles: readonly IComputeAnkle[] = limbs.map(
-      (limb: IAutoMovieFootfallPattern.ILimb): IComputeAnkle => {
+    const pivots: readonly (() => IAutoMovieVector3)[] = limbs.map(
+      (limb: IAutoMovieFootfallPattern.ILimb): (() => IAutoMovieVector3) => {
         const joint: IAutoMoviePhysicalJoint | undefined =
           body.profile.joints.find(
             (candidate: IAutoMoviePhysicalJoint): boolean =>
               candidate.child === limb.bone,
           );
-        return {
-          joint,
-          parent: joint ? physicalSegmentIndex(body.profile, joint.parent) : -1,
-        };
+        const rigid: AutoMovieEngineXpbdBody =
+          segments[physicalSegmentIndex(body.profile, joint?.parent ?? limb.bone)]!;
+        const point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+            joint?.parentFrame.position ?? limb.localPoint,
+          );
+        return (): IAutoMovieVector3 =>
+          point({ position: rigid.translation(), rotation: rigid.rotation() });
       },
     );
 
@@ -140,19 +146,11 @@ export namespace AutoMovieEnginePhysicalRootDemand {
           const seat: IInputSeatingEntry | undefined = seating?.[limb.bone];
           const flat: number = seat?.flat ?? 1;
           const load: number | undefined = seat?.load;
-          const ankle: IComputeAnkle = ankles[place]!;
-          const parent: AutoMovieEngineXpbdBody = segments[ankle.parent]!;
           return {
             limb: place,
             bearing: seat?.bearing ?? 1,
             flat,
-            ankle: AutoMovieEngineVector3.add(
-              parent.translation(),
-              AutoMovieEngineQuaternion.rotateVector(
-                parent.rotation(),
-                ankle.joint!.parentFrame.position,
-              ),
-            ),
+            ankle: pivots[place]!(),
             ...(load !== undefined ? { load } : {}),
             ...(flat > 0
               ? {}
@@ -528,12 +526,6 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     swinging: readonly string[];
     /** Whether a push lands this step, which freezes the integral. */
     pushed?: boolean;
-  }
-
-  /** A limb's ankle joint and the place of the joint's parent segment. */
-  interface IComputeAnkle {
-    joint: IAutoMoviePhysicalJoint | undefined;
-    parent: number;
   }
 
   /** The `seating` of `IInput`. */

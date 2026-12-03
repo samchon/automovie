@@ -48,6 +48,8 @@ import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
 import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
 import { physicalInputDigest } from "./internal/physicalInputDigest";
 import { preparePhysicalCoupledTargetSchedule } from "./internal/preparePhysicalCoupledTargetSchedule";
+import { preparePhysicalReleaseReceiptIndex } from "./internal/preparePhysicalReleaseReceiptIndex";
+import { preparePhysicalSupportReceiptIndex } from "./internal/preparePhysicalSupportReceiptIndex";
 import {
   preparePhysicalTargetSampler,
 } from "./internal/preparePhysicalTargetSampler";
@@ -749,11 +751,14 @@ export class AutoMovieEnginePhysicalSimulation {
             if (until !== undefined) bound.segments[at]![segment]!.softened = until;
           }
       }
+      const releaseIndex: ReturnType<typeof preparePhysicalReleaseReceiptIndex> =
+        preparePhysicalReleaseReceiptIndex(owned.bodies, cache.contacts);
       const settling: settlePhysicalBodies.IContext = {
         world,
         input: owned,
         bound,
         contacts: cache.contacts,
+        prepareReleaseSampler: releaseIndex?.prepare,
         recovery: cache.recovery,
       };
       const simulated: number = owned.bodies.filter(
@@ -810,8 +815,24 @@ export class AutoMovieEnginePhysicalSimulation {
         settlePhysicalBodies.prepareHold(bound);
       const settledFrame: ReturnType<typeof settlePhysicalBodies.prepareFrame> =
         settlePhysicalBodies.prepareFrame(bound);
+      const supportedBodies: Set<string> = new Set(
+        owned.bodies
+          .filter((body): boolean =>
+            (body.balance?.pattern.limbs.length ?? 0) > 0 ||
+            (body.supportTracking?.pattern.limbs.length ?? 0) > 0,
+          )
+          .map((body): string => body.id),
+      );
+      const supportIndex: ReturnType<typeof preparePhysicalSupportReceiptIndex> | undefined =
+        supportedBodies.size === 0
+          ? undefined
+          : preparePhysicalSupportReceiptIndex(
+              supportedBodies, cache.contacts, start / owned.rate, world.timestep,
+            );
       const track: ReturnType<typeof prepareTrackPhysicalWorld> =
-        prepareTrackPhysicalWorld(world, owned, bound);
+        prepareTrackPhysicalWorld(
+          world, owned, bound, supportIndex?.read, releaseIndex?.prepare,
+        );
       let assertReturnPath: ReturnType<typeof prepareAssertPhysicalReturnPath> | undefined;
       const strike: ReturnType<
         typeof AutoMovieEngineXpbdArticulation.prepareImpulse
@@ -825,9 +846,23 @@ export class AutoMovieEnginePhysicalSimulation {
         bound.surfaces,
         world.timestep,
       );
-      const record = AutoMovieEnginePhysics.prepareRecordPhysicalContact(
+      const recordContact = AutoMovieEnginePhysics.prepareRecordPhysicalContact(
         bound.colliders,
       );
+      const noteReceipt: ((receipt: IAutoMovieContactReceipt) => void) | undefined =
+        supportIndex === undefined && releaseIndex === undefined
+          ? undefined
+          : (receipt): void => {
+              supportIndex?.note(receipt, cache.contacts.length - 1);
+              releaseIndex?.note(receipt);
+            };
+      const record: typeof recordContact = noteReceipt === undefined
+        ? recordContact
+        : (a, b, input): IAutoMovieContactReceipt => {
+            const receipt: IAutoMovieContactReceipt = recordContact(a, b, input);
+            noteReceipt(receipt);
+            return receipt;
+          };
       const collect: ReturnType<
         typeof AutoMovieEnginePhysics.prepareCollectPhysicalContacts
       > = AutoMovieEnginePhysics.prepareCollectPhysicalContacts(
@@ -941,7 +976,11 @@ export class AutoMovieEnginePhysicalSimulation {
           }
         }
         if (stepped) solved++;
+        const beforeHold: number = found.length;
         hold(active, found, time);
+        if (noteReceipt !== undefined)
+          for (let at: number = beforeHold; at < found.length; at++)
+            noteReceipt(found[at]!);
         for (let at: number = active.length - 1; at >= 0; at--)
           if (!found.includes(active[at]!)) active.splice(at, 1);
         settle(step, time);

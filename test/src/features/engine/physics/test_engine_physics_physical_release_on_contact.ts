@@ -34,8 +34,8 @@ export async function test_engine_physics_physical_release_on_contact(): Promise
     for (const [step, target] of receiving.targets.entries())
       target.dynamicSegments = step < 30 ? ["child"] : [];
     receiving.releaseOnContact = {
-      earliest: 0.05,
-      latest: 0.3,
+      start: 0.05,
+      end: 0.3,
       shapes: ["child-surface"],
       otherBody: "striker",
       otherShapes: ["surface"],

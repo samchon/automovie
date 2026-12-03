@@ -18,6 +18,7 @@ import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalBodyWithdrawn } from "./physicalBodyWithdrawn";
+import type { PreparePhysicalReleaseSampler } from "./preparePhysicalReleaseReceiptIndex";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
@@ -72,6 +73,9 @@ export namespace settlePhysicalBodies {
      * The run's contact receipts.
      */
     contacts: readonly IAutoMovieContactReceipt[];
+
+    /** Indexed release for a native run, when its bodies declare a policy. */
+    prepareReleaseSampler?: PreparePhysicalReleaseSampler;
 
     /*
      * The run's recovery state by body.
@@ -489,6 +493,7 @@ export namespace settlePhysicalBodies {
       target: IAutoMoviePhysicalSimulationInput.ITarget,
     ) => boolean = preparePhysicalBodyWithdrawn(body, at, context.bound);
     const sampleTarget: ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget> =
+      context.prepareReleaseSampler?.(body.id) ??
       AutoMovieEnginePhysicalTracking.prepareSampleTarget(body);
     const play = AutoMovieEnginePhysicalSpanPose.preparePlay(context.bound, body);
     return (step: number, t: number): boolean => {

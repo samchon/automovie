@@ -21,6 +21,10 @@ import type { IAutoMoviePhysicalFrame } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import {
+  physicalReleasedTarget,
+  preparePhysicalContactRelease,
+} from "./internal/preparePhysicalContactRelease";
 
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
@@ -258,30 +262,16 @@ export namespace AutoMovieEnginePhysicalTracking {
     t: number,
     released: boolean,
   ) => ISampledTarget {
-    const declared: IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"] =
-      body.releaseOnContact;
-    if (declared === undefined || body.mode.kind === "kinematic")
+    const policy: ReturnType<typeof preparePhysicalContactRelease> =
+      preparePhysicalContactRelease(body);
+    if (policy === undefined)
       return (
         target: IAutoMoviePhysicalSimulationInput.ITarget,
         _: readonly IAutoMovieContactReceipt[],
         __: number,
         released: boolean,
       ): ISampledTarget => ({ target, released });
-    // A hoisted function declaration does not see the narrowing above.
-    const policy: NonNullable<
-      IAutoMoviePhysicalSimulationInput.IBody["releaseOnContact"]
-    > = declared;
-    function matches(
-      own: IAutoMovieContactReceipt["a"],
-      other: IAutoMovieContactReceipt["a"],
-    ): boolean {
-      return (
-        own.body === body.id &&
-        policy.shapes.includes(own.shape) &&
-        other.body === policy.otherBody &&
-        policy.otherShapes.includes(other.shape)
-      );
-    }
+    const release = body.releaseOnContact!;
     return (
       target: IAutoMoviePhysicalSimulationInput.ITarget,
       contacts: readonly IAutoMovieContactReceipt[],
@@ -290,43 +280,20 @@ export namespace AutoMovieEnginePhysicalTracking {
     ): ISampledTarget => {
       const released: boolean =
         before ||
-        (t >= policy.start &&
-        contacts.some(
-          (receipt: IAutoMovieContactReceipt): boolean =>
-            receipt.source === "solver" &&
-            (matches(receipt.a, receipt.b) || matches(receipt.b, receipt.a)) &&
-            (receipt.samples
-              ? receipt.samples.some(
-                  (
-                    sample: NonNullable<
-                      IAutoMovieContactReceipt["samples"]
-                    >[number],
-                  ): boolean =>
-                    sample.start <= t &&
-                    sample.start >= policy.start &&
-                    sample.start <= policy.end &&
-                    sample.impulse > 0 &&
-                    (sample.appliedImpulse?.[
-                      receipt.a.body === body.id ? "a" : "b"
-                    ] ?? sample.impulse) > 0 &&
-                    sample.separation <= 0,
-                )
-              : receipt.start <= t &&
-                receipt.start >= policy.start &&
-                receipt.start <= policy.end &&
-                (receipt.impulse ?? 0) > 0 &&
-                receipt.separation <= 0),
-        ));
+        (t >= release.start &&
+          contacts.some((receipt: IAutoMovieContactReceipt): boolean => {
+            if (!policy.matches(receipt)) return false;
+            const samples: IAutoMovieContactReceipt.ISample[] | undefined =
+              receipt.samples;
+            return samples === undefined
+              ? receipt.start <= t && policy.qualifies(receipt, undefined)
+              : samples.some(
+                  (sample: IAutoMovieContactReceipt.ISample): boolean =>
+                    sample.start <= t && policy.qualifies(receipt, sample),
+                );
+          }));
       return {
-        target: released
-          ? {
-              ...target,
-              dynamicSegments: undefined,
-              strength: 0,
-              jointStrength:
-                target.releasedJointStrength ?? target.jointStrength,
-            }
-          : target,
+        target: released ? physicalReleasedTarget(target) : target,
         released,
       };
     };
