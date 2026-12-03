@@ -1,6 +1,4 @@
-import type { IAutoMovieMotionHumanActionPlanKicked } from "./IAutoMovieMotionHumanActionPlanKicked";
 import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHumanStrikingQuality";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -56,10 +54,4 @@ export namespace IAutoMovieMotionHumanKick {
 
   /** The kicking leg: the stance's lead leg or its rear leg. */
   export type Leg = "lead" | "rear";
-
-  /** A kick's plan: a strike's plan that another kick may continue from. */
-  export interface IPlan extends IAutoMovieMotionHumanActionPlan {
-    /** What a redirect continues. */
-    offers: IAutoMovieMotionHumanActionPlanKicked;
-  }
 }

@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -114,11 +113,10 @@ export function toolCases(
         );
       if (used === undefined)
         throw new Error("The tool's performance has no useTool segment");
-      const offer: IAutoMovieMotionHumanActionPlan.IOffer | undefined =
+      const tooled: IAutoMovieMotionHumanUseTool.IOffer | undefined =
         used.motion.offers;
-      if (offer?.family !== "useTool")
+      if (tooled === undefined)
         throw new Error("The tool's motion offers no tool");
-      const tooled: IAutoMovieMotionHumanUseTool.IOffer = offer;
       const at: IAutoMovieVector3 = tooled.tool.on;
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");

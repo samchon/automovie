@@ -7,24 +7,16 @@ import type { IAutoMovieMotionHumanArmTrajectory } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPrimitiveReadChannels } from "./IAutoMovieMotionHumanPrimitiveReadChannels";
-import type { IAutoMovieMotionHumanPrimitiveReads } from "./IAutoMovieMotionHumanPrimitiveReads";
+import type { IAutoMovieMotionHumanPrimitiveSampledReads } from "./IAutoMovieMotionHumanPrimitiveSampledReads";
 import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 
 /**
- * One part's movement over one window of an action: a pure function of time
- * that writes the channels it claims and nothing else.
+ * A posture writer for the channels it claims over an action window.
  *
- * A primitive is built against the action's clock and takes its target as a
- * frame evaluated on the posture it is given (a region of the performer's own
- * body, another performer, a prop, the world), never as a constant of one body.
- * The composition gives it the posture the base and the channels written before
- * it produced, and keeps only the claimed channels of what it returns
- * ({@link motionHumanChannel.merge}).
- *
- * @todo Delete once every command returns
- *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
- *   motion plays.
+ * The composition supplies the posture from the base and earlier writers at
+ * the action second. It takes the claimed channels and any channels named in
+ * `plays` from the result. A writer can prepare from its prefix posture and
+ * resolve dependencies on placed performers before subsequent reads.
  */
 export interface IAutoMovieMotionHumanPrimitive {
   /** The admitted goal movement selected while preparing this primitive. */
@@ -59,12 +51,13 @@ export interface IAutoMovieMotionHumanPrimitive {
   /**
    * Channels whose values determine the claimed output at the written second,
    * including a claimed channel when its previous values are added or
-   * preserved. Omission means every channel. A pure time-local callback may
-   * narrow a writer whose branches have different dependencies. Fields merely
-   * copied outside the claim are not reads. This is a dependency declaration,
-   * so callbacks that can inspect an arbitrary posture must leave it absent.
+   * preserved. Omission means every channel. A writer with time-dependent
+   * branches lists their channel sets up front and selects one at each second.
+   * Fields merely copied outside the claim are not reads.
    */
-  reads?: IAutoMovieMotionHumanPrimitive.IReadInput;
+  reads?:
+    | readonly AutoMovieMotionHumanChannel[]
+    | IAutoMovieMotionHumanPrimitiveSampledReads;
 
   /**
    * Whether its writer follows another performer live (an arm that tracks a
@@ -163,15 +156,6 @@ export namespace IAutoMovieMotionHumanPrimitive {
       bind(played: IAutoMovieMotionHumanArmTrajectory.Played): IAutoMovieMotionHumanPrimitive;
     };
   }
-
-  /**
-   * A dependency declaration as authored: tagged, a bare channel list read as
-   * `fixed`, or a bare callback read as `sampled`.
-   */
-  export type IReadInput =
-    | IAutoMovieMotionHumanPrimitiveReads
-    | readonly AutoMovieMotionHumanChannel[]
-    | IAutoMovieMotionHumanPrimitiveReadChannels;
 
   /**
    * Read a prefix at action-local seconds. With `channels`, only those channels

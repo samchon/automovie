@@ -9,10 +9,6 @@ import type { IAutoMovieMotionHumanAuthoringTool } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanAuthoringWear } from "./IAutoMovieMotionHumanAuthoringWear";
 import type { IAutoMovieMotionHumanLimits } from "./IAutoMovieMotionHumanLimits";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
-import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
-import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
-import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 
 /**
  * Contracts for composing prepared human motion.
@@ -48,51 +44,6 @@ export namespace IAutoMovieMotionHumanAuthoring {
 
     /** Seconds since the action's start at which the cue is given. */
     time: number;
-  }
-
-  /**
-   * A striking surface a part offers: the capsules it sweeps on the act's free
-   * trajectory, and what it does once the performance commits its stop.
-   *
-   * The free trajectory is the act's posture without the modifiers that ride the
-   * weapon after its stop, so the capsules show the strike as thrown. After the
-   * performance commits the stops, the act passes each weapon its own contacts and
-   * prepares every modifier again, so a ride re-plans on the committed stop; a
-   * modifier's `prepare` is therefore idempotent.
-   *
-   * @todo Delete once every command returns
-   *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while
-   *   the motion plays.
-   */
-  export interface IWeapon {
-    /** The names of the act's modifiers that ride the weapon after its stop. */
-    rides: readonly string[];
-
-    /**
-     * The capsules the weapon sweeps.
-     *
-     * @param trajectory The act's posture without the `rides` modifiers, at any second
-     *   since the action's start.
-     * @returns The capsules, each with an id unique in the act.
-     */
-    capsules(
-      trajectory: IAutoMovieMotionHumanPrimitive.Reader,
-    ): readonly IAutoMovieMotionWeaponPath[];
-
-    /**
-     * Receives the weapon's committed contacts, in time order.
-     *
-     * @param events The contacts whose weapon is one of its capsules.
-     */
-    stop(events: readonly IAutoMovieMotionWeaponContact[]): void;
-
-    /**
-     * The strike's record, when the weapon is a strike; the plan reports it. One weapon
-     * of an act at most carries one.
-     *
-     * @returns The record.
-     */
-    record?(): IAutoMovieMotionHumanStrikingRecord.IRecord;
   }
 
   /** What a prepared motion is composed of. */

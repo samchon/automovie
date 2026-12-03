@@ -9,20 +9,13 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
 import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
 
 /**
- * One human action as a deterministic law: given its context (the body, the
- * parameters, the skill, the state it is entered from and its targets) it plans
- * its timing, events and contacts once, and its plan gives the posture at any
- * second as a pure function.
+ * A human action's planner and its participation in a performance.
  *
- * `interrupts` is the action's closed cancel table, keyed by the action it may
- * cut into: only a cut that falls inside a listed window is legal, and an
- * undeclared cut is refused when the performance is built, with the legal
- * windows in the message, the way fighting-game cancel tables fire only
- * declared transitions.
+ * The planner uses the bound body, parameters, skill, entry state and targets
+ * to produce an action plan with a posture reader on the action's own clock.
  *
- * @todo Delete once every command returns
- *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
- *   motion plays.
+ * The cut tables declare when a performance may leave this action or enter it
+ * from another one. An undeclared cut is refused during performance preparation.
  */
 export interface IAutoMovieMotionHumanActionLaw<P = object> {
   /**

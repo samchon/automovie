@@ -6,6 +6,7 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
 import type { IAutoMovieMotionHumanPreparedCuts } from "./IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanThrowObjectLaunch } from "./IAutoMovieMotionHumanThrowObjectLaunch";
+import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
 
 /**
  * A prepared motion: what an action template returns. It is data, and the
@@ -64,10 +65,6 @@ export interface IAutoMovieMotionHumanPrepared
    */
   aimed?: IAutoMovieHumanoidSurfaces.ITangent;
 
-  /**
-   * What the motion offers a reader that knows its family, discriminated by the
-   * family: a kick's geometry, a catch's object path, a used tool's work; none
-   * when it offers nothing.
-   */
-  offers?: IAutoMovieMotionHumanActionPlan.IOffer;
+  /** The tool's contact and work frame for a tool-use motion. */
+  offers?: IAutoMovieMotionHumanUseTool.IOffer;
 }

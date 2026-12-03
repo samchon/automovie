@@ -6,8 +6,6 @@ import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRot
 import type { IAutoMovieMotionDrive } from "./IAutoMovieMotionDrive";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
-import type { IAutoMovieMotionHumanActionPlanCaught } from "./IAutoMovieMotionHumanActionPlanCaught";
-import type { IAutoMovieMotionHumanActionPlanKicked } from "./IAutoMovieMotionHumanActionPlanKicked";
 import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
@@ -33,17 +31,14 @@ import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
 
 /**
- * One planned instance of an action: its duration in seconds, its named events in local seconds
- * and contact windows as shares of that duration, its decisive instant, and its
- * posture as a pure function of the seconds since the action's start.
+ * One action occurrence's timing, contact windows and posture reader.
  *
- * The plan is computed once per instance and carries whatever the law decided
- * (footprints, a flight parabola, a strike path), so every frame is a closed
- * evaluation of `posture`, independent of the frame grid.
+ * The plan names its events in seconds from the action's start and its
+ * contact windows as shares of its length. Readers sample `posture` on that
+ * clock, independently of the frame grid.
  *
- * @todo Delete once every command returns
- *   `IAutoMovieMotionHumanPreparedPart`: it holds functions that run while the
- *   motion plays.
+ * A plan may bind a fixed channel demand with `preparePosture` and finish
+ * dependencies on other performers with `prepare` after placement.
  */
 export interface IAutoMovieMotionHumanActionPlan {
   /** Admitted goal movements retained when this plan becomes another plan's base. */
@@ -152,13 +147,8 @@ export interface IAutoMovieMotionHumanActionPlan {
    */
   feigned?: number;
 
-  /**
-   * What this plan offers a reader that knows its family, discriminated by the
-   * family: a kick's geometry, which a redirect keeps the clock and the chamber
-   * of; a catch's object path; a used tool's work. Absent on a plan that offers
-   * nothing.
-   */
-  offers?: IAutoMovieMotionHumanActionPlan.IOffer;
+  /** The tool's contact and work frame for a tool-use plan. */
+  offers?: IAutoMovieMotionHumanUseTool.IOffer;
 
   /** Read every posture channel at a second of the action. */
   posture: IAutoMovieMotionHumanActionPlan.Read;
@@ -423,13 +413,4 @@ export namespace IAutoMovieMotionHumanActionPlan {
     /** Seconds from the action start to the end of the physical phase. */
     end: number;
   }
-
-  /**
-   * What a plan offers its readers, discriminated by the plan's family so a
-   * reader narrows it without a cast.
-   */
-  export type IOffer =
-    | IAutoMovieMotionHumanActionPlanKicked
-    | IAutoMovieMotionHumanActionPlanCaught
-    | IAutoMovieMotionHumanUseTool.IOffer;
 }

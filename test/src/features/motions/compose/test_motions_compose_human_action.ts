@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanPrimitiveReadChannels,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
@@ -31,6 +30,8 @@ import { throwsError } from "../../internal/throwsError";
  *    writing order; the claimed channels are the plan's.
  * 4. Two primitives on one channel at once, and a window past the action, are
  *    refused.
+ * 5. Fixed prerequisites preserve their declared channel, and a sampled
+ *    prerequisite selects a known channel set only when its writer runs.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names preparation order, active-window writes, support preservation, ready order, channel claims and two incompatible compositions.
  * @evidence contracts/development/testing.md#behavioral-verification Builds actions with two counted primitive callbacks and an in-memory base. Reads early and late postures and preparation events, then attempts overlapping and out-of-range writes.
@@ -148,14 +149,8 @@ export function test_motions_compose_human_action(): void {
     },
   };
   const sampled: number[] = [];
-  const source: IAutoMovieMotionHumanPrimitiveReadChannels = (
-    second: number,
-  ): readonly AutoMovieMotionHumanChannel[] => {
-    sampled.push(second);
-    return ["head"];
-  };
   function read(
-    reads: IAutoMovieMotionHumanPrimitive.IReadInput,
+    reads: NonNullable<IAutoMovieMotionHumanPrimitive["reads"]>,
   ): IAutoMovieMotionHumanActionPlan {
     return composeMotionHumanAction({
       base: counted,
@@ -165,26 +160,34 @@ export function test_motions_compose_human_action(): void {
       ],
     });
   }
-  const plans: readonly IAutoMovieMotionHumanActionPlan[] = [
-    read(["root"]),
-    read({ type: "fixed", channels: ["root"] }),
-    read(source),
-    read({ type: "sampled", sample: source }),
-  ];
+  const fixed: IAutoMovieMotionHumanActionPlan = read(["root"]);
+  const varying: IAutoMovieMotionHumanActionPlan = read({
+    type: "sampled",
+    options: [["root"], ["head"]],
+    select: (second: number): number => {
+      sampled.push(second);
+      return second < 1 ? 1 : 0;
+    },
+  });
   TestValidator.equals(
     "sampled dependencies remain idle during composition",
     sampled,
     [],
   );
-  for (const selected of plans) selected.preparePosture!(["leftArm"])(0.75);
+  fixed.preparePosture!(["leftArm"])(0.75);
+  const sample: IAutoMovieMotionHumanActionPlan.Read =
+    varying.preparePosture!(["leftArm"]);
+  sample(0.25);
+  sample(0.75);
+  sample(1.5);
   TestValidator.equals(
     "fixed and sampled dependencies keep their declared demand",
     demands,
-    [["root"], ["root"], ["head"], ["head"]],
+    [["root"], ["leftArm"], ["head"], ["root"]],
   );
   TestValidator.equals(
     "sampled dependencies own the evaluated second",
     sampled,
-    [0.75, 0.75],
+    [0.75, 1.5],
   );
 }

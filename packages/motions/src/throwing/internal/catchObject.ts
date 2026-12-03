@@ -1153,7 +1153,6 @@ export namespace catchObject {
     return {
       ...composed,
       object: path,
-      offers: { family: "catchObject", object: path },
     };
   }
 }
