@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
-import { humanContactRatio } from "./humanContactRatio";
+import { humanContactSeconds } from "./humanContactSeconds";
 
 /*
  * An action composed of part primitives over a base.
@@ -315,7 +315,7 @@ export function composeMotionHumanAction(
   const events: IAutoMovieMotionEvent[] = props.clock.events();
   // The contact is one of the plan's events, named (`motionHumanContact`).
   if (props.contact !== undefined)
-    humanContactRatio({ contact: props.contact, events });
+    humanContactSeconds({ contact: props.contact, events });
   const plan: IComposedHumanActionPlan = {
     end: duration,
     events,

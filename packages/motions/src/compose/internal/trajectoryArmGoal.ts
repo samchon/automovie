@@ -291,7 +291,7 @@ function lay(
   // The plan's events, seconds: each one inside an arm's hold carries the
   // goal's pose there and is a waypoint of its trajectory (`ISpan.knots`).
   const events: readonly number[] = plan.events.map(
-    (event: IAutoMovieMotionEvent): number => event.ratio * plan.end,
+    (event: IAutoMovieMotionEvent): number => event.time,
   );
   const primitives: IAutoMovieMotionHumanPrimitive[] = arms.map(
     (
@@ -383,7 +383,7 @@ function lay(
       plan.events.map(
         (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
           name: e.name,
-          time: e.ratio * plan.end,
+          time: e.time,
         }),
       ),
     ),

@@ -162,7 +162,7 @@ function admitRole(
         motion.events.filter(
           (event: IAutoMovieMotionEvent): boolean =>
             event.name === cue.name &&
-            sameSharedSecond(start + event.ratio * motion.end, cue.time),
+            sameSharedSecond(start + event.time, cue.time),
         ).length !== 1,
     )
   )

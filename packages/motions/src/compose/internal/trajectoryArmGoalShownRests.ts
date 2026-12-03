@@ -56,7 +56,7 @@ export function prepareTrajectoryArmGoalShownRests(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const events: readonly number[] = plan.events.map(
-    (event: IAutoMovieMotionEvent): number => event.ratio * plan.end,
+    (event: IAutoMovieMotionEvent): number => event.time,
   );
   const members: readonly IArm[] = arms.map(
     (arm: ITrajectoryArmGoalArm): IArm => {

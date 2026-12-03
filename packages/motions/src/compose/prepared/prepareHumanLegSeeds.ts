@@ -238,17 +238,17 @@ function boundaries(
   count: number,
 ): number[] {
   return [
-    ...plan.events.map((event: IAutoMovieMotionEvent): number => event.ratio),
+    ...plan.events.map((event: IAutoMovieMotionEvent): number => event.time),
     ...plan.contacts.flatMap(
       (window: IAutoMovieMotionHumanContactWindow): number[] => [
-        window.start,
-        window.end,
+        window.start * plan.end,
+        window.end * plan.end,
       ],
     ),
   ]
-    .filter((ratio: number): boolean => ratio > 0 && ratio < 1)
-    .flatMap((ratio: number): number[] => {
-      const frame: number = (ratio * plan.end) / step;
+    .filter((time: number): boolean => time > 0 && time < plan.end)
+    .flatMap((time: number): number[] => {
+      const frame: number = time / step;
       return [
         Math.min(count - 1, Math.max(1, Math.floor(frame + 1e-9))),
         Math.min(count - 1, Math.max(1, Math.ceil(frame - 1e-9))),

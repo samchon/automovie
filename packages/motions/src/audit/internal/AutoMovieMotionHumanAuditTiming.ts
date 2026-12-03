@@ -46,15 +46,15 @@ export namespace AutoMovieMotionHumanAuditTiming {
           out.push(`${whose}: entered at ${span.entryTime} before ${previous.name} ends`);
         const names: string[] = [];
         for (const event of span.plan.events) {
-          if (event.ratio < 0 || event.ratio > 1)
-            out.push(`${whose}: event ${event.name} at share ${event.ratio}`);
+          if (!(event.time >= 0 && event.time <= D))
+            out.push(`${whose}: event ${event.name} at ${event.time} s`);
           if (names.includes(event.name)) out.push(`${whose}: event ${event.name} twice`);
           if (!names.includes(event.name)) names.push(event.name);
         }
         for (const c of span.plan.contacts)
           if (c.start < 0 || c.start > c.end || c.end > 1)
             out.push(`${whose}: ${c.kind} of ${c.part} from ${c.start} to ${c.end}`);
-        // The contact is one of the events, whose shares are read above.
+        // The contact is one of the events, whose times are read above.
         if (
           span.plan.contact !== undefined &&
           !names.includes(span.plan.contact)
@@ -88,7 +88,7 @@ export namespace AutoMovieMotionHumanAuditTiming {
       throw new Error(
         `${span.name} declares no event ${event}; it declares ${span.plan.events.map((e: IAutoMovieMotionEvent): string => e.name).join(", ") || "none"}`,
       );
-    return span.offset + found.ratio * span.plan.end;
+    return span.offset + found.time;
   }
 
   /*
@@ -113,9 +113,9 @@ export namespace AutoMovieMotionHumanAuditTiming {
         out.push(`${span.name}: no event ${name}`);
         continue;
       }
-      if (last !== undefined && found.ratio < last.ratio)
+      if (last !== undefined && found.time < last.time)
         out.push(
-          `${span.name}: ${name} at share ${found.ratio} before ${last.name} at ${last.ratio}`,
+          `${span.name}: ${name} at ${found.time} s before ${last.name} at ${last.time}`,
         );
       last = found;
     }

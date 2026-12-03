@@ -47,7 +47,7 @@ export function HumanPhysicsActionSecond(
       let occurrence: number = 0;
       for (const event of events)
         if (event.name === bound.event && occurrence++ === index)
-          return event.ratio * timing.end + delay;
+          return event.time + delay;
       throw HumanPhysicsInvalid(
         field,
         bound.event,
