@@ -6,14 +6,12 @@ import type {
 /*
  * A piano score's events (`pianoScore`): each scored key, in score order, is
  * down at its `at` and up at its `to`, `keyDown<n>` and `keyUp<n>` numbered
- * from 1, as shares of the score's duration, every event sorted by its share.
+ * from 1 and sorted by score second.
  * Parameter notes: The scored keys, in score order.
- * Parameter duration: The score's duration, seconds; positive.
- * Returns: The events, by share.
+ * Returns: The events in time order.
  */
 export function pianoScoreEvents(
   notes: readonly IAutoMovieMotionHumanPianoScore.INote[],
-  duration: number,
 ): IAutoMovieMotionEvent[] {
   return notes
     .flatMap(
@@ -21,12 +19,12 @@ export function pianoScoreEvents(
         score: IAutoMovieMotionHumanPianoScore.INote,
         i: number,
       ): IAutoMovieMotionEvent[] => [
-        { name: `keyDown${i + 1}`, ratio: score.time / duration },
-        { name: `keyUp${i + 1}`, ratio: score.end / duration },
+        { name: `keyDown${i + 1}`, time: score.time },
+        { name: `keyUp${i + 1}`, time: score.end },
       ],
     )
     .sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.ratio - b.ratio,
+        a.time - b.time,
     );
 }

@@ -242,11 +242,11 @@ export namespace AquaticScull {
         ["extract", EXTRACTION],
         ["clear", EXTRACTION + 0.11],
       ] as const) {
-        const ratio: number = (cycle + mark - offset) / 3;
-        if (ratio >= 0 && ratio < 1)
-          events.push({ name: `${name}${cycle + 1}`, ratio: ratio });
+        const time: number = (cycle + mark - offset) * PERIOD;
+        if (time >= 0 && time < duration)
+          events.push({ name: `${name}${cycle + 1}`, time });
       }
-    events.push({ name: "relax", ratio: 1 });
+    events.push({ name: "relax", time: duration });
     // The articulations the stroke's phase drives, by their ids.
     function driven(phase: IStroke): Record<string, number> {
       const articulation: Record<string, number> = {};
@@ -553,11 +553,8 @@ export namespace AquaticScull {
     const once: IAutoMovieMotionHumanActionPlan = {
       ...laid,
       end: PERIOD,
-      events: laid.events.flatMap(
-        (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent[] => {
-          const time: number = event.ratio * laid.end;
-          return time <= PERIOD ? [{ ...event, ratio: time / PERIOD }] : [];
-        },
+      events: laid.events.filter(
+        (event: IAutoMovieMotionEvent): boolean => event.time <= PERIOD,
       ),
     };
     function pace(): number {

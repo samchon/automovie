@@ -34,7 +34,7 @@ export function prepareVaultArmFrames(
   const read: (t: number) => number[] = prepareHumanSampledTrajectory({
     start: 0,
     end,
-    marks: supported.events.map((event): number => event.ratio * end),
+    marks: supported.events.map((event): number => event.time),
     sample: prepareSample(body, supported),
     step: HUMAN_ARM_TRAJECTORY_STEP,
     // The film's position resolution bounds the trajectory's fit to its frames.

@@ -441,15 +441,15 @@ export namespace AquaticSail {
         ...plan.events
           .filter(
             (event: IAutoMovieMotionEvent): boolean =>
-              event.ratio >= AquaticSailBounds.HELM_IN,
+              event.time >= AquaticSailBounds.HELM_IN * duration,
           )
-          .map((event: IAutoMovieMotionEvent): number => event.ratio)
+          .map((event: IAutoMovieMotionEvent): number => event.time)
           .sort((a: number, b: number): number => a - b)
           .filter(
             (value: number, at: number, list: readonly number[]): boolean =>
               at === 0 || list[at - 1] !== value,
           ),
-      ].map((share: number): number => share * duration),
+      ],
     );
   }
 

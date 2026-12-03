@@ -347,8 +347,8 @@ function plan(
         press: IAutoMovieMotionHumanPianoPedal.IPress,
         i: number,
       ): IAutoMovieMotionEvent[] => [
-        { name: `pedalDown${i + 1}`, ratio: press.time / duration },
-        { name: `pedalUp${i + 1}`, ratio: press.end / duration },
+        { name: `pedalDown${i + 1}`, time: press.time },
+        { name: `pedalUp${i + 1}`, time: press.end },
       ],
     ),
     drives: [

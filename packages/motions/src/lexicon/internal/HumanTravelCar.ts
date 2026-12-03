@@ -543,16 +543,16 @@ export namespace HumanTravelCar {
             : Math.max(
                 0,
                 ...entered.events
-                  .map((event: IAutoMovieMotionEvent): number => event.ratio)
-                  .filter((ratio: number): boolean => ratio < holding.start),
+                  .map((event: IAutoMovieMotionEvent): number => event.time)
+                  .filter((time: number): boolean => time < holding.start * end),
               );
         const handWindow = holding === undefined
           ? undefined
           : {
-              reachStart: reaches * end,
+              reachStart: reaches,
               start: holding.start * end,
               end: holding.end * end,
-              reachLength: (holding.start - reaches) * end,
+              reachLength: holding.start * end - reaches,
             };
         const arm: AutoMovieHumanLimb = lead === "left" ? "leftArm" : "rightArm";
         const hand: AutoMovieHumanoidBone =

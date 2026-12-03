@@ -136,6 +136,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         prefer,
       },
     ];
+    const pauseStances: [station: number, stance: number][] = [];
     let turn: number = 0;
     for (const [index, station] of params.stations.entries()) {
       const heading: number = station.turn ?? 0;
@@ -200,13 +201,15 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         prefer,
       });
       const pause: IAdvance["pause"] = moves[index]!.pause;
-      if (pause !== undefined)
+      if (pause !== undefined) {
+        pauseStances.push([index, stances.length]);
         stances.push({
           contacts: [leading, trailing],
           duration: pause.end - pause.start,
           turn: heading,
           prefer,
         });
+      }
       turn = heading;
     }
 
@@ -219,13 +222,30 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       },
       undefined,
       walker,
+      pauseStances.length === 0
+        ? undefined
+        : (events, timing): IAutoMovieMotionEvent[] => [
+            ...events,
+            // The pause begins and ends on the solved support keys. A
+            // terminal pause's resume falls exactly on the action end.
+            ...pauseStances.flatMap(
+              ([station, stance]): IAutoMovieMotionEvent[] => [
+                {
+                  name: `aidPause${station + 1}`,
+                  time: events[timing[stance - 1]!.stance]!.time,
+                },
+                {
+                  name: `aidResume${station + 1}`,
+                  time: events[timing[stance]!.stance]!.time,
+                },
+              ],
+            ),
+          ],
     );
     const samples: number[] = [
       ready,
       plan.end,
-      ...plan.events.map(
-        (event: IAutoMovieMotionEvent): number => event.ratio * plan.end,
-      ),
+      ...plan.events.map((event: IAutoMovieMotionEvent): number => event.time),
     ].filter(
       (value: number, at: number, list: readonly number[]): boolean =>
         list.indexOf(value) === at,
@@ -234,17 +254,13 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     for (const [index, move] of moves.entries()) {
       events.push({
         name: `aidPlant${index + 1}`,
-        ratio: move.end / plan.end,
+        time: move.end,
       });
       for (const u of [0, 0.25, 0.5, 0.75, 1])
         if (!samples.includes(move.start + u * (move.end - move.start)))
           samples.push(move.start + u * (move.end - move.start));
       if (move.pause !== undefined) {
         const { start: halted, end: resumed }: IAdvance.IPause = move.pause;
-        events.push(
-          { name: `aidPause${index + 1}`, ratio: halted / plan.end },
-          { name: `aidResume${index + 1}`, ratio: resumed / plan.end },
-        );
         for (const u of [0, 0.25, 0.5, 0.75, 1])
           if (!samples.includes(halted + u * (resumed - halted)))
             samples.push(halted + u * (resumed - halted));
@@ -348,7 +364,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       ],
       events: events.sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-          a.ratio - b.ratio,
+          a.time - b.time,
       ),
     };
   },

@@ -41,12 +41,7 @@ function plan(
     params: { ...pedal, prop },
   });
   const duration: number = Math.max(keyboard.end, foot.end);
-  const events: IAutoMovieMotionEvent[] = [keyboard, foot].flatMap((part) =>
-    part.events.map((event) => ({
-      ...event,
-      ratio: event.ratio * (part.end / duration),
-    })),
-  );
+  const events: IAutoMovieMotionEvent[] = [...keyboard.events, ...foot.events];
   const drives: IAutoMovieMotionPropDrive[] = [keyboard, foot].flatMap((part) =>
     (part.drives ?? []).map((drive) => ({
       ...drive,
@@ -67,7 +62,7 @@ function plan(
   return {
     ...keyboard,
     end: duration,
-    events: events.sort((a, b) => a.ratio - b.ratio),
+    events: events.sort((a, b) => a.time - b.time),
     contacts,
     drives,
     posture: (t: number): IAutoMovieMotionHumanPosture => {

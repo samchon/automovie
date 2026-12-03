@@ -336,7 +336,6 @@ function plan(
         }: resolvePianoScoreVoicing.Key): IAutoMovieMotionHumanPianoScore.INote =>
           score,
       ),
-      duration,
     ),
     drives: notes.map(
       ({
