@@ -1,7 +1,9 @@
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionGround,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionStride,
+  IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieWorldGroundSample,
@@ -11,6 +13,7 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
+import { findStrideFoothold } from "./internal/findStrideFoothold";
 import { spatialFrame } from "./internal/spatial/spatialFrame";
 
 /**
@@ -67,7 +70,10 @@ export namespace AutoMovieEngineMotionStride {
    * range-of-motion constraint (ethz-adrl/towr d6c6787,
    * `towr/src/range_of_motion_constraint.cc`) at the 0.08 s nodes
    * `towr/src/parameters.cc` sets. A stance that sweeps farther than the box
-   * has no such plant and keeps the neutral point.
+   * has no such plant and keeps the neutral point when `foothold` is absent.
+   * With `foothold`, the gait's plant is the search centre. The closest
+   * sampled site where the sole holds and its grounded position passes the
+   * stance's range becomes the plant.
    *
    * Between plants the foot moves horizontally on the minimum-jerk quintic
    * (Flash and Hogan 1985), so it lifts off and lands with zero horizontal
@@ -87,9 +93,7 @@ export namespace AutoMovieEngineMotionStride {
    *
    * @param props The carrier, mount, cycle, footfall row, lift, ground and
    *   window.
-   * @returns The plan, or a refusal when the duty factor is outside `(0, 1)`,
-   *   the touchdown share is outside `[0, 1)`, the lift is negative or the
-   *   window ends before it starts.
+   * @returns The plan or a refusal for invalid timing, lift or footholds.
    */
   export function preparePlan(
     props: IAutoMovieMotionStride.IProps,
@@ -140,16 +144,15 @@ export namespace AutoMovieEngineMotionStride {
    * Each window's plant is Raibert's neutral point, the mount's position at the
    * window's middle second on the ground, facing the carrier's heading then; a
    * window that never ends takes the middle of its part inside the planned
-   * window. A `range` moves the plant as in `preparePlan`. Between windows the
-   * foot swings as in `preparePlan`: minimum-jerk in plan and height, plus `lift
-   * × sin(π u)`. Before the first window the foot stands on its first plant, and
-   * after the last it stays there.
+   * window. Range, terrain fitting and the swing work as in `preparePlan`.
+   * Before the first window the foot stands on its first plant. After the last
+   * it stays there.
    *
    * @param props The carrier, mount, stance windows, lift, ground and window.
    * @returns The plan, its stances indexed by their position among the given
    *   windows, or a refusal when no window is given, a window ends before it
    *   starts or starts before the one before it ends, the lift is negative or
-   *   the planned window ends before it starts.
+   *   the planned window ends before it starts or a foothold cannot be placed.
    */
   export function preparePlace(
     props: IAutoMovieMotionStride.IPlace,
@@ -196,7 +199,7 @@ export namespace AutoMovieEngineMotionStride {
  */
 type IFrame = Pick<
   IAutoMovieMotionStride.IPlace,
-  "carrier" | "mount" | "lift" | "range" | "start" | "end"
+  "carrier" | "mount" | "lift" | "range" | "foothold" | "start" | "end"
 >;
 
 /*
@@ -214,22 +217,21 @@ function prepareFoot(
   props: IFrame,
   ground: IAutoMovieMotionGround,
   windows: readonly IIndexed[],
-): IAutoMovieMotionStride.ISuccess {
-  const ranged: (
-    start: number,
-    end: number,
-    middle: number,
-    carrier: IAutoMovieTransform,
-    place: (mount: IAutoMovieVector3) => IAutoMovieVector3,
-  ) => IAutoMovieVector3 =
-    props.range === undefined
-      ? (): IAutoMovieVector3 => props.mount
-      : prepareRanged(props, props.range);
-  const stance: (window: IIndexed) => IAutoMovieMotionStride.IStance =
-    prepareStance(props, ground, ranged);
-  const stances: IAutoMovieMotionStride.IStance[] = windows.map(
-    stance,
-  );
+): IAutoMovieMotionStride.ISuccess | IAutoMovieMotionStride.IFailure {
+  const search: IAutoMovieMotionStride.IFootholdSearch | undefined =
+    props.foothold;
+  if (search !== undefined && (search.radius < 0 || search.radius === Infinity))
+    return {
+      success: false,
+      reason: `the foothold radius ${search.radius} m must be finite and nonnegative`,
+    };
+  const stance: ReturnType<typeof prepareStance> = prepareStance(props, ground);
+  const stances: IAutoMovieMotionStride.IStance[] = [];
+  for (const window of windows) {
+    const planted: IStanceResult = stance(window);
+    if (!planted.success) return planted;
+    stances.push(planted.value);
+  }
   const sample: (t: number) => IAutoMovieMotionStride.IFoot = prepareSample(
     props,
     stances,
@@ -259,6 +261,18 @@ function prepareFoot(
  */
 const NODE: number = 0.08;
 
+/** The nominal mount after range fitting and the optional exact site check. */
+interface IRanged {
+  mount: IAutoMovieVector3;
+  contains?: (point: IAutoMovieVector3) => boolean;
+}
+
+/** A sampled carrier frame for testing the resolved world plant. */
+interface IRangeNode {
+  translation: IAutoMovieVector3;
+  inverse: IAutoMovieQuaternion;
+}
+
 /*
  * The carrier's point a window is planted under, moved into the leg's range of
  * motion: at each node of the stance the foot in the carrier's frame lies
@@ -278,7 +292,7 @@ function prepareRanged(
   middle: number,
   carrier: IAutoMovieTransform,
   place: (mount: IAutoMovieVector3) => IAutoMovieVector3,
-) => IAutoMovieVector3 {
+) => IRanged {
   const across: (min: number, max: number) => number = prepareOffset(
     range.nominal.x,
     range.deviation.x,
@@ -288,41 +302,69 @@ function prepareRanged(
     range.deviation.z,
   );
   const { carrier, mount }: IFrame = props;
+  const verify: boolean = props.foothold !== undefined;
   return (
     start: number,
     end: number,
     middle: number,
     middleFrame: IAutoMovieTransform,
     place: (mount: IAutoMovieVector3) => IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
+  ): IRanged => {
     const neutral: IAutoMovieVector3 = place(mount);
     neutral.y = 0;
     let minX: number = Infinity;
     let maxX: number = -Infinity;
     let minZ: number = Infinity;
     let maxZ: number = -Infinity;
+    const nodes: IRangeNode[] | undefined = verify ? [] : undefined;
     function bound(t: number): void {
       const frame: IAutoMovieTransform = t === middle ? middleFrame : carrier(t);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        frame.rotation,
+      );
       const foot: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(frame.rotation),
+        inverse,
         AutoMovieEngineVector3.subtract(neutral, frame.translation),
       );
       minX = Math.min(minX, foot.x);
       maxX = Math.max(maxX, foot.x);
       minZ = Math.min(minZ, foot.z);
       maxZ = Math.max(maxZ, foot.z);
+      nodes?.push({ inverse, translation: { ...frame.translation } });
     }
     bound(end);
     for (let t: number = start; t < end; t += NODE) {
       bound(t);
       if (t + NODE === t) break;
     }
-    return {
+    const adjusted: IAutoMovieVector3 = {
       x: mount.x + across(minX, maxX),
       y: mount.y,
       z: mount.z + along(minZ, maxZ),
     };
+    if (nodes === undefined) return { mount: adjusted };
+    return {
+      mount: adjusted,
+      contains: (position: IAutoMovieVector3): boolean =>
+        nodes.every((node: IRangeNode): boolean => {
+          const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+            node.inverse,
+            AutoMovieEngineVector3.subtract(position, node.translation),
+          );
+          return (
+            inRange(local.x, range.nominal.x, range.deviation.x) &&
+            inRange(local.z, range.nominal.z, range.deviation.z)
+          );
+        }),
+    };
   };
+}
+
+/** Admit a closed box boundary within floating-point roundoff. */
+function inRange(value: number, nominal: number, deviation: number): boolean {
+  const roundoff: number =
+    Number.EPSILON * Math.max(1, Math.abs(nominal), deviation);
+  return Math.abs(value - nominal) <= deviation + roundoff;
 }
 
 /*
@@ -344,12 +386,20 @@ function prepareOffset(
 /*
  * A level ground at y = 0.
  */
-const LEVEL: IAutoMovieMotionGround = { height: (): number => 0 };
+const LEVEL: IAutoMovieMotionGround = {
+  height: (): number => 0,
+  normal: (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 }),
+};
 
 /*
  * Radians per degree.
  */
 const DEGREE: number = Math.PI / 180;
+
+/** One admitted stance or its preparation refusal. */
+type IStanceResult =
+  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionStride.IStance>
+  | IAutoMovieMotionStride.IFailure;
 
 /*
  * A window's stance: its plant under the carrier's point `mount` at the
@@ -359,36 +409,66 @@ const DEGREE: number = Math.PI / 180;
 function prepareStance(
   props: IFrame,
   ground: IAutoMovieMotionGround,
-  mount: ReturnType<typeof prepareRanged>,
-): (window: IIndexed) => IAutoMovieMotionStride.IStance {
+): (window: IIndexed) => IStanceResult {
   const plannedEnd: number = props.end;
   const readCarrier: IFrame["carrier"] = props.carrier;
-  return (window: IIndexed): IAutoMovieMotionStride.IStance => {
+  const search: IFrame["foothold"] = props.foothold;
+  const ranged: ReturnType<typeof prepareRanged> | undefined =
+    props.range === undefined ? undefined : prepareRanged(props, props.range);
+  return (window: IIndexed): IStanceResult => {
     const { index, start, end }: IIndexed = window;
     const finish: number = end === Infinity ? Math.max(start, plannedEnd) : end;
     const middle: number = (start + finish) / 2;
     const carrier: IAutoMovieTransform = readCarrier(middle);
     const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
       spatialFrame.preparePoint(carrier);
-    const point: IAutoMovieVector3 =
-      place(mount(start, finish, middle, carrier, place));
+    const range: IRanged | undefined = ranged?.(
+      start,
+      finish,
+      middle,
+      carrier,
+      place,
+    );
+    const point: IAutoMovieVector3 = place(range?.mount ?? props.mount);
+    if (search !== undefined) {
+      const heading: number = spatialFrame.heading(carrier.rotation) / DEGREE;
+      const fitted: ReturnType<typeof findStrideFoothold> = findStrideFoothold(
+        search,
+        ground,
+        point,
+        heading,
+        range?.contains,
+      );
+      return fitted.success
+        ? {
+            success: true,
+            value: { index, start, end, heading, ...fitted.value },
+          }
+        : {
+            success: false,
+            reason: `stance ${index} at ${start} s: ${fitted.reason}`,
+          };
+    }
     const support: IAutoMovieWorldGroundSample | undefined = ground.sample?.(
       point.x,
       point.z,
     );
     return {
-      index,
-      start,
-      end,
-      position: {
-        x: point.x,
-        y: support?.height ?? ground.height(point.x, point.z),
-        z: point.z,
+      success: true,
+      value: {
+        index,
+        start,
+        end,
+        position: {
+          x: point.x,
+          y: support?.height ?? ground.height(point.x, point.z),
+          z: point.z,
+        },
+        ...(support === undefined
+          ? {}
+          : { normal: support.normal === null ? null : { ...support.normal } }),
+        heading: spatialFrame.heading(carrier.rotation) / DEGREE,
       },
-      ...(support === undefined
-        ? {}
-        : { normal: support.normal === null ? null : { ...support.normal } }),
-      heading: spatialFrame.heading(carrier.rotation) / DEGREE,
     };
   };
 }

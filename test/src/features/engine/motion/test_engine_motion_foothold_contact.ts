@@ -106,6 +106,26 @@ export function test_engine_motion_foothold_contact(): void {
       type: "normal",
       axis: "near",
     },
+    {
+      patch: {
+        ground: {
+          ...ramp.ground,
+          normal: () => ({ x: NaN, y: 1, z: 0 }),
+        },
+      },
+      type: "normal",
+      axis: "near",
+    },
+    {
+      patch: {
+        ground: {
+          ...ramp.ground,
+          height: (x: number): number => (x > 1.1 ? NaN : x * gradient),
+        },
+      },
+      type: "gap",
+      axis: "near",
+    },
     { patch: { slope: 9 }, type: "slope", axis: "near" },
     { patch: { slope: 9, radius: 0.1 }, type: "search", axis: "radius" },
     {

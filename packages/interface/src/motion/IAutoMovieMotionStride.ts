@@ -14,9 +14,9 @@ import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
  * `AutoMovieEngineMotionStride.preparePlace` reads stances given as windows of film
  * seconds instead, for a limb whose touchdown and duty change from stride to
  * stride, such as across a change of gait or at a square halt. Either way the
- * plant is the neutral point of Raibert's foot placement (Raibert 1986): where
- * the limb's mount is at the middle of the stance, so the leg sweeps
- * symmetrically under it, moved only where the leg's `range` does not hold it.
+ * nominal plant is the neutral point of Raibert's foot placement (Raibert
+ * 1986), where the limb's mount is at the middle of the stance. The leg's
+ * `range` can move the plant and `foothold` can fit the sole to the terrain.
  */
 export namespace IAutoMovieMotionStride {
   /** One limb's stride to plan. */
@@ -62,12 +62,7 @@ export namespace IAutoMovieMotionStride {
      */
     range?: IAutoMovieMotionStride.IRange;
 
-    /**
-     * How each plant is moved to a place the sole fits; planted where the
-     * gait puts it when absent.
-     *
-     * @todo Not implemented: plants stay where the gait puts them.
-     */
+    /** Fit each sole to holding terrain near the gait's plant. */
     foothold?: IAutoMovieMotionStride.IFootholdSearch;
 
     /** The first film second the plan covers. */
@@ -116,12 +111,7 @@ export namespace IAutoMovieMotionStride {
      */
     range?: IAutoMovieMotionStride.IRange;
 
-    /**
-     * How each plant is moved to a place the sole fits; planted where the
-     * gait puts it when absent.
-     *
-     * @todo Not implemented: plants stay where the gait puts them.
-     */
+    /** Fit each sole to holding terrain near the gait's plant. */
     foothold?: IAutoMovieMotionStride.IFootholdSearch;
 
     /** The first film second the plan covers. */
@@ -148,13 +138,31 @@ export namespace IAutoMovieMotionStride {
     deviation: IAutoMovieVector3;
   }
 
-  /** How a plant is moved to a place the sole fits. */
+  /**
+   * Find the closest sampled site where the sole holds within the leg's
+   * range. The search tests the gait's plant first, then grid sites in order
+   * of distance, breaking ties by increasing world x then z. Supplied ground
+   * must report an upward normal at a usable site. Each stance tests at most
+   * 4,096 sites including the gait's plant. If sites remain when that budget
+   * runs out, preparation reports the search as unresolved.
+   */
   export interface IFootholdSearch {
     /** The sole's points in its frame, metres, +Y up, at least three. */
     sole: readonly IAutoMovieVector3[];
 
-    /** How far a plant may move, metres, not negative. */
+    /**
+     * Maximum horizontal relocation from the gait's plant, in metres. Give a
+     * finite nonnegative distance. Zero admits only the gait's plant.
+     */
     radius: number;
+
+    /**
+     * Target minimum spacing between grid sites, in metres. Give a finite
+     * distance of at least 0.001 m, the default. The grid divides the radius
+     * into as many whole intervals of at least this length as fit, with one
+     * interval when the radius is shorter. This controls site sampling.
+     */
+    spacing?: number;
 
     /** The steepest slope planted on, degrees; 45 when absent. */
     slope?: number;
@@ -195,12 +203,12 @@ export namespace IAutoMovieMotionStride {
     /**
      * The plant, world metres: the mount's plan position at the stance's middle
      * second, on the ground. A stance that never ends takes the middle of its
-     * part inside the planned window. A `range` moves it along the carrier's
-     * frame by the least that keeps the foot in the box.
+     * part inside the planned window. A `range` can move it into the leg's box.
+     * A `foothold` can move it to nearby terrain that supports the sole.
      */
     position: IAutoMovieVector3;
 
-    /** The plant's world normal from the paired ground lookup, if it ran. */
+    /** The world support normal from the sole fit or paired ground lookup. */
     normal?: IAutoMovieVector3 | null;
 
     /**
