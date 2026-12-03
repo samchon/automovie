@@ -29,11 +29,11 @@ export function walkDelayed(
     ...plan,
     end: duration,
     events: [
-      { name: "depart", ratio: wait / duration },
+      { name: "depart", time: wait },
       ...plan.events.map(
         (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
           ...e,
-          ratio: ratio(e.ratio),
+          time: wait + e.time,
         }),
       ),
     ],

@@ -198,7 +198,7 @@ export function HumanMediumWalk(
     events: walked.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
-        ratio: filmTime(event.ratio * walked.end, false) / duration,
+        time: filmTime(event.time, false),
       }),
     ),
     contacts: walked.contacts.map(

@@ -318,7 +318,7 @@ export function supportPlan(
     events: keys.slice(1).map(
       (k: ISupportPlanKey): IAutoMovieMotionEvent => ({
         name: k.name,
-        ratio: k.time / duration,
+        time: k.time,
       }),
     ),
     contacts,

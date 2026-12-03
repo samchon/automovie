@@ -13,7 +13,7 @@ export function locomotionCaseInstants(
   const events: IMotionCaptureCase.ITime[] = segment.motion.events
     .filter((e) => /HeelStrike|ToeOff/.test(e.name))
     .map((e) => ({
-      time: segment.offset + e.ratio * segment.motion.end,
+      time: segment.offset + e.time,
       label: e.name.replace(/^(left|right)/, (m: string): string =>
         m === "left" ? "L " : "R ",
       ),

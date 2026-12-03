@@ -44,7 +44,7 @@ export function prepareWalkPaced(
     events: plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        ratio: moved(e.ratio),
+        time: toFilm(e.time),
       }),
     ),
     contacts: plan.contacts.map(

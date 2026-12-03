@@ -87,7 +87,7 @@ export function planHumanTravel<Instant extends string>(
     events: walked.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
-        ratio: shifted(event.ratio),
+        time: start + event.time,
       }),
     ),
     contacts: walked.contacts.map(
@@ -403,7 +403,7 @@ function passing<Instant extends string>(
         .map(
           (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
             ...event,
-            ratio: early(event.ratio),
+            time: start + event.time,
           }),
         ),
       ...second.events.map(
@@ -415,7 +415,7 @@ function passing<Instant extends string>(
               numbered === null
                 ? event.name
                 : `${numbered[1]}${Number(numbered[2]) + counted(numbered[1]!)}`,
-            ratio: late(event.ratio),
+            time: at + event.time,
           };
         },
       ),

@@ -113,7 +113,7 @@ export function locomotionCase(
     const body: IAutoMovieMotionHumanBody = bodies[i]!;
     const segment: IAutoMovieMotionHumanSegment = segments[i]!;
     function at(event: IAutoMovieMotionEvent): number {
-      return segment.offset + event.ratio * segment.motion.end;
+      return segment.offset + event.time;
     }
     const stances = segment.motion.contacts.map((c) => ({
       part: c.part,
@@ -462,12 +462,12 @@ function walkingEvents(
       ...releases.map(
         (ratio: number, index: number): IAutoMovieMotionEvent => ({
           name: `${side}ToeOff${index + 1}`,
-          ratio,
+          time: ratio * motion.end,
         }),
       ),
     );
   }
-  return [...motion.events, ...toeOffs].sort((a, b): number => a.ratio - b.ratio);
+  return [...motion.events, ...toeOffs].sort((a, b): number => a.time - b.time);
 }
 
 /*
