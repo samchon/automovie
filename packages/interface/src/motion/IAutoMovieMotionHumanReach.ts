@@ -705,7 +705,7 @@ export namespace IAutoMovieMotionHumanReach {
     /** The end of the independent material solve, in film seconds from zero. */
     end: number;
 
-    /** The cuff and closed fabric around the common palm chamber. */
+    /** The cuff, palm chamber and optional individual finger stalls. */
     glove: IThreadGlove;
 
     /** The trouser course belongs to the trouser variant. */
@@ -715,14 +715,40 @@ export namespace IAutoMovieMotionHumanReach {
     sock?: never;
   }
 
-  /** The material around a glove's named cuff and common palm chamber. */
+  /** The material around a glove's named cuff and palm chamber. */
   export interface IThreadGlove {
     /**
      * The indexed particles in packed world metres at film seconds, from
      * `Performance.soft`. The cuff includes a material point held by another
-     * performer. The solve is independent of the wearer.
+     * performer. The solve is independent of the wearer and interpolates
+     * linearly between the cloth solver's fixed-step film times.
      */
     particles: (t: number) => readonly number[];
+
+    /**
+     * The five interior entrance loops, in the indexed cloth's particle order.
+     * Each loop is wound along the faces on its finger's side of the opening.
+     * The passage keeps all five distal solids in their own stalls from `clear`.
+     */
+    stalls?: IThreadGloveStalls;
+  }
+
+  /** Loops separating each finger's closed-ended stall from the palm chamber. */
+  export interface IThreadGloveStalls {
+    /** The thumb's oriented entrance loop. */
+    thumb: readonly number[];
+
+    /** The index finger's oriented entrance loop. */
+    index: readonly number[];
+
+    /** The middle finger's oriented entrance loop. */
+    middle: readonly number[];
+
+    /** The ring finger's oriented entrance loop. */
+    ring: readonly number[];
+
+    /** The little finger's oriented entrance loop. */
+    little: readonly number[];
   }
 
   /** The approach clock and prepared cloth of a separately held sock. */

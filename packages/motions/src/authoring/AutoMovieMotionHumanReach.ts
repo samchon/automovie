@@ -448,7 +448,10 @@ export namespace AutoMovieMotionHumanReach {
    * An indexed glove held by another performer uses `material.glove` from
    * `Performance.soft`. From a standing entry with both feet planted, a
    * free hand aligns outside the cuff at `ready`, crosses with its palm at
-   * `opening`, and lies inside the common chamber at `clear`.
+   * `opening`, and lies inside the palm chamber at `clear`. Supply the
+   * individual `stalls` when the five fingertips must enter their own closed
+   * passages. Each oriented loop selects its own cloth wall. Keep the
+   * wearer's base and the other joint tracks stationary during this fit.
    * An indexed sock held by another performer uses `material.sock` from the
    * earlier `Performance.soft` solve. The stationary seated wearer reaches the
    * cuff toe-first at `opening` and keeps the full foot inside the fabric from
@@ -459,7 +462,6 @@ export namespace AutoMovieMotionHumanReach {
    * @returns The limb and grip tracks, custody changes and passage events.
    * @throws {AutoMovieMotionHumanRefusal} For incompatible garment sites,
    *   entry custody or support, unreachable targets, or an unordered clock.
-   * @todo Individual glove stalls need passage geometry.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Explains the phases, garment sites and film clock for rigid and material sleeves.
    * @evidence contracts/development/implementation.md#principled-implementation Fits the arm at the passage cues and bounds radial clearance across adjacent material observations.

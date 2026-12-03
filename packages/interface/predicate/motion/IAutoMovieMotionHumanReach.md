@@ -80,21 +80,35 @@ The glove, sleeve and trouser input branches each select a separate preparation.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The shared thread input already names the limb, glove, cuff and crossing cues. The glove variant adds only the time span and reader of the prior cloth solve.
+The shared thread input already names the limb, glove, cuff and crossing cues. The glove variant adds the time span and material of the prior cloth solve.
 
 # src/motion/IAutoMovieMotionHumanReach.ts#IAutoMovieMotionHumanReach.IThreadGlove
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-`particles` reads the prepared glove in indexed particle order as packed world metres at film seconds.
+`particles` reads the prepared glove in indexed particle order as packed world metres at film seconds. It interpolates linearly between fixed-step film times. `stalls` selects five individual finger passages when the author needs them.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The named cuff lies on the same indexed shell as the common hand chamber. Preparation requires one connected shell with one open rim, an independently held cuff point and room for the posed hand.
+The named cuff lies on the same indexed shell as the palm chamber. Preparation requires one connected shell with one open rim, an independently held cuff point and room for the posed hand. An oriented interior loop selects the patch of a named stall without describing a second mesh.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The published `Performance.soft` reader supplies the cuff and chamber together. The caller need not manufacture a second rim reader or specify hand dimensions.
+The published `Performance.soft` reader supplies the cuff, chamber and stalls together. The optional loops identify only the particle indices that separate the chambers. The body supplies its own dimensions and digit solids.
+
+# src/motion/IAutoMovieMotionHumanReach.ts#IAutoMovieMotionHumanReach.IThreadGloveStalls
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Each finger has an entrance loop of particle indices, wound along the enclosed stall's faces. The distal solid is in that stall from the clear cue.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A named record pairs each anatomical digit with exactly one loop for either hand. The loop separates a closed-ended patch of the glove's original cloth rather than specifying new geometry.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The record supplies only the topology needed to associate the fitted body with the existing cloth. Depth, interior and clearance are derived in preparation from the prior material positions.
 
 # src/motion/IAutoMovieMotionHumanReach.ts#IAutoMovieMotionHumanReach.IThreadSockMaterial
 
