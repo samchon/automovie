@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanBaseSwum,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSwimImmersed,
 } from "@automovie/interface";
 
 import {
@@ -14,6 +16,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../authoring";
 import { AutoMovieMotionHumanRefusal } from "../law";
+import { AutoMovieMotionHumanWater } from "../perform/AutoMovieMotionHumanWater";
 
 /** Switch surface techniques after the completed stroke. */
 const BUTTERFLY_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
@@ -21,8 +24,44 @@ const BUTTERFLY_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
     rows: [{ target: "swim", window: "fromRelax", blend: "smooth" }],
   });
 
-/** Surface swimming action templates. */
+/** Action templates for swimming on a declared water plane. */
 export namespace AutoMovieMotionHumanSwimming {
+  /**
+   * Float, glide head first or perform one breaststroke in still water.
+   *
+   * Enter immersed with both hands free. The passive act emits `afloat` at
+   * zero. The breaststroke emits `stroke1` at zero and `relax` at the authored
+   * end. The swimmer remains immersed without a rigid support. The duration
+   * is fixed and skill, seed and tempo leave these events unchanged.
+   *
+   * @param context The swimmer and selected act, with its water and duration.
+   * @returns The immersed motion on the `swim` family clock.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanWater.prepareImmersed}.
+   */
+  export function immersed(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
+  ): IAutoMovieMotionHumanPrepared {
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanWater.prepareImmersed(context);
+    const phases: IAutoMovieMotionHumanPhases<"start" | "immersed" | "end"> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          {
+            name: "immersed",
+            length: context.params.duration,
+            fixed: true,
+            event: false,
+          },
+        ],
+      });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [],
+      family: "swim",
+    });
+  }
+
   /** A butterfly bout at the measured V50 cadence. */
   export interface IButterfly {
     /** The world height of the water plane, in metres. */

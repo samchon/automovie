@@ -1,12 +1,16 @@
 import type {
   IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSwimImmersed,
   IAutoMovieMotionHumanWater,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanWater } from "./internal/HumanWater";
+import { prepareImmersedSwim } from "./internal/prepareImmersedSwim";
 
 /**
  * Prepare buoyancy, drag, float height and stroke travel in still water.
@@ -18,6 +22,28 @@ import { HumanWater } from "./internal/HumanWater";
  * @see https://github.com/jrouwe/JoltPhysics/blob/7f019b736a52c6ab2585583d588308cd50615292/Jolt/Physics/Collision/Shape/SphereShape.cpp#L166
  */
 export namespace AutoMovieMotionHumanWater {
+  /**
+   * Prepare a swimmer's trim and travel from the first immersed shape.
+   *
+   * A supine swimmer holds the first shape and coasts head first under
+   * quadratic drag. A prone breaststroke starts from rest and moves along
+   * the entry heading at fixed trim. Limb drag is integrated during
+   * preparation. Water entry, free heave, rotation and added mass require a
+   * separate action or model.
+   *
+   * @param context The immersed swimmer, still water, duration and chosen act.
+   * @returns A base with no rigid supports and cues on the action's clock.
+   * @throws {AutoMovieMotionHumanRefusal} For a dry entry, a busy hand, a
+   *   nonpositive duration or density, an invalid speed or a body its water
+   *   cannot support.
+   * @see https://doi.org/10.1299/jfst.2.56 Nakashima et al. (2007), section 2.
+   */
+  export function prepareImmersed(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareImmersedSwim(context);
+  }
+
   /**
    * Prepare a force reader for a posed body moving at one velocity.
    *
