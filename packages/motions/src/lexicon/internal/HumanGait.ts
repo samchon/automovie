@@ -6,9 +6,7 @@ import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanLexiconParams,
-  IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,14 +15,7 @@ import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
 import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
 import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
-import {
-  RUN_GAITS,
-  RUN_INTERRUPTS,
-  RUN_NAME,
-  RUN_YIELDS,
-  planRun,
-} from "../../compose/locomotion/run";
-import { planWalk } from "../../compose/locomotion/planWalk";
+import { RUN_GAITS } from "../../compose/locomotion/run";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
@@ -46,25 +37,8 @@ import {
 } from "../../compose/locomotion/walkStation";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
-
-/*
- * The walk and the run as the actions the named rows are rows of: each one's
- * name, cancel table, yields and plan.
- */
-export const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParams> =
-  {
-    name: "walk",
-    interrupts: walkCuts,
-    yields: WALK_YIELDS,
-    plan: planWalk,
-  };
-export const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> =
-  {
-    name: RUN_NAME,
-    interrupts: RUN_INTERRUPTS,
-    yields: RUN_YIELDS,
-    plan: planRun,
-  };
+import { walk } from "./walk";
+import { run } from "./run";
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -484,7 +458,6 @@ type MOODSEntryItem = "sad" | "proud";
  * The record of `IDOUBLEItem`'s site.
  */
 type IDOUBLEItem = { cadence: number; step: number };
-
 
 /*
  * The record of `ISNEAKItem`'s site.

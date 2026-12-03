@@ -23,10 +23,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanLungeChange } from "./HumanLungeChange";
 import { HumanLungeHands } from "./HumanLungeHands";
 import { HumanLungePivot } from "./HumanLungePivot";
-import {
-  HumanLungeStance,
-  prepareHumanLungeStance,
-} from "./HumanLungeStance";
+import { HumanLungeStance } from "./HumanLungeStance";
+import { prepareHumanLungeStance } from "./prepareHumanLungeStance";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
@@ -240,8 +238,6 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     on,
     whip,
   );
-  const onShare: number = transition / duration;
-  const offShare: number = 1 - onShare;
   const events: IAutoMovieMotionEvent[] = [
     { name: "lineOn", time: transition },
     { name: "lineOff", time: duration - transition },

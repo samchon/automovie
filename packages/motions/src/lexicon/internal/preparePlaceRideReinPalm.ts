@@ -8,6 +8,7 @@ import type {
 
 import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import type { IPreparedRideReinPalm } from "./IPreparedRideReinPalm";
 
 /*
  * Seat a wrist-relative palm frame on a line's skin. The hand faces against the
@@ -50,14 +51,4 @@ export function preparePlaceRideReinPalm(
           );
     return place(point, rotation);
   }
-}
-
-/* The hand's fixed palm frame and its placement on a live grip. */
-export interface IPreparedRideReinPalm {
-  readonly frame: IAutoMovieMotionHumanHand.IFrame;
-  wrist(
-    grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    fingers: IAutoMovieVector3,
-    cross?: number,
-  ): IAutoMovieMotionHumanHand.IWrist;
 }

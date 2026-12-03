@@ -6,13 +6,7 @@ export namespace HumanTendHorseData {
    * surface.
    */
   export function gripped(task: IAutoMovieMotionHumanTendHorse.Task): boolean {
-    switch (task) {
-      case "lead":
-      case "hoof":
-        return true;
-      default:
-        return false;
-    }
+    return task === "lead" || task === "hoof";
   }
 
   /*
