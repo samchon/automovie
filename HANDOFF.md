@@ -1,6 +1,83 @@
 # Production readiness handoff
 
-Continue campaign #4329 in draft PR #4331 on `campaign/production-readiness`. The commit containing this handoff preserves the remaining local changes. Its integrated build, installation and test results need verification.
+Continue campaign #4329 from the checkpoint recorded in [#4650](https://github.com/samchon/automovie/issues/4650). Use the master merge commit once [PR #4331](https://github.com/samchon/automovie/pull/4331) lands. Carry unfinished work in a new pull request.
+
+## December 3 checkpoint
+
+Feature edits stopped at 12:50 KST. The user authorized merging after the local type check passes and the remote CI state is recorded. Package lint and test shard failures can carry to the next pull request. Publication of 0.5.0 remains deferred until the full campaign is verified.
+
+- The previous head `40279a63a` failed build on 13 interface declaration gates.
+- The next head `a9b307ca5` failed build on one weapon-tracking declaration.
+- Both `a9b307ca5` shards stopped before cases at Engine compiler lint.
+- The Engine log contains 112 duplicate-import and 35 declaration-name errors.
+- Four equality and one literal-assertion errors also appear in that log.
+- This checkpoint addresses the reported imports, equality and literal style.
+- Keep the declaration-name diagnostics and their actual consumers in scope.
+- On `40279a63a`, shard 0 did not bundle. Shard 1 passed 1,412 of 1,445.
+- The old structural checks reported 937 wrappers and 294 sampling violations.
+- Preserve those checks. Separate actual read-time work from static candidates.
+- A focused pre-cutoff pool passed member functions and void preparation.
+- The 156 primitive and 97 template leaves were routed by feature family.
+- Some leaves have source or a fixture only. Reconcile each on the new branch.
+- The final local type watch cycle completed with zero diagnostics.
+- Read the exact merged checkpoint's CI state in #4650 and PR #4331.
+- Keep the scoped formatter changes. The root formatter was stopped after it
+  touched unrelated paths, and those formatter-only changes were removed.
+
+Use the [build log at `a9b307ca5`](https://github.com/samchon/automovie/actions/runs/47029624494/job/143990971984), the [two-shard run at that head](https://github.com/samchon/automovie/actions/runs/47029624725), and the [last completed runtime shard](https://github.com/samchon/automovie/actions/runs/47025697882/job/143977925804) to recover the exact diagnostics and cases.
+
+### Reproduced behavior to carry
+
+- Moving turn passes with incoming displayed hips anchored through the blend.
+- Catch passes its 10 mm audit after adding the signed own-body depth witness.
+- The catch fix certifies prepared waypoint depths. Keep interval proof open.
+- The tree ascent now admits its folded bridge. Reverse descent still fails.
+- Its original descent misses `bear1` with the right foot by 241.6 mm.
+- Reversing group order instead failed the left hand at `bear2` by 328.0 mm.
+- Old elbow contact still misses by 482.2 mm. New tracking passed separately.
+- Timed Meeting follow still exceeds wrist reach by about 6.6 mm at 1.144 s.
+- Direct Meeting link passes after binding its actual terminal gait second.
+- Stride ball now follows the hand at pickup. The world-aim assertion fails.
+- Set-down restores displayed feet and reaches the later two-dice obstacle.
+- Its right index probe enters `bench:top` by 2.1 mm at about 0.227 s.
+- The final focused pose and locomotion run passed 11 of 12 cases.
+- Pose now reaches a failing skill-dependent result and report assertion.
+- Its support, cycle, Reach keep and both Legged contact cases passed.
+- Guard-step still reports glove/head contact, foot slip and flexion faults.
+- Foot bounce/slide now reaches a separate arm pace refusal at 2.833 s minimum.
+- Shuffle has a 1.602 mm left ankle error at 0.2 s. Keep the original witness.
+- Capture reports its infinite-horizon bound. Test short-window refusal apart.
+- Ledge shimmy needs an admitted dual-grip pose at the 0.375 s `leadGrip` key.
+- Wardrobe loop staging is preserved in `146486dd5` and deferred from this PR.
+- To restore it, reapply the `IAutoMovieMotionHumanPlaceOverHead.IReach` input.
+  Use the union in `AutoMovieMotionHumanReach.overHead` and its type import.
+- The admitted loop refused overhead clearance after the placed grip passed.
+- Keep yielding garment aperture and grip fitting in their owning commands.
+- Cargo custody deflection, grouped contact and other removed stubs are open.
+- Genuine unimplemented declarations and their public checks go in the next PR.
+
+### DEV article audit handoff
+
+All eight scopes were rechecked by Codex owners against the current sources. Findings below are source observations unless a cited case measured them. The [DEV article](https://dev.to/samchon/claude-code-sabotage-my-engine-ran-300x-slower-every-motion-ballooned-to-2000-lines-and-the-44an) supplies the audit criteria.
+
+1. Engine. `compilePerformShotPracticalLights` builds full flames for area.
+   Separate true live values from fixed geometry and count generated cells.
+2. Human core. `HumanLimbPair` still mirrors, sorts and serializes some reads.
+   Preserve arbitrary-input comparison and constrain the prepared fast path.
+   Check repeated opening-track reads in `fitHumanSegment` and composition.
+3. Templates. Catalog reachable public owners separately from old law rows.
+   Verify which of the remaining 97 leaves still compute their own mechanics.
+4. Render. `readCollisionMesh` can CPU-pose vertices before a vertex budget.
+   Share center placement and bound swept pair enumeration, including rejects.
+5. Physics. Drag bake now prepares its finite horizon once. Its case passed.
+   The old bake read derivatives 1,597,847 times against a reference of 8,211.
+   Cord still visits all nonneighbor pairs. Cloth grips replay prefix steps.
+6. Solvers. Arm material checks share a spline, but FK repeats per witness.
+   Review sparse numeric retries, timing-knot refinement and digit fit binding.
+7. Vehicles. Ackermann spins share nodes. Tracks and the pedal chain repeat.
+   Vehicle GroundFit repeats setup and constrained leg playback can run FABRIK.
+8. Render depth. Shared camera identity has unit coverage. Native r187 texture
+   retention, guide-pass diagnostics, cyclic collision bounds and parity remain.
 
 ## Resume instructions
 
@@ -58,19 +135,20 @@ Continue campaign #4329 in draft PR #4331 on `campaign/production-readiness`. Th
 - Preserve unique old coverage when removing obsolete tests or migrating APIs.
 - Review shared assembly and old and new public features across the whole PR.
 - Verify build, production install, both test shards and review on one head.
-- Keep #4331 in draft until those gates pass. Publish 0.5.0 only after merge.
-- Use the repository's `pnpm release` workflow for that publication.
+- Apply the December 3 merge instruction to #4331 only.
+- Validate the follow-up on one revision before considering a release.
+- Leave `pnpm release` and version changes for the maintainer's release order.
 
 ## Open work in priority order
 
-1. Obtain a complete test watch for the new checkpoint. The last stable prior run reported 34 errors across nine legacy fixtures. A scoped interface check reported 13 unresolved TS12761 declarations. Migrate stale readers with their owning prepared contracts. Resolve missing SDK behavior before removing TODO markers.
-2. Fix the current reproduced regressions at their producers. Keep all current tolerances.
-   - Paired catch. Left forearm penetrates the spine 19.57 mm at 1.750 s.
-   - Catch contact is 1.650773763 s. The display audit limit remains 10 mm.
-   - Compare own-spine signed depth with both planner probe directions.
-   - Tree ascent. Left hand misses by 50.6 mm at `bear6` against a 10 mm limit.
-   - Keep the tree miss distinct from the passing ladder grips and descent.
-   - Travelling turn. Verify the expected flat single-foot state at entry.
+1. Run one type watch and reconcile the first build and test CI failures.
+   - The nine legacy fixture files and their 34 errors belonged to `40279a63a`.
+   - Preserve the moved tests' independent behavior when fixing owners.
+   - Keep supported declarations truthful. Realize promises before publishing.
+2. Fix the reproduced remaining cases at their owning producers.
+   - Use the two-shard and local measurements above. Preserve their tolerances.
+   - Keep the ladder, tree ascent and reverse descent checks independent.
+   - Verify elbow contact, repeated-dice set-down and the stride aim separately.
 3. Validate the following locally passing candidates together on the exact checkpoint. Preserve their public readers, fixture assertions and package exports.
    - Feet-first immersion, moving butterfly and one-foot Flight support.
    - Motorcycle thigh and peg support, turning button, chord and strum.
