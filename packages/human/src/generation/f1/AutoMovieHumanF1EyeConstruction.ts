@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineEnvelope,
   AutoMovieEngineSolidBlend,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewSection,
@@ -14,12 +15,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanEyeGlobe } from "../AutoMovieHumanEyeGlobe";
+import { AutoMovieHumanEyelid } from "../AutoMovieHumanEyelid";
+import { AutoMovieHumanF1FacePriors } from "../AutoMovieHumanF1FacePriors";
 import { AutoMovieHumanHeadMath } from "../AutoMovieHumanHeadMath";
 import { AutoMovieHumanSegmentFrame as Frame } from "../AutoMovieHumanSegmentFrame";
 
 /** F1's orbital cuts and independent globes. */
 export namespace AutoMovieHumanF1EyeConstruction {
-  /** Cut one continuous opening and pocket per eye. */
+  /** Open the fissures in F1's fitted face and carve their orbital pockets. */
   export function cut(
     placed: IAutoMovieHumanF1.IAssembly,
     host: IAutoMovieConstructionNode,
@@ -27,20 +30,13 @@ export namespace AutoMovieHumanF1EyeConstruction {
     sources: Map<string, IAutoMovieViewPart>,
   ): IAutoMovieConstructionNode {
     const eye: IAutoMovieHumanSegmentFrame = frame(placed);
-    const inner: number = -Frame.dot(
-      Frame.sub(placed.point("endocanthion"), eye.origin),
-      eye.axes[2],
-    );
-    const outer: number = Frame.dot(
-      Frame.sub(placed.point("exocanthion"), eye.origin),
-      eye.axes[2],
-    );
+    const inner: Vec = Frame.toLocal(eye, placed.point("endocanthion"));
+    const outer: Vec = Frame.toLocal(eye, placed.point("exocanthion"));
     const shape: Section[] = orbitalSections(inner, outer);
-    const origin: Vec = seat(eye);
     let root: IAutoMovieConstructionNode = host;
     for (const side of [1, -1] as const) {
       const pocket: string = side === 1 ? "eye.pocket" : "eye.pocket.mirror";
-      sources.set(pocket, loft(pocket, eye, origin, side, shape));
+      sources.set(pocket, loft(pocket, eye, eye.origin, side, shape));
       root = subtract(root, hostFace, pocket);
     }
     return root;
@@ -51,7 +47,7 @@ export namespace AutoMovieHumanF1EyeConstruction {
     placed: IAutoMovieHumanF1.IAssembly,
   ): IAutoMovieViewPart[] {
     const eye: IAutoMovieHumanSegmentFrame = frame(placed);
-    const origin: Vec = seat(eye);
+    const origin: Vec = eye.origin;
     const head: IAutoMovieHumanSegmentFrame | undefined =
       placed.frames.get("head");
     if (head === undefined)
@@ -102,27 +98,54 @@ interface Section {
     medialUpper: number,
     medialLower: number,
   ];
+  contacts?: [
+    upperLateral: number,
+    lowerLateral: number,
+    lateralHeight: number,
+    medialHeight: number,
+  ];
 }
 
-// Mean transverse extent of the two independent Aera LOD0 globes, mm.
-const GLOBE_DIAMETER_MM: number = 27.060943841934204;
+// Transverse bounding extent of F1's positive-side globe in the head frame, mm.
+const GLOBE_DIAMETER_MM: number = 29.955;
 // Topographical transition between the cornea and sclera, in the biometric model.
 const LIMBAL_WIDTH_MM: number = 1.5;
-// F1 estimate from the observed gap under the upper lid.
-const SEAT_ADVANCE_MM: number = 2.1;
 const LOWER_REACH_MM: number = 9.2;
-const UPPER_REACH_MM: number = 4.3;
+// The upper reach seats the rim against the globe on the fitted face wall.
+const UPPER_REACH_MM: number = 2.9;
+// F1 margin apex stations in the canthal frame, measured along its +Z axis.
+const UPPER_APEX_STATION_MM: number = -5;
+const LOWER_APEX_STATION_MM: number = 2;
 const CHAMBER_ALLOWANCE_MM: number = 1;
 const CHAMBER_BLEND_MM: number = 1.6;
 const BORE_SHOULDER = { minimum: 0.045, allowance: 0.035 };
-const LID_RIM_CHORD_M: number = 0.00045;
+const LID_RIM_CHORD_M: number = 0.00032;
 const FISSURE: readonly [station: number, upper: number, span: number][] = [
   [1, 0, 0],
-  [6, 3.5, 0.68],
+  [6, (3.5 / 4.3) * UPPER_REACH_MM, 0.68],
   [8.5, UPPER_REACH_MM, 1],
   [11.5, UPPER_REACH_MM, 1],
   [15, UPPER_REACH_MM, 1],
-  [23, UPPER_REACH_MM, 1],
+  [23, 0.57 * UPPER_REACH_MM, 1],
+  [34, 0, 0],
+];
+// Canthal breadths relative to each landmark, at depths in F1's eye frame.
+const CANTHAL_SPAN: readonly [
+  station: number,
+  medial: number,
+  lateral: number,
+][] = [
+  [1, 0, 0],
+  [5, 0.72, 0.72],
+  [6.567, 1, 1],
+  [8, 0.94, 0.98],
+  [10, 0.84, 0.91],
+  [12, 0.75, 0.83],
+  [14, 0.56, 0.68],
+  [15.5, 0.43, 0.53],
+  [17, 0.25, 0.34],
+  [19, 0.13, 0.15],
+  [23, 0.08, 0.08],
   [34, 0, 0],
 ];
 
@@ -162,78 +185,106 @@ function globeAnterior(
   };
 }
 
-function seat(eye: IAutoMovieHumanSegmentFrame): Vec {
-  return Frame.add(eye.origin, Frame.scale(eye.axes[0], SEAT_ADVANCE_MM));
-}
-
-/* The axial overlap of a corneal opening and its orbital chamber. */
-function orbitalSections(inner: number, outer: number): Section[] {
+function orbitalSections(inner: Vec, outer: Vec): Section[] {
   const chamber: number = GLOBE_DIAMETER_MM / 2 + CHAMBER_ALLOWANCE_MM;
+  const smooth = AutoMovieEngineEnvelope.prepareSmoother();
+  const scale: number =
+    GLOBE_DIAMETER_MM / (2 * AutoMovieHumanEyeGlobe.dimensions.radial);
+  const anterior: (radius: number) => number = globeAnterior(
+    AutoMovieHumanEyeGlobe.derive(),
+  );
+  const contactDepth: number = scale * anterior(UPPER_REACH_MM / scale);
+  const marginDepth: number = AutoMovieHumanF1FacePriors.LID_MARGIN_UPPER_MM;
   const stations: number[] = [
     ...new Set([
       ...FISSURE.map(([station]): number => station),
+      ...CANTHAL_SPAN.map(([station]): number => station),
       ...Array.from({ length: 12 }, (_, i): number => 4 + 1.13 * i),
       ...Array.from(
         { length: 9 },
         (_, i): number => -chamber * Math.cos((Math.PI * i) / 8),
       ),
+      ...Array.from(
+        { length: 9 },
+        (_, i): number => contactDepth + (marginDepth * i) / 8,
+      ),
     ]),
   ].sort((a, b): number => a - b);
   return stations.map((station): Section => {
-    const radius: number =
-      chamber * Math.sqrt(Math.max(0, 1 - (station / chamber) ** 2));
-    const upper: number = aperture(station, 1);
-    const lower: number = (LOWER_REACH_MM * upper) / UPPER_REACH_MM;
-    const scale: number = aperture(station, 2);
-    const lateral: number = outer * scale;
-    const medial: number = inner * scale;
+    const i: number = FISSURE.findIndex(([s]): boolean => s >= station);
+    const mix = (column: 1 | 2): number => {
+      if (i <= 0) return 0;
+      const a = FISSURE[i - 1]!;
+      const b = FISSURE[i]!;
+      return (
+        a[column] + ((b[column] - a[column]) * (station - a[0])) / (b[0] - a[0])
+      );
+    };
+    const radius: number = Math.sqrt(Math.max(0, chamber ** 2 - station ** 2));
+    const opening: number = mix(1);
+    const rim: number = Math.max(
+      0,
+      Math.min(1, (station - contactDepth) / marginDepth),
+    );
+    // The upper margin rolls inward between its contact and its outer edge.
+    const upper: number =
+      opening - AutoMovieHumanEyelid.rule.offset * (4 * rim * (1 - rim)) ** 3;
+    const lower: number = (LOWER_REACH_MM * opening) / UPPER_REACH_MM;
+    const share: number = mix(2);
+    const canthalRow: number = CANTHAL_SPAN.findIndex(
+      ([s]): boolean => s >= station,
+    );
+    const canthal = (column: 1 | 2): number => {
+      if (canthalRow <= 0) return 0;
+      const a = CANTHAL_SPAN[canthalRow - 1]!;
+      const b = CANTHAL_SPAN[canthalRow]!;
+      return (
+        a[column] + ((station - a[0]) * (b[column] - a[column])) / (b[0] - a[0])
+      );
+    };
+    const lateralSpan: number = canthal(2);
+    const medialSpan: number = canthal(1);
+    const lateral: number = outer[2] * lateralSpan;
+    const medial: number = -inner[2] * medialSpan;
+    const span = (reach: number): number =>
+      radius === 0 || reach === 0
+        ? Math.max(radius, reach)
+        : AutoMovieHumanHeadMath.softMax(radius, reach, CHAMBER_BLEND_MM);
+    const contact = (reach: number, place: number, gain: number): number =>
+      place * gain * smooth((reach - radius) / CHAMBER_BLEND_MM);
+    const shoulder = (vertical: number, breadth: number): number => {
+      const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
+      if (!(radius > 0 && vertical > 0 && breadth > 0)) return ellipse;
+      const a: number = span(vertical);
+      const b: number = span(breadth);
+      const diagonal: number = Math.hypot(a, b);
+      const fissure: number = diagonal / Math.hypot(a / vertical, b / breadth);
+      const support: number = (2 * Math.max(radius, fissure)) / diagonal - 1;
+      return Math.min(
+        ellipse,
+        Math.max(BORE_SHOULDER.minimum, support + BORE_SHOULDER.allowance),
+      );
+    };
     return {
       station,
-      upper: roundedReach(radius, upper),
-      lower: roundedReach(radius, lower),
-      lateral: roundedReach(radius, lateral),
-      medial: roundedReach(radius, medial),
+      upper: span(upper),
+      lower: span(lower),
+      lateral: span(lateral),
+      medial: span(medial),
+      contacts: [
+        contact(upper, Math.max(UPPER_APEX_STATION_MM, -0.55 * medial), share),
+        contact(lower, Math.min(LOWER_APEX_STATION_MM, 0.55 * lateral), share),
+        contact(lateral, outer[1], lateralSpan),
+        contact(medial, inner[1], medialSpan),
+      ],
       shoulders: [
-        shoulder(radius, upper, lateral),
-        shoulder(radius, lower, lateral),
-        shoulder(radius, upper, medial),
-        shoulder(radius, lower, medial),
+        shoulder(upper, lateral),
+        shoulder(lower, lateral),
+        shoulder(upper, medial),
+        shoulder(lower, medial),
       ],
     };
   });
-}
-
-function aperture(station: number, column: 1 | 2): number {
-  const i: number = FISSURE.findIndex(([s]): boolean => s >= station);
-  if (i <= 0) return 0;
-  const a = FISSURE[i - 1]!;
-  const b = FISSURE[i]!;
-  return (
-    a[column] + ((b[column] - a[column]) * (station - a[0])) / (b[0] - a[0])
-  );
-}
-
-/* Smooth the larger reach through the 1.6 mm overlap while retaining its cap. */
-function roundedReach(a: number, b: number): number {
-  return a === 0 || b === 0
-    ? Math.max(a, b)
-    : AutoMovieHumanHeadMath.softMax(a, b, CHAMBER_BLEND_MM);
-}
-
-/* Use the chamber and the aperture on the same ray through the box diagonal. */
-function shoulder(radius: number, vertical: number, breadth: number): number {
-  const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
-  if (!(radius > 0 && vertical > 0 && breadth > 0)) return ellipse;
-  const a: number = roundedReach(radius, vertical);
-  const b: number = roundedReach(radius, breadth);
-  const diagonal: number = Math.hypot(a, b);
-  const fissure: number = diagonal / Math.hypot(a / vertical, b / breadth);
-  const support: number = (2 * Math.max(radius, fissure)) / diagonal - 1;
-  // Positive shoulder margin keeps the rounded bore regular at the transition.
-  return Math.min(
-    ellipse,
-    Math.max(BORE_SHOULDER.minimum, support + BORE_SHOULDER.allowance),
-  );
 }
 
 function frame(
@@ -266,15 +317,20 @@ function loft(
     })),
   });
   const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
+  const shoulder: IAutoMovieViewPart.IOutline = outline((): number => ellipse);
   const order: [number, number, number, number] =
     side === 1 ? [1, 0, 2, 3] : [0, 1, 3, 2];
-  const departures =
-    shape[0]!.shoulders === undefined
+  const touches:
+    | IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>
+    | undefined =
+    shape[0]!.contacts === undefined
       ? undefined
-      : (order.map(
-          (quarter): IAutoMovieViewPart.IOutline =>
-            outline((row): number => row.shoulders![quarter]! - ellipse),
-        ) as IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>);
+      : [
+          outline((row): number => row.contacts![side === 1 ? 1 : 0]),
+          outline((row): number => -side * row.contacts![2]),
+          outline((row): number => row.contacts![side === 1 ? 0 : 1]),
+          outline((row): number => -side * row.contacts![3]),
+        ];
   return {
     name,
     axis: AutoMovieEngineViewAxis.straight(
@@ -295,11 +351,16 @@ function loft(
       positive: outline((row): number => row.lateral),
       negative: outline((row): number => -row.medial),
     },
-    fullness: {
-      kind: "shoulder",
-      shoulder: outline((): number => ellipse),
-      ...(departures === undefined ? {} : { departures }),
-    },
+    fullness:
+      touches === undefined
+        ? { kind: "shoulder", shoulder }
+        : {
+            kind: "top",
+            shoulders: order.map((quarter): IAutoMovieViewPart.IOutline =>
+              outline((row): number => row.shoulders![quarter]!),
+            ) as IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>,
+            touch: touches,
+          },
     pole: "both",
     order: 32,
     samples: 128,
