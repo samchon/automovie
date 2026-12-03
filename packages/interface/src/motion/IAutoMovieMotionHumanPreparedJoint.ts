@@ -17,6 +17,9 @@ export interface IAutoMovieMotionHumanPreparedJoint
   /** Whether they replace the angles beneath or add to them. */
   blend: "replace" | "add";
 
+  /** Whether the track supplies the entered pose beneath the action's parts. */
+  entered?: true;
+
   /** Whether it is a transition's decaying offset; false when absent. */
   transition?: boolean;
 }

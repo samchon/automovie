@@ -234,8 +234,8 @@ export namespace AutoMovieMotionHumanBase {
           rotation: [{ type: "stop", time: 0, value: root.rotation }],
         }),
         ...pose.joints.map(
-          (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint =>
-            prepareHumanJointTrack({
+          (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint => ({
+            ...prepareHumanJointTrack({
               start: 0,
               end,
               bone: joint.bone,
@@ -252,6 +252,8 @@ export namespace AutoMovieMotionHumanBase {
               ],
               blend: "replace",
             }),
+            entered: true,
+          }),
         ),
       ],
       contacts: context.entry.supports.map(
