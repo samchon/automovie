@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -55,6 +56,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
 import { mapHumanActionPlan } from "../prepared/mapHumanActionPlan";
+import { StationarySeatAdmission } from "./StationarySeatAdmission";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -118,6 +120,8 @@ export namespace HumanSeating {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
     timing?: IAutoMovieMotionHumanBase.ISeatClock,
   ): IAutoMovieMotionHumanActionPlan {
+    const admission: ReturnType<typeof StationarySeatAdmission.take> =
+      StationarySeatAdmission.take(context.handover);
     const body: IAutoMovieMotionHumanBody = context.body;
     const seat: IAutoMovieMotionHumanSeated.ISeat = context.params.seat;
     // The seat's height is measured from the floor the feet stand on, a
@@ -395,6 +399,11 @@ export namespace HumanSeating {
     }
     const lowered: (t: number, back: number) => IAutoMovieMotionHumanPosture =
       lower(final).prepare(goal);
+    const rests: StationarySeatAdmission.IInputs["armrests"] = {
+      yaw: seat.yaw,
+      left: seat.armrests?.left,
+      right: seat.armrests?.right,
+    };
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       {
         part: "leftFoot",
@@ -444,7 +453,7 @@ export namespace HumanSeating {
 
     // Each hand that has an armrest bears on it from contact, with the seat.
     for (const side of ["left", "right"] as const)
-      if (seat.armrests?.[side] !== undefined)
+      if (rests[side] !== undefined)
         contacts.push({
           part: `${side}Hand`,
           kind: "plant",
@@ -469,7 +478,7 @@ export namespace HumanSeating {
       seat,
     };
     function unbraced(side: AutoMovieHumanSide): boolean {
-      return seat.armrests?.[side] === undefined;
+      return rests[side] === undefined;
     }
     const optionalThighs: boolean = unbraced("left") || unbraced("right");
     const hands: ReturnType<typeof prepareSitHands> = prepareSitHands(body);
@@ -515,9 +524,11 @@ export namespace HumanSeating {
     // an armrest is brought onto it as the seat takes the body, where the
     // lowered shoulder is nearest it; a hand with none hangs while the thighs come up under it and
     // is laid on its thigh from contact to seated.
+    const { root: palmRoot, limbs: _limbs, ...palm }: IAutoMovieMotionHumanPosture =
+      context.entry.posture;
     const palms: ReturnType<typeof prepareSeatedPalms> | undefined =
       optionalThighs
-        ? prepareSeatedPalms(body, context.entry.posture)
+        ? prepareSeatedPalms(body, { ...palm, root: palmRoot, limbs: {} })
         : undefined;
 
     // Both thigh goals read their own shoulder and leg from the same prefix.
@@ -529,15 +540,17 @@ export namespace HumanSeating {
     let thighSample: IThighSample | undefined;
 
     function armrest(side: AutoMovieHumanSide): ArmGoal | undefined {
-      const point: IAutoMovieVector3 | undefined = seat.armrests?.[side];
+      const point: IAutoMovieVector3 | undefined = rests[side];
       return point === undefined
         ? undefined
-        : seatedHands.prepareArmrest(body, side, point, seat.yaw);
+        : seatedHands.prepareArmrest(body, side, point, rests.yaw);
     }
     function arm(
       side: AutoMovieHumanSide,
       together: IAutoMovieMotionHumanArmPlanned.ITogether,
       readHangingBase?: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
+      played?: IAutoMovieMotionHumanArmTrajectory.Played,
+      retain?: (played: IAutoMovieMotionHumanArmTrajectory.Played) => void,
     ): IAutoMovieMotionHumanPrimitive {
       const rest: ArmGoal | undefined = armrests[side];
       const free: boolean = readHangingBase !== undefined && rest === undefined;
@@ -596,17 +609,23 @@ export namespace HumanSeating {
           };
         };
       }
-      return humanArmCarryCarried({
-        body,
-        side,
-        start: 0,
-        end: duration,
-        rest: enteredArms[side],
-        weight: progress,
-        goal,
-        span,
-        together,
-      });
+      return humanArmCarryCarried(
+        {
+          body,
+          side,
+          start: 0,
+          end: duration,
+          rest: enteredArms[side],
+          weight: progress,
+          goal,
+          span,
+          together,
+        },
+        undefined,
+        undefined,
+        played === undefined ? undefined : () => played,
+        retain,
+      );
     }
 
     const { clock, window, travel }: ReturnType<typeof prepareSitBalance> =
@@ -625,13 +644,13 @@ export namespace HumanSeating {
 
     // The legs planned once over the sit, and when each hand leaves its hang
     // and rests on the thighs they place (`sitHandSpans`).
+    const entryPose: IAutoMoviePose = context.entry.pose;
     const spans: sitHandSpans.ISpans = prepareSitHandSpans({
       body,
       lowered: (t: number): IAutoMovieMotionHumanPosture =>
         lowered(t, travel(t)),
-      entry: context.entry.pose,
-      armrest: (side: AutoMovieHumanSide): boolean =>
-        seat.armrests?.[side] !== undefined,
+      entry: entryPose,
+      armrest: (side: AutoMovieHumanSide): boolean => !unbraced(side),
       contact,
       descent,
       duration,
@@ -644,10 +663,55 @@ export namespace HumanSeating {
     const enteredArms: Readonly<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
     > = {
-      left: prepareHumanArmAnglesAngles("left")(context.entry.pose),
-      right: prepareHumanArmAnglesAngles("right")(context.entry.pose),
+      left: prepareHumanArmAnglesAngles("left")(entryPose),
+      right: prepareHumanArmAnglesAngles("right")(entryPose),
     };
-    function compose(hanging: boolean): IAutoMovieMotionHumanActionPlan {
+    const supports: IAutoMovieMotionHumanContactWindow["support"][] = contacts.map(
+      ({ support }: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow["support"] =>
+        support,
+    );
+    const stage: ReturnType<NonNullable<typeof admission>> =
+      admission !== undefined &&
+      context.carrier === undefined &&
+      context.stops === undefined &&
+      seat.carrier === undefined &&
+      adjusted === undefined &&
+      window === null &&
+      supports.every(
+        (
+          support: IAutoMovieMotionHumanContactWindow["support"],
+        ): support is StationarySeatAdmission.IInputs["supports"][number] =>
+          support?.kind === "ground",
+      )
+        ? admission(body, {
+            clock: {
+              descent,
+              contact,
+              duration,
+              stretches: timing === undefined,
+              tempo: context.tempo,
+            },
+            lowering: {
+              start,
+              goal,
+              feet,
+              crossing,
+              crossed,
+              yaw: yaw0,
+              turn,
+              peak,
+              final,
+            },
+            supports,
+            armrests: rests,
+            pose: entryPose,
+            palm,
+          })
+        : undefined;
+    function compose(
+      hanging: boolean,
+      replay?: StationarySeatAdmission.IPath["arms"],
+    ): IAutoMovieMotionHumanActionPlan {
       const together: IAutoMovieMotionHumanArmPlanned.ITogether =
         humanArmPlannedTogether(
           context.handover,
@@ -658,15 +722,33 @@ export namespace HumanSeating {
       // Both tests can start from the same resolved pose of that prefix.
       const readHangingBase: ReturnType<typeof prepareHangingBase> | undefined =
         hanging ? prepareHangingBase() : undefined;
-      return composeMotionHumanAction({
+      const paths: Partial<
+        Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played>
+      > = {};
+      function retain(
+        side: AutoMovieHumanSide,
+      ): ((played: IAutoMovieMotionHumanArmTrajectory.Played) => void) | undefined {
+        if (stage === undefined || replay !== undefined) return undefined;
+        return (played: IAutoMovieMotionHumanArmTrajectory.Played): void => {
+          paths[side] = played;
+        };
+      }
+      const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
         base: lowering(hanging),
         clock,
         primitives: [
-          arm("left", together, readHangingBase),
-          arm("right", together, readHangingBase),
+          arm("left", together, readHangingBase, replay?.left, retain("left")),
+          arm("right", together, readHangingBase, replay?.right, retain("right")),
         ],
         contact: "seatContact",
       });
+      if (replay !== undefined) stage?.remember({ hanging, arms: replay });
+      else if (paths.left !== undefined && paths.right !== undefined)
+        stage?.remember({
+          hanging,
+          arms: { left: paths.left, right: paths.right },
+        });
+      return plan;
     }
 
     function prepareHangingBase(): (
@@ -683,7 +765,13 @@ export namespace HumanSeating {
     }
     let composed: IAutoMovieMotionHumanActionPlan;
     try {
-      composed = compose(false);
+      const earlier: StationarySeatAdmission.IPath | undefined = stage?.earlier;
+      // The optional attempt reserved a group before the hanging path did.
+      if (earlier?.hanging === true) context.handover!.next();
+      composed =
+        earlier === undefined
+          ? compose(false)
+          : compose(earlier.hanging, earlier.arms);
     } catch (error: unknown) {
       if (
         !(error instanceof AutoMovieMotionHumanRefusal) ||

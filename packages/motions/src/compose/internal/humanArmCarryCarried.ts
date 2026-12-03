@@ -55,6 +55,7 @@ import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
  * (`humanArmFollowFollower`).
  * Parameter props: The carry.
  * Parameter preplay: The solve on a prefix already prepared by the caller.
+ * Parameter retain: Receive the solved path when the staged arm binds it.
  * Returns: The primitive, on the arm's channel.
  * When a planned arm has no trajectory that meets its
  * constraints, when its action is composed.
@@ -68,6 +69,7 @@ export function humanArmCarryCarried(
   preplay?: (
     carry: IAutoMovieMotionHumanArmCarry.ICarry,
   ) => IAutoMovieMotionHumanArmTrajectory.Played,
+  retain?: (played: IAutoMovieMotionHumanArmTrajectory.Played) => void,
 ): IAutoMovieMotionHumanPrimitive {
   const left: boolean = props.side === "left";
   const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
@@ -119,7 +121,18 @@ export function humanArmCarryCarried(
           carry: props,
           ...(span === undefined
             ? {}
-            : { stage: { solve, bind: preparePrimitive } }),
+            : {
+                stage: {
+                  solve,
+                  bind:
+                    retain === undefined
+                      ? preparePrimitive
+                      : (played): IAutoMovieMotionHumanPrimitive => {
+                          retain(played);
+                          return preparePrimitive(played);
+                        },
+                },
+              }),
         };
 
   // A group planned beside solves each member alone, in turn, on the shared
