@@ -16,16 +16,16 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 import { WalkPath } from "./WalkPath";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { prepareWalkHeadingClosing } from "./walkHeading";
-import { WALK_REACH_TWIST } from "./walkReach";
+import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { prepareHumanWalkGround } from "./prepareHumanWalkGround";
+import type { IPlannedWalk } from "./IPlannedWalk";
 
 /*
  * A walk's footfalls along a floor path in whole steps, ending with the feet
@@ -180,21 +180,6 @@ export function planHumanWalk(
       steps,
     },
   };
-}
-
-/*
- * A walk planned.
- */
-export interface IPlannedWalk {
-  /*
-   * Planned.
-   */
-  success: true;
-
-  /*
-   * The footfalls.
-   */
-  plan: IHumanWalkPlan;
 }
 
 /*

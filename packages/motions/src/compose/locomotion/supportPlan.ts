@@ -17,7 +17,6 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
-
 import {
   prepareHumanArmSwing,
   prepareSwingHumanArmTrajectory,
@@ -30,24 +29,21 @@ import { supportBalance } from "./supportBalance";
 import { prepareSupportHeldSocket } from "./prepareSupportHeldSocket";
 import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
 import { supportWindows } from "./supportWindows";
-import {
-  supportTrajectoryCarried,
-  supportTrajectoryBearings,
-  prepareSupportTrajectoryApply,
-  type ISupportTrajectoryTrajectory,
-  type ISupportTrajectoryLeg,
-  type SupportTrajectoryWrite,
-  type ISupportTrajectoryBearings,
-} from "./supportTrajectory";
+import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
+import { supportTrajectoryBearings } from "./supportTrajectoryBearings";
+import { prepareSupportTrajectoryApply } from "./prepareSupportTrajectoryApply";
+import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
+import { type ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
+import { type SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
+import { type ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
-import type {
-  ISupportContactPlaced,
-  SupportContactPlace,
-} from "./supportContact";
-import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import type { ISupportInterval } from "./ISupportInterval";
-import type { SupportHelperFollow, SupportHelperRead } from "./SupportHelperFollow";
+import type { SupportHelperFollow } from "./SupportHelperFollow";
+import type { SupportHelperRead } from "./SupportHelperRead";
+import type { ISupportPlanKey } from "./ISupportPlanKey";
 
 /*
  * Build the plan from solved keys.
@@ -382,45 +378,3 @@ type Transfer = (
   channels: readonly AutoMovieMotionHumanChannel[] | undefined,
   follow: SupportHelperRead | undefined,
 ) => IAutoMovieMotionHumanActionPlan.Read;
-
-/*
- * The support sequence's plan from its solved keys: the contact windows, the
- * overlay channels, the carried interval between every two keys, a staged
- * trajectory's foot writers, the balance request and the prepared playback.
- * `support.plan` solves the keys; this module owns everything after them.
- */
-
-/*
- * A key posture of the plan.
- */
-export interface ISupportPlanKey {
-  /*
-   * The posture, by joint angles alone.
-   */
-  posture: IAutoMovieMotionHumanPosture;
-
-  /*
-   * When it is reached, seconds since the action's start.
-   */
-  time: number;
-
-  /*
-   * Its event's name.
-   */
-  name: string;
-
-  /*
-   * The contacts it rests on.
-   */
-  contacts: readonly ISupportContactPlaced[];
-
-  /*
-   * The contact positions used to form this key's goals.
-   */
-  place: SupportContactPlace;
-
-  /*
-   * The waypoint stretches of the feet that step over the interval before it.
-   */
-  legs: readonly ISupportTrajectoryLeg[];
-}

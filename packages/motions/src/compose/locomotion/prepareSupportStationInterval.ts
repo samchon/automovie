@@ -23,7 +23,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import type { ISupportInterval } from "./ISupportInterval";
-import type { ISupportContactPlaced, SupportContactPlace } from "./supportContact";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { SupportContactPlace } from "./SupportContactPlace";
 
 /*
  * Project a stationary support interval onto the points it keeps. Independent

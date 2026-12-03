@@ -10,12 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { WALK_TICK } from "./WALK_TICK";
-import { prepareWalkFootSwing, type IWalkFootEnd } from "./walkFoot";
-import type {
-  IWalkLocomoteSwingPlaces,
-  IWalkLocomoteSwingsSwing,
-} from "./walkLocomoteSwings";
-import { WALK_STEPS_WIDTH } from "./walkSteps";
+import { prepareWalkFootSwing } from "./prepareWalkFootSwing";
+import { type IWalkFootEnd } from "./IWalkFootEnd";
+import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { WALK_STEPS_WIDTH } from "./WALK_STEPS_WIDTH";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { WALK_LIFT } from "./WALK_LIFT";

@@ -1,5 +1,7 @@
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import type { PrepareSupportLiftTrajectoryExact } from "./PrepareSupportLiftTrajectoryExact";
+import type { IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
 
 /*
  * A support interval's root lift over its share, planned once and read by every
@@ -34,23 +36,4 @@ export function prepareSupportLiftTrajectory(
   return {
     read: (ratio: number): number => trajectory(ratio)[0]!,
   };
-}
-
-/*
- * Companion types of prepareSupportLiftTrajectory.
- */
-
-/*
- * The exact root lift at a share of the interval, metres.
- */
-export type PrepareSupportLiftTrajectoryExact = (ratio: number) => number;
-
-/*
- * A planned lift: its reader.
- */
-export interface IPrepareSupportLiftTrajectoryTrajectory {
-  /*
-   * The lift at a share, metres, read from the prepared knots.
-   */
-  read(ratio: number): number;
 }

@@ -47,22 +47,21 @@ import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import {
-  prepareHumanWalkFootTracks,
-  prepareKeyHumanWalkFoot,
-  WALK_NATIVE_SWING_LIFT,
-  type IHumanWalkBearing,
-  type IHumanWalkFootTracks,
-} from "./keyHumanWalkFoot";
+import { prepareHumanWalkFootTracks } from "./prepareHumanWalkFootTracks";
+import { prepareKeyHumanWalkFoot } from "./prepareKeyHumanWalkFoot";
+import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
+import { type IHumanWalkBearing } from "./IHumanWalkBearing";
+import { type IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import { walkCarriage } from "./walkCarriage";
-import {
-  PREPARE_WALK_REACH_SWING_EASE,
-  prepareWalkReachSwingSaturate,
-} from "./prepareWalkReachSwing";
-import { WALK_REACH_FADE, WALK_REACH_TWIST, walkReachTurn, type IWalkReachGround } from "./walkReach";
-import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
-import { walkRootDistalShare } from "./walkRoot";
+import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
+import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
+import { walkReachTurn } from "./walkReachTurn";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
+import { walkRootDistalShare } from "./walkRootDistalShare";
 
 /**
  * Prepare the tracks and bearing windows of a walk on its planned prints.

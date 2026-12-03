@@ -1,37 +1,20 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkParams,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WALK_FROUDE } from "./WALK_FROUDE";
 import { prepareStand } from "./prepareStand";
-import { runGait } from "./run";
-import { walkWalking } from "./walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
-import { planHumanAction } from "../prepared/planHumanAction";
-import { planHumanGait } from "./planHumanGait";
+import { prepareRoutedHumanTravel as prepareRouted } from "./prepareRoutedHumanTravel";
+import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
 
 /*
  * A travel's plan: the entry held, the route's walks and a quiet stand from the
@@ -109,198 +92,6 @@ export function planHumanTravel<Instant extends string>(
         ? undefined
         : { start: arrival, end: duration, plan: settled },
     ),
-  };
-}
-
-/*
- * A route's walk or run as the gait law plans it from the entry, or from the
- * stance a measured route states, its target read at `t` since the action's
- * start.
- */
-function prepareRouted(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRoute &
-    Pick<IAutoMovieMotionHumanBase.IRouteMeasure, "stance">,
-): (t: number) => IHumanPlan {
-  const pace: IAutoMovieMotionHumanBase.IRoute["pace"] = props.pace;
-  const gait: IAutoMovieMotionHumanWalkGait =
-    pace !== undefined && running(pace)
-      ? runGait(pace)
-      : walkWalking(
-          pace === "slow"
-            ? WALK_FROUDE.slow
-            : pace === "fast"
-              ? WALK_FROUDE.fast
-              : WALK_FROUDE.normal,
-        );
-  const stance: IAutoMovieMotionHumanActionContext["entry"] | undefined =
-    props.stance === undefined
-      ? undefined
-      : prepareStood(context)(props.stance);
-  function prepareRead(
-    target: IAutoMovieMotionFrameTarget,
-  ): (t: number) => IAutoMovieRigidTransform {
-    return AutoMovieMotionHumanFrame.prepareAt(context, { target });
-  }
-  const arrivalAt: (t: number) => IAutoMovieRigidTransform = prepareRead(
-    props.target,
-  );
-  const viaAt: readonly ((t: number) => IAutoMovieRigidTransform)[] | undefined =
-    props.via?.map(prepareRead);
-  const toward: ((t: number) => IAutoMovieRigidTransform) | undefined =
-    props.facing === undefined ||
-    props.facing === "path" ||
-    props.facing.type === "yaw"
-      ? undefined
-      : prepareRead(props.facing);
-  const held: IAutoMovieMotionHumanWalkParams["facing"] =
-    typeof props.facing === "object" && props.facing.type === "yaw"
-      ? props.facing
-      : undefined;
-  return (t: number): IHumanPlan => {
-  const arrival: IAutoMovieRigidTransform = arrivalAt(t);
-  const ahead: IAutoMovieVector3 | undefined =
-    props.arrivalFacing === "path"
-      ? undefined
-      : AutoMovieEngineQuaternion.rotateVector(arrival.rotation, {
-          x: 0,
-          y: 0,
-          z: 1,
-        });
-  const via: IAutoMovieVector3[] | undefined = viaAt?.map(
-    (read): IAutoMovieVector3 => read(t).position,
-  );
-  const facing: IAutoMovieMotionHumanWalkParams["facing"] =
-    toward === undefined
-      ? held
-      : { type: "toward", toward: toward(t).position };
-  const common: Omit<IAutoMovieMotionHumanWalkParams, "pace" | "facing"> = {
-    to: arrival.position,
-    ...(ahead === undefined
-      ? {}
-      : { face: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI }),
-    ...(via === undefined ? {} : { via }),
-    ...(props.manner === undefined ? {} : { manner: props.manner }),
-    ...(props.station === undefined ? {} : { station: props.station }),
-    ...(props.cadence === undefined ? {} : { cadence: props.cadence }),
-    ...(props.on === undefined ? {} : { on: props.on }),
-    ...(props.elbows === undefined ? {} : { elbows: props.elbows }),
-    ...(props.stride === undefined ? {} : { stride: props.stride }),
-    ...(props.armSwing === undefined ? {} : { armSwing: props.armSwing }),
-  };
-  // A walking pace walks in its own gait and a running pace runs in its own,
-  // a styled gait's fields laid over either.
-  const params: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = {
-    ...common,
-    ...(facing === undefined || (pace !== undefined && running(pace))
-      ? {}
-      : { facing }),
-  };
-  return planHumanAction(
-    planHumanGait(
-      {
-        ...context,
-        ...(stance === undefined ? {} : { entry: stance }),
-        offset: context.offset + t,
-        params,
-      },
-      {
-        gait: { ...gait, ...props.gait },
-        ...(props.on === undefined ? {} : { on: props.on }),
-      },
-    ),
-    context,
-  );
-  };
-}
-
-/*
- * The entry a measured route sets out from when it states a stance: the body
- * standing at rest in that posture, its solved pose, each foot planted on the
- * ground where the posture puts it, and nothing moving.
- */
-function prepareStood(
-  context: IAutoMovieMotionHumanActionContext,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanActionContext["entry"] {
-  const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(context.body);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    context.body,
-    FEET,
-  );
-  const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  return (posture) => {
-  const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
-    resolve(posture).pose;
-  const bones: IAutoMovieResolvedBones = bonesOf(pose);
-  function foot(
-    was: IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide],
-    bone: IAutoMovieResolvedBone,
-  ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
-    return {
-      ...was,
-      ankle: bone.worldPosition,
-      rotation: bone.worldRotation,
-      planted: true,
-      velocity: still,
-      acceleration: still,
-      spin: still,
-    };
-  }
-  return {
-    ...entry,
-    posture,
-    pose,
-    velocity: { ...entry.velocity, linear: still },
-    feet: {
-      left: foot(
-        entry.feet.left,
-        bones[AutoMovieEngineBoneIndex.leftFoot]!,
-      ),
-      right: foot(
-        entry.feet.right,
-        bones[AutoMovieEngineBoneIndex.rightFoot]!,
-      ),
-    },
-    supports: [
-      { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
-      { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
-    ],
-    base: { kind: "standing" },
-  };
-  };
-}
-
-/*
- * A route's walks as the gait law plans them: one to the target, or, for a
- * route that passes a frame, one to that frame (passing the `via` frames) and
- * one on to the target stepped from the stance the first arrived in. The first
- * reads its targets at `t`, the second at `t` plus `on` of the first's length.
- */
-export function preparePlanHumanRoute(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRouteMeasure,
-): (t: number, on: (first: number) => number) => IHumanPlan[] {
-  if (props.pass === undefined) {
-    const routed: (t: number) => IHumanPlan = prepareRouted(context, props);
-    return (t: number): IHumanPlan[] => [routed(t)];
-  }
-  const toPass: (t: number) => IHumanPlan = prepareRouted(context, {
-    ...props,
-    target: props.pass,
-  });
-  const { via: _via, pass: _pass, ...rest }: IAutoMovieMotionHumanBase.IRouteMeasure =
-    props;
-  return (t, on) => {
-    const first: IHumanPlan = toPass(t);
-    const onward: IAutoMovieMotionHumanBase.IRouteMeasure = {
-      ...rest,
-      stance: first.posture(first.end),
-    };
-    return [first, prepareRouted(context, onward)(t + on(first.end))];
   };
 }
 
@@ -502,11 +293,6 @@ function prepareTravelPosture(
 }
 
 /*
- * The feet a stated stance plants.
- */
-const FEET: readonly AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
-
-/*
  * The entry a travel's walk leaves at its arrival, for the stand that follows
  * it: the walk's last posture and its solved pose, each foot planted where
  * the walk put it down, and nothing moving, since a walk ends at rest.
@@ -544,13 +330,4 @@ function prepareArrived(
       right: foot(entry.feet.right, posture.limbs.rightLeg),
     },
   });
-}
-
-/*
- * Whether a route's pace runs; any other pace walks.
- */
-function running(
-  pace: NonNullable<IAutoMovieMotionHumanBase.IRoute["pace"]>,
-): pace is IAutoMovieMotionHumanGait.RunPace {
-  return pace === "jog" || pace === "run" || pace === "sprint";
 }

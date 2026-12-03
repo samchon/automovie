@@ -18,8 +18,9 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareStandPosture } from "./stand";
-import type { ISupportContactForm, SupportContactForm } from "./supportContact";
+import { prepareStandPosture } from "./prepareStandPosture";
+import type { ISupportContactForm } from "./ISupportContactForm";
+import type { SupportContactForm } from "./SupportContactForm";
 
 /*
  * Prepare contact forms for one unchanged body operation. Foot normals come

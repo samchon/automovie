@@ -18,7 +18,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { SupportHelperFollow, SupportHelperRead } from "./SupportHelperFollow";
+import type { SupportHelperFollow } from "./SupportHelperFollow";
+import type { SupportHelperRead } from "./SupportHelperRead";
 
 /*
  * Keep a helper's palm on the rising person's displayed palm throughout a

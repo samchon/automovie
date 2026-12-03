@@ -55,10 +55,11 @@ import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
 import { prepareHumanLegGoal } from "../internal/humanLegGoal";
 import { prepareHumanFootSwing } from "../internal/prepareHumanFootSwing";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
-import { WALK_LEG_ANKLE } from "./walkLeg";
-import { WALK_REACH_FADE } from "./walkReach";
-import { prepareWalkReachShort, WALK_REACH_SHORT_KNEE } from "./walkReachShort";
-import { PREPARE_WALK_REACH_SWING_EASE } from "./prepareWalkReachSwing";
+import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { prepareWalkReachShort } from "./prepareWalkReachShort";
+import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
+import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
 
 /**
  * Prepare authored footfalls and the pelvis that carries their leg tracks.

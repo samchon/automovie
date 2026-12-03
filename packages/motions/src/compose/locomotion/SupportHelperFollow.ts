@@ -1,7 +1,5 @@
-import type {
-  AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
+import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
+import type { SupportHelperRead } from "./SupportHelperRead";
 
 /*
  * Prepare the helper's palm follow for the channels being read.
@@ -9,8 +7,3 @@ import type {
 export type SupportHelperFollow = (
   channels?: readonly AutoMovieMotionHumanChannel[],
 ) => SupportHelperRead;
-
-export type SupportHelperRead = (
-  posture: IAutoMovieMotionHumanPosture,
-  t: number,
-) => IAutoMovieMotionHumanPosture;

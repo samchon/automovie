@@ -8,19 +8,15 @@ import type {
   IAutoMovieMotionHumanWalkLegClearance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareWalkLegCapsulesToes,
-  prepareWalkLegCapsulesApart,
-  prepareWalkLegCapsulesBones,
-  type IWalkLegCapsulesPair,
-  type IWalkLegCapsulesPrepared,
-  type IWalkLegCapsulesSegment,
-  type IWalkLegCapsulesReadable,
-} from "./walkLegCapsules";
-import {
-  prepareWalkLegBindingInside,
-  prepareWalkLegBindingRelative,
-} from "./walkLegBinding";
+import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
+import { prepareWalkLegCapsulesApart } from "./prepareWalkLegCapsulesApart";
+import { prepareWalkLegCapsulesBones } from "./prepareWalkLegCapsulesBones";
+import { type IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
+import { type IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
+import { type IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
+import { type IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
+import { prepareWalkLegBindingInside } from "./prepareWalkLegBindingInside";
+import { prepareWalkLegBindingRelative } from "./prepareWalkLegBindingRelative";
 
 /*
  * How far two legs of one body pass into each other, read as the tangle audit

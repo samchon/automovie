@@ -2,14 +2,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieMotionTarget,
 } from "@automovie/interface";
-
-import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import {
-  type ISupportContactPlaced,
-  supportContactWindow,
-} from "./supportContact";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
+import type { ISupportWindowsKey } from "./ISupportWindowsKey";
+import type { SupportWindowsObserve } from "./SupportWindowsObserve";
+import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 
 /*
  * Windows on the target's actual support frame.
@@ -91,86 +89,4 @@ interface IOpened {
   borne: Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support">;
   start: number;
   end: number;
-}
-/*
- * A support sequence's declared windows, including the frame each target
- * belongs to. The contact identity keeps separate placements and targets.
- */
-
-/*
- * A solved instant of the support sequence.
- */
-export interface ISupportWindowsKey {
-  /*
-   * Seconds since the sequence began.
-   */
-  time: number;
-  /*
-   * Contacts bearing at the solved instant.
-   */
-  contacts: readonly ISupportContactPlaced[];
-}
-
-/*
- * A reader told of each window as it opens, with the authored contact that
- * opened it.
- */
-export type SupportWindowsObserve = (
-  window: IAutoMovieMotionHumanContactWindow,
-  contact: ISupportContactPlaced,
-) => void;
-
-/*
- * Only the subject and target parameters identify a support frame.
- */
-type ContextField = "subject" | "params";
-
-/*
- * Describe how and where a stance contact bears.
- */
-export function prepareSupportWindowsBearing(
-  context: Pick<
-    IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-    ContextField
-  >,
-): (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-) =>
-  | Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support">
-  | undefined {
-  const { on } = context.params;
-  const { subject } = context;
-  return (contact) => {
-    const name: string = supportContactWindow(contact.part);
-    const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
-      HumanContactWindow.PARTS.find(
-        (candidate: IAutoMovieMotionHumanContactWindow["part"]): boolean =>
-          candidate === name,
-      );
-    if (part === undefined) return undefined;
-    const target: IAutoMovieMotionTarget | undefined =
-      contact.target === "on" ? on : contact.target;
-    const support: IAutoMovieMotionHumanContactWindow.ISupport =
-      target?.kind === "prop"
-        ? { kind: "prop", subject: target.subject, point: target.point }
-        : target?.kind === "person"
-          ? { kind: "person", subject: target.subject, region: target.region }
-          : target?.kind === "self"
-            ? { kind: "person", subject, region: target.region }
-            : { kind: "ground" };
-    return {
-      part,
-      kind:
-        contact.kind === "grip"
-          ? "grip"
-          : part === "seat"
-            ? "seat"
-            : part === "back"
-              ? "lie"
-              : part === "head" || part === "chest"
-                ? "bear"
-                : "plant",
-      support,
-    };
-  };
 }

@@ -17,12 +17,10 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
-import type {
-  ISupportContactPlaced,
-  ISupportContactStance,
-  SupportContactForm,
-  SupportContactPlace,
-} from "./supportContact";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactStance } from "./ISupportContactStance";
+import type { SupportContactForm } from "./SupportContactForm";
+import type { SupportContactPlace } from "./SupportContactPlace";
 
 /*
  * The posture a support stance prefers over a key: its stated shape placed

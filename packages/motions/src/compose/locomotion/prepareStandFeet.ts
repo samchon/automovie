@@ -12,7 +12,7 @@ import type {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
-import { preparePlaceStandFoot } from "./placeStandFoot";
+import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

@@ -6,12 +6,10 @@ import type {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import type {
-  ISupportContactPlaced,
-  SupportContactForm,
-} from "./supportContact";
-import type { ISupportPlanKey } from "./supportPlan";
-import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { SupportContactForm } from "./SupportContactForm";
+import type { ISupportPlanKey } from "./ISupportPlanKey";
+import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 

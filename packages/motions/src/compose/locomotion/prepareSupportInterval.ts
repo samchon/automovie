@@ -8,42 +8,35 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieMotionHumanSupport,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import {
-  prepareSupportHeldFrames,
-  PREPARE_SUPPORT_HELD_FRAMES_LIMBS,
-  type PrepareSupportHeldFramesSocket,
-  type IPrepareSupportHeldFramesHeld,
-  type IPrepareSupportHeldFramesHeldFrames,
-} from "./prepareSupportHeldFrames";
-import {
-  prepareSupportHeldLegs,
-  type IPrepareSupportHeldLegsReader,
-} from "./prepareSupportHeldLegs";
-import {
-  prepareSupportLiftTrajectory,
-  type IPrepareSupportLiftTrajectoryTrajectory,
-} from "./prepareSupportLiftTrajectory";
+import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
+import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
+import { type PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
+import { type IPrepareSupportHeldFramesHeld } from "./IPrepareSupportHeldFramesHeld";
+import { type IPrepareSupportHeldFramesHeldFrames } from "./IPrepareSupportHeldFramesHeldFrames";
+import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
+import { type IPrepareSupportHeldLegsReader } from "./IPrepareSupportHeldLegsReader";
+import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
+import { type IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 import type { prepareSupportStationInterval } from "./prepareSupportStationInterval";
-import { prepareSupportKeyBlended } from "./supportKey";
-import {
-  prepareSupportContactPoints,
-  supportContactsByIdentity,
-  type ISupportContactPlaced,
-  type SupportContactPlace,
-} from "./supportContact";
+import { prepareSupportKeyBlended } from "./prepareSupportKeyBlended";
+import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type SupportContactPlace } from "./SupportContactPlace";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 import type { ISupportInterval } from "./ISupportInterval";
+import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";
+import type { PrepareSupportIntervalSite } from "./PrepareSupportIntervalSite";
+import { prepareSupportIntervalMaterialPoint } from "./prepareSupportIntervalMaterialPoint";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root
@@ -381,22 +374,6 @@ function preparePinned(
 }
 
 /*
- * The material used by the support interval and its exact local placement.
- */
-
-/*
- * The full named frame at an action second.
- */
-export type PrepareSupportIntervalSite = (t: number) => IAutoMovieRigidTransform;
-
-/*
- * Bind an explicit retained contact to its material frame.
- */
-export type PrepareSupportIntervalMaterial = (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-) => PrepareSupportIntervalSite | undefined;
-
-/*
  * The hands and feet among the contacts both keys hold, one per limb in contact
  * order.
  */
@@ -646,36 +623,3 @@ type IGoal = (
   ratio: number,
   sites: readonly IAutoMovieRigidTransform[],
 ) => IAutoMovieHumanLimbGoal;
-
-/*
- * Carry two achieved endpoint points in their common material frame. Their
- * residual at each solved key stays the same, while the material carries the
- * interval point through its actual intermediate translations and turns.
- * Parameter endpoints: The material's world frames at the two solved keys.
- * Parameter points: The achieved world points at those same keys.
- * Returns: The carried point at a full material frame and eased pose share.
- */
-export function prepareSupportIntervalMaterialPoint(
-  endpoints: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform],
-  points: readonly [IAutoMovieVector3, IAutoMovieVector3],
-): (frame: IAutoMovieRigidTransform, ratio: number) => IAutoMovieVector3 {
-  function local(
-    frame: IAutoMovieRigidTransform,
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
-    );
-  }
-  const between: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
-      local(endpoints[0], points[0]),
-      local(endpoints[1], points[1]),
-    );
-  return (frame, ratio) =>
-    AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, between(ratio)),
-    );
-}

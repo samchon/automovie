@@ -8,23 +8,9 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
 import { prepareExternalHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-/** One anatomical contact bound to its target reader and action window. */
-export interface IHumanKeyedSupportContact {
-  index: number;
-  start: number;
-  end: number;
-  lift: number;
-  friction: number | undefined;
-  fixed: boolean;
-  wholeFoot: boolean;
-  frame: IAutoMovieHumanoidSurfaces.IFrame;
-  window: IAutoMovieMotionHumanPreparedContact;
-  at(t: number): IAutoMovieRigidTransform;
-}
+import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 
 /** Bind an authored contact to the body's canonical region or sole socket. */
 export function prepareHumanKeyedSupportContact<Instant extends string>(

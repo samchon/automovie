@@ -30,8 +30,10 @@ import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { preparePoseStand, prepareSwayStand } from "./poseStand";
-import { prepareRequireStandFloor, settleStand } from "./settleStand";
+import { preparePoseStand } from "./preparePoseStand";
+import { prepareSwayStand } from "./prepareSwayStand";
+import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
+import { settleStand } from "./settleStand";
 import { STAND_SETTLE } from "./STAND_SETTLE";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 

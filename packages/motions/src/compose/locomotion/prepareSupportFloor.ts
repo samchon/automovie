@@ -6,15 +6,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareSupportWindowsBearing } from "./supportWindows";
-import {
-  type ISupportContactPlaced,
-  prepareSupportContactOnFloors,
-  prepareSupportContactPoints,
-} from "./supportContact";
+import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
+import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
+import type { SupportFloorLaid } from "./SupportFloorLaid";
 
 /*
  * Identify inherited support at entry and record unnamed floor placements.
@@ -144,11 +142,6 @@ export function prepareSupportFloor(
  * A support point in world metres, or an unnamed floor place.
  */
 type Point = IAutoMovieVector3 | null;
-
-/*
- * Where the keys so far laid each contact on the floor, by its identity.
- */
-export type SupportFloorLaid = readonly (IAutoMovieVector3 | undefined)[];
 
 /*
  * A contact the entry may hold: held outright, named and still to be compared,

@@ -1,6 +1,5 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -9,12 +8,12 @@ import type {
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
+import type { IPrepareSupportHeldFramesHeldFrames } from "./IPrepareSupportHeldFramesHeldFrames";
+import type { IPrepareSupportHeldLegsReader } from "./IPrepareSupportHeldLegsReader";
 
 /*
  * A reader of the lowest collider of a support interval's held legs as their
@@ -84,6 +83,7 @@ export function prepareSupportHeldLegs(
     },
   };
 }
+
 /*
  * The limbs' seeds a resolve reports.
  */
@@ -98,6 +98,7 @@ const LEFT: readonly AutoMovieHumanoidBone[] = [
   "leftFoot",
   "leftToes",
 ];
+
 const RIGHT: readonly AutoMovieHumanoidBone[] = [
   "rightUpperLeg",
   "rightLowerLeg",
@@ -140,42 +141,4 @@ function prepareTurned(
     swivel: swivel + w * delta,
     tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
   });
-}
-
-/*
- * Companion types of prepareSupportHeldLegs.
- */
-
-/*
- * A held leg's limb goal name: the legs are the limbs a floor lift clears.
- */
-export type PrepareSupportHeldLegsHeldLeg = `${AutoMovieHumanSide}Leg`;
-
-/*
- * The held legs' readers.
- */
-export interface IPrepareSupportHeldLegsReader {
-  /*
-   * The lowest collider of the held legs fitted on a posture, world metres.
-   */
-  lowest(
-    posture: IAutoMovieMotionHumanPosture,
-    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  ): number;
-
-  /*
-   * The held legs' seeds as the resolver fits them on a posture.
-   */
-  seeds(
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanResolveHumanPosture.INear;
-
-  /*
-   * Two seeds' swivels carried at a ratio, the shorter way round on a common
-   * branch.
-   */
-  prepareBetween(
-    a: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    b: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  ): (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear;
 }

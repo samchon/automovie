@@ -32,10 +32,8 @@ import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
-import {
-  type IHumanKeyedSupportContact,
-  prepareHumanKeyedSupportContact,
-} from "./prepareHumanKeyedSupportContact";
+import { type IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
+import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
 
 /**
  * Fit the active contacts at authored keys and stance boundaries.

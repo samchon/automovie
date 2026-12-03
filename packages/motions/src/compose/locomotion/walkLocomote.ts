@@ -25,39 +25,37 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
-import { walkClock, walkClockWeary, walkClockSteps } from "./walkClock";
-import type { IWalkTempoPlan } from "./walkTempo";
+import { walkClock } from "./walkClock";
+import { walkClockWeary } from "./walkClockWeary";
+import { walkClockSteps } from "./walkClockSteps";
+import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import { prepareWalkHorizontalRoot } from "./prepareWalkHorizontalRoot";
-import {
-  walkLocomoteSwingPlaces,
-  walkLocomoteSwings,
-  type IWalkLocomoteSwingPlaces,
-  type IWalkLocomoteSwingsSwing,
-} from "./walkLocomoteSwings";
-import { prepareWalkPosture, WALK_POSTURE_PELVIS } from "./walkPosture";
+import { walkLocomoteSwingPlaces } from "./walkLocomoteSwingPlaces";
+import { walkLocomoteSwings } from "./walkLocomoteSwings";
+import { type IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
+import { type IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { prepareWalkPosture } from "./prepareWalkPosture";
+import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { walkWindows } from "./walkWindows";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { walkStationResolve, walkStationCadenced } from "./walkStation";
-import { prepareWalkFacingShare } from "./walkFacing";
-import { prepareWalkReachShort } from "./walkReachShort";
-import {
-  walkLocomoteGroundScheduled,
-  prepareWalkLocomoteGround,
-  type IWalkLocomoteGroundGround,
-} from "./walkLocomoteGround";
-import { prepareWalkLocomoteSolve } from "./walkLocomoteSolve";
-import {
-  prepareWalkPoleCarriage,
-  walkPoleCarriageGrips,
-  walkPoleCarriageKept,
-  prepareWalkPoleCarriageWrite,
-  type IWalkPoleCarriageHold,
-} from "./walkPoleCarriage";
+import { walkStationResolve } from "./walkStationResolve";
+import { walkStationCadenced } from "./walkStationCadenced";
+import { prepareWalkFacingShare } from "./prepareWalkFacingShare";
+import { prepareWalkReachShort } from "./prepareWalkReachShort";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
+import { prepareWalkLocomoteGround } from "./prepareWalkLocomoteGround";
+import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
+import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
+import { prepareWalkPoleCarriage } from "./prepareWalkPoleCarriage";
+import { walkPoleCarriageGrips } from "./walkPoleCarriageGrips";
+import { walkPoleCarriageKept } from "./walkPoleCarriageKept";
+import { prepareWalkPoleCarriageWrite } from "./prepareWalkPoleCarriageWrite";
+import { type IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { prepareCarryHumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import type { IWalkFootEnd } from "./walkFoot";
+import type { IWalkFootEnd } from "./IWalkFootEnd";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";

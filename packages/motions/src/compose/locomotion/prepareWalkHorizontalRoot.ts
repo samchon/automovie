@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { walkReachTurn } from "./walkReach";
+import { walkReachTurn } from "./walkReachTurn";
 import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
 import { prepareHumanTrunkPosePelvisPitch } from "../internal/prepareHumanTrunkPosePelvisPitch";
-import type { WalkStationHorizontalPoint } from "./walkStation";
-import type { IWalkStepsPlanResult } from "./walkSteps";
-import type { IWalkTempoPlan } from "./walkTempo";
+import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
+import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 
 /*
  * Prepare the displayed root's horizontal path for speed matching.

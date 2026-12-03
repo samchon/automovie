@@ -12,23 +12,24 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegBehind, prepareWalkLegAnkleRange } from "./walkLeg";
+import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
+import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
 import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
-import type { IWalkReachGround } from "./walkReach";
-import { WALK_FOOT_CLEARANCE, type IWalkFootEnd } from "./walkFoot";
+import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-
-type IWalkSwingPelvis = Pick<IWalkReachGround, "yaw" | "hips" | "pelvis">;
+import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
+import type { IPrepareWalkReachSwingReached } from "./IPrepareWalkReachSwingReached";
+import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
+import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
 
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.
@@ -435,30 +436,6 @@ export function prepareWalkReachSwing(
 }
 
 /*
- * The reader's result.
- */
-
-/*
- * The knee's extension, degrees short of its bound (`walkReachShort.KNEE`),
- * from which a swinging leg's reach saturates toward its limit instead of
- * stopping on it: in terminal swing the hamstrings brake the knee's
- * extension before contact (Chumanov, Heiderscheit and Thelen 2011, Med Sci
- * Sports Exerc 43:525; Novacheck 1998), so the knee slows into its bound,
- * where a projection onto the limit stopped a sprinting knee extending at
- * 1,500 degrees a second within one millisecond (provisional width).
- */
-export const PREPARE_WALK_REACH_SWING_EASE: number = 15;
-/*
- * A foot as reached, with the lift its search found or was given.
- */
-export interface IPrepareWalkReachSwingReached extends IWalkFootEnd {
-  /*
-   * How far the ankle was lifted to clear the floor, metres.
-   */
-  lift: number;
-}
-
-/*
  * How far under the floor, metres, a swinging foot's lowest point may stay once
  * its lift is settled, and the width the lift's bisection stops at: a
  * micrometre, a numeric tolerance far under the toe's 15 mm clearance
@@ -573,66 +550,4 @@ interface IPrepareWalkReachSwingPlaced {
   ankle: IAutoMovieVector3;
   rotation: IAutoMovieQuaternion;
   low: number;
-}
-
-/*
- * A span carried smoothly to a limit: unchanged up to `from`, then the
- * exponential approach `limit - w exp(-(d - from) / w)` with `w = limit -
- * from`, which meets the identity there with the same value and slope and
- * never passes the limit, so the reached point's velocity never jumps. It is
- * the soft reach of ozz-animation's two-bone IK (ozz-animation 744eb9d,
- * `src/animation/runtime/ik_two_bone_job.cc`, `SoftenTarget`: `da + ds - ds
- * ratio` with `alpha = (d - da) / ds`), with the exponential its `ratio`
- * approximates by `3^4 / (alpha + 3)^4`.
- * Parameter from: Where saturation begins, metres, below `limit`.
- * Parameter limit: The span never passed, metres.
- * Returns: The reached span of an asked one, metres.
- */
-export function prepareWalkReachSwingSaturate(
-  from: number,
-  limit: number,
-): (d: number) => number {
-  const w: number = limit - from;
-  return (d: number): number =>
-    d <= from || w <= 0
-      ? Math.min(d, limit)
-      : limit - w * Math.exp(-(d - from) / w);
-}
-
-/*
- * Prepare the reading of a leg's thigh flexion, the bound a backward swing
- * keeps (see `prepareWalkReachSwing`).
- * Parameter body: The fixed body and leg lengths.
- * Parameter side: The leg.
- * Returns: The thigh's forward angle from the pelvis's vertical in the leg's
- * own plane, radians, the knee bent forward, for an ankle under a settled
- * pelvis.
- */
-export function prepareWalkReachSwingPrepareFlexion(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): (settled: IWalkSwingPelvis, ankle: IAutoMovieVector3) => number {
-  const behind: (reach: number) => number =
-    prepareWalkLegBehind(body);
-  const hipOf: (settled: IWalkSwingPelvis) => IAutoMovieVector3 =
-    side === "left"
-      ? ({ hips }) => hips.left
-      : ({ hips }) => hips.right;
-  return (settled: IWalkSwingPelvis, ankle: IAutoMovieVector3): number => {
-    const frame: IAutoMovieQuaternion =
-      settled.pelvis ??
-      humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      ankle,
-      hipOf(settled),
-    );
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame),
-      v,
-    );
-    return (
-      Math.atan2(local.z, Math.hypot(local.x, local.y)) +
-      behind(AutoMovieEngineVector3.length(v))
-    );
-  };
 }

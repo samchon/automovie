@@ -6,21 +6,21 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStand,
   IAutoMovieRandom,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { preparePoseStand, prepareSwayStand } from "./poseStand";
-import { prepareRequireStandFloor, settleStand } from "./settleStand";
-import { STAND_SETTLE } from "./STAND_SETTLE";
+import { preparePoseStand } from "./preparePoseStand";
+import { prepareSwayStand } from "./prepareSwayStand";
+import { settleStand } from "./settleStand";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
+import { prepareStandClock } from "./prepareStandClock";
+import { STAND_SIDES as SIDES } from "./STAND_SIDES";
+import { prepareStandCarry } from "./prepareStandCarry";
+import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
 
 /*
  * Prepare the standing posture read by whole-action posture composers.
@@ -66,49 +66,6 @@ export function prepareStand(
       preparePosture,
     };
   };
-}
-
-/* The standing posture before the stance's settle begins. */
-export function standEntry(
-  context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanPosture {
-  return prepareStandKeys(context, STAND_SETTLE).entry();
-}
-
-/*
- * Read just the standing keys a caller uses. Sway vanishes at both endpoints,
- * and the settled key follows the support to the end of the selected duration.
- */
-export function prepareStandKeys(
-  context: IAutoMovieMotionHumanActionContext,
-  duration: number,
-): IStandKeys {
-  const stand: IHumanStandSettle = settleStand({
-    ...context,
-    params: { sway: 0 },
-  });
-  prepareStandClock(context, stand)(duration);
-  const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
-    context.body,
-    stand,
-  );
-  return {
-    supports: stand.supports,
-    entry: (): IAutoMovieMotionHumanPosture =>
-      prepareHumanArmSwing(context.body, SIDES)(pose(0, NO_SWAY)),
-    settled: (): IAutoMovieMotionHumanPosture =>
-      pose(
-        1,
-        NO_SWAY,
-        prepareStandCarry(context, stand.on)?.(context.offset + duration),
-      ),
-  };
-}
-
-interface IStandKeys {
-  supports: IHumanStandSettle["supports"];
-  entry(): IAutoMovieMotionHumanPosture;
-  settled(): IAutoMovieMotionHumanPosture;
 }
 
 /* Standing geometry and the posture reader bound to its action clock. */
@@ -185,47 +142,9 @@ function prepareStandDisplacement(
   };
 }
 
-/* Fit the settle inside the hold and admit the entry against that time. */
-function prepareStandClock(
-  context: IAutoMovieMotionHumanActionContext,
-  stand: IHumanStandSettle,
-): (duration: number) => number {
-  const admit: ReturnType<typeof prepareRequireStandFloor> =
-    prepareRequireStandFloor(context, stand);
-  return (duration: number): number => {
-    AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
-    const settle: number = Math.min(STAND_SETTLE, duration);
-    admit(settle);
-    return settle;
-  };
-}
-
-/* Carry the stance from its entry world frame along its bearing prop. */
-function prepareStandCarry(
-  context: IAutoMovieMotionHumanActionContext,
-  on: IHumanStandSettle["on"],
-): ReturnType<typeof HumanSupportCarry.prepareOf> | undefined {
-  if (on === undefined) return undefined;
-  const prop: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
-  const offset: number = context.offset;
-  const origin: IAutoMovieRigidTransform = prop.frame(offset);
-  const carry: ReturnType<typeof HumanSupportCarry.prepareOf> = HumanSupportCarry.prepareOf(
-    origin,
-    (t: number): IAutoMovieRigidTransform => prop.frame(t),
-  );
-  return (t, read) => carry(t, read ?? (t === offset ? origin : undefined));
-}
-
 interface IStandReading {
   stand: IHumanStandSettle;
   settle: number;
   posture: IAutoMovieMotionHumanActionPlan.Read;
   preparePosture(channels: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan.Read;
 }
-
-/*
- * Both arms, which a settling stand keeps clear of its moving thighs, and feet.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-const NO_SWAY: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
