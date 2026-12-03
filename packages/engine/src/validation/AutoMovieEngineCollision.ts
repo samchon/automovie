@@ -22,6 +22,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
+import { preparePhysicalGeometryQueries } from "../physics/internal/preparePhysicalGeometryQueries";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { DEFAULT_GAIN } from "./internal/DEFAULT_GAIN";
@@ -268,9 +269,10 @@ export namespace AutoMovieEngineCollision {
   /**
    * Measure external interpenetration from the film owner's evaluated parts.
    *
-   * Same-layer paths and explicit group ownership govern comparisons. The
-   * widest candidate search sorts world group bounds on X and stops at a
-   * separating frontier. Optional region bounds are built and compared only for
+   * Same-layer paths, explicit group ownership and exact pair exclusions govern
+   * comparisons. The widest candidate search sorts world group bounds on X and
+   * stops at a separating frontier. An excluded pair still spends the visit
+   * that identifies it. Optional region bounds are built and compared only for
    * groups that overlap another group. The initialized convex query measures
    * surviving supported pairs without resampling the film. Tangency,
    * native-precision uncertainty and any overlap involving an enclosing or
@@ -279,11 +281,13 @@ export namespace AutoMovieEngineCollision {
    *
    * @param props Current world parts, local time, supplied convex query and
    *   work budget.
+   * @param exclusions Declared part path pairs, indexed in both directions.
    * @returns Stable measured findings, comparison counts and remaining
    *   coverage.
    */
   export function measureSceneCollision(
     props: IAutoMovieSceneCollision.IProps,
+    exclusions?: ReadonlyMap<string, ReadonlySet<string>>,
   ): IAutoMovieSceneCollision.IResult {
     if (props.maxComparisons < 0)
       throw new Error("Invalid scene collision time or comparison budget");
@@ -329,10 +333,18 @@ export namespace AutoMovieEngineCollision {
     /*
      * Refine a surviving group or region with the common leaf predicate.
      */
-    function visitParts(left: ICollisionRegion, right: ICollisionRegion): void {
-      for (const a of left.parts)
+    function visitParts(
+      left: ICollisionRegion,
+      right: ICollisionRegion,
+      partExclusions: typeof exclusions,
+    ): void {
+      for (const a of left.parts) {
+        const excluded: ReadonlySet<string> | undefined = partExclusions?.get(
+          a.source.id,
+        );
         for (const b of right.parts) {
           if (!spend("parts")) return;
+          if (excluded?.has(b.source.id) === true) continue;
           if (!AutoMovieEngineGeometry.subjectBoxesOverlap(a.bounds, b.bounds)) continue;
           const [first, second]: [IPreparedPart, IPreparedPart] =
             AutoMovieEngineText.compareCodeUnits(a.source.id, b.source.id) < 0
@@ -363,12 +375,22 @@ export namespace AutoMovieEngineCollision {
           };
           let contact: IAutoMovieContactReceipt | null;
           try {
-            contact = props.geometry.contact(
-              firstShape.collider,
-              secondShape.collider,
-              props.seconds,
-              margin,
-            );
+            contact =
+              first.shape?.collider === firstShape.collider &&
+              second.shape?.collider === secondShape.collider
+                ? preparePhysicalGeometryQueries.readPlacedPhysicalGeometryContact(
+                    props.geometry,
+                    first.shape,
+                    second.shape,
+                    props.seconds,
+                    margin,
+                  )
+                : props.geometry.contact(
+                    firstShape.collider,
+                    secondShape.collider,
+                    props.seconds,
+                    margin,
+                  );
           } catch (_error) {
             unavailablePairs.push(pair);
             continue;
@@ -402,6 +424,7 @@ export namespace AutoMovieEngineCollision {
             allowance,
           });
         }
+      }
     }
 
     /*
@@ -409,8 +432,12 @@ export namespace AutoMovieEngineCollision {
      * first overlap.
      */
     function visitGroupPair(left: ICollisionGroup, right: ICollisionGroup): void {
+      const partExclusions: typeof exclusions =
+        left.parts.length === 1 && right.parts.length === 1
+          ? undefined
+          : exclusions;
       if (left.regions === null || right.regions === null) {
-        visitParts(left, right);
+        visitParts(left, right, partExclusions);
         return;
       }
       const leftRegions: ICollisionRegion[] = (left.regions ??= regionsOf(left.parts));
@@ -418,16 +445,27 @@ export namespace AutoMovieEngineCollision {
       for (const a of leftRegions)
         for (const b of rightRegions) {
           if (!spend("regions")) return;
-          if (AutoMovieEngineGeometry.subjectBoxesOverlap(a.bounds, b.bounds)) visitParts(a, b);
+          if (AutoMovieEngineGeometry.subjectBoxesOverlap(a.bounds, b.bounds))
+            visitParts(a, b, partExclusions);
           if (budgetExhausted) return;
         }
     }
 
     for (const [index, left] of groups.entries()) {
+      const excluded: ReadonlySet<string> | undefined =
+        left.parts.length === 1 ? exclusions?.get(left.parts[0]!.source.id) : undefined;
       for (let other: number = index + 1; other < groups.length; ++other) {
         const right: ICollisionGroup = groups[other]!;
         if (!spend("groups")) break;
         if (right.bounds.min.x > left.bounds.max.x) break;
+        // As in Jolt 7f019b736a52 (QuadTree::FindCollidingPairs, MIT), apply
+        // the exact pair filter before the final overlap test for two leaves.
+        if (
+          excluded !== undefined &&
+          right.parts.length === 1 &&
+          excluded.has(right.parts[0]!.source.id)
+        )
+          continue;
         if (AutoMovieEngineGeometry.subjectBoxesOverlap(left.bounds, right.bounds))
           visitGroupPair(left, right);
         if (budgetExhausted) break;

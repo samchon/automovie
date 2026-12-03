@@ -3,6 +3,7 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -25,9 +26,12 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanGrip,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -36,6 +40,7 @@ import { TestValidator } from "@nestia/e2e";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * Exercise fixed-world sharing with each supported holder arrangement.
@@ -50,6 +55,81 @@ export async function test_motions_authoring_custody_share(): Promise<void> {
   await checkTwoHands();
   await checkTwoPeople();
   await checkUprightEntry();
+  await checkMovingRoot();
+}
+
+/** Sample a shared load on the independently placed base between its keys. */
+async function checkMovingRoot(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const half: number = body.measure.shoulderHalfWidth;
+  const prop: IAutoMovieMotionHumanProp = bar(body, half, -half);
+  const rate: number = 0.09;
+  const chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("carrier")
+    .play({
+      name: "root-relative-load",
+      params: {},
+      template: (context): IAutoMovieMotionHumanPrepared => {
+        const authored: IAutoMovieMotionHumanCustody.IShare = spec(context, prop, [
+          { side: "left", site: "left", start: "start" },
+          { side: "right", site: "right", start: "start" },
+        ]);
+        const root: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+          context, { target: { type: "root" } },
+        )(0);
+        const convert: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
+          AutoMovieEngineRigidTransform.prepareRelative(root);
+        const end: number = authored.phases.end;
+        const base: IAutoMovieMotionHumanPreparedPart = preparedMotion.of([{
+          type: "root",
+          start: 0,
+          end,
+          position: {
+            times: [0, end],
+            width: 3,
+            degree: 1,
+            coefficients: [root.position.x, rate, root.position.y, 0, root.position.z, 0],
+          },
+          rotation: {
+            times: [0, end],
+            width: 3,
+            degree: 0,
+            coefficients: [0, 0, 0],
+            origins: [root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w],
+          },
+        }]);
+        const world = AutoMovieEngineRigidTransform.prepareCompose(prop.frame);
+        const sharing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+          AutoMovieMotionHumanAuthoring.over(context, [base]),
+          {
+            ...authored,
+            frame: { type: "root" },
+            path: authored.path.map(({ time, pose }) => ({ time, pose: convert(world(pose)) })),
+          },
+        );
+        return AutoMovieMotionHumanAuthoring.prepare(context, {
+          phases: authored.phases,
+          base,
+          parts: [sharing],
+        });
+      },
+    });
+  const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+    seed: "root-relative-load",
+    performers: [{
+      subject: "carrier", body, at: ZERO, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }],
+    props: [prop],
+    composition: chain.node,
+  });
+  const shown = take.prop(prop.subject);
+  for (const t of [0.14, 0.83, 0.36, 1.13, 0.14]) {
+    const local: IAutoMovieRigidTransform = expectedCourse(prop, t / 1.4);
+    assertFrame(shown(t), {
+      ...local,
+      position: AutoMovieEngineVector3.add(local.position, { x: rate * t, y: 0, z: 0 }),
+    });
+  }
 }
 
 /**

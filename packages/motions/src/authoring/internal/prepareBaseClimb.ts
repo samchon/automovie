@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanClimbLadder,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -16,6 +17,7 @@ import { planHumanHang } from "../../compose/internal/planHumanHang";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareBaseHandsCourse } from "./prepareBaseHandsCourse";
 import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
 
 /** Place the shared climb course on its authored window. */
@@ -31,7 +33,8 @@ export function prepareBaseClimb<Instant extends string>(
       reason: "the climb window must be ordered within the action",
       fix: "place the end after the start within the phases",
     });
-  const plan: IHumanPlan = prepareCourse(context, props, start);
+  const horizon: number = props.phases.end - start;
+  const plan: IHumanPlan = prepareCourse(context, props, start, horizon);
   if (end - start < plan.end - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "end", value: end,
@@ -46,13 +49,32 @@ export function prepareBaseClimb<Instant extends string>(
     ...arrivals(plan).map(
       (time, i): IAutoMovieMotionEvent => ({ name: `move${i + 1}`, time }),
     ),
-  ].map(({ name, time }): IAutoMovieMotionEvent => ({ name, time: start + time * scale }));
-  return prepareBasePhasePlan(
+  ].map(({ name, time }): IAutoMovieMotionEvent => ({ name, time: placed(time) }));
+  const part: IAutoMovieMotionHumanPreparedPart = prepareBasePhasePlan(
     plan,
     [{ time: start, source: 0 }, { time: end, source: plan.end }],
     props.phases.end,
     events,
   );
+  if (props.route.type !== "hands") return part;
+  // The last transfer releases its outgoing grip at the course end. Only the
+  // last grip continues through an authored tail after that transfer.
+  return {
+    ...part,
+    contacts: plan.contacts.map(
+      (contact, i): IAutoMovieMotionHumanPreparedContact => ({
+        ...contact,
+        start: i === 0 ? 0 : placed(contact.start * plan.end) / props.phases.end,
+        end: i === plan.contacts.length - 1
+          ? 1
+          : placed(contact.end * plan.end) / props.phases.end,
+      }),
+    ),
+  };
+
+  function placed(time: number): number {
+    return time === plan.end ? end : start + time * scale;
+  }
 }
 
 /** Read the duration and limb contacts from the same course used by climb. */
@@ -75,10 +97,11 @@ function prepareCourse(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureClimb,
   start: number,
+  horizon?: number,
 ): IHumanPlan {
   const { route, hands }: IAutoMovieMotionHumanBase.IMeasureClimb = props;
   if (hands !== undefined && !(hands.includes("left") && hands.includes("right")))
-    throw unsupported("hands", hands, "the staged ladder and tree courses require both hands");
+    throw unsupported("hands", hands, "the staged courses require both hands");
   const { offset }: IAutoMovieMotionHumanActionContext = context;
   const at: IAutoMovieMotionHumanActionContext = { ...context, offset: offset + start };
   let source: IAutoMovieMotionHumanActionPlan;
@@ -142,8 +165,9 @@ function prepareCourse(
       });
       break;
     case "hands":
+      return prepareBaseHandsCourse(at, route, horizon);
     case "rope":
-      throw unsupported("route", route, "the available courses are ladder access and branch ascent");
+      throw unsupported("route", route, "the available courses are ladder, branch and hand-over-hand travel");
   }
   return planHumanAction(source, at);
 }
@@ -159,6 +183,6 @@ function arrivals(plan: IHumanPlan): number[] {
 function unsupported(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
     kind: "affordance", axis, value, reason,
-    fix: "stage a two-handed ladder access or an ascent to a named branch",
+    fix: "stage a two-handed ladder, branch or hand-over-hand course",
   });
 }

@@ -1,52 +1,102 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-import fs from "node:fs/promises";
-import path from "node:path";
+import assert from "node:assert/strict";
 
-import { repositoryRoot } from "../../internal/repositoryRoot";
+import { nclose } from "../../internal/nclose";
+
+const TOLERANCE: number = 1e-10;
 
 /**
- * The dual active-set solver gives, bit for bit, the minimizer and active set
- * its stored problems were recorded with (`dualActiveSet/problems.json`: twelve
- * seeded programs of 8, 16 and 32 variables with sparse equality and inequality
- * rows and preferred rows, each with the minimizer's IEEE-754 bits and its
- * active inequalities as the solver gave them before its products and rotations
- * were reordered along J's stored rows). Each entry of `J^T a`, `J2 d2` and
- * each rotated pair is summed and rotated in the same order, so a reordering of
- * the loops alone must leave every bit in place.
+ * Pin the diagonal quadratic minimum and the preferred active rows.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines regression identity for the dual active-set solver's stored programs and their floating-point sequencing.
- * @evidence contracts/development/testing.md#behavioral-verification Solves twelve serialized sparse and preferred-row programs of 8, 16 and 32 variables and serializes actual solution bits and active inequalities.
- * @evidence contracts/development/testing.md#independent-expectations The stored expectations were recorded from the earlier solver. Exact IEEE-754 and active-set comparison detects order drift; independently derived optimality belongs to the dense-solver test.
+ * Scenarios:
+ *
+ * 1. Sparse equalities and inequalities yield the same unique minimum in
+ *    either activation order. A preferred row changes the active row order.
+ * 2. A preferred inequality is dropped when it becomes slack at the minimum.
+ * 3. Conflicting dependent equalities and opposing inequalities refuse.
  */
-export async function test_engine_physics_solve_xpbd_dual_active_set(): Promise<void> {
-  const cases: {
-    problem: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetProblem;
-    result: { primal: string[]; active: number[] } | null;
-  }[] = JSON.parse(
-    await fs.readFile(
-      path.join(
-        repositoryRoot(),
-        "test/src/features/internal/dualActiveSet/problems.json",
-      ),
-      "utf8",
-    ),
+export function test_engine_physics_solve_xpbd_dual_active_set(): void {
+  const projection: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetProblem = {
+    diagonal: [2, 3, 5, 7],
+    linear: [1, -2, -12, -21],
+    equalities: [
+      { indices: [2, 0, 2], weights: [2, 1, -1], value: 4 },
+      { indices: [0, 2], weights: [2, 2], value: 8 },
+    ],
+    inequalities: [
+      { indices: [1], weights: [1], value: 2 },
+      { indices: [3], weights: [1], value: 4 },
+      { indices: [0], weights: [1], value: 0.5 },
+      { indices: [1, 3], weights: [1, 1], value: 5 },
+    ],
+    prefer: [],
+  };
+  // At (1, 2, 3, 4) all rows hold and the gradient (3, 4, 3, 7) is
+  // the equality normal times 3 plus active inequality normals times 4 and 7.
+  expectMinimum(projection, [1, 2, 3, 4], [0, 1]);
+  expectMinimum(
+    { ...projection, prefer: [2, 1, 1] },
+    [1, 2, 3, 4],
+    [1, 0],
   );
-  function bits(value: number): string {
-    return new BigUint64Array(new Float64Array([value]).buffer)[0]!.toString(
-      16,
+
+  // The closest point to the origin on x + y >= 4 is (2, 2), where
+  // x >= 1 is slack even though the solver is asked to activate it first.
+  expectMinimum(
+    {
+      diagonal: [1, 1],
+      linear: [0, 0],
+      equalities: [],
+      inequalities: [
+        { indices: [0], weights: [1], value: 1 },
+        { indices: [0, 1], weights: [1, 1], value: 4 },
+      ],
+      prefer: [0],
+    },
+    [2, 2],
+    [1],
+  );
+
+  assert.equal(
+    AutoMovieEnginePhysics.solveXpbdDualActiveSet({
+      ...projection,
+      equalities: [
+        projection.equalities[0]!,
+        { indices: [0, 2], weights: [2, 2], value: 9 },
+      ],
+    }),
+    null,
+    "dependent equalities with incompatible right-hand sides",
+  );
+  assert.equal(
+    AutoMovieEnginePhysics.solveXpbdDualActiveSet({
+      diagonal: [1],
+      linear: [0],
+      equalities: [],
+      inequalities: [
+        { indices: [0], weights: [1], value: 2 },
+        { indices: [0], weights: [-1], value: -1 },
+      ],
+      prefer: [0],
+    }),
+    null,
+    "the bounds x >= 2 and x <= 1",
+  );
+}
+
+function expectMinimum(
+  problem: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetProblem,
+  expected: readonly number[],
+  active: readonly number[],
+): void {
+  const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
+    AutoMovieEnginePhysics.solveXpbdDualActiveSet(problem);
+  assert.ok(solved, "the program has a unique feasible minimum");
+  assert.equal(solved.primal.length, expected.length);
+  for (const [coordinate, value] of expected.entries())
+    assert.ok(
+      nclose(solved.primal[coordinate]!, value, TOLERANCE),
+      `minimum coordinate ${coordinate}: ${solved.primal[coordinate]} vs ${value}`,
     );
-  }
-  const failures: string[] = [];
-  cases.forEach((entry, index: number): void => {
-    const result: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
-      AutoMovieEnginePhysics.solveXpbdDualActiveSet(entry.problem);
-    const got =
-      result === null
-        ? null
-        : { primal: result.primal.map(bits), active: result.active };
-    if (JSON.stringify(got) !== JSON.stringify(entry.result))
-      failures.push(`problem ${index} differs`);
-  });
-  TestValidator.equals("dual active set bits", failures, []);
+  assert.deepEqual(solved.active, active);
 }

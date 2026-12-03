@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { treeClimbRouteForms } from "./treeClimbRouteForms";
 import { treeLimbs } from "./treeLimbs";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * A tree climb's stances on staged points of the tree, one hand or foot moving
@@ -308,16 +308,16 @@ export namespace treeClimbRoute {
         };
       }
       return [
-        { holds: [from, to], event: "floor", prefer: GET_UP_POSES_POSES.stood },
+        { holds: [from, to], event: "floor", prefer: getUpPoses.POSES.stood },
         {
           holds: [leftFloor, to],
           event: "stepLeft",
-          prefer: GET_UP_POSES_POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
         {
           holds: [leftFloor, rightFloor],
           event: "stepRight",
-          prefer: GET_UP_POSES_POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
         { holds: [leftFloor, rightFloor, ...grips], event: "grip" },
         {
@@ -349,7 +349,7 @@ export namespace treeClimbRoute {
           // The feet arrive while the hands still grip this branch. Keep the
           // climber folded until the hands can move up to standing height.
           approach: treeClimbRouteForms.BRANCH_TRANSFER,
-          prefer: GET_UP_POSES_POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
       ];
     }
@@ -359,7 +359,7 @@ export namespace treeClimbRoute {
           {
             holds: [left, rightFoot],
             event: "floor",
-            prefer: GET_UP_POSES_POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
           {
             holds: [
@@ -392,7 +392,7 @@ export namespace treeClimbRoute {
           {
             holds: [stand(lowest, "left"), stand(lowest, "right"), ...hands(0)],
             event: "stand0",
-            prefer: GET_UP_POSES_POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
         ];
     for (let k: number = 1; k <= top; k++) {
@@ -405,7 +405,7 @@ export namespace treeClimbRoute {
       stances.push({
         holds: [stand(branch, "left"), stand(branch, "right"), ...hands(k)],
         event: `stand${k}`,
-        prefer: GET_UP_POSES_POSES.stood,
+        prefer: getUpPoses.POSES.stood,
       });
     }
     return stances;

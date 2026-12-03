@@ -14,6 +14,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
 import { AIR_DENSITY } from "./internal/AIR_DENSITY";
 import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
+import { prepareBallisticProjectileKinematics } from "./internal/prepareBallisticProjectileKinematics";
 
 /**
  * The air's one owner: the density every drag law reads when its caller states
@@ -61,19 +62,7 @@ export namespace AutoMovieEngineAir {
           ProjectileDragFlightImplementation.prepareProjectileDragFlight(p));
     const state: (t: number) => IAutoMovieProjectileState =
       flight === undefined
-        ? (t: number): IAutoMovieProjectileState => ({
-            position: AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.add(
-                p.origin,
-                AutoMovieEngineVector3.scale(p.velocity, t),
-              ),
-              AutoMovieEngineVector3.scale(p.gravity, 0.5 * t * t),
-            ),
-            velocity: AutoMovieEngineVector3.add(
-              p.velocity,
-              AutoMovieEngineVector3.scale(p.gravity, t),
-            ),
-          })
+        ? prepareBallisticProjectileKinematics(p).state
         : (t: number): IAutoMovieProjectileState => flight.at(t);
     if (p.attitude === undefined) return state;
     switch (p.attitude.kind) {

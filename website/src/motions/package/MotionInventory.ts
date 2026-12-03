@@ -1,7 +1,10 @@
 import type {
   IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanCloseStrike,
+  IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanStageProp,
   IAutoMovieRigidTransform,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanTemplate,
@@ -105,6 +108,82 @@ export namespace MotionInventory {
     bind(params: object, anchor?: string): IAutoMovieMotionHumanPlaying;
   }
 
+  type RequiredParameter = readonly [
+    field: string,
+    accepts: (value: unknown) => boolean,
+  ];
+
+  const requiredParameters: ReadonlyMap<string, readonly RequiredParameter[]> =
+    new Map<string, readonly RequiredParameter[]>([
+      [
+        "closeStrike",
+        [
+          ["at", target],
+          [
+            "technique",
+            oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
+              "horizontalElbow",
+              "risingElbow",
+              "descendingElbow",
+              "spinningElbow",
+              "spinningBackfist",
+              "headbutt",
+            ),
+          ],
+        ],
+      ],
+      [
+        "footStrike",
+        [
+          ["at", target],
+          [
+            "technique",
+            oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
+              "side",
+              "back",
+              "hook",
+              "crescent",
+              "axe",
+              "stomp",
+              "sweep",
+            ),
+          ],
+        ],
+      ],
+      ["crabWalk", [["to", vector]]],
+      ["kiss", [["region", isString], ["partner", isString]]],
+      ["pour", [["timing", pourTiming]]],
+      [
+        "stageProp",
+        [
+          [
+            "beat",
+            oneOf<IAutoMovieMotionHumanStageProp["beat"]>(
+              "figureEight",
+              "overheadCircle",
+              "block",
+              "yield",
+              "boss",
+              "rim",
+              "offset",
+              "linked",
+            ),
+          ],
+          ["prop", isString],
+        ],
+      ],
+      [
+        "assistedTransferBody",
+        [
+          ["from", seat],
+          ["to", seat],
+          ["clasp", vector],
+          ["role", oneOf("helper", "helped")],
+          ["partner", isString],
+        ],
+      ],
+    ]);
+
   function action<P extends object>(
     family: string,
     name: string,
@@ -114,6 +193,8 @@ export namespace MotionInventory {
     playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
     playingExpression?: string,
   ): IBinding {
+    const required: readonly RequiredParameter[] | undefined =
+      requiredParameters.get(name);
     return {
       name,
       family,
@@ -124,9 +205,16 @@ export namespace MotionInventory {
         ...(playingExpression === undefined ? {} : { playing: playingExpression }),
       },
       bind(params: object, anchor?: string): IAutoMovieMotionHumanPlaying {
-        // The URL boundary gives us an object. The bound template admits its
-        // parameters, and the authored scene data is checked before serialization.
-        const bound: P = (fixed === undefined ? params : { ...params, ...fixed }) as P;
+        const input: Record<string, unknown> = (
+          fixed === undefined ? params : { ...params, ...fixed }
+        ) as Record<string, unknown>;
+        if (required !== undefined)
+          for (const [field, accepts] of required)
+            if (!accepts(input[field]))
+              throw new Error(
+                `The ${name} action needs a valid ${field} parameter`,
+              );
+        const bound: P = input as P;
         return {
           ...(playing === undefined
             ? { template, params: bound }
@@ -136,6 +224,67 @@ export namespace MotionInventory {
         } as unknown as IAutoMovieMotionHumanPlaying;
       },
     };
+  }
+
+  function oneOf<T extends string>(...values: T[]): (value: unknown) => boolean {
+    const allowed: readonly string[] = values;
+    return (value: unknown): boolean =>
+      typeof value === "string" && allowed.includes(value);
+  }
+
+  function record(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+
+  function isString(value: unknown): boolean {
+    return typeof value === "string";
+  }
+
+  function vector(value: unknown): boolean {
+    return (
+      record(value) &&
+      typeof value.x === "number" &&
+      typeof value.y === "number" &&
+      typeof value.z === "number"
+    );
+  }
+
+  function target(value: unknown): boolean {
+    if (!record(value)) return false;
+    switch (value.kind) {
+      case "person":
+        return isString(value.subject) && isString(value.region);
+      case "self":
+        return isString(value.region);
+      case "prop":
+        return isString(value.subject) && isString(value.point);
+      case "point":
+        return (
+          vector(value.at) &&
+          (value.frame === "world" ||
+            value.frame === "performer" ||
+            value.frame === "stature")
+        );
+      case "none":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  function seat(value: unknown): boolean {
+    return record(value) && isString(value.prop) && isString(value.point);
+  }
+
+  function pourTiming(value: unknown): boolean {
+    return (
+      record(value) &&
+      typeof value.approach === "number" &&
+      typeof value.tip === "number" &&
+      typeof value.flow === "number" &&
+      typeof value.right === "number" &&
+      typeof value.retreat === "number"
+    );
   }
 
   const PUBLIC: ReadonlySet<string> = new Set([

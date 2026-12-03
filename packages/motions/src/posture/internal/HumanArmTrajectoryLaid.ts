@@ -38,7 +38,8 @@ export namespace HumanArmTrajectoryLaid {
    */
   export interface IAdmitted {
     /*
-     * Each arm's trajectory through the trajectory, in the problem's order.
+     * Each arm's reader, materialized when preparation admits it for playback
+     * or uses its decoded path to start another solve.
      */
     trajectories: IAutoMovieMotionHumanArmTrajectory.Trajectory[];
 
@@ -425,26 +426,41 @@ export namespace HumanArmTrajectoryLaid {
       reading = evaluate(x, { reading, laid });
     }
     const worst: HumanArmTrajectoryModel.IEvaluation["worst"] = reading.worst;
-    const rates: HumanArmTrajectoryKnots.IRates =
-      HumanArmTrajectoryKnots.prepareBounded(context)(x);
     const played: number[][][] = x;
+    let rates: HumanArmTrajectoryKnots.IRates | undefined;
+    let trajectories: IAdmitted["trajectories"] | undefined;
+    function prepareRates(): HumanArmTrajectoryKnots.IRates {
+      return (rates ??= HumanArmTrajectoryKnots.prepareBounded(context)(played));
+    }
     return {
-      trajectories: read.arms.map(
-        (
-          _: HumanArmTrajectory.IArm,
-          a: number,
-        ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-          prepareHumanArmTrajectoryPlayback(
-            context.setups,
-            context.times,
-            played,
-            a,
-            rates,
-          ),
-      ),
+      get trajectories(): IAdmitted["trajectories"] {
+        return (trajectories ??= read.arms.map(
+          (
+            _: HumanArmTrajectory.IArm,
+            a: number,
+          ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
+            prepareHumanArmTrajectoryPlayback(
+              context.setups,
+              context.times,
+              played,
+              a,
+              prepareRates(),
+            ),
+        ));
+      },
       admitted: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       refused: worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? "" : worst.term,
-      read: { problem: read, of, context, evaluate, x, rates, evaluation: reading },
+      read: {
+        problem: read,
+        of,
+        context,
+        evaluate,
+        x,
+        get rates(): HumanArmTrajectoryKnots.IRates {
+          return prepareRates();
+        },
+        evaluation: reading,
+      },
     };
   }
 }

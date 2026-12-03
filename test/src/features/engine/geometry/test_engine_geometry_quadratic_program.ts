@@ -24,7 +24,8 @@ type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
  *    2. q = 2 under x <= 10: -2. Mixed rows x0 >= 1, x0 + x1 = 3, x1 <= 2 with
  *    curvatures 1, 4: (2.4, 0.6).
  * 3. Repeating a solve gives the same result; overwriting a result, or a supplied
- *    initial vector, changes neither the input nor a later solve.
+ *    initial vector, changes neither the input nor a later solve. Prepared
+ *    equalities solve different endpoints against a fixed coefficient snapshot.
  * 4. A 2048-variable chain x_i = x_{i+1} in [-10, 10] with curvature 1 and q = -2
  *    solves to 2 everywhere, objective -2 x 2048, dual gap under 1e-5.
  * 5. The bounds x >= 2 and x <= 1 are infeasible (2) with signed multipliers y0 <
@@ -154,6 +155,50 @@ export function test_engine_geometry_quadratic_program(): void {
   first.dual[0] = 999;
   solved("after overwrite", solve(input), [0.8, 0.2]);
   TestValidator.equals("input kept", JSON.stringify(input), before);
+
+  const fixedDiagonal: number[] = [1, 4];
+  const fixedWeights: number[] = [3, 3];
+  const prepare = AutoMovieEngineMath.prepareEqualityQuadraticProgram;
+  const solveEquality = prepare({
+    diagonal: fixedDiagonal,
+    linear: [-2, 1],
+    rows: [row([0, 1], fixedWeights, 0, 0)],
+  });
+  fixedDiagonal[0] = 16;
+  fixedWeights[1] = 2;
+  for (const endpoint of [2, -1, 0, 2]) {
+    const bound: number = 3 * endpoint;
+    const result: Result = solveEquality([bound]);
+    const original: Result = solve({
+      diagonal: [1, 4],
+      linear: [-2, 1],
+      rows: [row([0, 1], [3, 3], bound, bound)],
+    });
+    solved(`prepared equality ${endpoint}`, result, [
+      0.6 + 0.8 * endpoint,
+      -0.6 + 0.2 * endpoint,
+    ]);
+    TestValidator.equals(
+      "prepared equality iterations",
+      result.iterations,
+      original.iterations,
+    );
+    TestValidator.predicate(
+      "prepared equality dual and objective",
+      Math.abs(result.dual[0]! - (1.4 - 0.8 * endpoint) / 3) < 1e-7 &&
+        Math.abs(result.objective - original.objective) < 1e-9,
+    );
+    result.primal[0] = 999;
+    result.dual[0] = 999;
+  }
+  TestValidator.predicate(
+    "prepared equality refuses intervals",
+    throwsError(() => prepare(input), "finite equality rows"),
+  );
+  TestValidator.predicate(
+    "prepared equality refuses the wrong endpoint count",
+    throwsError(() => solveEquality([]), "dimensions"),
+  );
 
   // 4.
   const size: number = 2048;

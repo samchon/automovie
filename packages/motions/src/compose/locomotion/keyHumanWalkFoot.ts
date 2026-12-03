@@ -17,6 +17,7 @@ import type {
 
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
@@ -27,7 +28,7 @@ import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { prepareWalkFootSwing, type IWalkFootEnd } from "./walkFoot";
+import { prepareWalkFootSwing, type IWalkFootEnd, type IWalkFootSwing } from "./walkFoot";
 import { prepareWalkFootTakeoff } from "./walkFootTakeoff";
 import { prepareWalkLegAnkleRange } from "./walkLeg";
 import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwing";
@@ -160,6 +161,9 @@ export function prepareHumanWalkFootTracks(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (plan, hip, pelvis, start, end): IHumanWalkFootTracks => {
+    const terrain: IHumanWalkPlan["ground"] = plan.ground;
+    const clearanceAt: IWalkFootSwing["clearanceAt"] =
+      terrain === undefined ? undefined : prepareTerrainClearance(body, side, terrain.height);
     const spans: IWalkFootSpan[] = [];
     const bearing: IHumanWalkBearing[] = [];
     const own: readonly IHumanWalkStep[] = plan.steps.filter(
@@ -197,7 +201,7 @@ export function prepareHumanWalkFootTracks(
       const flatAt: number = Math.min(until, time + 0.2 * plan.period);
       if (strike < 0 && flatAt > time) {
         const rock: (pitch: number) => IWalkFootEnd =
-          preparePivot(down, footprint.yaw, heel, false);
+          preparePivot(down, footprint, heel, false);
         const pitch: number = strike;
         spans.push({
           start: time,
@@ -215,7 +219,7 @@ export function prepareHumanWalkFootTracks(
       let from: IWalkFootEnd = down;
       if (step.lifts > pushAt) {
         const rock: (pitch: number) => IWalkFootEnd =
-          preparePivot(down, footprint.yaw, toe, true);
+          preparePivot(down, footprint, toe, true);
         const pitch: (u: number) => readonly number[] = prepareHumanKeyReader({
           type: "scalar",
           keys: [
@@ -235,15 +239,22 @@ export function prepareHumanWalkFootTracks(
       const landing: IWalkFootEnd = flat(step, step.lands);
       const range: ReturnType<typeof ankleRange> = ankleRange(step.yaw);
       const rock: (pitch: number) => IWalkFootEnd =
-        preparePivot(landing, step.yaw, heel, false);
-      strike = step === plan.steps.at(-1)
-        ? 0
-        : Math.min(
-            0,
-            -humanFootPitch(
-              range(hip(step.lands), landing.ankle, rock(-STRIKING).rotation),
-            ),
-          );
+        preparePivot(landing, step, heel, false);
+      strike = 0;
+      if (step !== plan.steps.at(-1)) {
+        const limited: IAutoMovieQuaternion = range(
+          hip(step.lands),
+          landing.ankle,
+          rock(-STRIKING).rotation,
+        );
+        const relative: IAutoMovieQuaternion = step.rotation === undefined
+          ? limited
+          : AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.inverse(landing.rotation),
+              limited,
+            );
+        strike = Math.min(0, -humanFootPitch(relative));
+      }
       const to: IWalkFootEnd = rock(strike);
       const span: number = step.lands - step.lifts;
       const swing: (u: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
@@ -255,6 +266,7 @@ export function prepareHumanWalkFootTracks(
           lift: WALK_NATIVE_SWING_LIFT,
           settles: true,
           impact: false,
+          ...(clearanceAt === undefined ? {} : { clearanceAt }),
         });
       const flexion: number | undefined = backward[i]
         ? thigh!(pelvis(step.lifts), from.ankle)
@@ -296,6 +308,14 @@ export function prepareHumanWalkFootTracks(
             AutoMovieEngineQuaternion.rotateVector(rotation, local),
             AutoMovieEngineQuaternion.rotateVector(turned, local),
           );
+          if (clearanceAt !== undefined) {
+            const shifted: IWalkFootEnd = {
+              ...placed,
+              ankle: { x: ankle.x + correction.x, y: ankle.y, z: ankle.z + correction.z },
+            };
+            shifted.ankle.y += clearanceAt(placement, toes) - clearanceAt(shifted, toes);
+            return shifted;
+          }
           return {
             rotation: turned,
             toes,
@@ -311,6 +331,21 @@ export function prepareHumanWalkFootTracks(
     }
     onHeel(until, flat(footprint, time));
     return { ...bake(spans, start, lever), bearing };
+  };
+}
+
+function prepareTerrainClearance(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  height: (point: IAutoMovieVector3) => number,
+): NonNullable<IWalkFootSwing["clearanceAt"]> {
+  const heel: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(body, side, "heel");
+  const toe: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(body, side, "toe");
+  const heelAt: ReturnType<typeof heel> = heel();
+  return (foot, toes): number => {
+    const back: IAutoMovieVector3 = heelAt(foot);
+    const front: IAutoMovieVector3 = toe(toes)(foot);
+    return Math.min(back.y - height(back), front.y - height(front));
   };
 }
 
@@ -330,16 +365,17 @@ function stepsBackward(from: IHumanWalkPrint, to: IHumanWalkStep): boolean {
 /** Rotate about a fixed sole socket, with counter-rotation at the toes. */
 function preparePivot(
   level: IWalkFootEnd,
-  yaw: number,
+  print: IHumanWalkPrint,
   offset: (toes: number) => IAutoMovieVector3,
   articulated: boolean,
 ): (pitch: number) => IWalkFootEnd {
+  const turned: (pitch: number) => IAutoMovieQuaternion = prepareTurned(print);
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     level.ankle,
     AutoMovieEngineQuaternion.rotateVector(level.rotation, offset(0)),
   );
   return (pitch: number): IWalkFootEnd => {
-    const rotation: IAutoMovieQuaternion = turned(yaw, pitch);
+    const rotation: IAutoMovieQuaternion = turned(pitch);
     const toes: number = articulated ? pitch : 0;
     return {
       ankle: AutoMovieEngineVector3.subtract(
@@ -468,7 +504,7 @@ function flat(print: IHumanWalkPrint, time: number): IHumanWalkFootKey {
     type: "stop",
     time,
     ankle: print.ankle,
-    rotation: turned(print.yaw, 0),
+    rotation: print.rotation ?? levelPitch(print.yaw, 0),
     toes: 0,
   };
 }
@@ -485,7 +521,7 @@ function prepareRocked(
   return (pitch: number) => {
     const toes: number = Math.max(0, pitch);
     return (print, time) => {
-      const rotation: IAutoMovieQuaternion = turned(print.yaw, pitch);
+      const rotation: IAutoMovieQuaternion = prepareTurned(print)(pitch);
       return {
         type: "pass",
         time,
@@ -493,7 +529,7 @@ function prepareRocked(
           AutoMovieEngineVector3.add(
             print.ankle,
             AutoMovieEngineQuaternion.rotateVector(
-              turned(print.yaw, 0),
+              print.rotation ?? levelPitch(print.yaw, 0),
               offset,
             ),
           ),
@@ -528,17 +564,30 @@ function prepareSwung(
       lift,
     ),
     rotation: AutoMovieEngineQuaternion.prepareSlerp(
-      turned(from.yaw, CLEARING),
-      turned(to.yaw, CLEARING),
+      prepareTurned(from)(CLEARING),
+      prepareTurned(to)(CLEARING),
     )(0.5),
     toes: 0,
   });
 }
 
 /*
- * A foot's rotation at a heading, its toes pitched down.
+ * Rock about the print's own lateral axis. The flat gait keeps its existing
+ * rotation arithmetic where the print has no separate support frame.
  */
-function turned(yaw: number, pitch: number): IAutoMovieQuaternion {
+function prepareTurned(print: IHumanWalkPrint): (pitch: number) => IAutoMovieQuaternion {
+  const { yaw, rotation }: IHumanWalkPrint = print;
+  return rotation === undefined
+    ? (pitch: number): IAutoMovieQuaternion => levelPitch(yaw, pitch)
+    : (pitch: number): IAutoMovieQuaternion => pitch === 0
+      ? rotation
+      : AutoMovieEngineQuaternion.multiply(rotation, PITCH(pitch));
+}
+
+const PITCH: (pitch: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+
+function levelPitch(yaw: number, pitch: number): IAutoMovieQuaternion {
   return humanPostureHeading({ yaw, pitch, roll: 0 });
 }
 

@@ -12,11 +12,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanGrasp,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandshake,
+  IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrehension,
   IAutoMovieQuaternion,
   IAutoMovieResolveMutualGoal,
@@ -26,10 +24,10 @@ import type {
 } from "@automovie/interface";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanClasp } from "./HumanClasp";
 import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
 import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
@@ -58,8 +56,8 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * hands then turn in their palms' planes together, the palms' contact
  * unchanged, to the pair of turns whose open hands keep every phalanx off the
  * other's forearm and which both arms reach best at the clasp and at the pump's
- * top and bottom alike (`HumanClasp.prepareChoose`), so each hand's fingers close
- * round the other's hand rather than lie along its wrist. Inverse kinematics
+ * top and bottom alike (`AutoMovieMotionHumanMeeting.clasp`), so each hand's
+ * fingers close round the other's hand. Inverse kinematics
  * solves each arm (`HumanHand.place`, the Final IK and Unreal Control Rig
  * practice of an effector socket on a world target), and through the clasp and
  * the pump the arm keeps the configuration it clasped in
@@ -88,8 +86,8 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * Soc. Robot.): the reach is a minimum-jerk transport whose time is the
  * reach-to-grasp movement time over the comfortable reach (`HumanPrehension`),
  * the longer of the two partners' so both palms arrive together; the hand opens
- * during the reach to the offered hand of `HumanClasp.open` and its digits
- * close from there on the partner's hand by the clasp (`HumanGrip`); the shake
+ * during the reach to the open hand supplied by `AutoMovieMotionHumanMeeting.clasp`.
+ * Its digits close from there on the partner's hand (`HumanGrip`); the shake
  * moves the shared point up and down at 2.43 Hz for two cycles, the greeting
  * handshake of Tagne et al. 2016 (0.90 s of main shaking at 2.43 Hz, as
  * tabulated by Prasad et al.), with a vertical amplitude of 25 mm about the
@@ -167,7 +165,8 @@ export namespace handshake {
   /*
    * Pump amplitude about the meeting point, metres; provisional.
    */
-  export const AMPLITUDE: number = 0.025;
+  export const AMPLITUDE: number =
+    AutoMovieMotionHumanMeeting.KINDS.handshake.amplitude!;
 
   /*
    * Plan a handshake.
@@ -261,10 +260,8 @@ export namespace handshake {
       { reach, shake, back },
     );
 
-    // The hand's grasp frame: palm toward the partner's palm, fingers at the
-    // partner along the line that halves the two forearms' angle, then both
-    // hands turned in their palms' planes together (`HumanClasp.prepareChoose`),
-    // from both standing postures, so both partners agree on the clasp.
+    // The palm faces the other palm. The fingers start along the bisector of
+    // the two forearms. The clasp fits both turns from the standing postures.
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: theirs.x - mine.x,
       y: 0,
@@ -273,28 +270,34 @@ export namespace handshake {
     const left: IAutoMovieVector3 = { x: across.z, y: 0, z: -across.x };
     const palm: IAutoMovieVector3 =
       side === "right" ? left : AutoMovieEngineVector3.scale(left, -1);
-    const hands: [HumanClasp.IHand, HumanClasp.IHand] = [
-      {
-        subject: context.subject,
-        body,
-        posture: prepareHumanGraspReachStanding(body)(entered),
-        palm,
-        fingers: meeting.fingers,
-      },
-      {
-        subject: context.params.partner,
-        body: partner,
-        posture: prepareHumanGraspReachStanding(partner)(otherBones),
-        palm: AutoMovieEngineVector3.scale(palm, -1),
-        fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
-      },
-    ];
-    const choice: HumanClasp.IChoice = HumanClasp.prepareChoose(
+    const shakes: boolean = outcome === "shake";
+    const {
+      wrist: clasp,
+      reference,
+      offered,
+      fingers,
+    }: IAutoMovieMotionHumanMeeting.IClasped = AutoMovieMotionHumanMeeting.clasp({
       side,
-      ...hands,
-    )(meet, AMPLITUDE);
-    const own: IAutoMovieMotionHumanGrasp.IReach = choice.mine;
-    const clasp: IAutoMovieMotionHumanHand.IWrist = own.wrist;
+      point: meet,
+      amplitude: AMPLITUDE,
+      close: shakes,
+      hands: [
+        {
+          subject: context.subject,
+          body,
+          posture: prepareHumanGraspReachStanding(body)(entered),
+          palm,
+          fingers: meeting.fingers,
+        },
+        {
+          subject: context.params.partner,
+          body: partner,
+          posture: prepareHumanGraspReachStanding(partner)(otherBones),
+          palm: AutoMovieEngineVector3.scale(palm, -1),
+          fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
+        },
+      ],
+    });
     const turn: IAutoMovieQuaternion = clasp.rotation;
 
     // Where the hand starts and where it returns to.
@@ -324,18 +327,6 @@ export namespace handshake {
       );
     const peak: number = HumanPrehension.peak(context.random("peak"));
 
-    // The fingers close from the offered hand round the partner's hand as it
-    // will lie at the clasp, posed as the partner's arm will be. An offer the
-    // partner refuses stays open at the meeting point: nothing is there to
-    // close on.
-    const shakes: boolean = outcome === "shake";
-    const offered: IAutoMovieMotionHumanPosture["joints"] = HumanClasp.open(
-      body,
-      side,
-    );
-    const fingers: IAutoMovieMotionHumanPosture["joints"] = shakes
-      ? HumanClasp.prepareClose(side, ...hands)(choice)
-      : offered;
     const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
       entry: prepareHumanGripFingers(side)(context.entry.pose),
       open: offered,
@@ -362,7 +353,7 @@ export namespace handshake {
       release,
       clasp,
       fingers,
-      reference: own.reference,
+      reference,
       out,
       home,
       shapeAt,

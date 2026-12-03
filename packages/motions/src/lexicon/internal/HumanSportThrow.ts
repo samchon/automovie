@@ -18,7 +18,7 @@ import {
 } from "../../sport/internal/bowlingSlideHumanSportThrow";
 import { cartwheel } from "../../sport/internal/cartwheel";
 import { salto } from "../../sport/internal/salto";
-import { catchObject } from "../../throwing/internal/catchObject";
+import { catchObject } from "../../compose/intercept/catchObject";
 import { throwObject } from "../../throwing/internal/throwObject";
 import { HUMAN_BOWLING_DELIVERY } from "../presets/HUMAN_BOWLING_DELIVERY";
 import { HUMAN_THROWCATCH_CRICKET_BOWL } from "../presets/HUMAN_THROWCATCH_CRICKET_BOWL";

@@ -21,24 +21,32 @@ export function prepareHumanBendTrunk(
 ): (
   posture: IAutoMovieMotionHumanBend.ISolve["posture"],
 ) => IAutoMovieMotionHumanBend.ITrunk {
-  const posed = profile ? preparePoseBones(body) : undefined;
-  const place = profile ? prepareHumanColliderPlacement(body) : undefined;
   const poseOf: ReturnType<typeof prepareHumanBendChainTrunkPose> =
     prepareHumanBendChainTrunkPose(body);
-  return (
-    posture: IAutoMovieMotionHumanBend.ISolve["posture"],
-  ): IAutoMovieMotionHumanBend.ITrunk => {
-    const pose: IAutoMoviePose = poseOf(posture);
-    // The pose enters here once; each bone's first joint is read by its index.
-    const joints: (IAutoMovieJointPose | undefined)[] = [];
-    for (const joint of pose.joints) {
-      const index: number = AutoMovieEngineBoneIndex[joint.bone];
-      if (joints[index] === undefined) joints[index] = joint;
-    }
-    return {
-      pose,
-      joints,
-      profile: place === undefined ? [] : place(posed!(pose)),
+  const trunk = prepareHumanBendTrunk.placed(body, profile);
+  return (posture): IAutoMovieMotionHumanBend.ITrunk => trunk(poseOf(posture));
+}
+
+export namespace prepareHumanBendTrunk {
+  /** Bind the elbow search's obstacle profile to a pose with its supports fitted. */
+  export function placed(
+    body: IAutoMovieMotionHumanBody,
+    profile: boolean = true,
+  ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanBend.ITrunk {
+    const posed = profile ? preparePoseBones(body) : undefined;
+    const place = profile ? prepareHumanColliderPlacement(body) : undefined;
+    return (pose): IAutoMovieMotionHumanBend.ITrunk => {
+      // Keep the first joint record in the pose for each bone.
+      const joints: (IAutoMovieJointPose | undefined)[] = [];
+      for (const joint of pose.joints) {
+        const index: number = AutoMovieEngineBoneIndex[joint.bone];
+        if (joints[index] === undefined) joints[index] = joint;
+      }
+      return {
+        pose,
+        joints,
+        profile: place === undefined ? [] : place(posed!(pose)),
+      };
     };
-  };
+  }
 }

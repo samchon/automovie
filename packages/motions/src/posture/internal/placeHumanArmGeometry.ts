@@ -4,9 +4,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { placeHumanArmSurfaceProbe } from "./placeHumanArmSurfaceProbe";
 
 /*
  * Attach the existing axis and optional collider probes to a completed arm
@@ -67,25 +68,8 @@ export function preparePlaceHumanArmGeometry(
         [handProbe(0.5), radii.palm],
         [tip, radii.tip],
       ];
-      for (let i: number = 0; i < offsets.length; ++i) {
-        const { point: offset, owner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
-          offsets[i]!;
-        const origin: IAutoMovieVector3 =
-          owner === "upper" ? pu : owner === "lower" ? pl : ph;
-        const rotation: IAutoMovieQuaternion =
-          owner === "upper" ? wu : owner === "lower" ? wl : wh;
-        // The rotated offset is a fresh vector (`rotateVector`), so the joint
-        // is added into it, `origin + offset` as `AutoMovieEngineVector3.add`
-        // reads it, with no second record per probe.
-        const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          rotation,
-          offset,
-        );
-        p.x = origin.x + p.x;
-        p.y = origin.y + p.y;
-        p.z = origin.z + p.z;
-        probes.push([p, 0]);
-      }
+      for (let i: number = 0; i < offsets.length; ++i)
+        probes.push([placeHumanArmSurfaceProbe(chain, offsets[i]!), 0]);
       return {
         probes,
         shoulder: pu,

@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedJoint,
@@ -31,10 +32,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
-import { crawlInchworm } from "../floor/internal/crawlInchworm";
+import { crawlInchworm } from "../compose/floor/crawlInchworm";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
+import { prepareBaseLogRoll } from "../compose/floor/prepareBaseLogRoll";
 import { planHumanHang } from "../compose/internal/planHumanHang";
 import { planHumanRide } from "../compose/internal/planHumanRide";
 import { motionManner } from "../compose/internal/motionManner";
@@ -78,13 +80,7 @@ import {
   HUMAN_ROLL_TURN,
   HUMAN_ROLL_SAMPLES,
 } from "../compose/floor/motionHumanRoll";
-import {
-  crabWalkClockCycles,
-  CRAB_WALK_CLOCK_SETTLE,
-  CRAB_WALK_CLOCK_STRIDE,
-  CRAB_WALK_CLOCK_CYCLE,
-  CRAB_WALK_CLOCK_LIFT,
-} from "../compose/floor/crabWalkClock";
+import { crabWalkClock } from "../compose/floor/crabWalkClock";
 import {
   planHumanCrabWalk,
   HUMAN_CRAB_WALK_SKIN,
@@ -181,19 +177,19 @@ export namespace AutoMovieMotionHumanBase {
    */
   export const CRAB: IAutoMovieMotionHumanBase.ICrab = {
     get SETTLE(): number {
-      return CRAB_WALK_CLOCK_SETTLE;
+      return crabWalkClock.SETTLE;
     },
     get STRIDE(): number {
-      return CRAB_WALK_CLOCK_STRIDE;
+      return crabWalkClock.STRIDE;
     },
     get CYCLE(): number {
-      return CRAB_WALK_CLOCK_CYCLE;
+      return crabWalkClock.CYCLE;
     },
     get SKIN(): number {
       return HUMAN_CRAB_WALK_SKIN;
     },
     get LIFT(): number {
-      return CRAB_WALK_CLOCK_LIFT;
+      return crabWalkClock.LIFT;
     },
     get SHAPES(): IAutoMovieMotionHumanBase.ICrab["SHAPES"] {
       return HUMAN_CRAB_WALK_SHAPES;
@@ -574,9 +570,10 @@ export namespace AutoMovieMotionHumanBase {
    * face and an arrival after both knees land. The trunk hinges over the
    * retained knees and feet. The palm bears from `palmContact` to the end.
    *
-   * With `rise: true`, a free-handed half kneel on stationary ground can
-   * follow its matching prepared descent. The leading knee bears until
-   * `times.contact`, and both feet stand by `times.settled`.
+   * With `rise: true`, reverse a matching free-handed half-kneel descent or
+   * rise from a still reverse-lunge half kneel whose knee and both feet bear
+   * on the default ground plane. The leading knee bears until `times.contact`,
+   * and both feet stand by `times.settled`.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, knees, lead, hands, palm and knee site.
@@ -584,8 +581,7 @@ export namespace AutoMovieMotionHumanBase {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` for unordered landings
    *   or a missing approach or hold, `reach` for an infeasible site, `base`
    *   for an incompatible entry or lost support, and `affordance` for an
-   *   unavailable floor face or a rise without a matching half-kneel descent.
-   * @todo Prepare rises from kneeling entries without a reusable half-kneel descent.
+   *   unavailable floor face or a kneeling entry that cannot join the fitted rise.
    */
   export function kneelDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1672,6 +1668,37 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Rolls a lying body sideways about its long axis on the floor.
+   *
+   * Give a positive whole number of half turns or a floor point toward the
+   * named side. A point selects the nearest half turn, with the optional end
+   * position deciding the parity. Each half turn travels half the perimeter
+   * of the chest's cross-section. The arms extend overhead and the lowest
+   * collider follows the floor as the supporting part changes. Manner, skill
+   * and seed vary the half turns' provisional timing.
+   *
+   * @param context The occurrence and its lying entry posture.
+   * @param props The rolling side, counted or placed destination and manner.
+   * @returns The phases, lying base and roll part for `Authoring.prepare`.
+   * @throws {AutoMovieMotionHumanRefusal} `base` if the body starts off the
+   *   lying base, `parameter` for an invalid count or destination variant,
+   *   or `reach` if the point lies too near on the chosen side.
+   */
+  export function prepareLogRoll(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanLogRoll,
+  ): IAutoMovieMotionHumanLogRoll.IPrepared {
+    const { phases, part } = prepareBaseLogRoll(context, props);
+    const base: IAutoMovieMotionHumanPreparedPart = {
+      ...lie(context, { phases }),
+      // The rolling collider replaces the initial fixed body contact.
+      contacts: [],
+      ends: context.entry.base,
+    };
+    return { phases, base, part };
+  }
+
+  /**
    * Prepares a complete crawl along the performer's entry heading.
    *
    * Start standing, kneeling or crouched. `kind: "knees"` is the default and
@@ -1731,7 +1758,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     to: IAutoMovieVector3,
   ): number {
-    return crabWalkClockCycles(
+    return crabWalkClock.cycleCount(
       Math.hypot(to.x, to.z),
       context.body.measure.stature,
     );
@@ -2131,19 +2158,19 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Climb between ladder landings or between the ground and a tree branch.
+   * Place a ladder, branch or hand-over-hand course on an authored window.
    *
    * Give both hands to the course. Use `measureClimb` to size the window.
-   * A positive ladder rung count ascends. A negative one descends from the
-   * landing. The course uses the rungs and takes the rails at the access.
-   * A tree descent needs both entry feet on the same named branch. Each new
+   * A positive ladder rung count ascends and a negative one descends. Hands
+   * take the selected rungs or rails, and a landing transfer uses the rails.
+   * A tree descent needs both entry feet on the same named branch. A
+   * hand-over-hand route starts hanging on its first fixed hold. Each new
    * hold publishes a `move<n>` event.
    *
    * @throws {AutoMovieMotionHumanRefusal} `affordance` for an unsupported
    *   course, `reach` for an unreachable hold, or `parameter` for an invalid
    *   window or one shorter than the fitted course.
-   * @todo Support rung-only, rail-only, one-handed, hand-over-hand and rope
-   *   courses when their route producers bind those entries.
+   * @todo Bind one-handed courses and vertical rope or pole climbs.
    */
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

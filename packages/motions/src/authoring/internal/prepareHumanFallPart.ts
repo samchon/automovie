@@ -21,7 +21,7 @@ import { requireHumanKeyCurve } from "../../compose/prepared/prepareHumanKeyRead
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import type { IHumanFallPath } from "./prepareHumanFall";
+import type { prepareHumanFall } from "./prepareHumanFall";
 
 interface IShape {
   time: number;
@@ -37,7 +37,7 @@ export function prepareHumanFallPart<Instant extends string>(
   props: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
   clock: IAutoMovieMotionInterval,
   entry: IAutoMovieMotionHumanPosture,
-  path: IHumanFallPath,
+  path: prepareHumanFall.IHumanFallPath,
 ): IAutoMovieMotionHumanPreparedPart {
   const { phases }: IAutoMovieMotionHumanFlight.IFallWindow<Instant> = props;
   const { start, end }: IAutoMovieMotionInterval = clock;
@@ -152,13 +152,13 @@ function sameInstant(a: number, b: number): boolean {
 
 /** Fit cubic Hermite position spans to the physical path and the keyed lift. */
 function preparePosition(
-  path: IHumanFallPath,
+  path: prepareHumanFall.IHumanFallPath,
   start: number,
   end: number,
   required: readonly number[],
   lift: AutoMovieEngineMotionKeyCurve.IPrepared | undefined,
 ): IAutoMovieMotionHumanPreparedCurve {
-  const states: Map<number, ReturnType<IHumanFallPath["at"]>> = new Map();
+  const states: Map<number, ReturnType<prepareHumanFall.IHumanFallPath["at"]>> = new Map();
   let coefficients: number[] = [];
   const lifts: Map<number, ILift> = new Map();
   const times: readonly number[] = placeHumanKeys({
@@ -168,8 +168,8 @@ function preparePosition(
       for (let i: number = 0; i + 1 < keys.length; ++i) {
         const a: number = keys[i]!;
         const b: number = keys[i + 1]!;
-        const sa: ReturnType<IHumanFallPath["at"]> = state(a);
-        const sb: ReturnType<IHumanFallPath["at"]> = state(b);
+        const sa: ReturnType<prepareHumanFall.IHumanFallPath["at"]> = state(a);
+        const sb: ReturnType<prepareHumanFall.IHumanFallPath["at"]> = state(b);
         const h: number = b - a;
         const la: ILift = liftAt(a);
         const lb: ILift = liftAt(b);
@@ -196,10 +196,10 @@ function preparePosition(
   });
   return { times, width: 3, degree: 3, coefficients };
 
-  function state(time: number): ReturnType<IHumanFallPath["at"]> {
-    const prior: ReturnType<IHumanFallPath["at"]> | undefined = states.get(time);
+  function state(time: number): ReturnType<prepareHumanFall.IHumanFallPath["at"]> {
+    const prior: ReturnType<prepareHumanFall.IHumanFallPath["at"]> | undefined = states.get(time);
     if (prior !== undefined) return prior;
-    const read: ReturnType<IHumanFallPath["at"]> = path.at(time === end ? path.measure.land : time - start);
+    const read: ReturnType<prepareHumanFall.IHumanFallPath["at"]> = path.at(time === end ? path.measure.land : time - start);
     states.set(time, read);
     return read;
   }

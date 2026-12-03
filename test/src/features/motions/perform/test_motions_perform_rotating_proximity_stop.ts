@@ -36,6 +36,8 @@ import { proximityDisplayFixture } from "./proximityDisplayFixture";
  *    reaches the held site at the time predicted by the committed stop.
  * 3. An initial overlap cuts at entry and a remote gate leaves the turn full.
  * 4. The same displayed root and pelvis site are read forward and backward.
+ * 5. A cubic yaw reaches a sub-grid gate. A cubic pitch still uses the
+ *    sampled schedule and leaves an invisible gate open.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the visible and sub-grid entries, later partner, and boundary cases.
  * @evidence contracts/development/testing.md#behavioral-verification Reads public performance schedules, poses and displayed sites.
@@ -65,8 +67,7 @@ export async function test_motions_perform_rotating_proximity_stop(): Promise<vo
     lever > 0.01,
   );
 
-  function at(time: number): IAutoMovieVector3 {
-    const angle: number = YAW_RATE * time;
+  function at(time: number, angle: number = YAW_RATE * time): IAutoMovieVector3 {
     const cosine: number = Math.cos(angle);
     const sine: number = Math.sin(angle);
     return {
@@ -191,6 +192,46 @@ export async function test_motions_perform_rotating_proximity_stop(): Promise<vo
     );
     expectDisplay(performance, free, actor.subject, stop);
   }
+
+  const center: number = 11 / 48;
+  const half: number = 1 / 192;
+  const before: number = center - half;
+  const displaced: number = cubicYaw(center) - cubicYaw(before);
+  for (const axis of ["yaw", "pitch"] as const) {
+    const cubic = prepareTurn(actor.subject, axis);
+    const uncut = new AutoMovieMotionHumanPerformance({
+      composition: cubic.node,
+      performers: [actor],
+      seed,
+    });
+    const seat = proximityDisplayFixture.seat(uncut, actor.subject);
+    const target: IAutoMovieVector3 =
+      axis === "yaw" ? at(center, cubicYaw(center)) : seat(center);
+    const gridGap: number = Math.min(...Array.from(
+      { length: 13 },
+      (_, i): number => AutoMovieEngineVector3.distance(seat(i / 24), target),
+    ));
+    const distance: number = axis === "yaw"
+      ? Math.hypot(RISE * half, 2 * lever * Math.sin(Math.abs(displaced) / 2))
+      : gridGap / 2;
+    TestValidator.predicate(
+      `the cubic ${axis} gate is inside the displayed path and outside the grid samples`,
+      gridGap > distance && distance > 0 && vclose(seat(center), target, POSE_TOLERANCE),
+    );
+    const result = new AutoMovieMotionHumanPerformance({
+      composition: worldGate(cubic, target, distance).node,
+      performers: [actor],
+      seed,
+    });
+    const entry: IAutoMovieScheduleEntry = result.schedule.entries[0]!;
+    TestValidator.predicate(
+      `the cubic ${axis} entry uses its admitted contact reader`,
+      axis === "yaw"
+        ? entry.cut !== undefined && nclose(entry.end, before, TIME_TOLERANCE)
+        : entry.cut === undefined && entry.end === DURATION,
+    );
+    expectDisplay(result, uncut, actor.subject, entry.end);
+  }
 }
 
 function expectDisplay(
@@ -240,7 +281,14 @@ function worldGate(
   });
 }
 
-function prepareTurn(subject: string): AutoMovieMotionHumanChain {
+function cubicYaw(time: number): number {
+  return -time - 2 * time ** 3;
+}
+
+function prepareTurn(
+  subject: string,
+  cubic?: "yaw" | "pitch",
+): AutoMovieMotionHumanChain {
   return AutoMovieMotionHumanChain.subject(subject).play({
     name: "walk",
     anchor: subject,
@@ -270,9 +318,13 @@ function prepareTurn(subject: string): AutoMovieMotionHumanChain {
                 rotation: {
                   times: [0, phases.end],
                   width: 4,
-                  degree: 1,
+                  degree: cubic === undefined ? 1 : 3,
                   origins: [0, 0, 0, 1],
-                  coefficients: [0, 0, 0, YAW_RATE, 0, 0],
+                  coefficients: cubic === undefined
+                    ? [0, 0, 0, YAW_RATE, 0, 0]
+                    : cubic === "yaw"
+                      ? [0, 0, 0, 0, 0, -1, 0, -2, 0, 0, 0, 0]
+                      : [0, -1, 0, -2, 0, 0, 0, 0, 0, 0, 0, 0],
                 },
               },
       );

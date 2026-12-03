@@ -39,6 +39,7 @@ import { composeHumanPerson } from "./composeHumanPerson";
 import { sourceHumanLayers } from "./sourceHumanLayers";
 import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
+import { prepareHumanGroupContacts } from "./prepareHumanGroupContacts";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
 import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
 import { prepareFindSettledHumanSegment } from "./findEnteredHumanSegment";
@@ -77,6 +78,8 @@ export class HumanPerformanceState {
    * performance declares them.
    */
   public readonly people: readonly IAutoMovieMotionHumanSegment.IPerson[];
+
+  public readonly groupContacts?: IAutoMovieMotionHumanPerformanceState["groupContacts"];
 
   /*
    * The props, in the order the performance declares them.
@@ -279,6 +282,9 @@ export class HumanPerformanceState {
         });
       people.push(createHumanPerformancePerson(this, performer, input.seed));
     }
+    const placeGroupContacts = input.groupContacts?.length
+      ? prepareHumanGroupContacts(people, input.groupContacts)
+      : undefined;
     // A prop held from the film's start names a performer the performance
     // places.
     for (const { prop } of this.props)
@@ -395,5 +401,6 @@ export class HumanPerformanceState {
     // here, so every later read is a pure function of its film second.
     settleWriters();
     this.hits = prepareHumanPerformance(this);
+    this.groupContacts = placeGroupContacts?.();
   }
 }

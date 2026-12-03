@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -9,8 +10,10 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -25,9 +28,13 @@ import { strict as assert } from "node:assert";
 import { motionHumanHeld } from "../../../../../packages/motions/src/compose/internal/motionHumanHeld";
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootBend";
 import { wardrobeFootPassage } from "../../../../../packages/motions/src/dressing/internal/wardrobeFootPassage";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFixtures";
 
 /**
@@ -37,6 +44,9 @@ import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFi
  * 1. Enter the stock seated cross-body donning from the displayed chair and shoe.
  * 2. Read the support during the approach at 1.0776 placed seconds, corresponding
  *    to .898 natural seconds, on the admitted presentation with the most pitch.
+ * 3. At the placed opening at 2.1552 s, match the wrist solver's opposite thigh
+ *    obstacle to the displayed bone. Read the hovering, passage and fitted pole
+ *    in reverse order and share the hover with the slide.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the isolated seated passage and the placed diagnostic instant.
  * @evidence contracts/development/testing.md#behavioral-verification Passes the actual lower-body plan through the prepared posture and goal tracks.
@@ -83,19 +93,24 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
     settled: true as const,
   };
   const grip = motionHumanHeld(context, "left", shoe.subject);
+  const frame = AutoMovieEngineRigidTransform.prepareParent(grip.frame);
+  const wrist = HumanHand.preparePlace(body, "left", "grip");
   const passage = wardrobeFootPassage(
     context, "right", "left", false,
-    AutoMovieEngineRigidTransform.prepareParent(grip.frame),
+    (shoe) => {
+      const { position, rotation }: IAutoMovieRigidTransform = frame(shoe);
+      return wrist(position, rotation).point;
+    },
   );
   const at: number = 0.898;
-  let deepest: IAutoMovieMotionHumanActionPlan | undefined;
+  let deepest: wardrobeFootPassage.IPassage | undefined;
   let pitch: number = -Infinity;
   for (const option of wardrobeFootPassage.presentations("right", "left")) {
     try {
-      const { plan } = passage(option);
-      const next: number = plan.posture(at).pitch;
+      const trial: wardrobeFootPassage.IPassage = passage(option);
+      const next: number = trial.plan.posture(at).pitch;
       if (next <= pitch) continue;
-      deepest = plan;
+      deepest = trial;
       pitch = next;
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
@@ -103,7 +118,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
     }
   }
   assert.ok(deepest, "expected an admitted support and wrist geometry");
-  const natural: IAutoMovieMotionHumanActionPlan = deepest;
+  const natural: IAutoMovieMotionHumanActionPlan = deepest.plan;
   const opening: number = 1.796;
   const clear: number = 2.3;
   const placedOpening: number = 1.2 * opening;
@@ -158,6 +173,96 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   check("seat", socketPoint(seat), SITE);
   check("support heel", socketPoint(heelLeft), SLIP);
   check("support ball", socketPoint(ballLeft), SLIP);
+
+  // This is the presentation whose opening seed reported left upper arm
+  // against right upper leg. The neutral collider offset must ride the posed
+  // thigh, including the actual working leg goal when the shoe opening arrives.
+  const challenged = passage({ knee: 86, abduction: 11, lean: "range" });
+  const hovered: IAutoMovieMotionHumanPosture = challenged.plan.posture(opening);
+  assert.ok(
+    hovered.limbs.rightLeg!.point.y > challenged.worn.limbs.rightLeg!.point.y,
+    "the pinned wrist arrives while the working leg is raised",
+  );
+  const thigh = body.colliders.segments.find(
+    ({ bone }) => bone === "rightUpperLeg",
+  )!;
+  const visible = display(hovered).bones[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+  const expectedThigh: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(
+      visible.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(visible.worldRotation, thigh.offset),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      visible.worldRotation,
+      thigh.rotation,
+    ),
+  };
+  const obstacle = prepareWardrobeFootBend.prepareSupport(body)(
+    hovered,
+  ).profile.find(({ bone }) => bone === "rightUpperLeg")!;
+  assert.ok(vclose(obstacle.pose.position, expectedThigh.position));
+  assert.ok(qclose(obstacle.pose.rotation, expectedThigh.rotation));
+
+  const placedGrip: IAutoMovieRigidTransform = frame(challenged.placed);
+  const pin: IAutoMovieMotionHumanHand.IWrist = wrist(
+    placedGrip.position,
+    placedGrip.rotation,
+  );
+  const bind = prepareWardrobeFootBend.placed(body, "left");
+  const fit = bind(hovered);
+  const transition: number =
+    placedOpening + 1.4 * (challenged.transition - opening);
+  const passing = bind(challenged.plan.posture(challenged.transition));
+  const worn = bind(challenged.worn);
+  const expected = {
+    opening: fit(pin),
+    transition: passing(pin),
+    clear: worn(pin),
+  };
+  let preparations: number = 0;
+  let fits: number = 0;
+  function count(read: typeof fit): typeof fit {
+    return (goal): IAutoMovieVector3 => {
+      ++fits;
+      return read(goal);
+    };
+  }
+  const bendAt = prepareWardrobeFootBend({
+    approach: 1.2 * (0.62 + 2.4 * 0.24),
+    opening: placedOpening,
+    clear: placedClear,
+    transition,
+    heldWrist: pin,
+    remove: false,
+    worn: count(worn),
+    passing: count(passing),
+    hover: () => {
+      ++preparations;
+      return count(fit);
+    },
+    solve: () => assert.fail("the slide and pin both have prepared geometry"),
+  });
+  assert.ok(vclose(bendAt(placedClear, challenged.worn, pin), expected.clear));
+  assert.ok(
+    vclose(
+      bendAt(transition, challenged.plan.posture(challenged.transition), pin),
+      expected.transition,
+    ),
+  );
+  assert.ok(vclose(bendAt(placedOpening, hovered, pin), expected.opening));
+  const beside: IAutoMovieRigidTransform = frame(challenged.beside);
+  const slideWrist: IAutoMovieMotionHumanHand.IWrist = wrist(
+    beside.position,
+    beside.rotation,
+  );
+  const sliding: number = 1.6;
+  assert.ok(vclose(bendAt(sliding, hovered, slideWrist), fit(slideWrist)));
+  assert.equal(preparations, 1, "slide and pin start bind one raised leg");
+  assert.equal(
+    fits,
+    4,
+    "each of the pin's three poles and the distinct slide goal fit once",
+  );
 
   function check(
     label: string,

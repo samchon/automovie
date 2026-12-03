@@ -25,7 +25,7 @@ import { prepareReadPreparedRotation } from "../../perform/internal/readPrepared
 import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
-import { admitStepGround } from "./prepareStepFootwork";
+import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**
  * Place the existing native walk on a second actor's translated stance.
@@ -93,7 +93,7 @@ export function prepareStepFollowWindow(
       reason: `${anchor} places ${placed.subject} from ${placed.entryTime} to ${placed.end} film s, and ${partner} is needed from ${filmStart} to ${filmEnd} film s`,
       fix: "name the partner's earlier action that plays throughout the following window",
     });
-  admitStepGround(context);
+  prepareStepFootwork.admitStepGround(context);
   const { motion }: IAutoMovieMotionHumanPlacedAction = placed;
   const active: readonly IAutoMovieMotionHumanPreparedTrack[] =
     motion.tracks.filter(({ start, end }): boolean =>

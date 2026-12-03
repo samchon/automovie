@@ -46,17 +46,8 @@ import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import {
-  fastenAffordance,
-  fastenSite,
-  fixedFastenProp,
-  prepareHumanFastenGeometry,
-  type IHumanFastenGeometry,
-} from "./prepareHumanFastenGeometry";
-import {
-  prepareHumanHandTurningButton,
-  type IHumanTurningButton,
-} from "./prepareHumanHandTurningButton";
+import { prepareHumanFastenGeometry } from "./prepareHumanFastenGeometry";
+import { prepareHumanHandTurningButton } from "./prepareHumanHandTurningButton";
 
 const COMMAND: string = "AutoMovieMotionHumanHand.fasten";
 
@@ -114,11 +105,11 @@ export function prepareHumanHandFasten<Instant extends string>(
   const margin: IAutoMovieMotionHumanDefault.IValued = AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" });
   const direction: "close" | "open" = props.direction ?? "close";
   const fastener: IAutoMovieMotionHumanHand.IFastener = props.fastener;
-  const turning: IHumanTurningButton | undefined = fastener.type === "button" && fastener.turn !== undefined
-    ? prepareHumanHandTurningButton(context, fastener, fastener.turn, direction, at, wrist.position, touch.value as number)
+  const turning: prepareHumanHandTurningButton.IHumanTurningButton | undefined = fastener.type === "button" && fastener.turn !== undefined
+    ? prepareHumanHandTurningButton.prepare(context, fastener, fastener.turn, direction, at, wrist.position, touch.value as number)
     : undefined;
-  const geometry: IHumanFastenGeometry = turning === undefined
-    ? prepareHumanFastenGeometry(context, fastener, direction, at, wrist.position, touch.value as number)
+  const geometry: prepareHumanFastenGeometry.IHumanFastenGeometry = turning === undefined
+    ? prepareHumanFastenGeometry.prepare(context, fastener, direction, at, wrist.position, touch.value as number)
     : turningStroke(turning);
   const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(geometry.thumb, geometry.index);
   const width: number = AutoMovieEngineVector3.length(gap);
@@ -317,7 +308,7 @@ export function prepareHumanHandFasten<Instant extends string>(
 }
 
 /** The common pinch geometry at the beginning of a turning stroke. */
-function turningStroke(turning: IHumanTurningButton): IHumanFastenGeometry {
+function turningStroke(turning: prepareHumanHandTurningButton.IHumanTurningButton): prepareHumanFastenGeometry.IHumanFastenGeometry {
   return {
     subject: turning.subject,
     articulation: turning.slider,
@@ -337,7 +328,7 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 /** Place the solved pad line on the authored pad line, with the entry roll. */
 function pinchWrist(
   pinch: IAutoMovieMotionHumanHand.IPinched,
-  geometry: IHumanFastenGeometry,
+  geometry: prepareHumanFastenGeometry.IHumanFastenGeometry,
   gap: IAutoMovieVector3,
   entry: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
@@ -400,12 +391,12 @@ function steady<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const subject: string | undefined = site.entity;
   if (subject === undefined)
-    fastenAffordance("steady", site, "the brace needs a prop site", "name the prop holding the brace");
-  const reader: IAutoMovieMotionHumanPropReader = fixedFastenProp(context, subject, "steady");
-  const affordance: IAutoMovieAffordance = fastenSite(reader, site.site, "steady");
+    prepareHumanFastenGeometry.fastenAffordance("steady", site, "the brace needs a prop site", "name the prop holding the brace");
+  const reader: IAutoMovieMotionHumanPropReader = prepareHumanFastenGeometry.fixedFastenProp(context, subject, "steady");
+  const affordance: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, site.site, "steady");
   if (affordance.rides !== undefined ||
       ["slider", "hinge", "knob", "wheel", "button", "pedal", "trigger", "crank"].includes(affordance.kind))
-    fastenAffordance("steady", site, "the brace must stay fixed in the prop's frame", "name a stationary brace");
+    prepareHumanFastenGeometry.fastenAffordance("steady", site, "the brace must stay fixed in the prop's frame", "name a stationary brace");
   const side: AutoMovieHumanSide = props.side === "left" ? "right" : "left";
   const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(reader.frame(context.offset + at))({
     position: affordance.frame.translation,

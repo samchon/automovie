@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { placeHumanArmSurfaceProbe } from "./placeHumanArmSurfaceProbe";
 import type { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import { HumanArmShapes } from "./HumanArmShapes";
@@ -59,9 +60,8 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     return (): HumanArmTrajectorySweep.ISwept[] => [];
   const start: number = c.times[k]!;
   const end: number = c.times[n]!;
-  const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
-    c.setups[a]!,
-  );
+  const resolve: ReturnType<typeof prepareResolveHumanArmChain> =
+    prepareResolveHumanArmChain(c.setups[a]!);
   const resting: boolean =
     frame.resting.some((part: number): boolean => part === support) &&
     c.frames[a]![n]!.resting.some((part: number): boolean => part === support);
@@ -248,10 +248,10 @@ export function prepareHumanArmTrajectoryMaterialSweep(
           actual.shapes[sweep.shape];
         if (obstacle?.part !== shape.part || obstacle.bone !== shape.bone)
           return [];
-        const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = place(actual)(
-          curve(time).coordinates,
+        const point: IAutoMovieVector3 = placeHumanArmSurfaceProbe(
+          resolve(actual)(curve(time).coordinates),
+          actual.surface[sweep.probe - HUMAN_ARM_SURFACE_PROBE]!,
         );
-        const point: IAutoMovieVector3 = arm.probes[sweep.probe]![0];
         const clear: number =
           HumanArmShapes.prepareGap(actual, sweep.shape)(point, point) - radius;
         return 1000 * (sweep.lower - clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE

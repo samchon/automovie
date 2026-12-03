@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
@@ -25,29 +25,34 @@ import { prepareReadPreparedWeight } from "./readPreparedWeight";
  */
 export function prepareLayPreparedPosture(
   body: IAutoMovieMotionHumanBody,
-  track: IAutoMovieMotionHumanPreparedPosture,
+  track: prepareLayPreparedPosture.IOpenTrack,
 ): (t: number, posture: IAutoMovieMotionHumanPosture) => ILaid {
   const weightAt: (t: number) => number = prepareReadPreparedWeight(track);
+  const keepSample: true | undefined =
+    track[prepareLayPreparedPosture.OPENED_SAMPLE];
   const root: boolean = track.channels.includes("root");
   const trunk: boolean = track.channels.includes("trunk");
   const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
-  // By the bone's place in the skeleton, the writer of a joint it writes.
-  const writers: readonly (Mix | undefined)[] = body.skeleton.bones.map(
-    ({ bone }: IAutoMovieBone): Mix | undefined =>
-      track.channels.includes(motionHumanChannel(bone))
-        ? prepareMixPreparedJoint(body, bone, mixes)
-        : undefined,
+  const bones: readonly IAutoMovieBone[] = body.skeleton.bones.filter(
+    ({ bone }: IAutoMovieBone): boolean =>
+      track.channels.includes(motionHumanChannel(bone)),
   );
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const writers: readonly Mix[] = bones.map(
+    ({ bone }: IAutoMovieBone): Mix => prepareMixPreparedJoint(body, bone, mixes),
+  );
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, bones);
   return (t: number, posture: IAutoMovieMotionHumanPosture): ILaid => {
     const read: IAutoMovieMotionHumanPosture = track.read(t);
-    const assembled: IAutoMovieMotionHumanPosture.IAssembled = assemble(read);
+    const assembled: ReturnType<typeof assemble> = assemble(read);
     const weight: number = weightAt(t);
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    let written: IAutoMovieMotionHumanPosture = { ...posture, joints };
+    let written: prepareLayPreparedPosture.IPostureWithSample = {
+      ...posture,
+      joints,
+    };
     if (root) {
       const { translation, rotation } = assembled.pose.root!;
       const heading: Pick<
@@ -79,13 +84,11 @@ export function prepareLayPreparedPosture(
     }
     assembled.pose.joints.forEach(
       (joint: IAutoMovieJointPose, i: number): void => {
-        const write: Mix | undefined = writers[i];
-        if (write !== undefined)
-          joints[joint.bone] = write(
-            joints[joint.bone],
-            [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-            weight,
-          );
+        joints[joint.bone] = writers[i]!(
+          joints[joint.bone],
+          [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+          weight,
+        );
       },
     );
     if (
@@ -98,8 +101,23 @@ export function prepareLayPreparedPosture(
         compression: beneath + ((read.compression ?? 0) - beneath) * weight,
       };
     }
-    return { posture: written, laid: { read, assembled, weight } };
+    const laid: IPreparedPostureLaid = { read, assembled, weight };
+    if (keepSample) written[prepareLayPreparedPosture.OPENED_SAMPLE] = laid;
+    return { posture: written, laid };
   };
+}
+
+/** The sample passed from a temporary fit track to its goal reader. */
+export namespace prepareLayPreparedPosture {
+  export const OPENED_SAMPLE: unique symbol = Symbol();
+
+  export interface IOpenTrack extends IAutoMovieMotionHumanPreparedPosture {
+    [OPENED_SAMPLE]?: true;
+  }
+
+  export interface IPostureWithSample extends IAutoMovieMotionHumanPosture {
+    [OPENED_SAMPLE]?: IPreparedPostureLaid;
+  }
 }
 
 /*

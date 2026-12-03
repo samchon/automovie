@@ -38,9 +38,12 @@ import { vclose } from "../../internal/vclose";
  * Scenarios:
  *
  * 1. A neutral wrist on the wider delayed walk exceeds its reach margin.
- * 2. The follower prepares a bent arm beside the leader. Its stance replays
- *    on the delayed clock while the hand holds the leader's present palm.
- * 3. Early release conflicts with the delayed closing foot plant.
+ * 2. At the closer stance, bending the elbow alone asks for a wrist
+ *    attitude that misses the opening contact.
+ * 3. The follower prepares an abducted, bent arm beside the leader. Its
+ *    stance replays on the delayed clock while the hand holds the leader's
+ *    present palm.
+ * 4. Early release conflicts with the delayed closing foot plant.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the two clocks, retained hand contact and incompatible release.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the linked part through public authoring and compares displayed palm and root positions in shuffled order.
@@ -144,20 +147,47 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
       nclose(beyond.feasible.maximum, wristLimit, 1e-9),
   );
 
-  const poised: IAutoMovieMotionHumanPosture = {
+  const bent: IAutoMovieMotionHumanPosture = {
     ...follower.entry.posture,
     joints: { ...follower.entry.posture.joints, rightLowerArm: [65, 0, 0] },
     limbs: {},
   };
-  const approach: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanPose.keys(follower, {
+  function approachAt(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanPose.keys(follower, {
       phases,
       channels: ["rightArm"],
       keys: [
-        { time: "start", posture: poised },
-        { time: "end", posture: poised },
+        { time: "start", posture },
+        { time: "end", posture },
       ],
     });
+  }
+  const bentLink: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(follower, [approachAt(bent)]);
+  const missed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanMeeting.link(bentLink, props),
+  );
+  const contactTolerance: number = 1e-6;
+  TestValidator.predicate(
+    "the elbow-only pose misses the opening contact with its authored wrist attitude",
+    missed?.kind === "reach" &&
+      missed.axis === "holds[0]" &&
+      typeof missed.value === "number" &&
+      missed.value > contactTolerance &&
+      missed.feasible?.kind === "range" &&
+      missed.feasible.maximum === contactTolerance &&
+      missed.reason.includes(`at ${phases.time("link")} s`),
+  );
+  const approach: IAutoMovieMotionHumanPreparedPart = approachAt({
+    ...bent,
+    joints: {
+      ...bent.joints,
+      rightUpperArm: [0, 25, 0],
+      rightLowerArm: [45, 0, 0],
+    },
+  });
   const linked = AutoMovieMotionHumanAuthoring.over(follower, [approach]);
   const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(linked, props);
   const base = AutoMovieMotionHumanBase.entered(follower, { phases });
@@ -176,6 +206,25 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
     )),
   );
   const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(follower.entry.posture.root, leaderOpening.root);
+  const footfalls: readonly number[] = marks.flatMap(({ time }): number[] => {
+    const local: number = time + leader.offset - follower.offset;
+    return [local, local + delay];
+  });
+  for (const t of [phases.time("link"), phases.end, ...footfalls]) {
+    const at: IAutoMovieMotionHumanPosture = read(
+      t,
+      frames.map((frame) => frame(t)),
+      undefined,
+      follower.entry.posture,
+    );
+    TestValidator.predicate(
+      `the displayed palms meet within the contact tolerance at the ${t} s key`,
+      AutoMovieEngineVector3.distance(
+        palm(at, "right"),
+        palm(leaderAt(t + follower.offset - leader.offset), "left"),
+      ) <= contactTolerance,
+    );
+  }
   for (const t of [2.4, 0.29, 1.4, 3.5, 0.42, phases.end, 1.4]) {
     const at: IAutoMovieMotionHumanPosture = read(t, frames.map((frame) => frame(t)), undefined, follower.entry.posture);
     const leaderTime: number = t + follower.offset - leader.offset;

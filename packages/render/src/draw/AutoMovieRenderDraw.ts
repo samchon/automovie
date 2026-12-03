@@ -51,6 +51,11 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "./IAutoMovieRenderDrawSubject";
 import { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
 import { describeDrawScene } from "./internal/describeDrawScene";
+import {
+  createDrawInspection,
+  observePlacedInspection,
+  updateInspectionTransforms,
+} from "./internal/observePlacedInspection";
 import { readDrawResult } from "./internal/readDrawResult";
 import { readMotionTrailSample } from "./internal/readMotionTrailSample";
 
@@ -505,10 +510,11 @@ export namespace AutoMovieRenderDraw {
    *    marks, trails, diagnostics, mouths, the camera record and every
    *    structural pass follow the shot on screen. When the subject supplies
    *    diagnostics, the draw observes the settled scene on the requested
-   *    diagnostic passes before applying the fresh inspection. Drawing uses
-   *    that placement. The subject's `beforeDraw` runs after each placement,
-   *    including transition layers and sub-frame samples, before the render
-   *    mode applies;
+   *    diagnostic passes before applying the fresh inspection. Consecutive
+   *    draws of the same settled stock film sample reuse that observation.
+   *    Drawing uses each call's placement. The subject's `beforeDraw` runs
+   *    after each placement, including transition layers and sub-frame samples,
+   *    before the render mode applies;
    * 5. Draws through the camera `AutoMovieRenderInspectionCamera.resolveView`
    *    gives, mark lines at the supersampling factor's width: the `beauty`
    *    shade by `AutoMovieDrawBeauty`, whose stages give a subject's optics and
@@ -581,6 +587,7 @@ export namespace AutoMovieRenderDraw {
           scene,
           renderer,
           placement: new AutoMovieRenderDrawPlacement(name, scene, renderer),
+          inspection: createDrawInspection(),
           beauty: new AutoMovieDrawBeauty(renderer),
           resolveView: AutoMovieRenderInspectionCamera.createViewResolver(),
           resolvePreparedView:
@@ -607,7 +614,9 @@ export namespace AutoMovieRenderDraw {
         };
       },
       speak: async (track: IAutoMovieDialogueMouthTrack): Promise<void> => {
-        (await load()).placement.speak(track);
+        const loaded: ILoaded = await load();
+        loaded.inspection.clear();
+        loaded.placement.speak(track);
       },
       draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
         drawCall(await load(), call),
@@ -697,48 +706,7 @@ export namespace AutoMovieRenderDraw {
     auditRaster?: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
     byShot: boolean = false,
   ): IAutoMovieInspectionDiagnostics | undefined {
-    if (subject.inspectPlaced === undefined) return undefined;
-    const { scene, camera, width, height, fps, durationSeconds } = subject;
-    updateInspectionTransforms(subject);
-
-    const index: number = Math.round(seconds * fps);
-    const outputFrame: number | undefined =
-      index >= 0 && index / fps === seconds && seconds < durationSeconds
-        ? index
-        : undefined;
-    const time: IAutoMovieInspectionDiagnostics.ITime = {
-      filmTime: seconds,
-      ...(outputFrame === undefined ? {} : { outputFrame }),
-    };
-    const packet: IAutoMovieInspectionDiagnostics = subject.inspectPlaced({
-      time,
-      scene,
-      camera,
-      width,
-      height,
-      mode,
-      ...(subject.place === undefined || byShot
-        ? {}
-        : {
-            place: (at: number): void => {
-              subject.place!(at);
-              scene.updateMatrixWorld();
-              camera.updateWorldMatrix(true, false);
-            },
-          }),
-      ...(mode === "viewer" || auditRaster === undefined ? {} : { auditRaster }),
-    });
-    if (
-      packet.time.filmTime !== time.filmTime ||
-      (packet.time.outputFrame !== undefined &&
-        packet.time.outputFrame !== outputFrame)
-    )
-      throw new Error(
-        `Inspection diagnostics do not match the placed sample at ${seconds} s.`,
-      );
-    return outputFrame === undefined
-      ? packet
-      : { ...packet, time: { ...packet.time, outputFrame } };
+    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot);
   }
 
   /**
@@ -885,6 +853,9 @@ interface ILoaded {
    */
   placement: AutoMovieRenderDrawPlacement;
 
+  /** Stock inspection reuse for consecutive draws on this page. */
+  inspection: ReturnType<typeof createDrawInspection>;
+
   /*
    * The beauty pass's stages and a transition's held layers; they allocate
    * nothing for a subject that never asks for them.
@@ -906,6 +877,7 @@ async function drawCall(
   call: IAutoMovieDrawCall,
 ): Promise<IAutoMovieDrawResult> {
   const { scene, renderer, placement, beauty }: ILoaded = loaded;
+  const inspection = loaded.inspection.begin();
   const shade: IAutoMovieDrawCall["request"]["shade"] = call.request.shade;
 
   // 1. The background, admitted before anything is placed or drawn. A
@@ -985,14 +957,16 @@ async function drawCall(
   const handle: IAutoMovieRenderInspectionHandle = await placement.inspect(
     { ...call.request, stroke: call.request.stroke * factor },
     call.seconds,
-    (): void => {
+    (placed, clearMouths): void => {
       if (call.omitInspectionDiagnostics !== true)
-        diagnostics = AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+        diagnostics = inspection.observe(
           scene,
           call.seconds,
           delivery ? "delivery" : "capture",
           { renderer, factor: SUPERSAMPLE },
           picture.byShot,
+          placed,
+          clearMouths,
         );
       else if (scene.inspectPlaced !== undefined)
         updateInspectionTransforms(scene);
@@ -1015,6 +989,7 @@ async function drawCall(
       const sourceTrails = trails.filter((trail) => trail.motion !== undefined);
       if (sourceTrails.length !== 0) motionTrails = sourceTrails;
     },
+    picture.placed,
   );
 
   // 5. Draw through the resolved camera at the drawn raster. Only the beauty
@@ -1041,7 +1016,7 @@ async function drawCall(
     });
 
   // 6. Read back before the task ends, then the labels at the output raster.
-  return readDrawResult({
+  const result: IAutoMovieDrawResult = readDrawResult({
     ...{ renderer, call, width, height, factor, handle, diagnosticLegend },
     scene: scene.scene,
     resolved,
@@ -1051,18 +1026,8 @@ async function drawCall(
     motionTrails,
     mouths: placement.mouths(),
   });
-}
-
-/** Set the delivery projection and make the placed transforms current. */
-function updateInspectionTransforms(subject: IAutoMovieRenderDrawScene): void {
-  const { scene, camera, width, height } = subject;
-  const aspect: number = width / height;
-  if (camera.aspect !== aspect) {
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
-  }
-  scene.updateMatrixWorld();
-  camera.updateWorldMatrix(true, false);
+  inspection.complete();
+  return result;
 }
 
 /*

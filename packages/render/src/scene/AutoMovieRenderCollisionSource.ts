@@ -79,12 +79,18 @@ export namespace AutoMovieRenderCollisionSource {
     const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
     const record: IAssemblyPart[] = [];
     const built: IAssemblyBuilt["parts"][number][] = [];
+    const members: IBoundAssemblyPart[] = [];
     for (const part of parts) {
       if (AutoMovieRenderThreeKind.isMesh(part))
         readCollisionTopology.bindGeometry(part.geometry);
       const placement: THREE.Matrix4 = inverse.clone().multiply(part.matrixWorld);
-      record.push({ uuid: part.uuid, built: placement.toArray() });
+      const entry: IAssemblyPart = {
+        uuid: part.uuid,
+        built: placement.toArray(),
+      };
+      record.push(entry);
       built.push({ part, built: placement });
+      members.push({ entry, part, inverseBuilt: placement.clone().invert() });
     }
     Object.defineProperty(record, ASSEMBLY_CONTACTS, {
       value: built.length > 1
@@ -92,6 +98,7 @@ export namespace AutoMovieRenderCollisionSource {
         : new Set<string>(),
     });
     root.userData[ASSEMBLY] = record;
+    ASSEMBLY_BINDINGS.set(root, { record, members });
   }
 
   /**
@@ -149,20 +156,27 @@ export namespace AutoMovieRenderCollisionSource {
     const record: readonly IAssemblyPart[] | undefined =
       root.userData[ASSEMBLY];
     if (record === undefined) return undefined;
-    const byUuid: Map<string, THREE.Object3D> = new Map();
-    root.traverse((object: THREE.Object3D): void => {
-      byUuid.set(object.uuid, object);
-    });
+    const bound: readonly IBoundAssemblyPart[] | undefined =
+      readBoundAssemblyParts(root, record);
+    const byUuid: ReadonlyMap<string, THREE.Object3D> | undefined =
+      bound === undefined ? assemblyPartsByUuid(root) : undefined;
     const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
     const current: THREE.Matrix4 = new THREE.Matrix4();
-    const built: THREE.Matrix4 = new THREE.Matrix4();
+    const fallbackBuilt: THREE.Matrix4 | undefined =
+      bound === undefined ? new THREE.Matrix4() : undefined;
     const motion: THREE.Matrix4 = new THREE.Matrix4();
     const groups: IAssemblyGroup[] = [];
-    for (const entry of record) {
-      const part: THREE.Object3D | undefined = byUuid.get(entry.uuid);
+    for (let i: number = 0; i < record.length; ++i) {
+      const entry: IAssemblyPart = record[i]!;
+      const member: IBoundAssemblyPart | undefined = bound?.[i];
+      const part: THREE.Object3D | undefined =
+        member?.part ?? byUuid?.get(entry.uuid);
       if (part === undefined) return undefined;
       current.multiplyMatrices(inverse, part.matrixWorld);
-      motion.multiplyMatrices(current, built.fromArray(entry.built).invert());
+      motion.multiplyMatrices(
+        current,
+        member?.inverseBuilt ?? fallbackBuilt!.fromArray(entry.built).invert(),
+      );
       const moved: readonly number[] = motion.elements;
       let group: IAssemblyGroup | undefined = groups.find(
         (g: IAssemblyGroup): boolean =>
@@ -196,13 +210,15 @@ export namespace AutoMovieRenderCollisionSource {
     const record: readonly IAssemblyPart[] | undefined =
       root.userData[ASSEMBLY];
     if (record === undefined) return undefined;
-    const byUuid: Map<string, THREE.Object3D> = new Map();
-    root.traverse((object: THREE.Object3D): void => {
-      byUuid.set(object.uuid, object);
-    });
+    const bound: readonly IBoundAssemblyPart[] | undefined =
+      readBoundAssemblyParts(root, record);
+    const byUuid: ReadonlyMap<string, THREE.Object3D> | undefined =
+      bound === undefined ? assemblyPartsByUuid(root) : undefined;
     const parts: IAssemblyBuilt["parts"][number][] = [];
-    for (const entry of record) {
-      const part: THREE.Object3D | undefined = byUuid.get(entry.uuid);
+    for (let i: number = 0; i < record.length; ++i) {
+      const entry: IAssemblyPart = record[i]!;
+      const part: THREE.Object3D | undefined =
+        bound?.[i]?.part ?? byUuid?.get(entry.uuid);
       if (part === undefined) return undefined;
       parts.push({ part, built: new THREE.Matrix4().fromArray(entry.built) });
     }
@@ -363,6 +379,51 @@ const KEY: string = "automovieCollisionSource";
  * assembly.
  */
 const ASSEMBLY: string = "automovieCollisionAssembly";
+
+/* The binding belongs to the native root and stays out of its JSON record. */
+const ASSEMBLY_BINDINGS: WeakMap<THREE.Object3D, IAssemblyBinding> = new WeakMap();
+
+interface IAssemblyBinding {
+  readonly record: readonly IAssemblyPart[];
+  readonly members: readonly IBoundAssemblyPart[];
+}
+
+interface IBoundAssemblyPart {
+  readonly entry: IAssemblyPart;
+  readonly part: THREE.Object3D;
+  readonly inverseBuilt: THREE.Matrix4;
+}
+
+/** Read bound members if each still identifies the recorded part under this root. */
+function readBoundAssemblyParts(
+  root: THREE.Object3D,
+  record: readonly IAssemblyPart[],
+): readonly IBoundAssemblyPart[] | undefined {
+  const binding: IAssemblyBinding | undefined = ASSEMBLY_BINDINGS.get(root);
+  if (binding?.record !== record || binding.members.length !== record.length)
+    return undefined;
+  for (let i: number = 0; i < record.length; ++i) {
+    const { entry, part }: IBoundAssemblyPart = binding.members[i]!;
+    if (entry !== record[i] || entry.uuid !== part.uuid) return undefined;
+    let ancestor: THREE.Object3D | null = part;
+    while (ancestor !== root) {
+      if (ancestor === null) return undefined;
+      ancestor = ancestor.parent;
+    }
+  }
+  return binding.members;
+}
+
+/** Resolve members by UUID for a restored record or a changed hierarchy. */
+function assemblyPartsByUuid(
+  root: THREE.Object3D,
+): ReadonlyMap<string, THREE.Object3D> {
+  const byUuid: Map<string, THREE.Object3D> = new Map();
+  root.traverse((object: THREE.Object3D): void => {
+    byUuid.set(object.uuid, object);
+  });
+  return byUuid;
+}
 
 /* Built contact pairs. JSON keeps the built placements. */
 const ASSEMBLY_CONTACTS: unique symbol = Symbol("automovieAssemblyContacts");

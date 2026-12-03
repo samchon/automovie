@@ -56,6 +56,15 @@ export function settleHumanSegments(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props" | "strikes">,
 ): void {
   const { people } = self;
+  // The contact sweep is complete. Keep its order without scanning unrelated
+  // contacts every time a placed action settles.
+  let strikes: Map<IAutoMovieMotionHumanSegment, Strike[]> | undefined;
+  for (const strike of self.strikes) {
+    const byAction = (strikes ??= new Map());
+    const own: Strike[] | undefined = byAction.get(strike.segment);
+    if (own === undefined) byAction.set(strike.segment, [strike]);
+    else own.push(strike);
+  }
   const placed: IPlacedAction[] = [];
   for (const person of people) {
     const begun: boolean[] = [];
@@ -63,7 +72,7 @@ export function settleHumanSegments(
       person.entered ?? prepareFindEnteredHumanSegment(person.segments);
     person.ready = (t: number): void => {
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
-      if (shown !== undefined) solve(self, person, begun, shown.index);
+      if (shown !== undefined) solve(self, person, begun, shown.index, strikes);
     };
     for (const segment of person.segments) placed.push({ person, segment, begun });
   }
@@ -73,7 +82,7 @@ export function settleHumanSegments(
       a.segment.entry - b.segment.entry,
   );
   for (const { person, segment, begun } of placed)
-    solve(self, person, begun, segment.index);
+    solve(self, person, begun, segment.index, strikes);
   for (const person of people) {
     person.ready = undefined;
     composeHumanPerson(person);
@@ -96,14 +105,15 @@ interface IPlacedAction {
  * composed without it, carries and overlays included.
  */
 function solve(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "props" | "strikes">,
+  self: Pick<IAutoMovieMotionHumanPerformanceState, "props">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   begun: boolean[],
   index: number,
+  strikes: ReadonlyMap<IAutoMovieMotionHumanSegment, readonly Strike[]> | undefined,
 ): void {
   if (begun[index] === true) return;
   begun[index] = true;
-  if (index > 0) solve(self, person, begun, index - 1);
+  if (index > 0) solve(self, person, begun, index - 1, strikes);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
   const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
   segment.motion = prepareWriter(segment);
@@ -115,7 +125,12 @@ function solve(
   segment.anchors = anchored(person, segment);
   if (segment.anchors !== undefined)
     segment.composed = composeHumanSegment(person, segment);
-  if (segment.transition !== undefined) {
+  // A redirect or zero-duration blend has no solved offset to replace.
+  if (
+    segment.transition !== undefined &&
+    segment.transition.kind !== "redirect" &&
+    segment.transition.duration !== 0
+  ) {
     const { source, kind, duration } = segment.transition;
     segment.transition = prepareHumanTransition(
       person,
@@ -156,7 +171,7 @@ function solve(
     try {
       const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = action.motion.tracks;
       // Prop writers read the provisional motion before the limb fit reads the props.
-      action.motion = prepareAgain(self, action);
+      action.motion = prepareAgain(action, strikes?.get(action));
       placeHumanDrivenProps(self, action, previous);
       return fitHumanSegment(person, action);
     } catch (error) {
@@ -175,31 +190,29 @@ function solve(
   }
 }
 
+type Strike = IAutoMovieMotionHumanPerformanceState.IStrike;
+
 /*
  * An action's motion prepared again on the placed film, told the contacts that
  * stopped it where it takes its stops itself.
  */
 function prepareAgain(
-  { strikes }: Pick<IAutoMovieMotionHumanPerformanceState, "strikes">,
   segment: IAutoMovieMotionHumanSegment,
+  strikes: readonly Strike[] | undefined,
 ): IAutoMovieMotionHumanPrepared {
   if (segment.prepare === undefined) return segment.motion;
-  const contacts: readonly IAutoMovieMotionWeaponContact[] = strikes
-    .filter(
-      (strike: IAutoMovieMotionHumanPerformanceState.IStrike): boolean =>
-        strike.segment === segment,
-    )
-    .map(
+  const contacts: readonly IAutoMovieMotionWeaponContact[] =
+    strikes?.map(
       ({
         weapon,
         against,
         time: seconds,
-      }: IAutoMovieMotionHumanPerformanceState.IStrike): IAutoMovieMotionWeaponContact => ({
+      }: Strike): IAutoMovieMotionWeaponContact => ({
         weapon: weapon.id,
         against,
         time: seconds,
       }),
-    );
+    ) ?? [];
   const motion: IAutoMovieMotionHumanPrepared = segment.prepare(contacts);
   return contacts.length === 0
     ? motion
@@ -219,6 +232,7 @@ function anchored(
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanSegment["anchors"] {
+  if (person.holds.every(({ carry }) => carry === undefined)) return undefined;
   const { body } = person.performer;
   const { offset: start }: IAutoMovieMotionHumanSegment = segment;
   const { end, events } = segment.motion;

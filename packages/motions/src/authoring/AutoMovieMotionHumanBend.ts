@@ -267,6 +267,11 @@ export namespace AutoMovieMotionHumanBend {
         right: [at.elbows.right, rightWrist(at.places.right)],
       };
     }
+    const overlaps: ReturnType<
+      typeof AutoMovieEngineMath.prepareSegmentSegmentDistanceBelow
+    > = AutoMovieEngineMath.prepareSegmentSegmentDistanceBelow(
+      2 * radius - AutoMovieEngineFilmTolerance.SELF,
+    );
     // The left arm at a forward hang and the right arm hung forward by the
     // least more that leaves the forearms' axes a diameter apart less the
     // skin, the right forearm in front, or as far forward as an arm may hang.
@@ -278,14 +283,11 @@ export namespace AutoMovieMotionHumanBend {
       return at(
         halve(0, Math.max(0, most - forward), (extra: number): boolean => {
           const axes: IForearms = forearms(at(extra));
-          return (
-            AutoMovieEngineMath.segmentSegmentDistance(
-              axes.left[0],
-              axes.left[1],
-              axes.right[0],
-              axes.right[1],
-            ) <
-            2 * radius - AutoMovieEngineFilmTolerance.SELF
+          return overlaps(
+            axes.left[0],
+            axes.left[1],
+            axes.right[0],
+            axes.right[1],
           );
         }),
       );

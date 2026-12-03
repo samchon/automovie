@@ -15,10 +15,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanBase } from "../AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
-import { admitStepGround } from "./prepareStepFootwork";
+import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /** A ready lateral stance route and its landing witness. */
-export interface IStepShuffleLocomotion extends IAutoMovieMotionHumanStep.IPreparedLocomotion {
+interface IStepShuffleLocomotion extends IAutoMovieMotionHumanStep.IPreparedLocomotion {
   measure(): IAutoMovieMotionHumanStep.ILocomoteMeasure;
 }
 
@@ -31,7 +31,7 @@ export function prepareStepShuffleLocomotion(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
 ): IStepShuffleLocomotion {
-  admitStepGround(context);
+  prepareStepFootwork.admitStepGround(context);
   const yaw: number = context.entry.posture.yaw;
   const facing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
   if (facing !== undefined && facing !== "path" &&

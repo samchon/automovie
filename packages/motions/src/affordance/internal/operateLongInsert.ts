@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
@@ -31,11 +30,12 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { operateInsert } from "./operateInsert";
 import type { operateInsertRoute } from "./operateInsertRoute";
@@ -125,9 +125,11 @@ export function operateLongInsert(
   // presentation, the steadying hand's a power grip from its side (its
   // approach, square to the bore's line from its shoulder, is the same
   // wherever along the line it holds).
-  const presentation: IAutoMovieMotionHumanArmTarget.ITarget = operateInsert
-    .prepareMoving(context, mechanism, tool, props.socket)
-    .target(context.entry.posture, 0);
+  const presentation: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+    operateInsert.prepareGrip(context, mechanism, tool, props.socket)(
+      context.entry.posture,
+      0,
+    );
   const shoulderA: IAutoMovieVector3 =
     bones[
       A === "left"
@@ -451,14 +453,18 @@ export function operateLongInsert(
   );
   function arm(
     side: AutoMovieHumanSide,
-    goal: (t: number) => IAutoMovieMotionHumanArmTarget.ITarget,
+    grip: IAutoMovieVector3,
+    turn: IAutoMovieQuaternion,
+    point: (t: number) => IAutoMovieVector3,
   ): IAutoMovieMotionHumanPrimitive {
     const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
       AutoMovieMotionHumanBend.prepareHang(body, side);
     const rest: ReturnType<ReturnType<typeof prepareHumanArmAnglesAngles>> =
       prepareHumanArmAnglesAngles(side)(context.entry.pose);
-    const targetGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
-      prepareHumanArmTargetGoal(body, side);
+    const wrist: ReturnType<typeof prepareHumanHandSurface> =
+      prepareHumanHandSurface(grip, turn);
+    const target: ReturnType<typeof prepareHumanArmTargetFromWrist> =
+      prepareHumanArmTargetFromWrist(grip);
     return humanArmCarryCarried({
       body,
       side,
@@ -474,32 +480,24 @@ export function operateLongInsert(
       goal: (
         posture: IAutoMovieMotionHumanPosture,
         t: number,
-      ): IAutoMovieHumanLimbGoal =>
-        targetGoal({
-          ...goal(t),
-          bend: hang(posture),
-        }),
+      ): IAutoMovieHumanLimbGoal => target(wrist(point(t)), hang(posture)),
     });
   }
   const carrying: IAutoMovieMotionHumanPrimitive = arm(
     A,
-    (t: number): IAutoMovieMotionHumanArmTarget.ITarget => ({
-      ...presentation,
-      point: AutoMovieEngineVector3.add(
+    gripA,
+    presentation.rotation,
+    (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
         presentation.point,
         AutoMovieEngineVector3.scale(n, state(t).uA - trajectory.presented.uA),
       ),
-    }),
   );
   const steadying: IAutoMovieMotionHumanPrimitive = arm(
     B,
-    (t: number): IAutoMovieMotionHumanArmTarget.ITarget => ({
-      surface: "grip",
-      shape: "relaxed",
-      point: at(state(t).uB),
-      rotation: turnB,
-      bend: { x: 0, y: 0, z: 0 },
-    }),
+    gripB,
+    turnB,
+    (t: number): IAutoMovieVector3 => at(state(t).uB),
   );
   // The steadying hand's bearing on the staff over a share of the act.
   function steadied(

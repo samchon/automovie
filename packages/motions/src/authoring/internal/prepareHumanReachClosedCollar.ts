@@ -137,18 +137,19 @@ function course(
   const seated: IAutoMovieRigidTransform = { position: neck, rotation: initial.rotation };
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
+  // The aperture constrains its plane. The material sweep checks clearance
+  // as the rim reaches the neck plane, which can lie above part of the chin.
   const head: IHeadFootprint = readHead(colliders, seated);
   const tolerance: number = AutoMovieEngineFilmTolerance.RIGID;
   if (
     head.halfWidth > aperture.width! / 2 + tolerance ||
-    head.halfHeight > aperture.height! / 2 + tolerance ||
-    head.low < -tolerance
+    head.halfHeight > aperture.height! / 2 + tolerance
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "opening",
-      value: { width: 2 * head.halfWidth, height: 2 * head.halfHeight, depth: head.low },
-      reason: "the displayed head does not fit above the seated collar's opening",
+      value: { width: 2 * head.halfWidth, height: 2 * head.halfHeight },
+      reason: "the displayed head does not fit through the seated collar's opening",
       fix: "stage a larger neutral collar or a different wearer",
     });
   const front: number = AutoMovieEngineVector3.dot(
@@ -170,18 +171,17 @@ function course(
 interface IHeadFootprint {
   halfWidth: number;
   halfHeight: number;
-  low: number;
   high: number;
 }
 
-/** Find the exact axial range and conservative aperture projection of the head. */
+/** Read the aperture-plane footprint and the farthest point along its normal. */
 function readHead(
   colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   aperture: IAutoMovieRigidTransform,
 ): IHeadFootprint {
   const relative: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareRelative(aperture);
-  const out: IHeadFootprint = { halfWidth: 0, halfHeight: 0, low: Infinity, high: -Infinity };
+  const out: IHeadFootprint = { halfWidth: 0, halfHeight: 0, high: -Infinity };
   for (const { bone, shapes, pose } of colliders) {
     if (bone !== "head") continue;
     const at: IAutoMovieRigidTransform = relative(pose);
@@ -190,7 +190,6 @@ function readHead(
         AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(at);
       out.halfWidth = Math.max(out.halfWidth, -min.x, max.x);
       out.halfHeight = Math.max(out.halfHeight, -min.y, max.y);
-      out.low = Math.min(out.low, min.z);
       out.high = Math.max(out.high, max.z);
     }
   }

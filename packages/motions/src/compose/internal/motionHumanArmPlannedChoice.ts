@@ -33,7 +33,8 @@ import {
  * band over its resolution and usually a few; `lays` counts them.
  * Parameter families: The families, in the order they are chosen.
  * Parameter admits: What the plan reads of its trajectory with the families read
- * at the values given, when it admits it; none when it does not.
+ * at the values given, when it admits it; none when it does not. The second
+ * argument identifies the one changed family, absent for the preferred choice.
  * Parameter preferred: What the plan read at every family's preferred values,
  * when it has read them before the choice: `admitted` is its reading when it
  * admits them, none when it does not. Absent, the choice reads them.
@@ -42,7 +43,10 @@ import {
  */
 export function motionHumanArmPlannedChoice<Trial>(
   families: readonly IAutoMovieHumanLimbGoal.IFamily[],
-  admits: (choice: readonly (readonly number[])[]) => Trial | undefined,
+  admits: (
+    choice: readonly (readonly number[])[],
+    changedFamily?: number,
+  ) => Trial | undefined,
   preferred?: { admitted: Trial | undefined },
 ): IHumanArmPlannedChoice<Trial> {
   const choice: number[][] = families.map(
@@ -63,7 +67,7 @@ export function motionHumanArmPlannedChoice<Trial>(
       const found: IHumanArmPlannedAxisFound<Trial> =
         searchHumanArmPlannedAxis(
           axis,
-          (value: number): Trial | undefined => admits(at(value)),
+          (value: number): Trial | undefined => admits(at(value), place),
         );
       lays += found.lays;
       if (found.value !== undefined)

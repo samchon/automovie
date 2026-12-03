@@ -1,15 +1,10 @@
-import {
-  prepareHumanArmTrajectoryContext,
-  windowHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import type { AutoMovieHumanSide } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStretch";
-import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
+import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStretch";
+import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 
 /**
  * The knots' context read through the frame grid's context is the context a
@@ -17,52 +12,56 @@ import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motio
  *
  * Scenarios:
  *
- * 1. The stored hat tip's knots, snapped to its frame grid, take the grid
- *    context's window rather than a fresh build.
- * 2. The laid trajectory read at those knots evaluates to the same objective,
- *    violation, worst terms and failing waypoints through either context.
+ * 1. Knot times near 0.5 s and 1 s select those frames from the full grid.
+ * 2. The arm stays still while one held wrist site moves 40 mm. The selected
+ *    frames report the same miss through a reused context and a fresh build.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes that a knot context reused from the frame grid reads as a fresh build.
  * @evidence contracts/development/testing.md#behavioral-verification Builds both contexts from the stored problem and evaluates one trajectory through each.
  * @evidence contracts/development/testing.md#independent-expectations The fresh build is the expectation; the windowed context must read the trajectory exactly as it does.
  */
-export async function test_motions_posture_arm_planner_knot_context(): Promise<void> {
-  const loaded: armPlannerFixture.ILoaded =
-    await armPlannerFixture.load("tipHatSmall");
-  const grid: readonly number[] = loaded.stored.grid;
-  const contextOf: HumanArmTrajectoryStretch.ContextOf =
-    prepareHumanArmTrajectoryContext(
-      loaded.body,
-      loaded.stored.problem.arms.map(
-        (arm: armPlannerFixture.IStoredArm): AutoMovieHumanSide => arm.side,
-      ),
-    );
+export function test_motions_posture_arm_planner_knot_context(): void {
+  const grid = [0, 0.25, 0.5, 0.75, 1, 1.25];
+  const fixture = syntheticArmPath(grid);
+  const arm = fixture.problem.arms[0]!;
+  const site = fixture.site(arm.rest);
+  const displaced = { ...site, point: { ...site.point, z: site.point.z + 0.04 } };
+  const sites = [undefined, undefined, site, site, displaced, site];
+  const reading: HumanArmTrajectoryStretch.Reading = (times) => {
+    const indices = times.map((time) => grid.indexOf(time));
+    return {
+      ...fixture.problem,
+      times,
+      bases: indices.map((source) => fixture.problem.bases[source]!),
+      arms: [{ ...arm, sites: indices.map((source) => sites[source]) }],
+    };
+  };
+  const contextOf = prepareHumanArmTrajectoryContext(fixture.problem.body, [
+    "right",
+  ]);
   const whole: HumanArmTrajectoryStretch.IGrid = {
-    reading: loaded.problem,
+    reading,
     contextOf,
     grid,
-    fine: contextOf(loaded.whole),
+    fine: contextOf(reading(grid)),
   };
-  const knots: number[] = HumanArmTrajectoryStretch.prepareSnap(grid)(
-    loaded.stored.knots,
-  );
+  const knots = HumanArmTrajectoryStretch.prepareSnap(grid)([0.51, 0.98]);
+  TestValidator.equals("knots snap to the selected frame indices", knots, [
+    0, 2, 4, 5,
+  ]);
+  const on = HumanArmTrajectoryStretch.on(whole, knots);
   TestValidator.predicate(
-    "the knots stand inside the frame grid's window",
-    windowHumanArmTrajectoryContext(whole.fine, knots, whole.fine.still) !==
-      undefined,
+    "the knot context reuses the selected frames",
+    knots.every((source, index) =>
+      on.context.frames[0]![index] === whole.fine.frames[0]![source],
+    ),
   );
-  const on: HumanArmTrajectoryStretch.IKnots = HumanArmTrajectoryStretch.on(
-    whole,
-    knots,
-  );
-  const fresh: HumanArmTrajectoryModel.IContext = contextOf(
-    on.problem,
-    whole.fine,
-  );
-  const laid: HumanArmTrajectoryLaid.IAdmitted | undefined = loaded.laid();
-  TestValidator.predicate("the fixture lays a trajectory", laid !== undefined);
-  const x: number[][][] = laid!.read.x.map((arm: number[][]): number[][] =>
-    knots.map((g: number): number[] => arm[g]!),
+  const coordinates = fixture.coordinates(arm.rest);
+  const x = [knots.map(() => coordinates)];
+  const reused = read(on.context);
+  TestValidator.predicate(
+    "the displaced wrist site fails at its selected waypoint",
+    reused.placement.term === "site" && reused.failing[2] === true,
   );
   function read(c: HumanArmTrajectoryModel.IContext): IReading {
     const evaluation: HumanArmTrajectoryModel.IEvaluation =
@@ -77,8 +76,8 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
   }
   TestValidator.equals(
     "the windowed context reads the trajectory as a fresh build",
-    read(on.context),
-    read(fresh),
+    reused,
+    read(contextOf(on.problem, whole.fine)),
   );
 }
 

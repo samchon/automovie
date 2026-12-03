@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * Turn over while lying. The body turns about its own long axis
@@ -71,10 +71,10 @@ const TURNS: Readonly<Record<IAutoMovieMotionHumanTurnOver.Position, number>> =
  * The limb postures at each quarter turn, from the back over the left side.
  */
 const KEYS: readonly IAutoMovieMotionHumanPosture["joints"][] = [
-  LIE_DOWN_POSES_POSES.supine.joints,
-  LIE_DOWN_POSES_POSES.lateralLeft.joints,
-  LIE_DOWN_POSES_POSES.prone.joints,
-  LIE_DOWN_POSES_POSES.lateralRight.joints,
+  lieDownPoses.POSES.supine.joints,
+  lieDownPoses.POSES.lateralLeft.joints,
+  lieDownPoses.POSES.prone.joints,
+  lieDownPoses.POSES.lateralRight.joints,
 ];
 
 /*

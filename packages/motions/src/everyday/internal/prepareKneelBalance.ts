@@ -7,8 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
-import { prepareHumanTrajectory } from "../../compose/internal/solveHumanTrajectory";
+import { prepareHumanTrajectorySolver } from "../../compose/internal/solveHumanTrajectory";
 import type { kneelKeys } from "./kneelKeys";
+import type { kneelWrite } from "./kneelWrite";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
@@ -18,9 +19,10 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  * through the last observable cubic interval.
  * Parameter props: The body, the standing posture, the heading, the soles' keys
  * and the clock's phase reader.
- * Returns: For the body writer, the solver of the hips' trajectory over a span.
+ * Returns: The landing's endpoint fit and the trajectory for the displayed
+ * phases, bound to their respective body writers.
  */
-export function prepareKneelBalance(props: IFixed): (write: Write) => Solver {
+export function prepareKneelBalance(props: IFixed): IKneelBalance {
   const { body, standing, forward, feet, yaw, at }: IFixed = props;
   // How far along the step the trajectory stands at a time: going down it
   // goes from where the body stands to the step's end as the foot travels;
@@ -39,9 +41,8 @@ export function prepareKneelBalance(props: IFixed): (write: Write) => Solver {
 
   const balanceCentre: ReturnType<typeof prepareHumanBalanceCentre> =
     prepareHumanBalanceCentre(body);
-  function centre(posture: IAutoMovieMotionHumanPosture): number {
-    return AutoMovieEngineVector3.dot(balanceCentre(posture), forward);
-  }
+  const trajectory: ReturnType<typeof prepareHumanTrajectorySolver> =
+    prepareHumanTrajectorySolver(body, yaw, balanceCentre);
   // How far along the step a foot's sole stands, in metres.
   function soleAlong(side: AutoMovieHumanSide, foot: kneelKeys.IFoot): number {
     const point: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
@@ -56,29 +57,37 @@ export function prepareKneelBalance(props: IFixed): (write: Write) => Solver {
       forward,
     );
   }
-  const stood: number = centre(standing);
+  const stood: number = AutoMovieEngineVector3.dot(
+    balanceCentre(standing),
+    forward,
+  );
   const middle: number =
     (soleAlong("left", feet.left) + soleAlong("right", feet.right)) / 2;
-  return (write: Write): Solver =>
-    (
-      start: number,
-      end: number,
-      startPosition: number,
-      through: number,
-    ): Trajectory =>
-      prepareHumanTrajectory(
-        {
-          body,
-          yaw,
-          posture: (t: number, along: number): IAutoMovieMotionHumanPosture =>
-            write(standing, t, along),
-          target: (t: number): number => stood + (middle - stood) * ratio(t),
-          start,
-          end,
-          startPosition,
-        },
-        through,
-      );
+  function target(t: number): number {
+    return stood + (middle - stood) * ratio(t);
+  }
+  return {
+    landing: (write: kneelWrite.Write, end: number): number =>
+      trajectory.end({
+        posture: (t: number) => write.prepare(standing, t),
+        target,
+        start: 0,
+        end,
+        startPosition: 0,
+      }),
+    trajectory: (write: kneelWrite.Write): Solver =>
+      (start, end, startPosition, through): Trajectory =>
+        trajectory.prepare(
+          {
+            posture: (t: number) => write.prepare(standing, t),
+            target,
+            start,
+            end,
+            startPosition,
+          },
+          through,
+        ),
+  };
 }
 
 /*
@@ -93,11 +102,10 @@ type Solver = (
   through: number,
 ) => Trajectory;
 
-type Write = (
-  posture: IAutoMovieMotionHumanPosture,
-  t: number,
-  along: number,
-) => IAutoMovieMotionHumanPosture;
+interface IKneelBalance {
+  landing: (write: kneelWrite.Write, end: number) => number;
+  trajectory: (write: kneelWrite.Write) => Solver;
+}
 
 /*
  * The two neighbouring key numbers and the progress between them.

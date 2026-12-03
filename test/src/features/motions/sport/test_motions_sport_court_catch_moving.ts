@@ -130,6 +130,11 @@ export async function test_motions_sport_court_catch_moving(): Promise<void> {
   const cut: IAutoMovieMotionHumanSegment = take
     .segments("receiver")
     .find((segment) => segment.id === "cut")!;
+  TestValidator.equals(
+    "the capture retains its exact launch-relative film second at the cut",
+    flight.capturedAt,
+    flight.launch + FLIGHT,
+  );
   TestValidator.predicate(
     `the catch is made on the run (${flight.capturedAt?.toFixed(3)} s, run ${cut.entryTime.toFixed(3)}-${cut.end.toFixed(3)} s)`,
     flight.capturedAt !== undefined &&

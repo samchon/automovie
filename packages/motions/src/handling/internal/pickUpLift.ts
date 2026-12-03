@@ -19,6 +19,7 @@ import type {
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";
 import { prepareBendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -53,13 +54,18 @@ export namespace pickUpLift {
      * The trunk's inclination at `lifted`, as the bend law solves it on the
      * stance's bottom posture; null when the trunk is not used.
      */
-    trunk: IAutoMovieMotionHumanBendLower.ISolved | null;
+    trunk: ITrunk | null;
 
     /*
      * The share of the way down the stance holds at `lifted`, 0 to 1: 1 where
      * it does not straighten.
      */
     share: number;
+  }
+
+  /** The solved incline and its restored footing when the stance was closed. */
+  interface ITrunk extends IAutoMovieMotionHumanBendLower.ISolved {
+    complete?: ReturnType<typeof prepareBendLowerStance>;
   }
 
   /*
@@ -169,11 +175,19 @@ export namespace pickUpLift {
         };
     }
     if (far(held) <= arm + 1e-6) return ARM;
+    const complete: ReturnType<typeof prepareBendLowerStance> | undefined =
+      held.limbs.leftLeg !== undefined && held.limbs.rightLeg !== undefined
+        ? undefined
+        : prepareBendLowerStance(body, context.entry);
+    const upright: IAutoMovieMotionHumanPosture = complete?.(held) ?? held;
     for (const reach of [BEND_LOWER_REACH * arm, arm]) {
       // The trunk, inclined toward the lifted place.
       try {
         return {
-          trunk: solveTrunk(held, lifted, reach),
+          trunk: {
+            ...solveTrunk(upright, lifted, reach),
+            ...(complete === undefined ? {} : { complete }),
+          },
           share: 1,
         };
       } catch (error) {
@@ -236,7 +250,7 @@ export namespace pickUpLift {
       if (inclined <= 0) return posture;
       const pitch: number = trunk.pitch * inclined;
       return lower(
-        posture,
+        trunk.complete?.(posture) ?? posture,
         pitch,
         inclined,
         trunk.lean * Math.sin((pitch * Math.PI) / 180),

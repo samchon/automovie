@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
+import { catchObjectSphereHands } from "../../compose/intercept/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 

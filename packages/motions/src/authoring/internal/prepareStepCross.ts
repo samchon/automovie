@@ -24,7 +24,7 @@ import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets
 import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { admitStepGround, prepareStepFootwork } from "./prepareStepFootwork";
+import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**
  * Place the outgoing cross from curtsy.ts (e18bc0389) on its supporting floor.
@@ -35,7 +35,7 @@ export function prepareStepCross<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   { phases, time, side, by }: IAutoMovieMotionHumanStep.ICross<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  admitStepGround(context);
+  prepareStepFootwork.admitStepGround(context);
   AutoMovieMotionHumanRefusal.Bound.above("by", by, 0, "m");
   const land: number = phases.time(time);
   AutoMovieMotionHumanRefusal.Bound.above("time", land, 0, "s");
@@ -110,7 +110,7 @@ export function prepareStepCross<Instant extends string>(
   }
   const transferDrop: number = lower(posture(transfer, stepping, true)).root.y - entry.root.y;
   const landingDrop: number = lower(posture(approach, target, true)).root.y - entry.root.y;
-  return prepareStepFootwork(context, {
+  return prepareStepFootwork.prepare(context, {
     end: phases.end,
     required: [0, leave, land, phases.end],
     side,

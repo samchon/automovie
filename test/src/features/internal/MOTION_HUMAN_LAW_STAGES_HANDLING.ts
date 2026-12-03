@@ -45,7 +45,7 @@ import { receive } from "../../../../packages/motions/src/handling/internal/rece
 import { prepareHumanFootOffset } from "../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
 import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
-import { catchObject } from "../../../../packages/motions/src/throwing/internal/catchObject";
+import { catchObject } from "../../../../packages/motions/src/compose/intercept/catchObject";
 import { release } from "../../../../packages/motions/src/throwing/internal/release";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;

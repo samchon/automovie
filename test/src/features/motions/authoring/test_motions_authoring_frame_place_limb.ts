@@ -58,7 +58,7 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *    on `target.limb`.
  * 4. The places ride the body: with the posture so far walked 0.4 m ahead and
  *    turned 30 degrees, `carry` is that posture's grip within 2 mm, not the
- *    entry's.
+ *    entry's. A shoulder key keeps its offset in the displayed chest axes.
  * 5. `clasp` for the right hand lies on the left hand's dorsum before the body, +Y
  *    up, the left hand's own place one wrist thickness (two forearm radii)
  *    below it, +Y down; without a side it is refused on `target.side`.
@@ -253,6 +253,34 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
       near(movedCarry, site(moved, "gripRight")) &&
       !near(movedCarry, carry),
   );
+  const shoulderOffset: IAutoMovieVector3 = { x: 0.06, y: 0.08, z: 0.17 };
+  const readShoulder = Frame.prepareAt(carrier, {
+    target: {
+      type: "offset",
+      of: { type: "place", name: "shoulder", side: "left" },
+      transform: {
+        position: shoulderOffset,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    },
+  });
+  const display = motionActionContext.prepareDisplay(body);
+  for (const [time, posture] of [[0.5, moved], [0, rest], [0.5, moved]] as const) {
+    const shown: IAutoMovieResolvedBones = display(posture).bones;
+    const shoulder = shown[AutoMovieEngineBoneIndex.leftUpperArm]!;
+    const chest = shown[AutoMovieEngineBoneIndex.chest]!;
+    const expected: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineVector3.add(
+        shoulder.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(chest.worldRotation, shoulderOffset),
+      ),
+      rotation: chest.worldRotation,
+    };
+    TestValidator.predicate(
+      `the shoulder key rides the displayed chest axes at ${time} s`,
+      same(readShoulder(time), expected),
+    );
+  }
 
   // 5. The clasp.
   const yOf = (frame: IAutoMovieRigidTransform) =>

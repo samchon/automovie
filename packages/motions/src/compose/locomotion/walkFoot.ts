@@ -110,6 +110,9 @@ export interface IWalkFootSwing {
    */
   clearance?: number;
 
+  /** Vertical clearance of the sole from its terrain while preparing a swing. */
+  clearanceAt?: (foot: IAutoMovieMotionHumanFoot.IPlacement, toes: number) => number;
+
   /*
    * How far the ankle bows out horizontally at the middle of its travel,
    * world metres, on the lift's raised-cosine profile over the travel's
@@ -213,10 +216,8 @@ export function prepareWalkFootSwing(
   const pitchDelta: number = toAngles.pitch - left;
   const rolled: number = humanFootRoll(props.from.rotation);
   const rollDelta: number = humanFootRoll(props.to.rotation) - rolled;
-  const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
-    prepareHumanFootHeight(body, side, "heel");
-  const toe: (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
-    prepareHumanArticulatedFootHeight(body, side, "toe");
+  const lowAt: NonNullable<IWalkFootSwing["clearanceAt"]> =
+    props.clearanceAt ?? prepareLevelClearance(body, side);
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     props.to.ankle,
     props.from.ankle,
@@ -308,7 +309,7 @@ export function prepareWalkFootSwing(
         rolled + rollDelta * level,
       ),
     };
-    const low: number = Math.min(toe(toes)(placement), heel(placement));
+    const low: number = lowAt(placement, toes);
 
     // The sole rises at least with the lift until the least clearance
     // takes over, then keeps that clearance through mid-swing: the toe,
@@ -333,4 +334,15 @@ export function prepareWalkFootSwing(
     }
     return { placement, toes };
   };
+}
+
+function prepareLevelClearance(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): NonNullable<IWalkFootSwing["clearanceAt"]> {
+  const heel: ReturnType<typeof prepareHumanFootHeight> =
+    prepareHumanFootHeight(body, side, "heel");
+  const toe: ReturnType<typeof prepareHumanArticulatedFootHeight> =
+    prepareHumanArticulatedFootHeight(body, side, "toe");
+  return (foot, toes): number => Math.min(toe(toes)(foot), heel(foot));
 }

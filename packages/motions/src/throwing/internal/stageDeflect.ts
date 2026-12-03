@@ -10,7 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareStageCatch, stageCatch } from "./stageCatch";
+import { prepareStageCatch } from "../../compose/intercept/prepareStageCatch";
+import { stageCatch } from "./stageCatch";
 import { stageDeflectRebound } from "./stageDeflectRebound";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 

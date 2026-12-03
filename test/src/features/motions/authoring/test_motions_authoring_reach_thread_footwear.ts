@@ -22,6 +22,11 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
+import {
+  type IWardrobeFootTrace,
+  type IWardrobeFootTraceEvent,
+  WARDROBE_FOOT_TRACE,
+} from "../../../../../packages/motions/src/dressing/internal/wardrobeFootTrace";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -34,7 +39,7 @@ const { stagedWardrobeShoe } = wardrobeTemplatePlanFixtures;
  *
  * Scenarios:
  * 1. Begin with the displayed fingers touching the rear pull's solid.
- *    Extend the measured approach and insertion by different factors.
+ *    Check the natural clock and extend approach and insertion independently.
  * 2. The heel moves from above the opening to its seat as custody changes.
  * 3. The pelvis and opposite foot keep their supports through insertion.
  *
@@ -86,9 +91,26 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     opening: "opening",
     held: { hand: "left", site: "hold" },
   } as const;
+  const expected = { opening: 1.796, clear: 2.3, end: 3.64 };
+  const phase: string | undefined = process.env.AUTOMOVIE_FOOTWEAR_PHASE;
+  const readMeasurement = prepareFootwearTrace("natural");
+  const measurement =
+    readMeasurement === undefined
+      ? entry
+      : { ...entry, [WARDROBE_FOOT_TRACE]: readMeasurement };
   const measuredAt: number = performance.now();
-  const measured = AutoMovieMotionHumanReach.measureThread(entry, input);
-  console.log(`Footwear time measurement completed in ${(performance.now() - measuredAt).toFixed(0)} ms`);
+  // A placed-only diagnostic reproduces the expensive admission on its own.
+  // The default still exercises both public commands and derives the clock.
+  const measured = phase === "placed"
+    ? expected
+    : AutoMovieMotionHumanReach.measureThread(measurement, input);
+  if (phase !== "placed") {
+    console.log(`Footwear time measurement completed in ${(performance.now() - measuredAt).toFixed(0)} ms`);
+    assert.ok(nclose(measured.opening, expected.opening));
+    assert.ok(nclose(measured.clear, expected.clear));
+    assert.ok(nclose(measured.end, expected.end));
+  }
+  if (phase === "measure") return;
   const phases = AutoMovieMotionHumanPhases.sequence(entry, {
     phases: [
       { name: "approach", length: 1.2 * measured.opening, fixed: true, event: false },
@@ -96,7 +118,12 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
       { name: "seated", length: measured.end - measured.clear, fixed: true, event: false },
     ],
   });
-  const settled = { ...entry, settled: true as const };
+  const readPlaced = prepareFootwearTrace("placed");
+  const settled = {
+    ...entry,
+    settled: true as const,
+    ...(readPlaced === undefined ? {} : { [WARDROBE_FOOT_TRACE]: readPlaced }),
+  };
   const placedAt: number = performance.now();
   const part = AutoMovieMotionHumanReach.thread(settled, {
     ...input, phases, times: { opening: "insert", clear: "seated" },
@@ -189,6 +216,35 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     else assert.ok(nclose(heel.y, heelSeatHeight, AutoMovieEngineFilmTolerance.SITE));
 
   }
+}
+
+/** Time the real public fixture's admission stages when profiling is enabled. */
+function prepareFootwearTrace(
+  clock: "natural" | "placed",
+): IWardrobeFootTrace[typeof WARDROBE_FOOT_TRACE] {
+  if (process.env.AUTOMOVIE_TEST_PROFILE !== "1") return undefined;
+  const start: number = performance.now();
+  const cpu: NodeJS.CpuUsage = process.cpuUsage();
+  return ({
+    presentation,
+    stage,
+    refusal,
+  }: IWardrobeFootTraceEvent): void => {
+    const spent: NodeJS.CpuUsage = process.cpuUsage(cpu);
+    console.log(`FOOTWEAR ${JSON.stringify({
+      clock,
+      ...presentation,
+      stage,
+      wallMs: Math.round(performance.now() - start),
+      cpuMs: Math.round((spent.user + spent.system) / 1000),
+      ...(refusal === undefined ? {} : {
+        kind: refusal.kind,
+        axis: refusal.axis,
+        value: refusal.value,
+        reason: refusal.reason,
+      }),
+    })}`);
+  };
 }
 
 /** Resolve a body socket on the bone it rides. */

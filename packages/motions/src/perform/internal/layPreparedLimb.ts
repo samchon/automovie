@@ -11,7 +11,6 @@ import type {
   IAutoMoviePlantChain,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
@@ -19,9 +18,8 @@ import { prepareCarryPreparedFrame } from "./carryPreparedFrame";
 import { prepareClosePreparedLimb } from "./closePreparedLimb";
 import { prepareMixPreparedJoint } from "./mixPreparedJoint";
 import { preparePlacePreparedBone } from "./placePreparedBone";
-import { prepareReadPreparedRotation } from "./readPreparedRotation";
+import { prepareReadPreparedLimbFrame } from "./readPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "./readPreparedScalar";
-import { prepareReadPreparedVector } from "./readPreparedVector";
 import { prepareReadPreparedWeight } from "./readPreparedWeight";
 
 /*
@@ -35,11 +33,8 @@ export function prepareLayPreparedLimb(
   inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture {
-  const position: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
-    track.position,
-  );
-  const rotation: (t: number) => IAutoMovieQuaternion =
-    prepareReadPreparedRotation(track.rotation);
+  const read: (t: number) => IAutoMovieRigidTransform =
+    prepareReadPreparedLimbFrame(track);
   const swivel: (t: number) => number = prepareReadPreparedScalar(track.swivel);
   const twist: (t: number) => number = prepareReadPreparedScalar(track.twist);
   const weight: (t: number) => number = prepareReadPreparedWeight(track);
@@ -70,10 +65,7 @@ export function prepareLayPreparedLimb(
     inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture => {
-    const local: IAutoMovieRigidTransform = {
-      position: position(t),
-      rotation: rotation(t),
-    };
+    const local: IAutoMovieRigidTransform = read(t);
     const goal: IAutoMovieRigidTransform =
       follow !== undefined
         ? follow(t, inputs, local)

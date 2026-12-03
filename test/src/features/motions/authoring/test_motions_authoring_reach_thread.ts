@@ -35,6 +35,14 @@ import { preparedMotion } from "../../internal/prepared/preparedMotion";
 /**
  * A staged sleeve passes the hand through the aperture in either direction.
  *
+ * Scenarios:
+ * 1. A rigid sleeve aligns the displayed grip at the cue in either direction.
+ * 2. Reversed cues, unknown openings and unsupported footwear entry refuse.
+ * 3. A soft sleeve cannot use its rigid rest aperture as a passage target.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the staged passes and the conditions that refuse.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises measurement and preparation through Reach against typed garment fixtures.
+ * @evidence contracts/development/testing.md#independent-expectations Reads the displayed grip against the jacket's local opening plane and places the soft rim away from that plane.
  */
 export async function test_motions_authoring_reach_thread(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -143,4 +151,63 @@ export async function test_motions_authoring_reach_thread(): Promise<void> {
   );
   assert.equal(standing?.kind, "base");
   assert.equal(standing?.axis, "base");
+
+  const cloth: IAutoMovieMotionHumanProp = {
+    ...jacket,
+    soft: {
+      type: "indexed-cloth",
+      version: 1,
+      id: "displaced-rim",
+      units: "meter",
+      rest: [2, 0, 0, 2, 0.2, 0, 2, 0.2, 0.2],
+      mass: [0.01, 0.01, 0.01],
+      indices: [0, 1, 2],
+      rims: { [opening.id]: 0 },
+      solver: {
+        fixedStepDuration: 1 / 60,
+        gravity: { x: 0, y: 0, z: 0 },
+        drag: 0,
+        iterations: 2,
+        stretchCompliance: 0.001,
+        referenceSpeed: 0.025,
+        maxSteps: 180,
+      },
+      anchors: [],
+      states: [],
+      colliders: [],
+      wind: null,
+      selfCollision: false,
+    },
+  };
+  const softEntry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [cloth], posture: entry.entry.posture, pose: entry.entry.pose },
+  );
+  const input = {
+    limb: "leftArm",
+    garment: cloth.subject,
+    opening: opening.id,
+  } as const;
+  const phases = AutoMovieMotionHumanPhases.sequence(softEntry, {
+    phases: [
+      { name: "approach", length: 1, fixed: true, event: false },
+      { name: "opening", length: 1, fixed: true, event: false },
+      { name: "clear", length: 1, fixed: true, event: false },
+    ],
+  });
+  for (const prepare of [
+    () => AutoMovieMotionHumanReach.measureThread(softEntry, input),
+    () =>
+      AutoMovieMotionHumanReach.thread(softEntry, {
+        ...input,
+        phases,
+        times: { opening: "opening", clear: "clear" },
+      }),
+  ]) {
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, prepare);
+    assert.equal(refusal?.kind, "affordance");
+    assert.equal(refusal?.axis, "opening");
+    assert.equal(refusal?.value, opening.id);
+  }
 }

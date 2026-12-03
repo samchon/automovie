@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanShiftStandingWeight,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanStand,
+  IAutoMovieMotionHumanSwipeTouchscreen,
   IAutoMovieMotionHumanTypeText,
   IAutoMovieMotionHumanVariation,
   IAutoMovieRigidTransform,
@@ -40,6 +41,7 @@ import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook"
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrace } from "../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
@@ -437,11 +439,66 @@ export namespace AutoMovieMotionHumanEveryday {
     });
   }
 
+  /** A fixed screen swipe with explicitly staged approach and withdrawal. */
+  export interface ISwipeTouchscreen extends IAutoMovieMotionHumanSwipeTouchscreen {
+    /** Seconds from the entered hand pose to the glass. */
+    approach: number;
+
+    /** Seconds to return to the entered hand pose after release. */
+    withdraw: number;
+  }
+
+  /**
+   * Reach a fixed screen, swipe along its local X axis and withdraw.
+   *
+   * The free index pad bears without load from `touchIn` through `touchOut`.
+   * The performer retains the entry stance. All three intervals use authored
+   * seconds. With no `duration`, the stroke takes the measured mean 0.2851 s.
+   * A cut can leave once `withdrawn` has returned the hand to its entry pose.
+   *
+   * @param context The performer, screen, endpoints and three phase durations.
+   * @returns The prepared hand tracks, touch window and recovery cut.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid seconds, an occupied hand,
+   *   an unsuitable screen, an unreachable pad position or a hand crossing the glass.
+   * @see https://doi.org/10.1080/00140139.2017.1313457
+   */
+  export function swipeTouchscreen(
+    context: IAutoMovieMotionHumanActionContext<ISwipeTouchscreen>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { prop, screen, from, to, hand = "right", duration = 0.2851, approach, withdraw }: ISwipeTouchscreen =
+      context.params;
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: approach, fixed: true, event: false },
+        { name: "touchIn", length: duration, fixed: true },
+        { name: "touchOut", length: withdraw, fixed: true },
+        { name: "withdrawn", length: 0 },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [AutoMovieMotionHumanTrace.swipe(context, {
+        phases,
+        at: ["touchIn", "touchOut"],
+        travel: ["approach", "withdrawn"],
+        side: hand,
+        screen: { type: "site", entity: prop, site: screen },
+        from,
+        to,
+      })],
+      decisive: "touchOut",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [{ target: "any", window: { start: "withdrawn", end: 1 } }],
+      }),
+    });
+  }
+
   /**
    * Stand quietly for `hold` seconds (1.5 when absent): both feet planted
    * where the entry left them (or landed beside each other from the air), the
-   * pelvis settling over them in up to 0.5 s, the arms hanging relaxed and the
-   * body swaying a few millimetres.
+   * pelvis settling over them in up to 0.5 s, the free arms hanging relaxed
+   * and the body swaying a few millimetres. Existing held props stay in grip.
    *
    * Use it between actions that move the body, or to hold a performer still
    * in a shot. To stand while doing something with the arms or head, give

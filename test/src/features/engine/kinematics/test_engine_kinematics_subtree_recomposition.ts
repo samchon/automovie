@@ -1,4 +1,7 @@
-import { AutoMovieEngineSkeletonPose } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -6,6 +9,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
@@ -166,14 +170,17 @@ function full(
   root: IAutoMovieTransform | null = null,
   requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieResolvedBone[] {
-  const frames = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON).resolve(pose(joints, root));
-  return requested === undefined ? frames : frames.filter((frame) => requested.includes(frame.bone));
+  const frames =
+    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON).resolve(
+      pose(joints, root),
+    );
+  return requested === undefined
+    ? frames
+    : frames.filter((frame) => requested.includes(frame.bone));
 }
 
 /**
- * A prepared rig that is read again after edits to one limb recomposes only the
- * changed bones' depth-first subtrees, and every read equals a full composition
- * of the same pose bit for bit.
+ * Prepared rig demands and fixed-source overlays agree with full composition.
  *
  * Scenarios:
  *
@@ -187,6 +194,9 @@ function full(
  * 4. A fixed-source overlay answers forearm edits, an empty edit list that
  *    restores the source, and an upper-arm edit, each identical to a full
  *    composition of the merged pose.
+ * 5. An overlay snapshots a moved source, admits off-demand edits, and keeps
+ *    disjoint and overlapping branches independent across nested reads.
+ * 6. Returned frames are fresh and an interrupted edit leaves the source intact.
  */
 export function test_engine_kinematics_subtree_recomposition(): void {
   const rig: IAutoMovieSkeletonPoseResolution.IRig =
@@ -276,4 +286,80 @@ export function test_engine_kinematics_subtree_recomposition(): void {
       `the overlay reads ${title} as a full composition`,
       identical(overlay.resolve(list), full([...BASE, ...list], null, left)),
     );
+
+  const hands: readonly AutoMovieHumanoidBone[] = ["rightHand", "leftHand"];
+  const authored: IAutoMoviePose = pose(
+    BASE.map((entry: IAutoMovieJointPose): IAutoMovieJointPose => ({
+      ...entry,
+    })),
+    { ...moved, translation: { ...moved.translation } },
+  );
+  const fixed: IAutoMovieSkeletonPoseResolution.IOverlayReader = rig.preparePose(
+    authored,
+    hands,
+  );
+  authored.joints[0]!.flexion = 88;
+  authored.root!.translation.x = 12;
+
+  const leftUpper: IAutoMovieJointPose = joint("leftUpperArm", 5, 65, -14);
+  const leftLower: IAutoMovieJointPose = joint("leftLowerArm", 90, 0, 11);
+  const rightUpper: IAutoMovieJointPose = joint("rightUpperArm", 50, 30, 12);
+  const overwrite: IAutoMovieJointPose = joint("leftUpperArm", 25, 66, -10);
+  const outside: IAutoMovieJointPose = {
+    ...joint("rightFoot", 12, 0, 0),
+    get flexion(): number {
+      TestValidator.predicate(
+        "an off-demand edit is admitted and can read the same fixed source",
+        identical(
+          fixed.resolve([rightUpper]),
+          full(edited(rightUpper), moved, hands),
+        ),
+      );
+      return 12;
+    },
+  };
+  const changed: IAutoMovieJointPose[] = [
+    leftUpper,
+    rightUpper,
+    outside,
+    leftLower,
+    overwrite,
+  ];
+  const forward: IAutoMovieResolvedBone[] = fixed.resolve(changed);
+  const expected: IAutoMovieResolvedBone[] = full(
+    edited(leftUpper, rightUpper, leftLower, overwrite),
+    moved,
+    hands,
+  );
+  TestValidator.predicate(
+    "nested and adjacent edits update both branches and last edit wins",
+    identical(forward, expected),
+  );
+  forward[0]!.worldPosition.x = 27;
+  const map: IAutoMovieResolvedBones = fixed.resolveMap(changed);
+  TestValidator.predicate(
+    "the map is fresh and exposes only the requested frames",
+    map[AutoMovieEngineBoneIndex.chest] === undefined &&
+      identical(
+        hands.map(
+          (name: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
+            map[AutoMovieEngineBoneIndex[name]]!,
+        ),
+        expected,
+      ),
+  );
+
+  const interrupted: IAutoMovieJointPose = {
+    ...joint("rightFoot", 0, 0, 0),
+    get flexion(): number {
+      throw new Error("Edit admission was interrupted");
+    },
+  };
+  TestValidator.error("an unreachable edit still admits its input", () =>
+    fixed.resolve([leftUpper, interrupted]),
+  );
+  TestValidator.predicate(
+    "no earlier edit or interrupted read changes the fixed source",
+    identical(fixed.resolve([]), full(BASE, moved, hands)),
+  );
 }

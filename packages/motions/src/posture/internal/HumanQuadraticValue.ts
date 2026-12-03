@@ -15,7 +15,7 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
  * original overflow behavior, from the current finite variable values, or the
  * exact origin when absent, and an optional synchronous read-only consumer of
  * each soft row's actual interval excess, in row order; it must not mutate the
- * problem or x.
+ * problem or x. A common soft-row weight can also be supplied at evaluation.
  */
 export function prepareHumanQuadraticValue(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
@@ -26,6 +26,7 @@ export function prepareHumanQuadraticValue(
     row: IAutoMovieMotionHumanQuadraticProgram.IRow,
     miss: number,
   ) => void,
+  weightOverride?: number,
 ) => number {
   const variables: readonly IVariable[] = Array.from(
     { length: problem.n },
@@ -58,6 +59,7 @@ export function prepareHumanQuadraticValue(
       row: IAutoMovieMotionHumanQuadraticProgram.IRow,
       miss: number,
     ) => void,
+    weightOverride?: number,
   ): number => {
     let v: number = 0;
     if (x !== undefined)
@@ -74,7 +76,7 @@ export function prepareHumanQuadraticValue(
         for (const { index, coefficient } of entries)
           s += coefficient * x[index]!;
       const miss: number = Math.max(0, row.l - s, s - row.u);
-      v += weight * miss;
+      v += (weightOverride ?? weight) * miss;
       observe?.(row, miss);
     }
     return v;

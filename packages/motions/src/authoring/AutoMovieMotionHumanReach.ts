@@ -29,6 +29,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedInput,
@@ -101,6 +102,8 @@ import { prepareHumanReachTrajectory } from "../compose/internal/humanReachTraje
 import { prepareHumanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import { prepareHumanReachTrajectoryBlend } from "../compose/internal/humanReachTrajectoryBlend";
 import { prepareHumanReachTrajectoryLeg } from "../compose/internal/humanReachTrajectoryLeg";
+import { prepareHumanReachLegShift } from "../compose/internal/prepareHumanReachLegShift";
+import { prepareHumanReachAnkleCross } from "../compose/internal/prepareHumanReachAnkleCross";
 import { humanReachTrajectoryLive } from "../compose/internal/humanReachTrajectoryLive";
 import { humanReachTrajectoryOwn } from "../compose/internal/humanReachTrajectoryOwn";
 import { humanReachTrajectoryPartner } from "../compose/internal/humanReachTrajectoryPartner";
@@ -449,7 +452,7 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Seat or remove a rigid shell with two hands.
+   * Seat a rigid shell or a neck loop, or remove a rigid shell.
    *
    * For donning, enter with the shell held by `hold` or `brace`. The other
    * hand joins by `times.lifted`. The shell descends to `times.placed` and
@@ -460,27 +463,35 @@ export namespace AutoMovieMotionHumanReach {
    * at `times.placed`, lift clear at `times.lifted` and keep holding at
    * `times.release` and after the act. Listen for `capture`, `lifted` and `carried`.
    *
+   * With `type: "neckLoop"`, enter holding the loop at one of its two handles.
+   * The other hand joins at `times.lifted` if free. The loop seats on the
+   * stationary partner's nape at `times.placed` and is worn at `times.release`.
+   * If only the carrying hand can clear the final descent, the assistant
+   * releases at the `assistRelease` event after the loop clears the crown.
+   *
    * @param context The occurrence's context.
-   * @param props The phases, instants, prop, wear site, direction and partner.
-   * @returns The shell course, both grips, custody changes and events.
+   * @param props The phases, instants, prop, and shell or loop placement.
+   * @returns The overhead course, grips, custody changes and events.
    * @throws {AutoMovieMotionHumanRefusal} For an unordered clock, incompatible
-   *   shell or custody, or an obstructed or unreachable path.
+   *   shell, loop or custody, or an obstructed or unreachable path.
    */
   export function overHead<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanReach.IOverHead<Instant>,
+    props:
+      | IAutoMovieMotionHumanReach.IOverHead<Instant>
+      | IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanReachOverHead(context, props);
   }
 
   /**
-   * Measure a rigid shell's overhead course in action seconds.
+   * Measure a held shell or neck loop's overhead course in action seconds.
    *
    * For removal, use the measured `placed`, `lifted` and `release` in that
    * order. Lay out the phases for `overHead` on the same entry.
    *
    * @param context The occurrence's context.
-   * @param props The shell, wear site, direction and optional partner.
+   * @param props The shell and its wear site, or the loop and its recipient.
    * @returns The recommended instants from the action's start.
    * @throws {AutoMovieMotionHumanRefusal} For incompatible shell geometry or
    *   an obstructed path.
@@ -1132,6 +1143,14 @@ export namespace AutoMovieMotionHumanReach {
    * no body of its own the way an arm's does. A stroke or a trace stage is
    * keyed at its window's ends.
    *
+   * With `shift`, prepare the least level root displacement at each goal key
+   * that keeps the reaching and planted ankles within their hips' reach.
+   * The other foot keeps its displayed plant and the trunk keeps its heading.
+   *
+   * An `ankleCross` course bears on the opposite thigh from a stationary
+   * seat, preserves its supporting leg and returns the lifted foot to ground.
+   * Its fitted joint keys preserve clearance through the full sweep.
+   *
    * Result: the limb track, the stages' events and their contact windows, and
    * the defaults and skill ranges the stages read.
    *
@@ -1146,8 +1165,9 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function leg<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanReach.ILeg<Instant>,
+    props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
+    if ("type" in props) return prepareHumanReachAnkleCross(context, props);
     const left: boolean = props.side === "left";
     const foot: string = left ? "leftFoot" : "rightFoot";
     if (
@@ -1180,9 +1200,17 @@ export namespace AutoMovieMotionHumanReach {
           ...(props.knee === undefined ? {} : { bend: props.knee }),
         }),
     );
+    const shift: IAutoMovieMotionHumanPreparedPart | undefined =
+      props.shift === true
+        ? prepareHumanReachLegShift(context, props.side, trajectory, props.phases.end)
+        : undefined;
+    const based: IAutoMovieMotionHumanActionContext = shift === undefined
+      ? context
+      : { ...context, beneath: [...(context.beneath ?? []), shift] };
     return prepareHumanPart({
       tracks: [
-        keyedLimb(context, {
+        ...(shift?.tracks ?? []),
+        keyedLimb(based, {
           limb: left ? "leftLeg" : "rightLeg",
           side: props.side,
           trajectory,
@@ -1191,7 +1219,9 @@ export namespace AutoMovieMotionHumanReach {
         }).track,
       ],
       events: trajectory.events ?? [],
-      contacts: trajectory.contacts ?? [],
+      contacts: shift === undefined
+        ? (trajectory.contacts ?? [])
+        : [...shift.contacts, ...(trajectory.contacts ?? [])],
       defaults: uses,
       variations,
     });

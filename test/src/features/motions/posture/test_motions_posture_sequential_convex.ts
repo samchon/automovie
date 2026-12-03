@@ -28,6 +28,8 @@ const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;
  *    unconstrained penalized minimum at `x = 1/2`. TrajOpt's outer penalty loop
  *    multiplies by ten and reaches `x = 1`; a single allowed coefficient leaves
  *    `x = 1/2` and reports the penalty iteration limit.
+ * 4. Predicted gains below the absolute or relative convergence threshold
+ *    keep the current iterate without an exact read of the discarded trial.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines trust-region acceptance and shrink, outer penalty increase and explicit iteration limits.
  * @evidence contracts/development/testing.md#behavioral-verification Minimizes a constrained quadratic with exact model and a quartic with overoptimistic first-order model, then restricts penalty iterations.
@@ -159,4 +161,27 @@ export function test_motions_posture_sequential_convex(): void {
     [exhausted.status, exhausted.x, exhausted.evaluation.greatest],
     ["penaltyIterationLimit", 1 / 2, 1 / 2],
   );
+
+  for (const merit of [9.9999, 9.99]) {
+    const exact: number[] = [];
+    const stopped = prepareHumanSequentialConvexMinimise({
+      closest: (x: number): number => x,
+      evaluate: (x: number): IReading => {
+        exact.push(x);
+        return { objective: 10, violation: 0, greatest: 0 };
+      },
+      convexify: () => ({
+        solve: () => ({ trial: 1, merit, failed: false }),
+      }),
+    }, {
+      ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
+      minApproxImprove: 0.001,
+      minApproxImproveFrac: 0.01,
+    })(0);
+    TestValidator.equals("model convergence keeps the exact read of the current iterate", [
+      stopped.status,
+      stopped.x,
+      exact,
+    ], ["converged", 0, [0]]);
+  }
 }

@@ -99,6 +99,7 @@ export async function test_motions_authoring_trace_swipe(): Promise<void> {
         { name: "approach", length: 0.2, fixed: true },
         { name: "swipe", length, fixed: true },
         { name: "release", length: 0.3, fixed: true },
+        { name: "withdrawn", length: 0, event: false },
       ],
     });
   }
@@ -207,6 +208,58 @@ export async function test_motions_authoring_trace_swipe(): Promise<void> {
       contact.start === opening / motion.end &&
       contact.end === closing / motion.end,
   );
+  const panel: IAutoMovieRigidTransform = {
+    ...screen,
+    rotation: AutoMovieEngineQuaternion.multiply(
+      screen.rotation,
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-75),
+    ),
+  };
+  const panelContext = motionActionContext(body, {}, {
+    props: [{
+      ...tablet,
+      affordances: tablet.affordances!.map((site) => ({
+        ...site,
+        frame: { ...site.frame, rotation: panel.rotation },
+      })),
+    }],
+  });
+  const transport: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanAuthoring.prepare(panelContext, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(panelContext, { phases }),
+      parts: [AutoMovieMotionHumanTrace.swipe(panelContext, {
+        ...request,
+        travel: ["approach", "withdrawn"],
+      })],
+    });
+  const readTransport = AutoMovieMotionHumanEvaluator.prepareRead(body, transport);
+  const panelLocal = AutoMovieEngineRigidTransform.prepareLocalPoint(panel);
+  function carried(time: number): IAutoMovieVector3 {
+    const posture = readTransport(time, [], undefined, panelContext.entry.posture);
+    return panelLocal(hand(display(posture)).point);
+  }
+  const rest: IAutoMovieVector3 = panelLocal(hand(panelContext.entry.pose).point);
+  const edge: number = 1e-4;
+  TestValidator.predicate("the travel fixture starts in front of the panel", rest.y > 0);
+  TestValidator.equals("transport leaves the contact unchanged", transport.contacts, motion.contacts);
+  TestValidator.predicate(
+    "the approach and withdrawal join the displayed contact without a jump",
+    AutoMovieEngineVector3.distance(carried(opening - edge), first) <= tolerance &&
+      AutoMovieEngineVector3.distance(carried(closing + edge), last) <= tolerance,
+  );
+  TestValidator.predicate(
+    "the hand starts and returns to its displayed rest",
+    AutoMovieEngineVector3.distance(carried(0), rest) <= tolerance &&
+      AutoMovieEngineVector3.distance(carried(phases.end - edge), rest) <= tolerance,
+  );
+  TestValidator.predicate(
+    "both free spans stay on the visible side of the glass",
+    Array.from({ length: 33 }, (_, i) => i / 32).every((u) =>
+      carried(u * opening).y >= -AutoMovieEngineFilmTolerance.RIGID &&
+      carried(closing + u * (phases.end - closing - edge)).y >= -AutoMovieEngineFilmTolerance.RIGID,
+    ),
+  );
   function refuse(
     change: Partial<AutoMovieMotionHumanTrace.ISwipe<string>>,
   ): AutoMovieMotionHumanRefusal | null {
@@ -225,6 +278,16 @@ export async function test_motions_authoring_trace_swipe(): Promise<void> {
   );
   TestValidator.predicate("a share beyond the glass is refused", refuse({ from: 0.51 })?.axis === "from");
   TestValidator.predicate("a zero-length swipe is refused", refuse({ to: request.from })?.axis === "swipe distance");
+  TestValidator.predicate(
+    "the approach must start before contact",
+    refuse({ travel: ["swipe", "withdrawn"] })?.axis === "travel",
+  );
+  const behind = refuse({ travel: ["approach", "withdrawn"] });
+  TestValidator.predicate(
+    "a hand behind the horizontal glass cannot approach through it",
+    local(hand(context.entry.pose).point).y < 0 &&
+      behind?.kind === "reach" && behind.axis === "travel",
+  );
   TestValidator.predicate(
     "a missing screen affordance is refused",
     refuse({ screen: { ...frame, site: "missing" } })?.axis === "screen",

@@ -13,7 +13,7 @@ import type {
 
 import { bindEntityRootMotion } from "./internal/bindEntityRootMotion";
 
-/** Spacecraft action templates for orbital shots, landings and docking scenes. */
+/** Spacecraft action templates for launches, orbital shots, landings and docking. */
 export namespace AutoMovieMotionSpacecraft {
   /** A spacecraft model and its scene's central-body orbit. */
   export interface IOrbit<Link extends string> {
@@ -35,6 +35,15 @@ export namespace AutoMovieMotionSpacecraft {
 
     /** World position from the central body and velocity at `epoch`, with nonzero angular momentum. */
     state: AutoMovieEngineMotionOrbit.IState;
+  }
+
+  /** A spacecraft model and its staged ascent from a world pad. */
+  export interface ILaunch<Link extends string> {
+    /** The craft whose root follows the ascent, with local +Y along thrust. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** The launch pad, film clock, stages and pitch-over. */
+    course: AutoMovieEngineMotionOrbit.IAscent;
   }
 
   /** A spacecraft model and its powered landing onto a world pad. */
@@ -112,6 +121,27 @@ export namespace AutoMovieMotionSpacecraft {
     return elements.success
       ? orbit({ entity, course: { epoch, mu, elements: elements.value } })
       : elements;
+  }
+
+  /**
+   * Stage a launch and gravity turn from a level pad.
+   *
+   * The rig starts at the pad, with local +Y along thrust. Ignition, pitch,
+   * burnouts and separations retain their film seconds. The exact cutoff
+   * retains its outgoing rate for the next shot. Rig joints stay at rest.
+   *
+   * @param props The craft and authored ascent.
+   * @returns The entity plan or the ascent kernel's refusal.
+   * @see AutoMovieEngineMotionOrbit.ascend
+   */
+  export function launch<Link extends string>(
+    props: ILaunch<Link>,
+  ): IResult<Link> {
+    const course: ReturnType<typeof AutoMovieEngineMotionOrbit.ascend> =
+      AutoMovieEngineMotionOrbit.ascend(props.course);
+    return course.success
+      ? bindEntityRootMotion(props.entity, course.value)
+      : course;
   }
 
   /**

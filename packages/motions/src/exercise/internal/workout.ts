@@ -52,7 +52,7 @@ import { hangRings } from "./hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
-import { prepareFloorEntryDown } from "../../compose/floor/floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
@@ -371,7 +371,7 @@ export namespace workout {
     const enterPosture: IAutoMovieMotionHumanPrimitive["write"] =
       entered === null
         ? workoutPosture
-        : prepareFloorEntryDown(
+        : floorEntry.prepareDown(
             body,
             entered,
             workAt,

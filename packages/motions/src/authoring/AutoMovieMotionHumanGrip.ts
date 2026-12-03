@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineAffordanceArticulation,
   AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
@@ -1142,6 +1143,61 @@ export namespace AutoMovieMotionHumanGrip {
   }
 
   /**
+   * Measure a staged slider's remaining stroke to rest or its forward stop.
+   *
+   * The named slider must move declared parts over a positive travel. Read its
+   * current coordinate at the occurrence offset with the same coupling rules
+   * as {@link drive}. Zero travel is valid when the slider is already there.
+   *
+   * @param context The staged prop reader and the action's first film second.
+   * @param props The prop, slider, endpoint and input to name in a refusal.
+   * @returns Signed drive travel and unsigned timing distance, in metres.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `axis` when the
+   *   slider is incompatible, or `parameter` on `kind` for invalid joint state.
+   * @throws {Error} When the occurrence cannot read the prop.
+   * @see https://box2d.org/doc_version_2_4/classb2_prismatic_joint.html
+   */
+  export function measureSlide(
+    context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
+    props: IAutoMovieMotionHumanGrip.IMeasureSlide,
+  ): IAutoMovieMotionHumanGrip.ISlideMeasurement {
+    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+    const sites: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
+    const slider: IAutoMovieAffordance | undefined = sites.find(
+      (site) => site.id === props.site,
+    );
+    if (
+      reader.prop.articulate === undefined ||
+      slider?.kind !== "slider" ||
+      slider.travel === undefined ||
+      slider.travel <= 0 ||
+      !slider.parts?.length
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: props.axis,
+        value: props.site,
+        reason: "the mechanism needs an articulated slider with positive travel and visible parts",
+        fix: "declare the prop's slider and the parts it moves",
+      });
+    const current: number | null = AutoMovieEngineAffordanceArticulation.travel(
+      sites,
+      reader.state?.(context.offset) ?? {},
+      slider.id,
+    );
+    if (current === null)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "kind",
+        value: slider.id,
+        reason: `the current state of "${props.prop}" does not determine a valid travel of "${slider.id}"`,
+        fix: "give one valid input per coupled degree of freedom in the prop's current state",
+      });
+    const travel: number = (props.to === "rest" ? 0 : slider.travel) - current;
+    return { travel, distance: Math.abs(travel) };
+  }
+
+  /**
    * A gripping hand that drives a mechanism: pressed along the target's +Y,
    * turned about it, slid along it, or swung about a hinge line; and, when the
    * target resolves to a joint, that joint's travel on `profile`
@@ -1488,7 +1544,8 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * Use it for a cover drawn up over a body, a towel pulled off a rail, a
    * curtain drawn: a soft prop with no rigid site to grasp, whose nearest
-   * particle binds to the hand while the grip lasts. A `reach` stage or a trace
+   * particle binds to the hand while the grip lasts. Name `particle` to take a
+   * particular free material point that the displayed socket reaches. A trace
    * of `AutoMovieMotionHumanReach.arm` moves the hand; for a rigid site the
    * digits close on, use `on`.
    *
@@ -1500,8 +1557,8 @@ export namespace AutoMovieMotionHumanGrip {
    * Result: the hand's fist as `AutoMovieMotionHumanHand.shape` prepares it
    * from `from` to `until`, rising over the window's first tenth and falling
    * over its last; a `grip` contact window on the prop over the same span, by
-   * which the soft prop binds the particle nearest the hand's grip socket when
-   * the grip closes. No event, slot claim or default: a soft prop has no site
+   * which the soft prop binds the chosen or nearest particle when the grip
+   * closes. No event, slot claim or default: a soft prop has no rigid site
    * to claim. Skill and seed change nothing.
    *
    * Source: the fist as `AutoMovieMotionHumanHand.shape` writes it; the
@@ -1513,7 +1570,8 @@ export namespace AutoMovieMotionHumanGrip {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `until` when it does
    *   not come after `at`, and on `at` when `from` comes after it: name the
-   *   instants in order.
+   *   instants in order. A material grip requires a soft prop. Performance
+   *   preparation refuses an unavailable particle or one outside the contact bound.
    */
   export function soft<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1525,6 +1583,17 @@ export namespace AutoMovieMotionHumanGrip {
     if (props.start !== undefined)
       ordered("at", props.phases.time(props.start), start, false);
     ordered("until", start, end, true);
+    if (
+      props.particle !== undefined &&
+      context.prop(props.prop).prop.soft === undefined
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "prop",
+        value: props.prop,
+        reason: "a material particle must belong to a soft prop",
+        fix: "name a prop with a soft domain",
+      });
     return joinHumanParts([
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
@@ -1540,7 +1609,11 @@ export namespace AutoMovieMotionHumanGrip {
             kind: "grip",
             start: start / duration,
             end: end / duration,
-            support: { kind: "prop", subject: props.prop },
+            support: {
+              kind: "prop",
+              subject: props.prop,
+              ...(props.particle === undefined ? {} : { materialParticle: props.particle }),
+            },
           },
         ],
       }),

@@ -1,4 +1,10 @@
+import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "./AutoMovieEngineMath";
+import { equilibrateQuadraticCoefficients } from "./internal/equilibrateQuadraticCoefficients";
+
+type IQuadraticData = equilibrateQuadraticCoefficients.IQuadraticData;
+type IQuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
 
 /**
  * A convex quadratic program with a sparse Hessian: minimise `x^T P x / 2 +
@@ -7,11 +13,13 @@ import { AutoMovieEngineMath } from "./AutoMovieEngineMath";
  * Hessian and constraints in compressed sparse columns and their quasidefinite
  * system factored by QDLDL, its symbolic factorization (the elimination tree
  * after an approximate minimum degree ordering) prepared once per sparsity
- * pattern and refactored numerically per solve (Clarabel.rs b6aa042,
- * `src/qdldl/qdldl.rs`, `update_values` and `refactor`, Apache-2.0).
+ * pattern and refactored numerically as the cone diagonal changes
+ * (Clarabel.rs b6aa042, `src/qdldl/qdldl.rs`, `update_values` and `refactor`,
+ * Apache-2.0).
  *
  * Prepare once per pattern (`prepare`), then solve each problem of that
- * pattern; a banded arm-trajectory program is the motivating pattern.
+ * pattern. Consecutive programs with unchanged coefficients and bound sides
+ * share equilibration and the initial factor.
  */
 export namespace AutoMovieEngineSparseQuadratic {
   /** A matrix in compressed sparse columns. */
@@ -83,7 +91,7 @@ export namespace AutoMovieEngineSparseQuadratic {
     type: "infeasible" | "unbounded" | "stalled" | "unimplemented";
   }
 
-  /** A pattern prepared once: its symbolic factorization. */
+  /** A symbolic factorization and the most recent numeric binding. */
   export interface IPrepared {
     /**
      * Solve one program of the prepared pattern.
@@ -98,7 +106,8 @@ export namespace AutoMovieEngineSparseQuadratic {
    * Prepare a sparsity pattern once.
    *
    * @param pattern The Hessian's and the constraints' patterns.
-   * @returns A solver that reuses the elimination tree across numeric updates.
+   * @returns A solver that reuses the elimination tree across numeric updates
+   * and the initial factor across consecutive right-hand-side updates.
    */
   export function prepare(pattern: IPattern): IPrepared {
     const hessian = bind(pattern.hessian, true);
@@ -146,6 +155,54 @@ export namespace AutoMovieEngineSparseQuadratic {
       normq: 0,
       normb: 0,
     });
+    let latest: INumericBinding | undefined;
+
+    function prepareNumeric(
+      problem: IProblem,
+      active: Uint8Array,
+      b: Float64Array,
+      normb: number,
+    ): INumericBinding {
+      const p: Float64Array = Float64Array.from(problem.hessian.value);
+      const a: Float64Array = Float64Array.from(problem.constraints.value);
+      const q: Float64Array = Float64Array.from(problem.linear);
+      const values: Float64Array = new Float64Array(fixed.rows.length);
+      for (let at: number = 0; at < constraints.index.length; at++) {
+        const row: number = 2 * constraints.index[at]!;
+        if (active[row] !== 0) values[2 * at] = a[at]!;
+        if (active[row + 1] !== 0) values[2 * at + 1] = -a[at]!;
+      }
+      const rowScales: Float64Array[] = [];
+      const scaled: IQuadraticData = equilibrateQuadraticCoefficients(
+        {
+          ...fixed,
+          values,
+          b,
+          normb,
+          edges: edgeSlots.map(({ row, column, at }): IQuadraticEdge => ({
+            row,
+            column,
+            value: p[at]!,
+          })),
+          p: Float64Array.from(diagonal, (at) => (at < 0 ? 0 : p[at]!)),
+          q,
+          normq: q.reduce((norm, value) => Math.max(norm, Math.abs(value)), 0),
+        },
+        rowScales,
+      );
+      const factor: IAutoMovieCreateQuadraticFactor.IResult = symbolic(scaled);
+      return {
+        p,
+        a,
+        q,
+        active,
+        scaled,
+        rowScales,
+        factor,
+        initialize: factor.update(new Float64Array(m).fill(1)),
+      };
+    }
+
     return {
       solve(problem: IProblem): ISolved | IRefused {
         if (
@@ -158,53 +215,52 @@ export namespace AutoMovieEngineSparseQuadratic {
           throw new Error(
             "Quadratic problem differs from its prepared pattern.",
           );
-        const b = new Float64Array(m);
-        let normb = 0;
-        for (let row = 0; row < count; row++) {
-          const upper = problem.upper[row]!;
-          const lower = problem.lower[row]!;
+        const b: Float64Array = new Float64Array(m);
+        const active: Uint8Array = new Uint8Array(m);
+        let normb: number = 0;
+        for (let row: number = 0; row < count; row++) {
+          const upper: number = problem.upper[row]!;
+          const lower: number = problem.lower[row]!;
           if (lower > upper || upper === -Infinity || lower === Infinity)
             return { success: false, type: "infeasible" };
-          b[2 * row] = upper === Infinity ? 1 : upper;
-          b[2 * row + 1] = lower === -Infinity ? 1 : -lower;
+          active[2 * row] = Number(upper !== Infinity);
+          active[2 * row + 1] = Number(lower !== -Infinity);
+          b[2 * row] = active[2 * row] === 0 ? 1 : upper;
+          b[2 * row + 1] = active[2 * row + 1] === 0 ? 1 : -lower;
           normb = Math.max(
             normb,
             Math.abs(b[2 * row]!),
             Math.abs(b[2 * row + 1]!),
           );
         }
-        const values = new Float64Array(fixed.rows.length);
-        for (let at = 0; at < constraints.index.length; at++) {
-          const row = constraints.index[at]!;
-          const value = problem.constraints.value[at]!;
-          if (problem.upper[row] !== Infinity) values[2 * at] = value;
-          if (problem.lower[row] !== -Infinity) values[2 * at + 1] = -value;
+        let numeric: INumericBinding;
+        let scaled: IQuadraticData;
+        const previous: INumericBinding | undefined = latest;
+        if (
+          previous !== undefined &&
+          active.every((value, row) => value === previous.active[row]) &&
+          sameValues(previous.p, problem.hessian.value) &&
+          sameValues(previous.a, problem.constraints.value) &&
+          sameValues(previous.q, problem.linear)
+        ) {
+          numeric = previous;
+          // Clarabel.rs 25540f5, default/data_updating.rs::update_b:
+          // reuse row equilibration and recompute the unscaled RHS norm.
+          // Replay each multiplier to preserve the original rounding order.
+          for (const pass of numeric.rowScales)
+            for (let row: number = 0; row < m; row++) b[row] *= pass[row]!;
+          scaled = { ...numeric.scaled, b, normb };
+        } else {
+          numeric = prepareNumeric(problem, active, b, normb);
+          latest = numeric;
+          scaled = numeric.scaled;
         }
-        const data = {
-          ...fixed,
-          values,
-          b,
-          normb,
-          edges: edgeSlots.map(({ row, column, at }) => ({
-            row,
-            column,
-            value: problem.hessian.value[at]!,
-          })),
-          p: Float64Array.from(diagonal, (at) =>
-            at < 0 ? 0 : problem.hessian.value[at]!,
-          ),
-          q: Float64Array.from(problem.linear),
-          normq: problem.linear.reduce(
-            (norm, v) => Math.max(norm, Math.abs(v)),
-            0,
-          ),
-        };
-        const scaled = AutoMovieEngineMath.equilibrateQuadraticProgram(data);
         const result = AutoMovieEngineMath.solveQuadraticInterior(
           scaled,
           new Float64Array(n + 2 * m),
           count,
-          symbolic(scaled),
+          numeric.factor,
+          numeric.initialize,
         );
         if (result.status === 1)
           return { success: true, x: result.primal, cost: result.objective };
@@ -273,4 +329,20 @@ export namespace AutoMovieEngineSparseQuadratic {
       pattern.index.every((v, i) => v === matrix.index[i])
     );
   }
+}
+
+/** Own the last numeric coefficients and their constant initialization. */
+interface INumericBinding {
+  p: Float64Array;
+  a: Float64Array;
+  q: Float64Array;
+  active: Uint8Array;
+  scaled: IQuadraticData;
+  rowScales: readonly Float64Array[];
+  factor: IAutoMovieCreateQuadraticFactor.IResult;
+  initialize: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>;
+}
+
+function sameValues(snapshot: Float64Array, values: readonly number[]): boolean {
+  return snapshot.every((value, at) => Object.is(value, values[at]));
 }

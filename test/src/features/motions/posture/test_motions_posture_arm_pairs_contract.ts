@@ -2,8 +2,10 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { TestValidator } from "@nestia/e2e";
@@ -29,6 +31,9 @@ const GAP_ROUNDING_MM: number = 32 * 1000 * Number.EPSILON;
  * Crossing reads a different probe in each direction. It subtracts that
  * direction's rest and approach-grasp allowances from the depth, and excuses
  * the holding direction entirely once its grasp allowance is unbounded.
+ *
+ * The two corners of a modelled cluster share one solid clearance query
+ * unless both have a declared rest, when only their exact corner gaps matter.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines signed obstruction per directed part pair, related-pair omission and directional grasp allowances.
  * @evidence contracts/development/testing.md#behavioral-verification Queries both directions of a fixture whose probe and corner depths differ, then tests allowed and unbounded grasp directions.
@@ -155,6 +160,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
       GAP_ROUNDING_MM,
     ),
   );
+  readClusterCertificate(left, related);
 
   const second: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(
     right,
@@ -211,4 +217,78 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     [...held.values()].map((pair) => pair.a),
     [1],
   );
+}
+
+function readClusterCertificate(
+  arm: IAutoMovieMotionHumanArmGeometry.ISetup,
+  part: number,
+): void {
+  const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(
+    arm,
+    0,
+    [0],
+    1 / 32,
+  );
+  const bone: IAutoMovieMotionHumanArmGeometry.Segment =
+    arm.body.tangle.parts[part]!.bone;
+  const centre: IAutoMovieVector3 = fixture.point(0);
+  frame.shapes = [
+    {
+      bone,
+      part,
+      pose: {
+        position: centre,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+      shape: fixture.sphere(1 / 64),
+      centre,
+      radius: 1 / 64,
+    },
+  ];
+  frame.body = [-1 / 64, 1 / 64].map(
+    (x: number, corner: number): IAutoMovieMotionHumanArmGeometry.IFrameBodyItem => ({
+      point: fixture.point(x),
+      part,
+      corner,
+      bone,
+    }),
+  );
+  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = preparePlaceHumanArm(
+    arm,
+  )(frame)(fixture.zero());
+  const colliders: HumanArmShapes.IPlacedColliders =
+    HumanArmShapes.preparePlacedColliders(frame)(placed);
+  const context: HumanArmTrajectoryModel.IContext = fixture.context(
+    [arm],
+    [[frame]],
+    [0],
+    true,
+  );
+  let solids: number = 0;
+  const reads: HumanArmShapes.IPlacedColliders = {
+    ...colliders,
+    solid: (index: number): ReturnType<typeof colliders.solid> => {
+      ++solids;
+      return colliders.solid(index);
+    },
+  };
+  for (const rest of [true, false]) {
+    solids = 0;
+    const pairs: HumanArmTrajectoryOverlap.IEmbedded[] =
+      HumanArmTrajectoryOverlap.prepareEmbedded(
+        { ...context, lying: (): boolean => rest },
+        0,
+        0,
+      )(0)(placed, undefined, reads);
+    TestValidator.equals("cluster solid reads", solids, rest ? 0 : 1);
+    TestValidator.equals(
+      "the first of the equally deep corners retains the pair",
+      pairs.map(({ corner, rested }) => [corner, rested]),
+      [[0, rest]],
+    );
+    TestValidator.predicate(
+      "the cluster keeps its signed corner depth",
+      nclose(pairs[0]!.short, 1000 / 64, GAP_ROUNDING_MM),
+    );
+  }
 }

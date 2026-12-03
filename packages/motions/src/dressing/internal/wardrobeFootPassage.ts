@@ -32,7 +32,6 @@ import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { preparePickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { wardrobeHands } from "./wardrobeHands";
@@ -72,7 +71,7 @@ import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets
  * Parameter hand: The hand that works the footwear.
  * Parameter remove: Whether the foot leaves the footwear instead of entering
  * it.
- * Parameter gripFrame: The hand's grip frame at the footwear's world frame.
+ * Parameter wrist: The working wrist point at the footwear's world frame.
  * Returns: The passage of each presentation
  * (`wardrobeFootPassage.presentations`), the setup the presentations share
  * read once: the plan, its events `footRaised`, `footLowering` and
@@ -85,7 +84,7 @@ export function wardrobeFootPassage(
   side: AutoMovieHumanSide,
   hand: AutoMovieHumanSide,
   remove: boolean,
-  gripFrame: (shoe: IAutoMovieRigidTransform) => IAutoMovieRigidTransform,
+  wrist: (shoe: IAutoMovieRigidTransform) => IAutoMovieVector3,
 ): (
   presentation: wardrobeFootPassage.IPresentation,
 ) => wardrobeFootPassage.IPassage {
@@ -105,14 +104,23 @@ export function wardrobeFootPassage(
     start.limbs,
     side,
   );
+  const footBones: readonly AutoMovieHumanoidBone[] = [part, `${side}Toes`];
+  const socketBones: readonly AutoMovieHumanoidBone[] = footSocketBones(
+    body,
+    side,
+  );
+  // Fitting the wear frame and checking the aperture share collider bounds.
+  const place: ReturnType<typeof preparePlaced> = preparePlaced(body, side);
   const fitted: ReturnType<typeof wardrobeFootPassage.prepareFitted> =
-    wardrobeFootPassage.prepareFitted(body, side);
+    wardrobeFootPassage.prepareFitted(body, side, place, [
+      ...footBones,
+      ...socketBones,
+    ]);
+  const readFootprint: ReturnType<typeof prepareReadFootBones> =
+    prepareReadFootBones(body, footBones);
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const weights = {
     lumbar: HUMAN_TRUNK_POSE_RHYTHM.lumbar,
     thoracic: HUMAN_TRUNK_POSE_RHYTHM.thorax,
@@ -166,7 +174,17 @@ export function wardrobeFootPassage(
     AutoMovieEngineRigidTransform.prepareParent(wardrobeHands.frame(wear));
 
   // The foot as entered, the seat socket the lean keeps, and the phases.
-  const entered: IAutoMovieResolvedBones = bonesOf(resolve(start).pose);
+  const kneeBones: readonly AutoMovieHumanoidBone[] = [part, knee];
+  const bentBones: ReturnType<typeof prepareReadFootBones> =
+    prepareReadFootBones(body, kneeBones);
+  const readEntry: ReturnType<typeof prepareReadFootBones> =
+    prepareReadFootBones(body, [
+      part,
+      opposite,
+      `${other}LowerLeg`,
+      ...socketBones,
+    ]);
+  const entered: IAutoMovieResolvedBones = readEntry(start);
   const ankle: IAutoMovieResolvedBone = entered[partIndex]!;
   // A prepared predecessor can supply only joint angles. Anchor the support
   // leg to its displayed ankle and knee before giving the pelvis any pitch.
@@ -213,8 +231,6 @@ export function wardrobeFootPassage(
     );
   }
   const occupied: IAutoMovieVector3 = socket(start);
-  const wristAt: ReturnType<typeof HumanHand.preparePlace> =
-    HumanHand.preparePlace(body, hand, "grip");
   const span: number = body.measure.upperArm + body.measure.forearm;
   const preferred: number = BEND_LOWER_REACH * span;
   const spineRoom: number = prepareHumanTrunkPoseBendRoom(body, 0, weights)(
@@ -312,7 +328,7 @@ export function wardrobeFootPassage(
         [knee]: [flexion, joints[knee]![1], joints[knee]![2]],
       },
     };
-    const bent: IAutoMovieResolvedBones = bonesOf(resolve(flexed).pose);
+    const bent: IAutoMovieResolvedBones = bentBones(flexed);
     const reached: IAutoMovieVector3 = bent[partIndex]!.worldPosition;
     const shift: IAutoMovieVector3 = {
       x: reached.x - ankle.worldPosition.x,
@@ -393,10 +409,6 @@ export function wardrobeFootPassage(
       ),
       rotation: placed.rotation,
     };
-    function wrist(shoe: IAutoMovieRigidTransform): IAutoMovieVector3 {
-      const grip: IAutoMovieRigidTransform = gripFrame(shoe);
-      return wristAt(grip.position, grip.rotation).point;
-    }
     const seatedWrist: IAutoMovieVector3 = wrist(placed);
     const besideWrist: IAutoMovieVector3 = wrist(beside);
     const hovered: IFootPose = hover(1, 1);
@@ -532,8 +544,17 @@ export function wardrobeFootPassage(
         posture,
       },
       worn: wornPosture,
+      hovered: () => withFoot(held, hovered, bend),
+      transition: midway,
       placed,
       beside,
+      footprint: (): wardrobeFootPassage.IFootprint =>
+        prepareBounds(place(readFootprint(wornPosture), placed))({
+          x: 0,
+          y: 0,
+          z: 0,
+          w: 1,
+        }),
     };
   };
 }
@@ -579,6 +600,12 @@ export namespace wardrobeFootPassage {
      */
     worn: IAutoMovieMotionHumanPosture;
 
+    /** Read the fixed full-lean posture while the shoe slides under the hover. */
+    hovered: () => IAutoMovieMotionHumanPosture;
+
+    /** The action second between the heel's turn and the toe's vertical travel. */
+    transition: number;
+
     /*
      * The footwear's frame on the floor where the foot wears it.
      */
@@ -589,6 +616,12 @@ export namespace wardrobeFootPassage {
      * from or out to.
      */
     beside: IAutoMovieRigidTransform;
+
+    /*
+     * Read the leaned foot's collider bounds in the footwear's placed frame
+     * once the caller needs to admit the opening.
+     */
+    footprint: () => IFootprint;
   }
 
   /*
@@ -656,22 +689,23 @@ export namespace wardrobeFootPassage {
    * of it rides the foot bone, so footwear worn on the foot bone keeps it
    * whatever the toes do.
    * Parameter body: The body.
-   * Parameter posture: The posture.
    * Parameter side: The foot.
+   * Parameter place: The shared prepared foot and toe collider placement.
+   * Parameter requested: The foot, toes and bones carrying their sockets.
    * Returns: The frame.
    */
   export function prepareFitted(
     body: IAutoMovieMotionHumanActionContext["body"],
     side: AutoMovieHumanSide,
+    place: ReturnType<typeof preparePlaced>,
+    requested: readonly AutoMovieHumanoidBone[],
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
-    const place: ReturnType<typeof preparePlaced> = preparePlaced(body, side);
     const foot: number =
       side === "left"
         ? AutoMovieEngineBoneIndex.leftFoot
         : AutoMovieEngineBoneIndex.rightFoot;
-    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-      prepareResolveHumanPosture(body);
-    const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+    const read: ReturnType<typeof prepareReadFootBones> =
+      prepareReadFootBones(body, requested);
     const sockets: ReturnType<typeof prepareHumanFootSockets> =
       prepareHumanFootSockets(body, side);
     const spin: (degrees: number) => IAutoMovieQuaternion =
@@ -696,7 +730,7 @@ export namespace wardrobeFootPassage {
       return points;
     }
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
-      const bones: IAutoMovieResolvedBones = bonesOf(resolve(posture).pose);
+      const bones: IAutoMovieResolvedBones = read(posture);
       const [rear, ball]: ReturnType<typeof sockets> = sockets(bones);
       const ankle: IAutoMovieVector3 = bones[foot]!.worldPosition;
       const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -767,37 +801,6 @@ export namespace wardrobeFootPassage {
   }
 
   /*
-   * The bounds of a foot's colliders, its toes' included, in a frame.
-   * Parameter body: The body.
-   * Parameter posture: The posture.
-   * Parameter side: The foot.
-   * Parameter frame: The frame the bounds are read in, world.
-   * Returns: The bounds, metres in the frame.
-   */
-  export function prepareFootprint(
-    body: IAutoMovieMotionHumanActionContext["body"],
-    side: AutoMovieHumanSide,
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-    frame: IAutoMovieRigidTransform,
-  ) => IFootprint {
-    const place: ReturnType<typeof preparePlaced> = preparePlaced(body, side);
-    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-      prepareResolveHumanPosture(body);
-    const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-      frame: IAutoMovieRigidTransform,
-    ): IFootprint =>
-      prepareBounds(place(bonesOf(resolve(posture).pose), frame))({
-        x: 0,
-        y: 0,
-        z: 0,
-        w: 1,
-      });
-  }
-
-  /*
    * The bounds of a foot's colliders in a frame, metres.
    */
   export interface IFootprint {
@@ -811,6 +814,33 @@ export namespace wardrobeFootPassage {
      */
     max: IAutoMovieVector3;
   }
+}
+
+/* Prepare the observed bones, with the ordinary fit's dependency handling. */
+function prepareReadFootBones(
+  body: IAutoMovieMotionHumanActionContext["body"],
+  requested: readonly AutoMovieHumanoidBone[],
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  const bones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body, requested);
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+    bones(resolve(posture).pose);
+}
+
+/* Read profile socket bones, including a toe socket on a jointed toe. */
+function footSocketBones(
+  body: IAutoMovieMotionHumanActionContext["body"],
+  side: AutoMovieHumanSide,
+): readonly AutoMovieHumanoidBone[] {
+  const name: "Left" | "Right" = side === "left" ? "Left" : "Right";
+  const { sockets } = body.surfaces;
+  return [
+    sockets[`heel${name}`].bone,
+    sockets[`ball${name}`].bone,
+    sockets[`toe${name}`].bone,
+  ];
 }
 
 /*

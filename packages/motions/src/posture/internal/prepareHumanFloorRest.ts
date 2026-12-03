@@ -9,7 +9,7 @@ import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
-import { prepareHumanColliderMinima } from "./prepareHumanColliderMinima";
+import { prepareLowestHumanColliders } from "./lowestHumanColliders";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -44,8 +44,8 @@ export function prepareHumanFloorRest(
   );
   const index: number | undefined =
     pivot === undefined ? undefined : AutoMovieEngineBoneIndex[pivot];
-  const minimum: (bones: IAutoMovieResolvedBones) => number[] =
-    prepareHumanColliderMinima(body);
+  const minimum: (bones: IAutoMovieResolvedBones) => number =
+    prepareLowestHumanColliders(body);
   const resolve = prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -55,7 +55,7 @@ export function prepareHumanFloorRest(
       root: { ...posture.root, y: 0 },
     };
     const bones: IAutoMovieResolvedBones = frames(resolve(lifted).pose);
-    const floor: number = -minimum(bones)[0]!;
+    const floor: number = -minimum(bones);
     if (index === undefined) return { floor };
     const at: IAutoMovieVector3 = bones[index]!.worldPosition;
     return {

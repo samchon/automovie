@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
 import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
@@ -43,6 +44,9 @@ export function humanInteractionMeshAdapt(
   for (const contact of props.contacts)
     if (!inside(contact.a) || !inside(contact.b))
       throw new Error(`A contact ${contact.a}-${contact.b} needs two points`);
+  for (const anchor of props.anchors ?? [])
+    if (!inside(anchor.index))
+      throw new Error(`An anchor ${anchor.index} needs a point in the mesh`);
   const mesh: IAutoMovieTetrahedralizedMesh =
     props.mesh ?? AutoMovieEngineMath.tetrahedralizeDelaunay(props.reference);
   const neighbours: number[][] = AutoMovieEngineMath.delaunayNeighbours(
@@ -57,6 +61,14 @@ export function humanInteractionMeshAdapt(
   );
   const accuracy: number = HUMAN_BODY_FIT_TOLERANCE;
   const contactOffsets: number[][] = props.contacts.map(offset);
+  const anchors: IAnchorAxis[] = [];
+  // Drake InverseKinematics::AddPositionConstraint with equal world bounds.
+  // https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/inverse_kinematics/inverse_kinematics.cc#L75-L84
+  for (const { index, point } of props.anchors ?? []) {
+    anchors.push({ index: [3 * index], target: point.x });
+    anchors.push({ index: [3 * index + 1], target: point.y });
+    anchors.push({ index: [3 * index + 2], target: point.z });
+  }
 
   const rows: HumanInteractionMeshLaplacianRow[] =
     humanInteractionMeshLaplacianRows(props.reference, neighbours, props.bones);
@@ -105,6 +117,7 @@ export function humanInteractionMeshAdapt(
           return { a, b, offset: contactOffsets[i]![axis]!, index: [a, b] };
         }),
     ),
+    anchors,
     sides,
     NEAR * extent,
   );
@@ -199,7 +212,10 @@ export function humanInteractionMeshAdapt(
     current = evaluation;
     if (round === 0) {
       const constraints: number =
-        laplace.length + props.bones.length + 3 * props.contacts.length;
+        laplace.length +
+        props.bones.length +
+        3 * props.contacts.length +
+        anchors.length;
       stiffness = Math.min(
         upperBarrier,
         Math.max(
@@ -257,9 +273,13 @@ export function humanInteractionMeshAdapt(
     }
   }
   if (!feasible(current))
-    throw new Error(
-      `The interaction mesh could not preserve its contacts and bone lengths: ${current.worst} m residual, ${current.flipped} inverted tetrahedra`,
-    );
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "pose",
+      value: { residual: current.worst, inverted: current.flipped },
+      reason: `the interaction mesh could not fit the contacts, anchors and bone lengths (${current.worst} m residual, ${current.flipped} inverted tetrahedra)`,
+      fix: "bring the key pose closer to the requested contacts and anchors",
+    });
   return { points: points(x), mesh };
 }
 
@@ -268,6 +288,7 @@ export function humanInteractionMeshAdapt(
  * Parameter laplace: The Laplacian rows.
  * Parameter bones: The bones.
  * Parameter contacts: Each contact's axes.
+ * Parameter anchors: Each fixed point's axes.
  * Parameter sides: The recorded sides.
  * Parameter nearBelow: The altitude below which a side is near its barrier.
  * Returns: The energy reader and the model reader at a deformation.
@@ -276,6 +297,7 @@ function prepareEvaluate(
   laplace: readonly ILaplace[],
   bones: readonly IBone[],
   contacts: readonly IContactAxis[],
+  anchors: readonly IAnchorAxis[],
   sides: readonly IHumanInteractionMeshSideSide[],
   nearBelow: number,
 ): Evaluate {
@@ -316,6 +338,11 @@ function prepareEvaluate(
       }
       for (const { a, b, offset } of contacts) {
         const miss: number = x[a]! - x[b]! - offset;
+        worst = Math.max(worst, Math.abs(miss));
+        energy += (penalty * miss * miss) / 2;
+      }
+      for (const { index, target } of anchors) {
+        const miss: number = x[index[0]]! - target;
         worst = Math.max(worst, Math.abs(miss));
         energy += (penalty * miss * miss) / 2;
       }
@@ -370,6 +397,17 @@ function prepareEvaluate(
         terms.push({
           index,
           coef: CONTACT,
+          slope: penalty * miss,
+          curvature: penalty,
+        });
+      }
+      for (const { index, target } of anchors) {
+        const miss: number = x[index[0]]! - target;
+        worst = Math.max(worst, Math.abs(miss));
+        energy += (penalty * miss * miss) / 2;
+        terms.push({
+          index,
+          coef: ANCHOR,
           slope: penalty * miss,
           curvature: penalty,
         });
@@ -505,6 +543,9 @@ function stiffnessFloor(
  */
 const CONTACT: readonly number[] = [1, -1];
 
+/* The derivative of one fixed coordinate. */
+const ANCHOR: readonly number[] = [1];
+
 /*
  * The readers at a deformation: its energy, against the sides near at the last
  * model; and its model, with the sides near then.
@@ -559,6 +600,12 @@ interface IContactAxis {
   b: number;
   offset: number;
   index: readonly number[];
+}
+
+/* One fixed Cartesian coordinate. */
+interface IAnchorAxis {
+  index: readonly [number];
+  target: number;
 }
 
 /*

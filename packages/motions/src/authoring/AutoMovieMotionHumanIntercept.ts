@@ -36,6 +36,12 @@ import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import {
+  HUMAN_PERFORMANCE_PROP_FLIGHT,
+  type IHumanPerformancePropFlightReader,
+  type IHumanPropFlightOwnership,
+  type HumanPropLaunchRead,
+} from "../perform/internal/IHumanPerformancePropFlightReader";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
@@ -50,6 +56,7 @@ import { prepareHumanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
 import { prepareHumanNaturalBend } from "./internal/humanNaturalBend";
 import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanPairedIntercept } from "./internal/prepareHumanPairedIntercept";
 
 /**
  * Meets a moving object with a hand, and absorbs its momentum after the
@@ -521,6 +528,34 @@ export namespace AutoMovieMotionHumanIntercept {
       ),
     };
   }
+
+  /**
+   * Prepare a two-palm reception at an exact second on a launched sphere's flight.
+   *
+   * The original launch must still own the ball when the palms meet it. The
+   * palms face the incoming path, give with the ball for 0.15 s at neutral
+   * tempo and carry it to the chest. Both holds carry the same launch receipt.
+   * When a carrier is present its base continues beneath the receiving arms.
+   * Otherwise the receiver enters standing with both feet planted.
+   *
+   * Compose the returned `phases`, `base` and `part` with
+   * `AutoMovieMotionHumanAuthoring.prepare`. On a playing, reserve both hands
+   * for the ball in `catching` so they do not deflect its incoming flight.
+   *
+   * @param context The receiver's entry, placement and flight readers.
+   * @param props The launch's action anchor and ball, and seconds after release.
+   * @returns The fitted receiving part, its clock and the base beneath it.
+   * @throws {AutoMovieMotionHumanRefusal} For a base or hand that cannot receive,
+   *   an absent or ambiguous launch, a ball without spherical flight, or a
+   *   meeting that exceeds reach or falls too early to prepare.
+   * @see https://github.com/samchon/automovie/issues/4464
+   */
+  export function preparePaired(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanIntercept.IPaired,
+  ): IAutoMovieMotionHumanIntercept.IPreparedPaired {
+    return prepareHumanPairedIntercept(context, props);
+  }
 }
 
 /*
@@ -651,11 +686,18 @@ interface ICandidate {
   reading: IReading;
 }
 
+/** The owned span and the last sample needed to bracket it. */
+interface IFlightWindow {
+  start: number;
+  end: number;
+  through: number;
+}
+
 function read(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
 ): IFlight {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+  const reader: IHumanPerformancePropFlightReader = context.prop(props.prop);
   if (
     reader.prop.fixed === true ||
     reader.prop.worn !== undefined ||
@@ -683,51 +725,90 @@ function read(
   const lo: number = Math.min(props.start, props.time ?? props.start);
   const hi: number = Math.max(props.end, props.time ?? props.end);
   const launch: IAutoMovieMotionPropLaunch = launched(context, props);
-  const owner: NonNullable<IAutoMovieMotionHumanPropReader["launchAt"]> =
-    launchAt;
-  function owns(t: number): boolean {
-    return owner(film(t)) === launch;
-  }
-  // The flight's span inside [lo, hi]: the first grid second the launch owns
-  // the prop and the first after it that it no longer does, each boundary
-  // closed by bisection on the reader's custody.
   const count: number = Math.ceil((hi - lo) / STEP);
   function grid(i: number): number {
     return Math.min(hi, lo + i * STEP);
   }
-  let first: number = -1;
-  for (let i: number = 0; i <= count && first < 0; ++i)
-    if (owns(grid(i))) first = i;
-  if (first < 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "from",
-      value: props.start,
-      reason: `the launch read never carries ${props.prop} between ${lo.toFixed(3)} and ${hi.toFixed(3)} s`,
-      fix: "place the window over the prop's flight from the partner's release",
-    });
-  let last: number = first;
-  while (last < count && owns(grid(last + 1))) ++last;
-  const start: number =
-    first === 0
-      ? lo
-      : AutoMovieEngineMath.bracketedBisection(
-          owns,
-          grid(first),
-          grid(first - 1),
-          TOLERANCE,
-        ) + TOLERANCE;
-  const end: number =
-    last === count
-      ? hi
-      : AutoMovieEngineMath.bracketedBisection(
-          owns,
-          grid(last),
-          grid(last + 1),
-          TOLERANCE,
-        ) - TOLERANCE;
-  const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
-    reader.flightApproach?.(film(end), film(start));
+  function window(owner: HumanPropLaunchRead): IFlightWindow | undefined {
+    function owns(t: number): boolean {
+      return owner(film(t)) === launch;
+    }
+    // Close the first owned grid second and the first later loss by
+    // bisection on the reader's custody.
+    let first: number = -1;
+    for (let i: number = 0; i <= count && first < 0; ++i)
+      if (owns(grid(i))) first = i;
+    if (first < 0) return undefined;
+    let last: number = first;
+    while (last < count && owns(grid(last + 1))) ++last;
+    return {
+      start:
+        first === 0
+          ? lo
+          : AutoMovieEngineMath.bracketedBisection(
+              owns,
+              grid(first),
+              grid(first - 1),
+              TOLERANCE,
+            ) + TOLERANCE,
+      end:
+        last === count
+          ? hi
+          : AutoMovieEngineMath.bracketedBisection(
+              owns,
+              grid(last),
+              grid(last + 1),
+              TOLERANCE,
+            ) - TOLERANCE,
+      through: grid(Math.min(last + 1, count)),
+    };
+  }
+  function approachOf({
+    start,
+    end,
+  }: IFlightWindow): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
+    return reader.flightApproach?.(film(end), film(start));
+  }
+  const ownership: IHumanPropFlightOwnership | undefined =
+    reader[HUMAN_PERFORMANCE_PROP_FLIGHT]?.();
+  const prospective: IFlightWindow | undefined =
+    ownership === undefined ? undefined : window(ownership.launchAt);
+  let selected: IFlightWindow | undefined;
+  let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
+  if (ownership !== undefined && prospective !== undefined) {
+    const through: number = film(prospective.through);
+    const admitted: HumanPropLaunchRead = ownership.admit(through);
+    const confirmed: IFlightWindow | undefined = window(
+      (t: number): IAutoMovieMotionPropLaunch | undefined =>
+        t <= through ? admitted(t) : undefined,
+    );
+    if (sameWindow(confirmed, prospective)) {
+      approach = approachOf(confirmed);
+      // Demanding the approach can place more actions. Check that the
+      // publication still owns the same window after that placement.
+      const current: IHumanPropFlightOwnership | undefined =
+        reader[HUMAN_PERFORMANCE_PROP_FLIGHT]?.();
+      if (
+        approach?.launch === launch &&
+        current !== undefined &&
+        sameWindow(window(current.launchAt), confirmed)
+      )
+        selected = confirmed;
+    }
+  }
+  if (selected === undefined) {
+    selected = window(launchAt);
+    if (selected === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "from",
+        value: props.start,
+        reason: `the launch read never carries ${props.prop} between ${lo.toFixed(3)} and ${hi.toFixed(3)} s`,
+        fix: "place the window over the prop's flight from the partner's release",
+      });
+    approach = approachOf(selected);
+  }
+  const { start, end }: IFlightWindow = selected;
   const sample: (t: number) => IAutoMovieRigidTransform =
     approach !== undefined && approach.launch === launch
       ? (t: number): IAutoMovieRigidTransform => approach.sample(film(t))
@@ -757,6 +838,18 @@ function read(
           );
     },
   };
+}
+
+function sameWindow(
+  a: IFlightWindow | undefined,
+  b: IFlightWindow,
+): a is IFlightWindow {
+  return (
+    a !== undefined &&
+    a.start === b.start &&
+    a.end === b.end &&
+    a.through === b.through
+  );
 }
 
 /*

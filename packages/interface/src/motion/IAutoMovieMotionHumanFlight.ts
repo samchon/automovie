@@ -598,10 +598,10 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The last foot leaves. */
     time: Instant;
 
-    /** The feet that push. */
+    /** Both feet or the sole bearing foot of a still one-foot stance. */
     feet: "both" | AutoMovieHumanSide;
 
-    /** The velocity at `at`, world metres per second, as `solve` gives it. */
+    /** The velocity at `time`, world metres per second. A two-foot push is vertical. */
     velocity: IAutoMovieVector3;
 
     /** Knee flexion at the deepest, degrees, 0 to 130; 70 when absent. */
@@ -625,14 +625,14 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The first foot touches. */
     time: Instant;
 
-    /** The body stands. */
+    /** Recovery ends on the selected support. */
     end: Instant;
 
-    /** The feet that land, the first one first. */
-    feet: "both" | "leftFirst" | "rightFirst";
+    /** Both feet together, a single bearing foot, or a staggered two-foot arrival. */
+    feet: "both" | AutoMovieHumanSide | "leftFirst" | "rightFirst";
 
-    /** Where each foot lands; under the flight's end when absent. */
-    target?: IAutoMovieMotionHumanBase.IFootTargets;
+    /** Fixed world sole targets for the bearing feet. Defaults to the displayed footprints on the floor. */
+    target?: Partial<IAutoMovieMotionHumanBase.IFootTargets>;
 
     /** Knee flexion at the deepest, degrees, 0 to 130; by the speed when absent. */
     depth?: number;

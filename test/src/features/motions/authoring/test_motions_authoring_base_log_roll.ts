@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanLogRoll,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
+
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+
+/** A counted roll turns onto the front and a placed roll respects end parity. */
+export async function test_motions_authoring_base_log_roll(): Promise<void> {
+  const body = await humanFixtureBody("m-average");
+  const origin = { x: 0, y: 0, z: 0 };
+  const standing = motionActionContext(body, {});
+  const supine: IAutoMovieMotionHumanPosture = {
+    ...standing.entry.posture,
+    ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }),
+    root: origin,
+    limbs: {},
+    joints: {},
+  };
+  const height = AutoMovieMotionHumanPose.prepareRest(standing, {
+    support: { type: "surface", under: origin },
+  })(supine);
+  const context = motionActionContext(body, {}, {
+    posture: { ...supine, root: { ...origin, y: height } },
+    base: { kind: "lying" },
+    supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
+  });
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const lowest = prepareHumanCollidersLowest(body);
+  const entryPelvis = body.poseResolution.resolveMap(context.entry.pose)[
+    AutoMovieEngineBoneIndex.hips
+  ]!.worldPosition;
+  const tolerance = AutoMovieEngineFilmTolerance.RIGID;
+
+  // Integrate the true elliptical arc independently of the perimeter approximation.
+  const a = body.measure.chestBreadth / 2;
+  const b = body.measure.chestDepth / 2;
+  const spacing = Math.PI / 128;
+  let halfArc = 0;
+  for (let i = 0; i < 128; ++i) {
+    const t = (i + 0.5) * spacing;
+    halfArc += spacing * Math.hypot(a * Math.sin(t), b * Math.cos(t));
+  }
+  const counted: IAutoMovieMotionHumanLogRoll = {
+    type: "halfTurns",
+    toward: "left",
+    halfTurns: 1,
+  };
+  check(counted, halfArc, -1);
+  check(
+    {
+      type: "to",
+      toward: "right",
+      to: { ...origin, x: entryPelvis.x - 1.25 * halfArc },
+      end: "supine",
+    },
+    -2 * halfArc,
+    1,
+  );
+  assert.throws(
+    () => AutoMovieMotionHumanBase.prepareLogRoll(standing, counted),
+    (error: unknown) =>
+      error instanceof AutoMovieMotionHumanRefusal && error.kind === "base",
+  );
+  assert.throws(
+    () =>
+      AutoMovieMotionHumanBase.prepareLogRoll(context, {
+        ...counted,
+        halfTurns: 1.5,
+      }),
+    (error: unknown) =>
+      error instanceof AutoMovieMotionHumanRefusal && error.axis === "halfTurns",
+  );
+
+  function check(
+    props: IAutoMovieMotionHumanLogRoll,
+    travel: number,
+    faceUp: number,
+  ): void {
+    const { phases, base, part } = AutoMovieMotionHumanBase.prepareLogRoll(
+      context,
+      props,
+    );
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+      decisive: "rolled",
+    });
+    assert.equal(motion.ends?.kind, "lying");
+    assert.deepEqual(motion.events.map(({ name }) => name), [
+      "rolling",
+      "rolled",
+      "settled",
+    ]);
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const sample = (time: number) =>
+      display(read(time, [], undefined, context.entry.posture));
+    const last = phases.end - 1e-6;
+    const end = sample(last);
+    const bones = body.poseResolution.resolveMap(end);
+    const pelvis = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    assert.ok(Math.abs(pelvis.x - entryPelvis.x - travel) <= tolerance);
+    assert.ok(Math.abs(pelvis.z - entryPelvis.z) <= tolerance);
+    const outward = AutoMovieEngineQuaternion.rotateVector(end.root!.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    });
+    assert.ok(faceUp * outward.y > 0.99);
+    for (let i = 0; i <= 20; ++i) {
+      const shown = sample((last * i) / 20);
+      assert.ok(
+        Math.abs(lowest(body.poseResolution.resolveMap(shown))) <= tolerance,
+      );
+    }
+    assert.deepEqual(sample(last), end);
+  }
+}

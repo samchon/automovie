@@ -47,8 +47,9 @@ import { vclose } from "../../internal/vclose";
  * 1. The displayed carrying hand keeps its material grip over the pass. The
  *    collar moves along the neck axis and transfers to the neck at release.
  * 2. A width smaller than the displayed head refuses at preparation.
+ * 3. A collider inside an otherwise adequate aperture blocks the pass.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the axial course, grip and wear windows, and the narrow opening refusal.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the axial course, grip and wear windows, and the opening and sweep refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Uses the public Reach command, its prop course and the displayed wrist on that same course.
  * @evidence contracts/development/testing.md#independent-expectations The neck centre is midway between the displayed throat and nape, and the material handle point is fixed in the prop frame.
  */
@@ -78,12 +79,17 @@ export async function test_motions_authoring_reach_closed_collar(): Promise<void
     holders: [{ side: "right", site: "hold", start: "start" }],
     path: [{ time: "start", pose: collar.frame }],
   });
+  const entry: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    raw, {
+      phases: stand,
+      base: AutoMovieMotionHumanBase.entered(raw, { phases: stand }),
+      parts: [place],
+    },
+  );
   const poseAt: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(body, {
-      ...place, end: stand.end, interrupts: {},
-    });
+    AutoMovieMotionHumanEvaluator.prepareRead(body, entry);
   const start: IAutoMovieMotionHumanPosture = poseAt(
-    0, place.inputs.map(() => sample(collar.frame)), undefined, raw.entry.posture,
+    0, entry.inputs.map(() => sample(collar.frame)), undefined, raw.entry.posture,
   );
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
     posture: start, props: [collar], holds: { right: collar.subject }, offset: 4,
@@ -156,6 +162,25 @@ export async function test_motions_authoring_reach_closed_collar(): Promise<void
   );
   assert.equal(refusal?.kind, "reach");
   assert.equal(refusal?.axis, "opening");
+
+  const blocked: IAutoMovieMotionHumanProp = {
+    ...collar,
+    shapes: [
+      ...collar.shapes!,
+      box("obstruction", IDENTITY.position, { x: 0.03, y: 0.03, z: 0.03 }),
+    ],
+  };
+  const obstructed: IAutoMovieMotionHumanActionContext = {
+    ...context, prop: () => ({ prop: blocked, frame: () => collar.frame }),
+  };
+  const collision = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanReach.thread(obstructed, {
+      ...request, phases, times: { opening: "opening", clear: "clear" },
+    }),
+  );
+  assert.equal(collision?.kind, "reach");
+  assert.equal(collision?.axis, "reach");
+  assert.equal(collision?.value, collar.subject);
 }
 
 function fixture(frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp {

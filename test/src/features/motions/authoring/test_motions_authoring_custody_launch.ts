@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -25,6 +26,8 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+
+const STANDARD_GRAVITY: number = 9.80665;
 
 /**
  * A launch ends the hand's grip at the release and records the prop leaving
@@ -51,13 +54,14 @@ import { vclose } from "../../internal/vclose";
  *    0.8: the part holds the ball again from the end's share, and the push
  *    falls to the floor, bounces with 0.8 of its landing speed and stands back
  *    at the release height at `end`, with no horizontal speed (the hand is
- *    where it released). A ball with no restitution is refused.
+ *    where it released). The command binds the prop model once for the
+ *    rebound. A ball with no restitution is refused.
  * 6. A flight time of 0 is refused on `aim.seconds`; a launch by the left hand,
  *    which holds nothing, is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the grip's end, both aims, the rebound and both refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Builds launch parts through the owner and reads each prepared launch record.
- * @evidence contracts/development/testing.md#independent-expectations The arrival point is computed by hand from the record's point and velocity with g = 9.81 m/s² down; the release point is the ball's displayed frame at the entry.
+ * @evidence contracts/development/testing.md#independent-expectations The arrival point is computed from the record's point and velocity under standard gravity, 9.80665 m/s² down; the release point is the ball's displayed frame at the entry.
  */
 export async function test_motions_authoring_custody_launch(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -128,12 +132,16 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       record.point,
       AutoMovieEngineVector3.scale(record.velocity, t),
     ),
-    { x: 0, y: -0.5 * 9.81 * t * t, z: 0 },
+    { x: 0, y: -0.5 * STANDARD_GRAVITY * t * t, z: 0 },
   );
   // Without a tolerance the arrival may scatter by the touch tolerance, 1 µm.
   TestValidator.predicate(
     "reaches the target",
-    distance(arrival, target) <= 1e-6 + 1e-9,
+    distance(arrival, target) <= 1e-6 + 1e-9 &&
+      record.aim !== undefined &&
+      "duration" in record.aim &&
+      record.aim.duration === t &&
+      vclose(record.aim.point, arrival, 1e-10),
   );
   TestValidator.predicate(
     "reports the touch default and the scatter",
@@ -164,7 +172,7 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       first.point,
       AutoMovieEngineVector3.scale(first.velocity, t),
     ),
-    { x: 0, y: -0.5 * 9.81 * t * t, z: 0 },
+    { x: 0, y: -0.5 * STANDARD_GRAVITY * t * t, z: 0 },
   );
   const miss: number = distance(landing, target);
   TestValidator.predicate("within the radius", miss <= 0.25 + 1e-9);
@@ -217,7 +225,7 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
     nclose(
       record.point.y +
         angled.velocity.y * flight -
-        0.5 * 9.81 * flight * flight,
+        0.5 * STANDARD_GRAVITY * flight * flight,
       above.y,
       1e-5,
     ) && nclose(angled.velocity.x, 0, 1e-5),
@@ -254,14 +262,40 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       carried: { right: carried },
     },
   );
+  let propBindings: number = 0;
+  let entryReads: number = 0;
   const dribble: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanCustody.launch(bouncing, {
-      phases,
-      prop: "ball",
-      sides: ["right"],
-      time: "contact",
-      aim: { type: "rebound", time: "end", surface: world({ x: 0, y: 0, z: 0 }) },
-    });
+    AutoMovieMotionHumanCustody.launch(
+      {
+        ...bouncing,
+        prop(subject: string): IAutoMovieMotionHumanPropReader {
+          ++propBindings;
+          const reader: IAutoMovieMotionHumanPropReader = bouncing.prop(subject);
+          return {
+            ...reader,
+            frame(time: number): IAutoMovieRigidTransform {
+              ++entryReads;
+              return reader.frame(time);
+            },
+          };
+        },
+      },
+      {
+        phases,
+        prop: "ball",
+        sides: ["right"],
+        time: "contact",
+        aim: {
+          type: "rebound",
+          time: "end",
+          surface: world({ x: 0, y: 0, z: 0 }),
+        },
+      },
+    );
+  TestValidator.predicate(
+    "the rebound binds the prop model at most once beyond the displayed frame reads",
+    entryReads > 0 && propBindings <= entryReads + 1,
+  );
   const hold = dribble.holds[0]!;
   TestValidator.predicate(
     "held again at the end",
@@ -273,7 +307,7 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
   const pushed: IAutoMovieMotionPropLaunch = launched(dribble);
   const T: number = 0.2 + 0.4;
   // The bounce second, the root of y0 + v t - g t^2 / 2 = 0 for the push.
-  const g: number = 9.81;
+  const g: number = STANDARD_GRAVITY;
   const y0: number = pushed.point.y;
   const v: number = pushed.velocity.y;
   const t1: number = (v + Math.sqrt(v * v + 2 * g * y0)) / g;

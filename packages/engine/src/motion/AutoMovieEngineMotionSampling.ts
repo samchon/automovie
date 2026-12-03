@@ -37,6 +37,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { readRotationVectorExponential } from "../math/internal/readRotationVectorExponential";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareCarriedClockShare } from "./internal/prepareCarriedClockShare";
@@ -791,26 +792,26 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through?: boolean,
   ): (t: number) => IAutoMovieInertializeOffset.IState {
-    if (duration <= 0)
-      throw new Error("Inertialization needs a positive duration");
-    const t1: number =
-      !through && x0 * v0 < 0 ? Math.min(duration, (-5 * x0) / v0) : duration;
+    const { end: t1, b, c }: IInertialDecay = prepareInertialDecay(
+      x0,
+      v0,
+      duration,
+      through,
+    );
     if (t1 <= 0)
       return (): IAutoMovieInertializeOffset.IState => ({
         value: 0,
         velocity: 0,
         duration: 0,
       });
-    const t14: number = t1 * t1 * t1 * t1;
-    const b: number = (5 * x0 + v0 * t1) / t14;
-    const c: number = -(4 * x0 + v0 * t1) / (t14 * t1);
     return (t: number): IAutoMovieInertializeOffset.IState => {
       if (t >= t1) return { value: 0, velocity: 0, duration: t1 };
       const s: number = t1 - Math.max(0, t);
       const s3: number = s * s * s;
+      const factor: number = b + c * s;
       return {
-        value: s3 * s * (b + c * s),
-        velocity: -(4 * s3 * (b + c * s) + s3 * s * c),
+        value: s3 * s * factor,
+        velocity: -(4 * s3 * factor + s3 * s * c),
         duration: t1,
       };
     };
@@ -934,9 +935,7 @@ export namespace AutoMovieEngineMotionSampling {
       const offset: IAutoMovieQuaternion =
         angle < 1e-12
           ? AutoMovieEngineQuaternion.identity()
-          : AutoMovieEngineQuaternion.prepareAxisAngle(
-              AutoMovieEngineVector3.scale(turn, 1 / angle),
-            )((angle * 180) / Math.PI);
+          : readRotationVectorExponential(turn, angle);
       return AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(offset, rotation),
       );
@@ -2337,6 +2336,55 @@ function relativeRotationVector(
   );
 }
 
+/* Bollo's factored quintic in the time remaining until the offset settles. */
+interface IInertialDecay {
+  end: number;
+  b: number;
+  c: number;
+}
+
+function prepareInertialDecay(
+  offset: number,
+  velocity: number,
+  duration: number,
+  through: boolean | undefined,
+): IInertialDecay {
+  if (duration <= 0)
+    throw new Error("Inertialization needs a positive duration");
+  const end: number =
+    !through && offset * velocity < 0
+      ? Math.min(duration, (-5 * offset) / velocity)
+      : duration;
+  if (end <= 0) return { end: 0, b: 0, c: 0 };
+  const end4: number = end * end * end * end;
+  return {
+    end,
+    b: (5 * offset + velocity * end) / end4,
+    c: -(4 * offset + velocity * end) / (end4 * end),
+  };
+}
+
+/* Sample the offset alone when the consumer only places a frame. */
+function prepareInertialValue(
+  offset: number,
+  velocity: number,
+  duration: number,
+  through: boolean,
+): (t: number) => number {
+  const { end, b, c }: IInertialDecay = prepareInertialDecay(
+    offset,
+    velocity,
+    duration,
+    through,
+  );
+  if (end <= 0) return (): number => 0;
+  return (t: number): number => {
+    if (t >= end) return 0;
+    const s: number = end - Math.max(0, t);
+    return s * s * s * s * (b + c * s);
+  };
+}
+
 /*
  * Prepare the decay of a vector's offset, per axis.
  */
@@ -2346,31 +2394,28 @@ function prepareDecay(
   duration: number,
   through: boolean,
 ): (t: number) => IAutoMovieVector3 {
-  const alongX: (t: number) => IAutoMovieInertializeOffset.IState =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
-      x.x,
-      v.x,
-      duration,
-      through,
-    );
-  const alongY: (t: number) => IAutoMovieInertializeOffset.IState =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
-      x.y,
-      v.y,
-      duration,
-      through,
-    );
-  const alongZ: (t: number) => IAutoMovieInertializeOffset.IState =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
-      x.z,
-      v.z,
-      duration,
-      through,
-    );
+  const alongX: (t: number) => number = prepareInertialValue(
+    x.x,
+    v.x,
+    duration,
+    through,
+  );
+  const alongY: (t: number) => number = prepareInertialValue(
+    x.y,
+    v.y,
+    duration,
+    through,
+  );
+  const alongZ: (t: number) => number = prepareInertialValue(
+    x.z,
+    v.z,
+    duration,
+    through,
+  );
   return (t: number): IAutoMovieVector3 => ({
-    x: alongX(t).value,
-    y: alongY(t).value,
-    z: alongZ(t).value,
+    x: alongX(t),
+    y: alongY(t),
+    z: alongZ(t),
   });
 }
 
@@ -2383,32 +2428,25 @@ function prepareHinged(
   duration: number,
   through: boolean,
 ): (t: number) => Angles {
-  const flexion: (t: number) => IAutoMovieInertializeOffset.IState =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
-      x[0],
-      v[0],
-      duration,
-      through,
-    );
-  const abduction: (t: number) => IAutoMovieInertializeOffset.IState =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
-      x[1],
-      v[1],
-      duration,
-      through,
-    );
-  const twist: (t: number) => IAutoMovieInertializeOffset.IState =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
-      x[2],
-      v[2],
-      duration,
-      through,
-    );
-  return (t: number): Angles => [
-    flexion(t).value,
-    abduction(t).value,
-    twist(t).value,
-  ];
+  const flexion: (t: number) => number = prepareInertialValue(
+    x[0],
+    v[0],
+    duration,
+    through,
+  );
+  const abduction: (t: number) => number = prepareInertialValue(
+    x[1],
+    v[1],
+    duration,
+    through,
+  );
+  const twist: (t: number) => number = prepareInertialValue(
+    x[2],
+    v[2],
+    duration,
+    through,
+  );
+  return (t: number): Angles => [flexion(t), abduction(t), twist(t)];
 }
 
 /*
@@ -2430,13 +2468,7 @@ function prepareDecayedOffset(
   return (t: number): IAutoMovieQuaternion | null => {
     const turn: IAutoMovieVector3 = decay(t);
     const angle: number = Math.hypot(turn.x, turn.y, turn.z);
-    return angle < 1e-12
-      ? null
-      : AutoMovieEngineQuaternion.prepareAxisAngle({
-          x: turn.x / angle,
-          y: turn.y / angle,
-          z: turn.z / angle,
-        })((angle * 180) / Math.PI);
+    return angle < 1e-12 ? null : readRotationVectorExponential(turn, angle);
   };
 }
 

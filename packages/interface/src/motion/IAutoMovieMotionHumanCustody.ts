@@ -622,7 +622,7 @@ export namespace IAutoMovieMotionHumanCustody {
 
     /**
      * Every hand on the prop, of every performer; each performer's act gives
-     * the same list. At least one is open at every second of the path.
+     * the same list. At least one holds at every second of the path.
      */
     holders: readonly IHolder<Instant>[];
 

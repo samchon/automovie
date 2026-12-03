@@ -20,7 +20,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { floorEntryDisplayed } from "../../compose/floor/floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
@@ -43,7 +43,7 @@ export function planProneOpening(
   far: number,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const entry: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
+  const entry: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
   const rootFrame: IAutoMovieMotionHumanActionContext["entry"]["pose"]["root"] =
     context.entry.pose.root;
   if (

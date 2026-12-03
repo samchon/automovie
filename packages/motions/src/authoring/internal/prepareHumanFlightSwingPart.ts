@@ -37,10 +37,7 @@ import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHe
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import {
-  type IHumanSwingFlight,
-  prepareHumanFlightSwing,
-} from "./prepareHumanFlightSwing";
+import { prepareHumanFlightSwing } from "./prepareHumanFlightSwing";
 
 /** Prepare a virtual pivoted rope, the attached performer and the landing. */
 export function prepareHumanFlightSwingPart<Instant extends string>(
@@ -52,7 +49,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   const start: number = phases.time(props.start);
   const release: number = phases.time(props.release);
   const end: number = phases.time(props.end);
-  const swing: IHumanSwingFlight = prepareHumanFlightSwing(context, props, start);
+  const swing: prepareHumanFlightSwing.IHumanSwingFlight = prepareHumanFlightSwing.prepare(context, props, start);
   const touchdown: number = start + swing.timing.touchdown;
   const earliest: number = start + swing.timing.duration;
   const expectedRelease: number = start + swing.timing.release;
@@ -213,7 +210,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   }
 
   function landingSupport(): IAutoMovieMotionHumanContactWindow.ISupport {
-    const { landing }: IHumanSwingFlight = swing;
+    const { landing }: prepareHumanFlightSwing.IHumanSwingFlight = swing;
     const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(landing.rotation, UP);
     if (up.y >= Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)) {
       if (props.landing.type === "world") return { kind: "ground", height: landing.position.y };
@@ -311,7 +308,7 @@ interface ISwingAngle {
 
 /** Fit equal Hermite spans of the pendulum angle for both the body and prop. */
 function prepareSwingAngle(
-  swing: IHumanSwingFlight,
+  swing: prepareHumanFlightSwing.IHumanSwingFlight,
   axis: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   start: number,

@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBaseClimbHands,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
@@ -11,6 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
@@ -59,6 +63,36 @@ export namespace AutoMovieMotionHumanApparatus {
 
     /** Seconds displayed from the opening turning point, positive and finite. */
     seconds: number;
+  }
+
+  /** A trampoline bed, its bounce settings and the authored window. */
+  export interface ITrampolineBounce extends IAutoMovieMotionHumanFlight.IBed {
+    /** Seconds through the last landing and settlement. */
+    seconds: number;
+  }
+
+  /** An entered rope course and its authored release and settlement. */
+  export interface IRopeSwing extends Omit<
+    IAutoMovieMotionHumanFlight.ISwing,
+    "phases" | "start" | "release" | "end"
+  > {
+    /** Seconds from entry to letting go, as measured by `Flight.swung`. */
+    release: number;
+
+    /** Seconds from entry through the landing settlement. */
+    seconds: number;
+  }
+
+  /** A hanging traverse between fixed named holds. */
+  export interface IRopeTraverse extends Pick<IAutoMovieMotionHumanBaseClimbHands, "body"> {
+    /** Take these holds in order, starting with the one already gripped. */
+    holds: readonly [ISite, ISite, ...ISite[]];
+
+    /** Seconds through the last transfer, at least `Base.measureClimb`'s duration. */
+    seconds: number;
+
+    /** Seconds to retain the last grip after the transfer. */
+    hold?: number;
   }
 
   /** One hand's entered grip on the apparatus. */
@@ -205,6 +239,126 @@ export namespace AutoMovieMotionHumanApparatus {
       },
     });
   }
+
+  /**
+   * Bounce on a movable trampoline bed and settle on it.
+   *
+   * Enter with both feet at the rest height. Size the authored window with
+   * {@link AutoMovieMotionHumanFlight.bounced}. Its end is the decisive
+   * `relax` cue, when the final support is available to the next act.
+   *
+   * @param context The occurrence, trampoline and authored bounce window.
+   * @returns The prepared bounce and moving support.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid spring parameters,
+   *   incompatible bed geometry, missing entry support, or a short window.
+   */
+  export function trampolineBounce(
+    context: IAutoMovieMotionHumanActionContext<ITrampolineBounce>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { seconds, ...bed }: ITrampolineBounce = context.params;
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "bounce" | "end" | "relax"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "bounce", length: seconds, fixed: true, event: false }],
+      names: { end: "relax" },
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanFlight.bounce(context, {
+        ...bed,
+        phases,
+        start: "start",
+        end: "end",
+      }),
+      parts: [],
+      family: "trampolineBounce",
+      decisive: "relax",
+      interrupts: BOUNCE_CUTS,
+    });
+  }
+
+  /**
+   * Swing from both entered rope grips, let go and land.
+   *
+   * Use {@link AutoMovieMotionHumanFlight.swung} to author `release` and
+   * size the action window. `release` is decisive. `relax` opens the cut
+   * after the feet are settled on the landing.
+   *
+   * @param context The occurrence, entered rope, landing and authored clock.
+   * @returns The prepared swing, release and planted landing.
+   * @throws {AutoMovieMotionHumanRefusal} For incompatible entry grips or
+   *   landing, or an invalid release or settlement clock.
+   */
+  export function ropeSwing(
+    context: IAutoMovieMotionHumanActionContext<IRopeSwing>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { release, seconds, ...rope }: IRopeSwing = context.params;
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "swing" | "release" | "end" | "relax"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "swing", length: release, fixed: true, event: false },
+        {
+          name: "release",
+          length: { type: "at", time: seconds },
+          event: false,
+        },
+      ],
+      names: { end: "relax" },
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanFlight.swing(context, {
+        ...rope,
+        phases,
+        start: "start",
+        release: "release",
+        end: "end",
+      }),
+      parts: [],
+      family: "ropeSwing",
+      decisive: "release",
+      interrupts: ROPE_LANDING_CUTS,
+    });
+  }
+
+  /**
+   * Traverse a fixed rope or bar from a single entered grip.
+   *
+   * Enter hanging with the other hand free. Each transfer publishes the
+   * outgoing release and incoming grasp on the same cue. `settle` marks the
+   * last transfer. The final hand keeps its grip into the next traverse.
+   *
+   * @param context The hanging entry, named holds and authored clock.
+   * @returns The prepared course with alternating grips, ending hanging.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, a moving
+   *   hold, an unreachable transfer, or seconds shorter than the course.
+   * @see https://github.com/samchon/automovie/issues/4394
+   */
+  export function ropeTraverse(
+    context: IAutoMovieMotionHumanActionContext<IRopeTraverse>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { seconds, hold = 0, ...course }: IRopeTraverse = context.params;
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "traverse", length: seconds, fixed: true, event: false },
+        { name: "settle", length: hold, fixed: true },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.climb(context, {
+        phases,
+        route: { ...course, type: "hands" },
+        start: "start",
+        end: "settle",
+      }),
+      parts: [],
+      family: "ropeTraverse",
+      decisive: "settle",
+      interrupts: ROPE_TRAVERSE_CUTS,
+    });
+  }
 }
 
 /** One pair of bilateral support sites and its legal exit cuts. */
@@ -229,6 +383,26 @@ const SUSPENDED: ISupport = {
     ],
   },
 };
+
+const BOUNCE_CUTS: IAutoMovieMotionHumanPreparedCuts =
+  AutoMovieMotionHumanCut.table({
+    rows: [
+      { target: "stand", window: "fromRelax", keep: ["stanceFoot"], blend: "smooth" },
+      { target: "trampolineBounce", window: "fromRelax", keep: ["stanceFoot"], blend: "smooth" },
+    ],
+  });
+
+const ROPE_LANDING_CUTS: IAutoMovieMotionHumanPreparedCuts =
+  AutoMovieMotionHumanCut.table({
+    rows: [{ target: "stand", window: "fromRelax", keep: ["stanceFoot"], blend: "smooth" }],
+  });
+
+const ROPE_TRAVERSE_CUTS: IAutoMovieMotionHumanPreparedCuts =
+  AutoMovieMotionHumanCut.table({
+    rows: [
+      { target: "ropeTraverse", window: { start: "settle", end: 1 }, keep: ["grip"] },
+    ],
+  });
 
 /** Contact modes for each fixture. */
 const SUPPORT: Readonly<

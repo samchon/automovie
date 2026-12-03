@@ -94,16 +94,11 @@ export namespace operateInsert {
     socket: IAutoMovieMotionHumanOperateInsert.ITargetSocket,
   ): IPrepareMovingResult {
     const side: AutoMovieHumanSide = tool.side;
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.normalize(socket.normal),
-      -1,
-    );
-    const read: ReturnType<typeof StrikingRollHand> = StrikingRollHand(
+    const handAt: ReturnType<typeof prepareGrip> = prepareGrip(
       context,
+      mechanism,
       tool,
-      0,
-      inward,
-      0,
+      socket,
     );
     const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
       context.body,
@@ -119,17 +114,13 @@ export namespace operateInsert {
         side,
         fallback: "hang",
       });
-    const depth: ReturnType<typeof prepareDepth> = prepareDepth(mechanism);
     function placed(
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IPrepareMovingPlaced {
-      const hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = read(
-        AutoMovieEngineVector3.add(
-          socket.point,
-          AutoMovieEngineVector3.scale(inward, depth(ratio)),
-        ),
+      const hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = handAt(
         posture,
+        ratio,
       );
       return {
         hand,
@@ -162,6 +153,38 @@ export namespace operateInsert {
         };
       },
     };
+  }
+
+  /** Admit and place the held tool at its insertion depth on this posture. */
+  export function prepareGrip(
+    context: IAutoMovieMotionHumanActionContext,
+    mechanism: IAutoMovieMotionHumanOperateInsert.IMechanism,
+    tool: IAutoMovieMotionHumanStrikingHeld.ITool,
+    socket: IAutoMovieMotionHumanOperateInsert.ITargetSocket,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.normalize(socket.normal),
+      -1,
+    );
+    const read: ReturnType<typeof StrikingRollHand> = StrikingRollHand(
+      context,
+      tool,
+      0,
+      inward,
+      0,
+    );
+    const depth: ReturnType<typeof prepareDepth> = prepareDepth(mechanism);
+    return (posture, ratio): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+      read(
+        AutoMovieEngineVector3.add(
+          socket.point,
+          AutoMovieEngineVector3.scale(inward, depth(ratio)),
+        ),
+        posture,
+      );
   }
 }
 

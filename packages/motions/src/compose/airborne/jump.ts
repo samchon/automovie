@@ -16,15 +16,15 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { jumpCapture, type IJumpCaptureCapture } from "./jumpCapture";
 import { prepareJumpEndpoints, type IJumpEndpointsEnds } from "./jumpEndpoints";
-import { prepareJumpLanding, type IJumpLandingLanding } from "./jumpLanding";
+import { jumpLanding } from "./jumpLanding";
 import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
 import { prepareJumpTakeoff } from "./jumpTakeoff";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { jumpPathUnwrap } from "./jumpPath";
+import { jumpPath } from "./jumpPath";
 import { prepareJumpAirborneKnee } from "./jumpAirborne";
-import type { IJumpPushProps } from "./jumpPush";
+import type { jumpPush } from "./jumpPush";
 import type { IJumpStateState } from "./jumpState";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
@@ -148,7 +148,7 @@ export function planJump(
   };
   // The landing surface's height: the floor's, a box's top or a step's.
   const rise: number = context.params.to.y;
-  const heading: number = jumpPathUnwrap(
+  const heading: number = jumpPath.jumpPathUnwrap(
     (Math.atan2(to.x - root0.x, to.z - root0.z) * 180) / Math.PI,
     entry.posture.yaw,
   );
@@ -224,7 +224,7 @@ export function planJump(
   });
   const landingHeading: number = jumpLandingHeading(context.params, heading);
   const headingChange: number = landingHeading - heading;
-  const landingAt: (back: number) => IJumpLandingLanding = prepareJumpLanding(
+  const landingAt: (back: number) => jumpLanding.IJumpLandingLanding = jumpLanding.prepareJumpLanding(
     body,
     to,
     landingHeading,
@@ -232,7 +232,7 @@ export function planJump(
     upright.lean,
     headingChange !== 0,
   );
-  const landed: IJumpLandingLanding = landingAt(0);
+  const landed: jumpLanding.IJumpLandingLanding = landingAt(0);
   const landing: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
@@ -261,15 +261,15 @@ export function planJump(
     y: TUCK_HEIGHT * l,
     z: TUCK_AHEAD * l,
   };
-  const knee: IJumpPushProps["knee"] = prepareJumpAirborneKnee(body, heading);
+  const knee: jumpPush.IJumpPushProps["knee"] = prepareJumpAirborneKnee(body, heading);
 
-  const landingKnee: IJumpPushProps["knee"] =
+  const landingKnee: jumpPush.IJumpPushProps["knee"] =
     headingChange === 0
       ? knee
       : prepareJumpAirborneKnee(body, landingHeading);
 
   const endProps: Pick<
-    IJumpPushProps,
+    jumpPush.IJumpPushProps,
     | "body"
     | "takeoff"
     | "reaching"

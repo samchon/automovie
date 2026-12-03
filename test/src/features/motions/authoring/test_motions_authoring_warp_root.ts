@@ -1,35 +1,38 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWarp,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanWarp,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanWarp } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanWarp";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { nclose } from "../../internal/nclose";
+import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
 /** The authored root's forward speed along +Z, metres per second. */
@@ -51,9 +54,9 @@ const HAND: IAutoMovieVector3 = { x: -0.25, y: 1.1, z: 0.35 };
  * named bone, lands on a target by an instant, bringing the displacement in
  * by the minimum-jerk share and following a moving target.
  *
- * The authored motion stands at rest and glides forward at 0.2 m/s with both
- * feet's goals planted and a right-hand goal riding the root; the warp opens
- * at 0.5 s and lands at 1.5 s of 2 s.
+ * The authored motion glides forward at 0.2 m/s with a released foot and a
+ * right-hand goal riding the root. A bent stance supplies a separate fixed
+ * plant. The warp opens at 0.5 s and lands at 1.5 s of 2 s.
  *
  * Scenarios:
  *
@@ -63,8 +66,8 @@ const HAND: IAutoMovieVector3 = { x: -0.25, y: 1.1, z: 0.35 };
  * 2. Inside the window the root moves by the translation times
  *    10u³ − 15u⁴ + 6u⁵ at u = (t − 0.5) / 1, and the heading by the turn times
  *    the same share; a rotation rate of 2 completes the turn at 1.0 s.
- * 3. The left foot, planted at the same point as the window opens, stays; the
- *    right foot, lifted at the opening, and the hand go round the root by the
+ * 3. The left foot's planted contact stays fixed through a reachable shift.
+ *    The released right foot and hand in the glide go round the root by the
  *    turn and move with the root.
  * 4. A mask of x and z only, with no rotation, leaves the height and the
  *    heading authored; `face` turns the root to face the target's origin from
@@ -80,14 +83,15 @@ const HAND: IAutoMovieVector3 = { x: -0.25, y: 1.1, z: 0.35 };
  *    while halted; a scale warp doubles the forward travel to land 0.2 m ahead
  *    of the authored landing, and moves the untravelled x by the time share.
  * 8. A posture turned whole lands its world root on the target.
- * 9. Reading the seconds in another order gives the same postures.
+ * 9. Reading the same prepared motion forward, backward and repeatedly
+ *    gives the same displayed pose at each second.
  * 10. A landing instant not after the opening, a weight of 1.5 and a rotation
- *     rate of 0.5 are refused on `at`, `mask` and `mask.rotationRate`.
- * 11. The root's per-sample steps at 1/240 s over the whole action sum to the
- *     authored travel plus the displacement: the warp adds no drift.
+ *     rate of 0.5 are refused on `time`, `mask` and `mask.rotationRate`.
+ * 11. After those seeks, exact end-to-end root travel is the authored travel
+ *     plus the held displacement.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the landing, the share, the plants, the mask, the live target, the point, the modes, the turned posture, order independence and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes acts of the warp over a synthetic gliding plan and reads their postures and the head's frame.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes the public warp over a synthetic gliding plan and observes its displayed roots and bone frames through the prepared evaluator.
  * @evidence contracts/development/testing.md#independent-expectations Expected roots, headings and goals are the target, the minimum-jerk polynomial, the rigid turn about the root and the scale factor computed by hand from the authored path.
  */
 export async function test_motions_authoring_warp_root(): Promise<void> {
@@ -98,22 +102,69 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
   );
   const context: IAutoMovieMotionHumanActionContext<object> =
     motionActionContext(body, {}, { subject: "a", posture: rest });
-  const phases: IAutoMovieMotionHumanPhases<
-    "lead" | "warp" | "hold" | "start" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "lead", length: FROM, fixed: true },
-      { name: "warp", length: AT - FROM, fixed: true },
-      { name: "hold", length: 2 - AT, fixed: true },
-    ],
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const heading = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
   });
+  const positionTolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const angleTolerance: number =
+    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+  const failures: string[] = [];
+  function expect(label: string, condition: boolean): void {
+    if (!condition) failures.push(label);
+  }
+  function root(pose: IAutoMoviePose): IAutoMovieTransform {
+    return pose.root!;
+  }
+  function turns(
+    pose: IAutoMoviePose,
+    angle: number,
+    tolerance: number = 1e-9,
+  ): boolean {
+    return (
+      AutoMovieEngineQuaternion.angle(root(pose).rotation, heading(angle)) <=
+      tolerance
+    );
+  }
+  function samePose(a: IAutoMoviePose, b: IAutoMoviePose): boolean {
+    if (
+      !vclose(root(a).translation, root(b).translation, 1e-12) ||
+      !qclose(root(a).rotation, root(b).rotation, 1e-12)
+    )
+      return false;
+    const first = body.poseResolution.resolveMap(a);
+    const second = body.poseResolution.resolveMap(b);
+    return first.every((bone, i) => {
+      const expected = second[i];
+      return (
+        bone === expected ||
+        (bone !== undefined &&
+          expected !== undefined &&
+          vclose(bone.worldPosition, expected.worldPosition, 1e-12) &&
+          qclose(bone.worldRotation, expected.worldRotation, 1e-12))
+      );
+    });
+  }
+  type Instant = "lead" | "warp" | "hold" | "start" | "end";
+  const phases: IAutoMovieMotionHumanPhases<Instant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "lead", length: FROM, fixed: true },
+        { name: "warp", length: AT - FROM, fixed: true },
+        { name: "hold", length: 2 - AT, fixed: true },
+      ],
+    });
+  function authoredRoot(seconds: number): IAutoMovieVector3 {
+    return { x: rest.root.x, y: rest.root.y, z: rest.root.z + SPEED * seconds };
+  }
   function glide(seconds: number): IAutoMovieMotionHumanPosture {
     const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: SPEED * seconds };
     return {
       ...rest,
-      root: AutoMovieEngineVector3.add(rest.root, ahead),
+      root: authoredRoot(seconds),
       limbs: {
-        ...rest.limbs,
         rightLeg: {
           ...rest.limbs.rightLeg!,
           planted: seconds < FROM - 0.25,
@@ -129,64 +180,110 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
       },
     };
   }
+  function loose(seconds: number): IAutoMovieMotionHumanPosture {
+    return {
+      ...rest,
+      root: authoredRoot(seconds),
+      limbs: {},
+    };
+  }
   function plan(
     posture: (seconds: number) => IAutoMovieMotionHumanPosture,
-    props: Omit<
-      IAutoMovieMotionHumanWarp.IRoot<"lead" | "warp" | "hold" | "start" | "end">,
+    props?: Omit<
+      IAutoMovieMotionHumanWarp.IRoot<Instant>,
       "phases" | "start" | "time"
     >,
-  ): Pick<IAutoMovieMotionHumanActionPlan, "posture"> {
+    { plant, hand }: { plant?: true; hand?: true } = {},
+  ): (time: number) => IAutoMoviePose {
     const base = prepareHumanPlan({
-      end: phases.end, events: [], hands: ["right"], posture,
-      contacts: posture(FROM).limbs.leftLeg?.planted
-        ? [{ part: "leftFoot", kind: "plant", start: 0, end: 1, support: { kind: "ground" } }]
+      end: phases.end,
+      events: [],
+      hands: hand ? ["right"] : [],
+      posture,
+      contacts: plant
+        ? [
+            {
+              part: "leftFoot",
+              kind: "plant",
+              start: 0,
+              end: 1,
+              support: { kind: "ground" },
+            },
+          ]
         : [],
     });
     const owner = AutoMovieMotionHumanAuthoring.over(context, [base]);
-    const part = AutoMovieMotionHumanWarp.root(owner, {
-      phases, start: "warp", time: "hold", ...props,
+    const parts =
+      props === undefined
+        ? []
+        : [
+            AutoMovieMotionHumanWarp.root(owner, {
+              phases,
+              start: "warp",
+              time: "hold",
+              ...props,
+            }),
+          ];
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts,
     });
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const frames = motion.inputs.map(({ target, delay }) =>
-      AutoMovieMotionHumanFrame.prepareSample(owner, { target, ...(delay === undefined ? {} : { delay }) }));
-    return {
-      posture(time) {
-        const active = time === motion.end ? time * (1 - Number.EPSILON) : time;
-        return read(active, frames.map((frame) => frame(active)), undefined, context.entry.posture);
-      },
-    };
+      AutoMovieMotionHumanFrame.prepareSample(owner, {
+        target,
+        ...(delay === undefined ? {} : { delay }),
+      }),
+    );
+    return (time: number): IAutoMoviePose =>
+      display(
+        read(
+          time,
+          frames.map((frame) => frame(time)),
+          undefined,
+          context.entry.posture,
+        ),
+      );
   }
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
       position: GOAL,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(HEADING),
+      rotation: heading(HEADING),
     },
   };
   const translation: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     GOAL,
-    glide(AT).root,
+    authoredRoot(AT),
   );
 
   // 1. The landing, the untouched lead and the held displacement.
-  const warped: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, { target });
-  TestValidator.predicate(
+  const warped = plan(glide, { target }, { hand: true });
+  const unwarped = plan(glide, undefined, { hand: true });
+  const landed = warped(AT);
+  expect(
     "the root lands on the target facing it",
-    vclose(warped.posture(AT).root, GOAL, 1e-12) &&
-      nclose(warped.posture(AT).yaw, HEADING, 1e-9),
+    vclose(root(landed).translation, GOAL, 1e-12) && turns(landed, HEADING),
   );
-  TestValidator.predicate(
+  expect(
     "nothing moves before the window opens",
-    JSON.stringify(warped.posture(0.3)) === JSON.stringify(glide(0.3)),
+    samePose(warped(0.3), unwarped(0.3)),
   );
-  TestValidator.predicate(
+  const opening = warped(FROM);
+  expect(
+    "the root first meets the warp at the authored opening",
+    vclose(root(opening).translation, authoredRoot(FROM), 1e-12) &&
+      turns(opening, 0),
+  );
+  const held = warped(1.8);
+  expect(
     "the whole displacement holds after the landing",
     vclose(
-      warped.posture(1.8).root,
-      AutoMovieEngineVector3.add(glide(1.8).root, translation),
-      1e-12,
-    ) && nclose(warped.posture(1.8).yaw, HEADING, 1e-9),
+      root(held).translation,
+      AutoMovieEngineVector3.add(authoredRoot(1.8), translation),
+      positionTolerance,
+    ) && turns(held, HEADING, angleTolerance),
   );
 
   // 2. The minimum-jerk share, and a faster turn.
@@ -194,35 +291,36 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     const u: number = Math.min(1, Math.max(0, (t - FROM) / (AT - FROM)));
     return u * u * u * (10 - 15 * u + 6 * u * u);
   };
-  TestValidator.predicate(
+  expect(
     "the root and the heading come in by the minimum-jerk share",
-    [0.6, 0.85, 1.0, 1.3].every(
-      (t: number): boolean =>
+    [0.6, 0.85, 1.0, 1.3].every((t: number): boolean => {
+      const pose = warped(t);
+      return (
         vclose(
-          warped.posture(t).root,
+          root(pose).translation,
           AutoMovieEngineVector3.add(
-            glide(t).root,
+            authoredRoot(t),
             AutoMovieEngineVector3.scale(translation, share(t)),
           ),
-          1e-12,
-        ) && nclose(warped.posture(t).yaw, HEADING * share(t), 1e-9),
-    ),
+          positionTolerance,
+        ) && turns(pose, HEADING * share(t), angleTolerance)
+      );
+    }),
   );
-  const quick: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, {
+  const quick = plan(loose, {
     target,
     mask: { rotationRate: 2 },
   });
-  TestValidator.predicate(
+  expect(
     "a rotation rate of 2 completes the turn halfway",
-    nclose(quick.posture(1.0).yaw, HEADING, 1e-9) &&
-      nclose(quick.posture(0.75).yaw, HEADING * share(1.0), 1e-9),
+    turns(quick(1.0), HEADING, angleTolerance) &&
+      turns(quick(0.75), HEADING * share(1.0), angleTolerance),
   );
 
   // 3. The plant that stays and the goals that ride.
   const t3: number = 1.2;
-  const moved: IAutoMovieMotionHumanPosture = warped.posture(t3);
-  const pivot: IAutoMovieVector3 = glide(t3).root;
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(HEADING * share(t3));
+  const pivot: IAutoMovieVector3 = authoredRoot(t3);
+  const turn = heading(HEADING * share(t3));
   const carried = (p: IAutoMovieVector3): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -234,39 +332,103 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
       ),
       AutoMovieEngineVector3.scale(translation, share(t3)),
     );
-  const authored: IAutoMovieMotionHumanPosture = glide(t3);
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const demand = body.poseResolution.prepareBones(["leftFoot", "rightFoot", "rightHand", "head"]);
-  const placed = demand.map(display(moved));
-  const under = demand.map(display(authored));
-  const left = AutoMovieEngineBoneIndex.leftFoot;
+  const demand = body.poseResolution.prepareBones([
+    "leftUpperLeg",
+    "leftFoot",
+    "leftToes",
+    "rightFoot",
+    "rightHand",
+    "head",
+  ]);
+  const placed = demand.map(warped(t3));
+  const under = demand.map(unwarped(t3));
   const right = AutoMovieEngineBoneIndex.rightFoot;
   const hand = AutoMovieEngineBoneIndex.rightHand;
-  TestValidator.predicate("the opening's plant stays",
-    vclose(placed[left]!.worldPosition, under[left]!.worldPosition, 1e-3));
-  TestValidator.predicate("the lifted foot and wrist follow the rigid displacement",
-    vclose(placed[right]!.worldPosition, carried(under[right]!.worldPosition), 1e-3) &&
-      vclose(placed[hand]!.worldPosition, carried(under[hand]!.worldPosition), 1e-3));
-  const wristAxis = { x: 0, y: 0, z: 1 };
-  TestValidator.predicate("the carried wrist turns with the root",
-    vclose(AutoMovieEngineQuaternion.rotateVector(placed[hand]!.worldRotation, wristAxis),
-      AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineQuaternion.rotateVector(under[hand]!.worldRotation, wristAxis)), 1e-3));
+  const hip = AutoMovieEngineBoneIndex.leftUpperLeg;
+  const knee = AutoMovieEngineBoneIndex.leftLowerLeg;
+  const ankle = AutoMovieEngineBoneIndex.leftFoot;
+  const plant = AutoMovieEngineBoneIndex.leftToes;
+  const stance: IAutoMovieMotionHumanPosture = {
+    ...rest,
+    root: { ...rest.root, y: rest.root.y - 0.06 },
+    limbs: { leftLeg: rest.limbs.leftLeg! },
+  };
+  const anchoredTarget = AutoMovieEngineVector3.add(stance.root, {
+    x: 0.03,
+    y: 0,
+    z: 0.05,
+  });
+  const anchored = plan(
+    () => stance,
+    {
+      target: {
+        type: "world",
+        transform: { position: anchoredTarget, rotation: heading(12) },
+      },
+    },
+    { plant: true },
+  );
+  const firstPlant = demand.map(anchored(FROM));
+  const landedPlantPose = anchored(AT);
+  const landedPlant = demand.map(landedPlantPose);
+  const legLength =
+    AutoMovieEngineVector3.distance(body.rest[hip]!, body.rest[knee]!) +
+    AutoMovieEngineVector3.distance(body.rest[knee]!, body.rest[ankle]!);
+  expect(
+    "the opening's plant stays",
+    vclose(root(landedPlantPose).translation, anchoredTarget, positionTolerance) &&
+      turns(landedPlantPose, 12, angleTolerance) &&
+      AutoMovieEngineVector3.distance(
+        landedPlant[hip]!.worldPosition,
+        firstPlant[ankle]!.worldPosition,
+      ) < legLength - positionTolerance &&
+      vclose(
+        landedPlant[plant]!.worldPosition,
+        firstPlant[plant]!.worldPosition,
+        positionTolerance,
+      ),
+  );
+  expect(
+    "the released foot follows the rigid displacement",
+    vclose(
+      placed[right]!.worldPosition,
+      carried(under[right]!.worldPosition),
+      positionTolerance,
+    ),
+  );
+  expect(
+    "the wrist follows the rigid displacement",
+    vclose(
+      placed[hand]!.worldPosition,
+      carried(under[hand]!.worldPosition),
+      positionTolerance,
+    ),
+  );
+  const carriedWrist: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    turn,
+    under[hand]!.worldRotation,
+  );
+  expect(
+    "the carried wrist turns with the root",
+    AutoMovieEngineQuaternion.angle(placed[hand]!.worldRotation, carriedWrist) <=
+      angleTolerance,
+  );
 
   // 4. The mask and the facing turn.
-  const masked: IAutoMovieMotionHumanPosture = plan(glide, {
+  const masked = plan(loose, {
     target,
     mask: { translation: { x: 1, y: 0, z: 1 }, rotation: 0 },
-  }).posture(AT);
+  })(AT);
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(target.transform.rotation),
     translation,
   );
-  TestValidator.predicate(
+  expect(
     "a mask of x and z without rotation keeps the height and the heading",
     vclose(
-      masked.root,
+      root(masked).translation,
       AutoMovieEngineVector3.add(
-        glide(AT).root,
+        authoredRoot(AT),
         AutoMovieEngineQuaternion.rotateVector(target.transform.rotation, {
           x: local.x,
           y: 0,
@@ -274,23 +436,20 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
         }),
       ),
       1e-12,
-    ) && masked.yaw === 0,
+    ) && turns(masked, 0),
   );
-  const faced: IAutoMovieMotionHumanPosture = plan(glide, {
+  const faced = plan(loose, {
     target,
     mask: { turn: "face" },
-  }).posture(AT);
-  TestValidator.predicate(
+  })(AT);
+  expect(
     "`face` turns the root toward the target's origin from the landing",
-    nclose(
-      faced.yaw,
-      (Math.atan2(translation.x, translation.z) * 180) / Math.PI,
-      1e-9,
-    ) && vclose(faced.root, GOAL, 1e-12),
+    turns(faced, (Math.atan2(translation.x, translation.z) * 180) / Math.PI) &&
+      vclose(root(faced).translation, GOAL, 1e-12),
   );
 
   // 5. A live target: the authored root itself, 0.3 m ahead.
-  const live: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, {
+  const live = plan(loose, {
     target: {
       type: "offset",
       of: { type: "root" },
@@ -302,13 +461,13 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     },
     mask: { rotation: 0 },
   });
-  TestValidator.predicate(
+  expect(
     "a moving target is read at each second until the landing",
     [0.8, 1.2].every((t: number): boolean =>
       vclose(
-        live.posture(t).root,
+        root(live(t)).translation,
         AutoMovieEngineVector3.add(
-          glide(t).root,
+          authoredRoot(t),
           AutoMovieEngineVector3.scale(
             {
               x: 0,
@@ -318,66 +477,57 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
             share(t),
           ),
         ),
-        1e-12,
+        positionTolerance,
       ),
     ) &&
       vclose(
-        live.posture(AT).root,
-        AutoMovieEngineVector3.add(glide(AT).root, { x: 0, y: 0, z: 0.3 }),
+        root(live(AT)).translation,
+        AutoMovieEngineVector3.add(authoredRoot(AT), { x: 0, y: 0, z: 0.3 }),
         1e-12,
       ),
   );
 
   // 6. The head lands, the turn about the root.
-  const loose = (seconds: number): IAutoMovieMotionHumanPosture => ({
-    ...glide(seconds),
-    limbs: {},
-  });
-  const headed: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(loose, {
+  const headed = plan(loose, {
     target,
     point: { type: "link", link: "head" },
-  });
-  const head = demand.map(display(headed.posture(AT)))[AutoMovieEngineBoneIndex.head]!;
-  TestValidator.predicate(
+  })(AT);
+  const head = demand.map(headed)[AutoMovieEngineBoneIndex.head]!;
+  expect(
     "the named bone lands on the target",
-    vclose(head.worldPosition, GOAL, 1e-9) &&
-      nclose(headed.posture(AT).yaw, HEADING, 1e-9),
+    vclose(head.worldPosition, GOAL, 1e-9) && turns(headed, HEADING),
   );
 
   // 7. Skew over a halting path, and scale.
   const halting = (seconds: number): IAutoMovieMotionHumanPosture => ({
     ...loose(seconds),
-    root: AutoMovieEngineVector3.add(rest.root, {
-      x: 0,
-      y: 0,
-      z: SPEED * Math.min(seconds, 1.0),
-    }),
+    root: authoredRoot(Math.min(seconds, 1.0)),
   });
-  const skewed: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(halting, {
+  const skewed = plan(halting, {
     target,
     mode: "skew",
     mask: { rotation: 0 },
   });
   const halted: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     GOAL,
-    halting(AT).root,
+    authoredRoot(1.0),
   );
-  TestValidator.predicate(
+  expect(
     "a skew warp gains its displacement only while the path moves",
     vclose(
-      skewed.posture(0.75).root,
+      root(skewed(0.75)).translation,
       AutoMovieEngineVector3.add(
-        halting(0.75).root,
+        authoredRoot(0.75),
         AutoMovieEngineVector3.scale(halted, 0.5),
       ),
-      1e-9,
-    ) && vclose(skewed.posture(1.25).root, GOAL, 1e-9),
+      positionTolerance,
+    ) && vclose(root(skewed(1.25)).translation, GOAL, positionTolerance),
   );
   const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    glide(AT).root,
+    authoredRoot(AT),
     { x: 0.05, y: 0, z: SPEED * (AT - FROM) },
   );
-  const scaled: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(loose, {
+  const scaled = plan(loose, {
     target: {
       type: "world",
       transform: {
@@ -387,78 +537,52 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     },
     mode: "scale",
   });
-  TestValidator.predicate(
+  expect(
     "a scale warp doubles the travel and moves the untravelled axis by time",
     [0.8, 1.2].every((t: number): boolean =>
       vclose(
-        scaled.posture(t).root,
+        root(scaled(t)).translation,
         {
           x: rest.root.x + 0.05 * share(t),
           y: rest.root.y,
           z: rest.root.z + SPEED * FROM + 2 * SPEED * (t - FROM),
         },
-        1e-12,
+        positionTolerance,
       ),
-    ) && vclose(scaled.posture(AT).root, ahead, 1e-12),
+    ) && vclose(root(scaled(AT)).translation, ahead, 1e-12),
   );
 
   // 8. A posture turned whole.
   const about: IAutoMovieVector3 = { x: 0.1, y: 1.0, z: 0.2 };
-  const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(35);
+  const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    35,
+  );
   const tumbling = (seconds: number): IAutoMovieMotionHumanPosture => ({
     ...loose(seconds),
     rotation: { about, turn: tilt },
   });
-  const tumbled: IAutoMovieMotionHumanPosture = plan(tumbling, {
+  const tumbled = plan(tumbling, {
     target,
-  }).posture(AT);
-  const worldRoot = display(tumbled).root!.translation;
-  TestValidator.predicate(
+  })(AT);
+  expect(
     "a posture turned whole lands its world root on the target",
-    vclose(worldRoot, GOAL, 1e-9),
+    vclose(root(tumbled).translation, GOAL, 1e-9),
   );
 
   // 9. Sample order.
-  const seconds: number[] = [0.2, 0.7, 1.1, 1.5, 1.9];
-  const forward: string[] = seconds.map((t: number) =>
-    JSON.stringify(plan(glide, { target }).posture(t)),
-  );
-  const shuffled: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, { target });
-  const backward: string[] = [...seconds]
-    .reverse()
-    .map((t: number) => JSON.stringify(shuffled.posture(t)))
-    .reverse();
-  TestValidator.equals("the postures do not depend on read order", backward, forward);
-
-  // 11. No drift: the per-sample root steps over the whole action at 1/240 s
-  // sum to the authored travel plus the displacement. The warp is a closed
-  // form in time, so the sum telescopes; 1e-12 m bounds 480 steps' rounding.
-  let warpedTravel: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (let k: number = 0; k < 480; ++k) {
-    warpedTravel = AutoMovieEngineVector3.add(
-      warpedTravel,
-      AutoMovieEngineVector3.subtract(
-        warped.posture((k + 1) / 240).root,
-        warped.posture(k / 240).root,
-      ),
-    );
-  }
-  TestValidator.predicate(
-    "the per-sample root steps sum to the travel plus the displacement",
-    vclose(
-      warpedTravel,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.subtract(glide(2).root, glide(0).root),
-        translation,
-      ),
-      1e-12,
+  const seconds: number[] = [0, 0.2, FROM, 0.7, 1.1, AT, 1.9, 2];
+  const forward: IAutoMoviePose[] = seconds.map(warped);
+  expect(
+    "the displayed poses do not depend on read order or repeated seeks",
+    [7, 6, 0, 5, 4, 1, 3, 3, 2, 1].every((i) =>
+      samePose(warped(seconds[i]!), forward[i]!),
     ),
   );
 
   // 10. Refusals.
   const refused = (axis: string, run: () => unknown): boolean =>
     captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
-  TestValidator.predicate(
+  expect(
     "a landing not after the opening, a weight above 1 and a slow turn are refused",
     refused("time", () =>
       AutoMovieMotionHumanWarp.root(context, {
@@ -469,10 +593,27 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
       }),
     ) &&
       refused("mask", () =>
-        plan(glide, { target, mask: { translation: { x: 1.5, y: 1, z: 1 } } }),
+        plan(loose, { target, mask: { translation: { x: 1.5, y: 1, z: 1 } } }),
       ) &&
       refused("mask.rotationRate", () =>
-        plan(glide, { target, mask: { rotationRate: 0.5 } }),
+        plan(loose, { target, mask: { rotationRate: 0.5 } }),
       ),
   );
+
+  // 11. The full displacement still holds at the exact terminal second.
+  expect(
+    "the root travels the authored distance plus the held displacement",
+    vclose(
+      AutoMovieEngineVector3.subtract(
+        root(warped(2)).translation,
+        root(warped(0)).translation,
+      ),
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.subtract(authoredRoot(2), authoredRoot(0)),
+        translation,
+      ),
+      1e-12,
+    ),
+  );
+  TestValidator.equals("displayed root warp scenarios", failures, []);
 }

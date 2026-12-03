@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCustody } from "./IHumanCustody";
-import { prepareSelectHumanCustody } from "./selectHumanCustody";
+import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareReadHumanGrips } from "./readHumanGrips";
 import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
@@ -78,8 +78,11 @@ export namespace HumanPerformanceHold {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, subject);
     if (state?.prop.motion !== undefined) return (): undefined => undefined;
-    const grips: ReturnType<typeof prepareReadHumanGrips> =
-      prepareReadHumanGrips(self, subject);
+    const select: (t: number) => IHumanCustody = prepareCustody(
+      self,
+      subject,
+      state,
+    );
     const guided: ReturnType<typeof prepareGuideHumanSharedCarry> =
       prepareGuideHumanSharedCarry(state?.sharedCarry ?? []);
     const flying: ReturnType<typeof HumanPropFlight.prepareActive> =
@@ -87,7 +90,7 @@ export namespace HumanPerformanceHold {
     return (
       t: number,
     ): Pick<IAutoMovieMotionHumanProp.IMounted, MountResult> | undefined => {
-      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(t, false);
+      const custody: IHumanCustody = select(t);
       const { active, since } = custody;
       const settled: number = state?.driven?.at(t)?.end ?? -Infinity;
       if (active?.mount === undefined || active.start < settled) return undefined;
@@ -108,14 +111,17 @@ export namespace HumanPerformanceHold {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, subject);
     if (state?.prop.motion !== undefined) return (): undefined => undefined;
-    const grips: ReturnType<typeof prepareReadHumanGrips> =
-      prepareReadHumanGrips(self, subject);
+    const select: (t: number) => IHumanCustody = prepareCustody(
+      self,
+      subject,
+      state,
+    );
     const guided: ReturnType<typeof prepareGuideHumanSharedCarry> =
       prepareGuideHumanSharedCarry(state?.sharedCarry ?? []);
     const flying: ReturnType<typeof HumanPropFlight.prepareActive> =
       HumanPropFlight.prepareActive(self, subject);
     return (t: number): ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> => {
-      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(t, false);
+      const custody: IHumanCustody = select(t);
       const { active, since }: IHumanCustody = custody;
       const settled: number = state?.driven?.at(t)?.end ?? -Infinity;
       if (active?.bone === undefined || t < settled || active.start < settled) return undefined;
@@ -143,8 +149,11 @@ export namespace HumanPerformanceHold {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, subject);
     if (state?.prop.motion !== undefined) return (): undefined => undefined;
-    const grips: ReturnType<typeof prepareReadHumanGrips> =
-      prepareReadHumanGrips(self, subject);
+    const select: (t: number) => IHumanCustody = prepareCustody(
+      self,
+      subject,
+      state,
+    );
     const guided: ReturnType<typeof prepareGuideHumanSharedCarry> =
       prepareGuideHumanSharedCarry(state?.sharedCarry ?? []);
     const flying: ReturnType<typeof HumanPropFlight.prepareActive> =
@@ -152,7 +161,7 @@ export namespace HumanPerformanceHold {
     return (
       t: number,
     ): IAutoMovieMotionHumanPropReader.IHolder | undefined => {
-      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(t, false);
+      const custody: IHumanCustody = select(t);
       const { active, since } = custody;
       const episode:
         | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
@@ -179,6 +188,23 @@ export namespace HumanPerformanceHold {
     };
   }
 
+  /** Match a placed carrying hand's closure, independently of pose ownership. */
+  export function prepareGripClosure(
+    self: IAutoMovieMotionHumanPerformanceState,
+    prop: string,
+  ): (subject: string, t: number) => boolean {
+    const grips: ReturnType<typeof prepareReadHumanGrips> =
+      prepareReadHumanGrips(self, prop);
+    return (subject: string, t: number): boolean =>
+      grips().some(
+        (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+          grip.subject === subject &&
+          grip.bone === undefined &&
+          grip.mount === undefined &&
+          Math.abs(grip.start - t) <= 1e-9,
+      );
+  }
+
   /*
    * The offset a span holds its prop at from its carrier, kept from the span's
    * start: the performance solves it once for every span, in film order, when
@@ -194,12 +220,14 @@ export namespace HumanPerformanceHold {
     subject: string,
     grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
     w: IAutoMovieMotionHumanPerformanceState.IGrip,
+    flightEndpoint?: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
     return solveHumanHoldSeat({
       state: self,
       prop: subject,
       grips,
       grip: w,
+      ...(flightEndpoint === undefined ? {} : { flightEndpoint }),
       time: w.start,
       path: [],
     });
@@ -290,6 +318,8 @@ export namespace HumanPerformanceHold {
    * and until the performance prepares it (`prepareHumanPropFrame`). A root
    * path owns the prop through its cut or stop. Later custody starts from
    * that endpoint. Pending grip seats are solved only if the path has yielded.
+   * Exact grips can return to this reader while their final seats are being
+   * solved. Playback uses their prepared seats and carriers instead.
    * Parameter self: The performance's state.
    * Parameter subject: The prop.
    * Returns: The reader of its frame at a film second, with the performer
@@ -323,15 +353,17 @@ export namespace HumanPerformanceHold {
     ): IAutoMovieRigidTransform => {
       refuse(t, path);
 
-      const { prop, driven }: IAutoMovieMotionHumanPerformanceState.IPropState = declared();
+      const { prop, driven, custody: indexed } = declared();
       if (prop.motion !== undefined) return prop.motion(t);
       const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined =
         driven?.at(t);
       if (drive !== undefined && t < drive.end) return drive.frame(t);
       const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         collected();
-      const select: ReturnType<typeof prepareSelectHumanCustody> =
-        prepareSelectHumanCustody(grips);
+      const select: (at: number, takeSocket: boolean) => IHumanCustody =
+        indexed ??
+        ((at: number, takeSocket: boolean): IHumanCustody =>
+          selectHumanCustody(grips, at, takeSocket));
       const custody: IHumanCustody = select(t, own !== undefined);
       const { active, steady, released, since } = custody;
 
@@ -451,6 +483,20 @@ export namespace HumanPerformanceHold {
       return HumanPropHold.place(hand, moved(window, hand));
     };
   }
+}
+
+/** Read custody before or after the schedule publishes its fixed grip spans. */
+function prepareCustody(
+  self: IAutoMovieMotionHumanPerformanceState,
+  subject: string,
+  state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined,
+): (t: number) => IHumanCustody {
+  const grips: ReturnType<typeof prepareReadHumanGrips> = prepareReadHumanGrips(
+    self,
+    subject,
+  );
+  return (t: number): IHumanCustody =>
+    state?.custody?.(t, false) ?? selectHumanCustody(grips(), t, false);
 }
 
 /*

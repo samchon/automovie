@@ -7,6 +7,7 @@ export type * from "./AutoMovieSoftFurnishingMode";
 export type * from "./AutoMovieSoftTetherDistance";
 export type * from "./IAutoMovieApplySoftBodyFriction";
 export type * from "./IAutoMovieGatherSoftBodyCorrections";
+export type * from "./IAutoMovieIndexedSoftCloth";
 export type * from "./IAutoMovieLowerPlantingInstallation";
 export type * from "./IAutoMovieLowerSoftFurnishing";
 export type * from "./IAutoMoviePlantingArrangement";

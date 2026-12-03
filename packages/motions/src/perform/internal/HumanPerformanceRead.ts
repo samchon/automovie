@@ -393,9 +393,11 @@ export namespace HumanPerformanceRead {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
   ): (t: number) => IAutoMovieMotionHumanPosture["root"] {
-    const frame: (t: number) => IHumanFrame = prepareFrame(self, subject);
-    return (t: number): IAutoMovieMotionHumanPosture["root"] =>
-      frame(t).posture.root;
+    const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
+      findHumanPerson(self, subject);
+    return person === undefined
+      ? prepareMissing(self, subject)
+      : prepareReadHumanFrame.position(person);
   }
 
   /*
@@ -611,6 +613,7 @@ interface IPropSample {
   readonly frame?: IAutoMovieRigidTransform;
   readonly state?: readonly number[];
   readonly sites: readonly ISiteSample[];
+  readonly hasContactFrame: boolean;
 }
 
 interface ISiteSample {
@@ -830,7 +833,7 @@ function prepareDisplayBatch(
   const contactIds: readonly PlacedContact[] = people.some(
     (p) => p?.contacts === true,
   )
-    ? prepareDisplayContacts(self.people)
+    ? prepareDisplayContacts(self.people, self.groupContacts)
     : [];
   const contacts: IBoundContact[] = [];
   for (const window of contactIds) {
@@ -882,9 +885,7 @@ function prepareDisplayBatch(
           ? "missingSubject"
           : declared.point !== undefined && slot < 0
             ? "missingSite"
-            : !independentPropFrame(prop.state)
-              ? "unsupportedGeometry"
-              : undefined;
+            : undefined;
       contacts.push({
         window,
         person,
@@ -897,6 +898,8 @@ function prepareDisplayBatch(
             ? (): ISupportSample => ({ point: unavailable(reason) })
             : (sample) => {
                 const current: IPropSample = sample.props[supporting]!;
+                if (!current.hasContactFrame)
+                  return { point: unavailable("unsupportedGeometry") };
                 const site: ISiteSample | undefined = current.sites[slot];
                 const frame: IAutoMovieRigidTransform =
                   site?.frame ?? current.frame!;
@@ -1193,12 +1196,14 @@ interface IDisplayPropReader {
   project(sample: IPropSample): DisplayedProp;
 }
 
-function independentPropFrame(state: Prop): boolean {
-  const { prop }: Prop = state;
-  return (
-    state.tethered.length === 0 &&
-    (prop.motion !== undefined || (state.grips?.length ?? 0) === 0)
-  );
+function prepareIndependentPropFrame({ prop, tethered, grips, driven }: Prop): (
+  time: number,
+) => boolean {
+  if (tethered.length !== 0) return (): boolean => false;
+  if (prop.motion !== undefined || (grips?.length ?? 0) === 0)
+    return (): boolean => true;
+  // During a root path the producer reads the drive before consulting custody.
+  return (time): boolean => time < (driven?.at(time)?.end ?? -Infinity);
 }
 
 function admitDisplayPropFrame(state: Prop): void {
@@ -1314,6 +1319,9 @@ function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {
   const { prop }: Prop = demand.state;
   const readFrame: Prop["frame"] =
     demand.state.display?.frame ?? demand.state.frame;
+  const independent: (time: number) => boolean = prepareIndependentPropFrame(
+    demand.state,
+  );
   const named: readonly number[] = demand.requestedSites ?? [];
   const requestedByDisplay: boolean[] = [];
   for (const index of named) requestedByDisplay[index] = true;
@@ -1324,14 +1332,15 @@ function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {
   const base: boolean = demand.frame || named.length > 0;
   return {
     sample(time, contactFrame, contactSites, carrierBones): IPropSample {
+      const hasContactFrame: boolean = contactFrame && independent(time);
       const requested: readonly number[] =
-        contactSites === undefined
+        !hasContactFrame || contactSites === undefined
           ? named
           : demand.sites.flatMap((_, index): number[] =>
               requestedByDisplay[index] || contactSites[index] ? [index] : [],
             );
       const frame: IAutoMovieRigidTransform | undefined =
-        base || contactFrame
+        base || hasContactFrame
           ? readFrame(time, undefined, undefined, carrierBones)
           : undefined;
       const needsTravel: boolean = requested.some(
@@ -1361,6 +1370,7 @@ function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {
       const state: readonly number[] | undefined = degrees?.(travel);
       return {
         sites,
+        hasContactFrame,
         ...(frame === undefined ? {} : { frame }),
         ...(state === undefined ? {} : { state }),
       };
@@ -1433,7 +1443,10 @@ interface IContactBoundary {
   readonly order: number;
 }
 
-function prepareDisplayContacts(people: readonly Person[]): PlacedContact[] {
+function prepareDisplayContacts(
+  people: readonly Person[],
+  groups: IAutoMovieMotionHumanPerformanceState["groupContacts"],
+): PlacedContact[] {
   const actions = people.flatMap(({ performer, segments, overlays }) =>
     [...segments, ...overlays].map((segment) => ({
       subject: performer.subject,
@@ -1442,7 +1455,7 @@ function prepareDisplayContacts(people: readonly Person[]): PlacedContact[] {
   );
   actions.sort((a, b): number => a.segment.entry - b.segment.entry);
   const placed: PlacedContact[] = [];
-  for (const [occurrence, { subject, segment }] of actions.entries())
+  for (const [occurrence, { subject, segment }] of actions.entries()) {
     segment.motion.contacts.forEach((contact, index): void => {
       const start: number = Math.max(
         segment.entryTime,
@@ -1463,6 +1476,18 @@ function prepareDisplayContacts(people: readonly Person[]): PlacedContact[] {
           id: placed.length,
         });
     });
+    const prepared = groups?.get(segment)?.contacts;
+    if (prepared === undefined) continue;
+    let index = segment.motion.contacts.length;
+    for (const group of prepared)
+      placed.push({
+        ...group,
+        subject,
+        occurrence,
+        index: index++,
+        id: placed.length,
+      });
+  }
   return placed;
 }
 

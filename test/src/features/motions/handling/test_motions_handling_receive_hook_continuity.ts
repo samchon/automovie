@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
-  IAutoMovieHumanParameters,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -31,8 +30,8 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import people from "../../internal/MOTION_HUMAN_PEOPLE.json";
 import { nclose } from "../../internal/nclose";
+import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
@@ -73,9 +72,9 @@ function prepareTransfer<Params extends object>(
  * @evidence contracts/development/testing.md#independent-expectations At two instants one microsecond apart around the close, neither displayed thumb nor the transferred mug can travel a tenth of a millimetre or turn a tenth of a degree. Reversing the cast order preserves event times within 1e-9 seconds and sampled mug positions within 1e-9 metres per component, with an absolute quaternion dot residual of at most 1e-12. The mug's thumb holds 25 degrees of distal flexion. The bottle's fitted thumb retains 90 degrees. Both continue into the next action and satisfy the Motion audit.
  */
 export function test_motions_handling_receive_hook_continuity(): void {
-  const fixture = people["f-average"];
+  const fixture = MOTION_HUMAN_PEOPLE["f-average"];
   const canonical = AutoMovieHumanCanonicalBody.prepare(
-    fixture.params as IAutoMovieHumanParameters,
+    fixture.params,
     { id: "passage-body", mass: fixture.mass },
   );
   const body = AutoMovieMotionHumanBody.create(

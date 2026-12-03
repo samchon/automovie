@@ -12,6 +12,7 @@ import { composePoseFrames } from "./composePoseFrames";
 export function prepareComposePreparedPose(
   rig: IPreparedSkeletonRig,
   closure?: readonly number[],
+  output?: composePoseFrames.IFrames,
 ): (
   articulations: Float64Array,
   root: IAutoMoviePose["root"],
@@ -23,6 +24,7 @@ export function prepareComposePreparedPose(
   ) => composePoseFrames.IFrames = composePoseFrames.prepareComposePoseFrames(
     rig.tables,
     closure,
+    output,
   );
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create();

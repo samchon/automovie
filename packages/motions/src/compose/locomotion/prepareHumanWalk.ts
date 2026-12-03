@@ -479,7 +479,9 @@ function root(
     context,
     left,
     right,
+    plan.ground !== undefined,
   );
+  const origin: IAutoMovieVector3 = plan.ground === undefined ? entered : { ...entered, y: plan.ground.entry };
   const sway: number = SWAY * context.body.measure.hipHeight;
   const places: IRootKey[] = plan.steps.flatMap(
     (
@@ -487,7 +489,7 @@ function root(
       i: number,
       steps: readonly IHumanWalkStep[],
     ): IRootKey[] => {
-      const before: IAutoMovieVector3 = steps[i - 1]?.middle ?? entered;
+      const before: IAutoMovieVector3 = steps[i - 1]?.middle ?? origin;
       const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading({ yaw: step.heading, pitch: 0, roll: 0 }),
         { x: step.side === "left" ? -sway : sway, y: 0, z: 0 },
@@ -578,10 +580,10 @@ function prepareBearingRotation(
       ...own,
     ];
     const foot: readonly IAutoMovieMotionHumanWalkFoot.IScheduled[] = prints.map(
-      ({ ankle, yaw }: IHumanWalkPrint): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
+      ({ ankle, yaw, rotation }: IHumanWalkPrint): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
         placement: {
           ankle,
-          rotation: humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
+          rotation: rotation ?? humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
         },
         toes: 0,
       }),
@@ -675,6 +677,7 @@ function prepareHeight(
   context: IAutoMovieMotionHumanActionContext,
   left: readonly IHumanWalkFootKey[],
   right: readonly IHumanWalkFootKey[],
+  grounded: boolean,
 ): (key: IRootKey) => number {
   const { thigh, shank, hipHeight, hipHalfWidth }: typeof context.body.measure =
     context.body.measure;
@@ -716,7 +719,7 @@ function prepareHeight(
     z: 0,
   });
   return (key: IRootKey): number =>
-    Math.min(0, leftLeg(key), rightLeg(key));
+    Math.min(grounded ? key.place.y : 0, leftLeg(key), rightLeg(key));
 }
 
 /*

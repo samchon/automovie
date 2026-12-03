@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
@@ -9,6 +10,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
@@ -17,8 +19,10 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -117,7 +121,7 @@ export namespace HumanSeating {
     const seat: IAutoMovieMotionHumanSeated.ISeat = context.params.seat;
     // The seat's height is measured from the floor the feet stand on, a
     // boat's or a stage's as well as the ground.
-    const under: number = HumanSupportFrame.floor(body, context.entry);
+    const under: number = seatFloor(context);
     seated.check(body, seat, under);
     const back: NonNullable<IAutoMovieMotionHumanSit.IParams["back"]> =
       context.params.back ?? "upright";
@@ -263,29 +267,21 @@ export namespace HumanSeating {
         ? { ...limbs, leftLeg: { ...limbs.leftLeg!, planted: false } }
         : limbs;
     }
-    function lower(
-      target: IAutoMovieVector3,
-      finish: typeof final,
-    ): ReturnType<typeof prepareSitLowering> {
-      return prepareSitLowering({
-        body,
-        yaw: yaw0,
-        turn,
-        descent,
-        contact,
-        across,
-        down: DOWN * descent,
-        flexed: FLEXED * descent,
-        peak,
-        start,
-        goal: target,
-        joints: relaxed,
-        final: finish,
-        feet,
-        legs: legsAt,
-      });
-    }
-    let lowered: ReturnType<typeof prepareSitLowering> = lower(goal, final);
+    const lower: ReturnType<typeof prepareSitLowering> = prepareSitLowering({
+      body,
+      yaw: yaw0,
+      turn,
+      descent,
+      contact,
+      across,
+      down: DOWN * descent,
+      flexed: FLEXED * descent,
+      peak,
+      start,
+      joints: relaxed,
+      feet,
+      legs: legsAt,
+    });
     const named: prepareSeatedMaterial.ISeat | undefined =
       prepareSeatedMaterial(context, seat);
     let material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
@@ -293,24 +289,24 @@ export namespace HumanSeating {
     if (named !== undefined) {
       // Bound after narrowing: the hoisted `trial` below reads it.
       const bearingSeat: prepareSeatedMaterial.ISeat = named;
-      // The lowering that rests on the seat with the back at a pose, with the
-      // seat point and the seat's bearing it was fitted to.
+      // Fit the terminal posture and its bearing before preparing descent.
       function fit(pose: typeof final): IPlanFit {
+        const read: ReturnType<typeof lower> = lower(pose);
         function trial(y: number): IPlanTrialResult {
-          const trajectory: ReturnType<typeof prepareSitLowering> = lower(
-            { ...nominal, y },
-            pose,
-          );
-          return { trajectory, bearing: bearingSeat.bearing(trajectory(descent, 1)) };
+          const posture: IAutoMovieMotionHumanPosture = read.terminal({
+            ...nominal,
+            y,
+          });
+          return { posture, bearing: bearingSeat.bearing(posture) };
         }
-        const original: ReturnType<typeof trial> = trial(nominal.y);
+        const original: IPlanTrialResult = trial(nominal.y);
         if (original.bearing === undefined)
           throw prepareSeatedMaterial.refusal("seat", seat.point);
         const gap: number = original.bearing.clearance;
         const tolerance: number = HUMAN_FOOT_BEARING / 4;
         if (Math.abs(gap) <= tolerance)
           return {
-            trajectory: original.trajectory,
+            posture: original.posture,
             goal: nominal,
             material: original.bearing,
           };
@@ -334,35 +330,36 @@ export namespace HumanSeating {
             seat.point,
             `seat height correction is out of reach (${a.toFixed(3)} to ${b.toFixed(3)} m clearance)`,
           );
-        const fitted: ReturnType<typeof trial> = trial(y);
+        const fitted: IPlanTrialResult = trial(y);
         if (
           fitted.bearing === undefined ||
           Math.abs(fitted.bearing.clearance) > tolerance
         )
           throw prepareSeatedMaterial.refusal("seat", seat.point);
         return {
-          trajectory: fitted.trajectory,
+          posture: fitted.posture,
           goal: { ...nominal, y },
           material: fitted.bearing,
         };
       }
       let seatFit: IPlanFit = fit(final);
-      lowered = seatFit.trajectory;
       if (back === "lean") {
         if (named.back === undefined)
           throw prepareSeatedMaterial.refusal("back", seat.backrest ?? "back");
         const backrest: NonNullable<prepareSeatedMaterial.ISeat["back"]> =
           named.back;
-        function gap(lean: number): number {
-          return (
-            backrest.bearing(
-              fit({ ...final, pitch: -lean }).trajectory(descent, 1),
-            )?.clearance ?? 1
-          );
+        function fitBack(lean: number): IBackFit {
+          const seat: IPlanFit = fit({ ...final, pitch: -lean });
+          return { seat, bearing: backrest.bearing(seat.posture) };
         }
-        const upright: number = gap(0);
+        function gap(lean: number): number {
+          return fitBack(lean).bearing?.clearance ?? 1;
+        }
+        const uprightFit: IBackFit = fitBack(0);
+        const upright: number = uprightFit.bearing?.clearance ?? 1;
         const maximum: number = 25;
-        const reach: number = gap(maximum);
+        const reachFit: IBackFit = fitBack(maximum);
+        const reach: number = reachFit.bearing?.clearance ?? 1;
         const lean: number =
           Math.abs(upright) <= HUMAN_FOOT_BEARING / 4
             ? 0
@@ -376,10 +373,11 @@ export namespace HumanSeating {
                   tolerance: 1e-4,
                 }).high
               : maximum;
+        const fitted: IBackFit =
+          lean === 0 ? uprightFit : lean === maximum ? reachFit : fitBack(lean);
         final = { ...final, pitch: -lean };
-        seatFit = fit(final);
-        lowered = seatFit.trajectory;
-        backMaterial = backrest.bearing(lowered(descent, 1));
+        seatFit = fitted.seat;
+        backMaterial = fitted.bearing;
         if (
           backMaterial === undefined ||
           Math.abs(backMaterial.clearance) > HUMAN_FOOT_BEARING
@@ -390,6 +388,8 @@ export namespace HumanSeating {
       material = seatFit.material;
       admit(seat, goal, feet, final.pitch);
     }
+    const lowered: (t: number, back: number) => IAutoMovieMotionHumanPosture =
+      lower(final).prepare(goal);
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       {
         part: "leftFoot",
@@ -466,7 +466,25 @@ export namespace HumanSeating {
     function unbraced(side: AutoMovieHumanSide): boolean {
       return seat.armrests?.[side] === undefined;
     }
+    const optionalThighs: boolean = unbraced("left") || unbraced("right");
     const hands: ReturnType<typeof prepareSitHands> = prepareSitHands(body);
+    // Both arm plans use the same lowering and the same prescribed leg seeds.
+    // Share these exact times during composition, then sample afresh on playback.
+    let supportReads: Map<number, IAutoMovieMotionHumanPosture> | undefined =
+      optionalThighs ? new Map() : undefined;
+    function supportAt(t: number): IAutoMovieMotionHumanPosture {
+      const prior: IAutoMovieMotionHumanPosture | undefined =
+        supportReads?.get(t);
+      if (prior !== undefined) return prior;
+      const support: IAutoMovieMotionHumanPosture = spans.legs(
+        seatedKey !== undefined && settled(t)
+          ? structuredClone(seatedKey)
+          : lowered(t, travel(t)),
+        t,
+      );
+      supportReads?.set(t, support);
+      return support;
+    }
     function lowering(hanging: boolean): IAutoMovieMotionHumanActionPlan {
       return {
         end: duration,
@@ -480,20 +498,10 @@ export namespace HumanSeating {
         base,
         posture: (t: number): IAutoMovieMotionHumanPosture => {
           const clamped: number = Math.min(duration, Math.max(0, t));
-          // The legs at the sit's own trajectory (`prepareSitHandSpans`).
-          return spans.legs(
-            hands(
-              seatedKey !== undefined && settled(clamped)
-                ? structuredClone(seatedKey)
-                : lowered(clamped, travel(clamped)),
-              (side: AutoMovieHumanSide): number =>
-                hanging && unbraced(side)
-                  ? 0
-                  : (side === "left" ? spans.left : spans.right).progress(
-                      clamped,
-                    ),
-            ),
-            clamped,
+          return hands(
+            supportAt(clamped),
+            (side: AutoMovieHumanSide): number =>
+              hanging && unbraced(side) ? 0 : spans[side].progress(clamped),
           );
         },
       };
@@ -505,54 +513,68 @@ export namespace HumanSeating {
     // lowered shoulder is nearest it; a hand with none hangs while the thighs come up under it and
     // is laid on its thigh from contact to seated.
     const palms: ReturnType<typeof prepareSeatedPalms> | undefined =
-      unbraced("left") || unbraced("right")
+      optionalThighs
         ? prepareSeatedPalms(body, context.entry.posture)
         : undefined;
+
+    // Both thigh goals read their own shoulder and leg from the same prefix.
+    // The paired reader places those bones once when the group asks for both.
+    const bothThighs: ReturnType<typeof seatedHands.prepareHands> | undefined =
+      unbraced("left") && unbraced("right")
+        ? seatedHands.prepareHands(body, undefined, palms)
+        : undefined;
+    let thighSample: IThighSample | undefined;
+
+    function armrest(side: AutoMovieHumanSide): ArmGoal | undefined {
+      const point: IAutoMovieVector3 | undefined = seat.armrests?.[side];
+      return point === undefined
+        ? undefined
+        : seatedHands.prepareArmrest(body, side, point, seat.yaw);
+    }
     function arm(
       side: AutoMovieHumanSide,
       together: IAutoMovieMotionHumanArmPlanned.ITogether,
-      hanging: boolean,
+      readHangingBase?: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
     ): IAutoMovieMotionHumanPrimitive {
-      const rest: IAutoMovieVector3 | undefined = seat.armrests?.[side];
-      const free: boolean = hanging && rest === undefined;
-      const braced: sitHandSpans.IHand =
-        side === "left" ? spans.left : spans.right;
+      const rest: ArmGoal | undefined = armrests[side];
+      const free: boolean = readHangingBase !== undefined && rest === undefined;
+      const braced: sitHandSpans.IHand = spans[side];
       const span: IAutoMovieMotionHumanArmPlanned.ISpan = free
         ? { start: 0, ready: contact, relax: duration, end: duration }
         : braced.span;
       const progress: (t: number) => number = free
         ? sitHandSpans.prepareProgress(span)
         : braced.progress;
-      const handIndex: number =
-        side === "left"
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand;
-      const lowerArmIndex: number =
-        side === "left"
-          ? AutoMovieEngineBoneIndex.leftLowerArm
-          : AutoMovieEngineBoneIndex.rightLowerArm;
       // The goal the arm solves to, prepared for the one way this hand rests.
-      let goal: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal;
-      if (rest !== undefined)
-        goal = seatedHands.prepareArmrest(body, side, rest, seat.yaw);
-      else if (!free) {
-        const laid: ReturnType<typeof seatedHands.prepareHands> =
-          seatedHands.prepareHands(body, side, palms);
+      let goal: ArmGoal;
+      if (rest !== undefined) goal = rest;
+      else if (readHangingBase === undefined) {
+        let laid: ReturnType<typeof seatedHands.prepareHands> | undefined;
         goal = (
           posture: IAutoMovieMotionHumanPosture,
         ): IAutoMovieHumanLimbGoal => {
-          const arms: IAutoMovieMotionHumanPosture["limbs"] = laid(posture);
+          let arms: IAutoMovieMotionHumanPosture["limbs"];
+          if (bothThighs !== undefined && supportReads !== undefined) {
+            if (thighSample?.posture !== posture)
+              thighSample = { posture, goals: bothThighs(posture) };
+            arms = thighSample.goals;
+          } else {
+            laid ??= seatedHands.prepareHands(body, side, palms);
+            arms = laid(posture);
+          }
           return (side === "left" ? arms.leftArm : arms.rightArm)!;
         };
       } else {
-        const bones: readonly AutoMovieHumanoidBone[] =
+        const bones: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone] =
           side === "left"
             ? ["leftHand", "leftLowerArm"]
             : ["rightHand", "rightLowerArm"];
+        const handIndex: number = AutoMovieEngineBoneIndex[bones[0]];
+        const lowerArmIndex: number = AutoMovieEngineBoneIndex[bones[1]];
         const swing: ReturnType<typeof prepareHumanArmSwing> =
           prepareHumanArmSwing(body, [side]);
         const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-          prepareResolveHumanPosture(body);
+          prepareResolveHumanPosture(body, bones);
         const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
           body,
           bones,
@@ -561,7 +583,7 @@ export namespace HumanSeating {
           posture: IAutoMovieMotionHumanPosture,
         ): IAutoMovieHumanLimbGoal => {
           const resolved: IAutoMovieResolvedBones = read(
-            resolve(swing(posture)).pose,
+            resolve(swing(posture, readHangingBase(posture))).pose,
           );
           const hand: IAutoMovieResolvedBone = resolved[handIndex]!;
           return {
@@ -576,7 +598,7 @@ export namespace HumanSeating {
         side,
         start: 0,
         end: duration,
-        rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
+        rest: enteredArms[side],
         weight: progress,
         goal,
         span,
@@ -612,6 +634,16 @@ export namespace HumanSeating {
       duration,
       reaching: REACHING,
     });
+    const armrests: Readonly<Record<AutoMovieHumanSide, ArmGoal | undefined>> = {
+      left: armrest("left"),
+      right: armrest("right"),
+    };
+    const enteredArms: Readonly<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
+    > = {
+      left: prepareHumanArmAnglesAngles("left")(context.entry.pose),
+      right: prepareHumanArmAnglesAngles("right")(context.entry.pose),
+    };
     function compose(hanging: boolean): IAutoMovieMotionHumanActionPlan {
       const together: IAutoMovieMotionHumanArmPlanned.ITogether =
         humanArmPlannedTogether(
@@ -619,15 +651,32 @@ export namespace HumanSeating {
           timing === undefined,
           context.tempo,
         );
+      // Each free arm tests its own clearance against the original posture.
+      // Both tests can start from the same resolved pose of that prefix.
+      const readHangingBase: ReturnType<typeof prepareHangingBase> | undefined =
+        hanging ? prepareHangingBase() : undefined;
       return composeMotionHumanAction({
         base: lowering(hanging),
         clock,
         primitives: [
-          arm("left", together, hanging),
-          arm("right", together, hanging),
+          arm("left", together, readHangingBase),
+          arm("right", together, readHangingBase),
         ],
         contact: "seatContact",
       });
+    }
+
+    function prepareHangingBase(): (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IAutoMoviePose {
+      const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+        prepareResolveHumanPosture(body);
+      let last: IHangingBase | undefined;
+      return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
+        if (last?.posture !== posture)
+          last = { posture, pose: resolve(posture).pose };
+        return last.pose;
+      };
     }
     let composed: IAutoMovieMotionHumanActionPlan;
     try {
@@ -636,14 +685,16 @@ export namespace HumanSeating {
       if (
         !(error instanceof AutoMovieMotionHumanRefusal) ||
         error.kind !== "reach" ||
-        error.axis !== "region" ||
-        (!unbraced("left") && !unbraced("right"))
+        (error.axis !== "region" && error.axis !== "duration") ||
+        !optionalThighs
       )
         throw error;
-      // Thigh contact was a choice of this law. Plan the unbraced arms at
-      // their cleared hanging wrists and certify that trajectory with the same
-      // arm planner. Explicit armrest goals still participate in the solve.
+      // An optional thigh rest can obstruct or outpace the descent. Try the
+      // cleared hanging wrists on the same clock, keeping every armrest goal.
       composed = compose(true);
+    } finally {
+      supportReads = undefined;
+      thighSample = undefined;
     }
     // The balance window was measured on the clock that includes the steps.
     const physics: ReturnType<typeof HumanPhysics.declared> =
@@ -683,7 +734,7 @@ export namespace HumanSeating {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSit,
   ): IAutoMovieMotionHumanBase.ISitMeasure {
-    const floor: number = HumanSupportFrame.floor(context.body, context.entry);
+    const floor: number = seatFloor(context);
     const ratio: number = seated.ratio(context.body, props.seat, floor);
     return {
       descent:
@@ -693,6 +744,40 @@ export namespace HumanSeating {
       across: ACROSS,
       cross: CROSS,
     };
+  }
+
+  /** Read the level of known floor plants as the reference for the seat clock. */
+  function seatFloor({
+    body,
+    entry,
+  }: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry">): number {
+    const displayed: number = HumanSupportFrame.floor(body, entry);
+    if (entry.base.kind !== "standing") return displayed;
+    let level: number | undefined;
+    for (const side of ["left", "right"] as const) {
+      if (!entry.feet[side].planted) continue;
+      const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
+        entry.supports.find(
+          (contact): boolean =>
+            contact.kind === "plant" && contact.part === `${side}Foot`,
+        )?.support;
+      if (support?.kind !== "ground") return displayed;
+      const frame: IAutoMovieRigidTransform | undefined = support.frame;
+      if (
+        frame !== undefined &&
+        (frame.rotation.x !== 0 || frame.rotation.z !== 0)
+      )
+        return displayed;
+      const height: number = frame?.position.y ?? support.height ?? 0;
+      if (level !== undefined && level !== height) return displayed;
+      level = height;
+    }
+    // An admitted rendered sole may differ by the foot fit's spatial
+    // resolution. The floor plane, rather than that residual, sets the clock.
+    return level !== undefined &&
+      Math.abs(displayed - level) <= AutoMovieEngineFilmTolerance.REFINEMENT
+      ? level
+      : displayed;
   }
 
   function admitCommit(contact: number, commit: number): void {
@@ -752,15 +837,34 @@ export namespace HumanSeating {
   };
 
   interface IPlanTrialResult {
-    trajectory: ReturnType<typeof prepareSitLowering>;
+    posture: IAutoMovieMotionHumanPosture;
     bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   }
 
   interface IPlanFit {
-    trajectory: ReturnType<typeof prepareSitLowering>;
+    posture: IAutoMovieMotionHumanPosture;
     goal: IAutoMovieVector3;
-    material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
+    material: IAutoMovieMotionHumanContactWindow.IMaterial;
   }
+
+  interface IBackFit {
+    seat: IPlanFit;
+    bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
+  }
+
+  interface IHangingBase {
+    posture: IAutoMovieMotionHumanPosture;
+    pose: IAutoMoviePose;
+  }
+
+  interface IThighSample {
+    posture: IAutoMovieMotionHumanPosture;
+    goals: IAutoMovieMotionHumanPosture["limbs"];
+  }
+
+  type ArmGoal = (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieHumanLimbGoal;
 }
 
 /*

@@ -14,12 +14,13 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * as `HumanPerformanceRead.grips` lists them) binds the particle nearest the
  * hand's grip socket when the grip closes, read from the solve as it stands
  * then, to that socket for the window, and releases it after, so the particle
- * falls with the velocity the hand gave it. Two hands on one particle (a
- * handover's shared window) bind it to the hand that closed last, as a rigid
- * prop rides the last grip. The engine solves the whole span once
- * (`simulateSoftBodyWithBoundaries` with an observer that keeps every step),
- * replaying from step 0 once per grip that picks its particle from the solve,
- * so W grips cost W + 1 solves.
+ * falls with the velocity the hand gave it. An authored material grip names a
+ * physical particle and verifies the closure at its native step before binding
+ * it. Two hands on one particle bind it to the hand that closed last, as a rigid
+ * prop rides the last grip. Preparation retains every step, reuses settled
+ * prefixes and repeats a step when a newly bound grip changes its boundary.
+ * Replacing an authored anchor can change the initial state and needs a new
+ * prefix.
  *
  * A read at a film second interpolates linearly between the two steps around
  * it, so a seek costs no solve and two frame rates read the same state at a
@@ -35,9 +36,12 @@ export namespace IAutoMovieMotionHumanPerformanceSoft {
 
     /**
      * Every step's particle positions, step 0 the rest as boundaried, world
-     * metres row-major.
+     * metres in lattice or physical vertex order.
      */
     steps: Float64Array[];
+
+    /** Each named boundary cycle in physical vertex order, starting at its marker. */
+    rims?: ReadonlyMap<string, readonly number[]>;
 
     /** The hands that grip the prop or that the domain anchors it to. */
     hands: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[];

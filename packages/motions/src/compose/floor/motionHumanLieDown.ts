@@ -24,26 +24,23 @@ import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorR
 import { prepareHumanPostureTrajectory } from "../../posture/internal/prepareHumanPostureTrajectory";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareLieDownBearing } from "./lieDownBearing";
+import { lieDownBearing } from "./lieDownBearing";
 import { lieDownBlend } from "./lieDownBlend";
-import { prepareLieDownContacts } from "./lieDownContacts";
+import { lieDownContacts } from "./lieDownContacts";
 import { lieDownFeetBones } from "./lieDownFeetBones";
-import { prepareLieDownHips } from "./lieDownHips";
+import { lieDownHips } from "./lieDownHips";
 import { lieDownKeys } from "./lieDownKeys";
-import { prepareLieDownPelvis } from "./lieDownPelvis";
-import { lieDownPins, type LieDownPinsPins } from "./lieDownPins";
-import { prepareLieDownPosedAt } from "./lieDownPosedAt";
-import {
-  prepareLieDownRelease,
-  type LieDownReleaseRelease,
-} from "./lieDownRelease";
+import { lieDownPelvis } from "./lieDownPelvis";
+import { lieDownPins } from "./lieDownPins";
+import { lieDownPosedAt } from "./lieDownPosedAt";
+import { lieDownRelease } from "./lieDownRelease";
 import { lieDownRollSide } from "./lieDownRollSide";
-import { prepareLieDownShift } from "./lieDownShift";
-import { floorEntryStart, type IFloorEntryStart } from "./floorEntry";
-import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
+import { lieDownShift } from "./lieDownShift";
+import { floorEntry } from "./floorEntry";
+import { lieDownPoses } from "./lieDownPoses";
 import { standEntry } from "../locomotion/prepareStand";
-import { prepareFloorSeat, type FloorSeatKind } from "./floorSeat";
-import { prepareFloorArmRoom, prepareFloorArmRoomCount } from "./floorArmRoom";
+import { floorSeat } from "./floorSeat";
+import { floorArmRoom } from "./floorArmRoom";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
 import { prepareMotionClock } from "../internal/prepareMotionClock";
@@ -107,13 +104,13 @@ export function motionHumanLieDown<Instant extends string>(
   // Entered standing, the body goes down the route; entered on the knees or
   // crouched over the hands, from the posture the entry displays
   // (`floorEntry`).
-  const { standing, entered }: IFloorEntryStart = floorEntryStart(
+  const { standing, entered }: floorEntry.IStart = floorEntry.start(
     context,
     "lieDown",
     "hips",
     (): IAutoMovieMotionHumanPosture => standEntry(context),
   );
-  const folds: FloorSeatKind | undefined =
+  const folds: floorSeat.FloorSeatKind | undefined =
     position === "sitCrossed"
       ? "crossed"
       : position === "sitSide"
@@ -128,7 +125,7 @@ export function motionHumanLieDown<Instant extends string>(
     route: props.route.map(
       (
         s: IAutoMovieMotionHumanBase.IFloorStage<Instant>,
-      ): IAutoMovieMotionHumanLieDown.IPose => LIE_DOWN_POSES_POSES[s.posture],
+      ): IAutoMovieMotionHumanLieDown.IPose => lieDownPoses.POSES[s.posture],
     ),
   });
   const blend: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] =
@@ -136,7 +133,7 @@ export function motionHumanLieDown<Instant extends string>(
   const lastStage: number = blend.length - 1;
 
   // The pelvis's place over the floor, kept as the body goes down.
-  const hips: IAutoMovieVector3 = prepareLieDownHips({ body })(
+  const hips: IAutoMovieVector3 = lieDownHips.prepareLieDownHips({ body })(
     entered ?? standing,
   );
   const hipsRest: IAutoMovieVector3 =
@@ -151,8 +148,8 @@ export function motionHumanLieDown<Instant extends string>(
   function floor(posture: IAutoMovieMotionHumanPosture): number {
     return rest({ ...posture, limbs: {} }).floor;
   }
-  const folded: ReturnType<typeof prepareFloorSeat> | undefined =
-    folds === undefined ? undefined : prepareFloorSeat(body, folds);
+  const folded: ReturnType<typeof floorSeat.prepareFloorSeat> | undefined =
+    folds === undefined ? undefined : floorSeat.prepareFloorSeat(body, folds);
 
   // Entered standing, the feet stay where they stood while the body goes
   // down to the route's first posture: the root moves so the bearing sockets
@@ -173,7 +170,7 @@ export function motionHumanLieDown<Instant extends string>(
       blended: (weight: number) => IAutoMovieMotionHumanPosture["joints"],
       i: number,
     ): ((ratio: number) => IAutoMovieMotionHumanPosture) =>
-      prepareLieDownPosedAt({
+      lieDownPosedAt.prepareLieDownPosedAt({
         standing,
         from: keys[i]!,
         to: keys[i + 1]!,
@@ -189,19 +186,19 @@ export function motionHumanLieDown<Instant extends string>(
     const start: IAutoMovieMotionHumanPosture = first(0);
     const landing: IAutoMovieMotionHumanPosture = first(1);
     const landingFeet: IAutoMovieResolvedBones = readFeet(landing);
-    const pelvis: ReturnType<typeof prepareLieDownPelvis> =
-      prepareLieDownPelvis({
-        bearing: prepareLieDownBearing({ body })(landingFeet),
+    const pelvis: ReturnType<typeof lieDownPelvis.prepareLieDownPelvis> =
+      lieDownPelvis.prepareLieDownPelvis({
+        bearing: lieDownBearing.prepareLieDownBearing({ body })(landingFeet),
         body,
       });
     return {
       pelvis,
-      shift: prepareLieDownShift({ stood: pelvis(start, readFeet(start)) }),
+      shift: lieDownShift.prepareLieDownShift({ stood: pelvis(start, readFeet(start)) }),
       landed: pelvis(landing, landingFeet),
       // Entered standing, the entry's root height decays to the rest over the
       // first stage (an inertialized offset, Bollo 2018).
       offset: stoodPose.root.y - floor(start),
-      plants: lieDownPins({
+      plants: lieDownPins.prepare({
         body,
         standing: readFeet(stoodPose),
         landing: landingFeet,
@@ -313,13 +310,16 @@ export function motionHumanLieDown<Instant extends string>(
       );
     },
   );
-  const release: LieDownReleaseRelease | undefined =
+  const unloadFeet: boolean =
+    props.route[0]?.posture === "sit" && props.route[1]?.posture === "supine";
+  const release: lieDownRelease.LieDownReleaseRelease | undefined =
     feet === undefined || placed.length < 2
       ? undefined
-      : prepareLieDownRelease({
+      : lieDownRelease.prepareLieDownRelease({
           body,
           from: placed[0]!(1),
           to: placed[1]!(1),
+          unloadFeet,
         });
   // Each key-to-key blend at a weight, as the posture reads it.
   const keyed: ((weight: number) => IAutoMovieMotionHumanPosture)[] =
@@ -328,26 +328,28 @@ export function motionHumanLieDown<Instant extends string>(
         read: (ratio: number) => IAutoMovieMotionHumanPosture,
         i: number,
       ): ((weight: number) => IAutoMovieMotionHumanPosture) =>
-        release !== undefined && i === 1
-          ? (weight: number): IAutoMovieMotionHumanPosture =>
-              weight < 1 ? release(weight) : read(weight)
-          : read,
+        release !== undefined && i === 1 ? release : read,
     );
   const arms: ((weight: number) => IAutoMovieMotionHumanPosture)[] =
-    prepareFloorArmRoom(body, keyed);
+    floorArmRoom.prepare(body, keyed);
 
   // Each stage is a posture trajectory through its exact postures at evenly
   // spaced times, as many as keep every arm within the audit's allowance
   // between two of them (`prepareFloorArmRoomCount`), at rest at both ends as
   // the stage's minimum-jerk progress is.
-  const counted: ReturnType<typeof prepareFloorArmRoomCount> =
-    prepareFloorArmRoomCount(body);
+  const counted: ReturnType<typeof floorArmRoom.count> =
+    floorArmRoom.count(body);
+  const bakeRelease: ReturnType<typeof GymnasticsFlight.prepareFrozen> | undefined =
+    release !== undefined && unloadFeet
+      ? GymnasticsFlight.prepareFrozen(body)
+      : undefined;
   function prepareStage(
     from: string,
     to: string,
     read: (weight: number) => IAutoMovieMotionHumanPosture,
     armed: (weight: number) => IAutoMovieMotionHumanPosture,
-    fold: ReturnType<typeof prepareFloorSeat> | undefined,
+    fold: ReturnType<typeof floorSeat.prepareFloorSeat> | undefined,
+    bake: typeof bakeRelease,
   ): IStage {
     const start: number = clock.time(from);
     const stop: number = clock.time(to);
@@ -365,10 +367,12 @@ export function motionHumanLieDown<Instant extends string>(
       // sitting's legs. It is read only at the stage's knots.
       const ratio: number = progress.progress(t);
       const rested: IAutoMovieMotionHumanPosture = armed(ratio);
+      const pose: IAutoMovieMotionHumanPosture =
+        fold === undefined || ratio <= 0 ? rested : fold(rested, ratio);
       knots.push({
         time: t,
         posture:
-          fold === undefined || ratio <= 0 ? rested : fold(rested, ratio),
+          bake === undefined || ratio <= 0 || ratio >= 1 ? pose : bake(pose),
       });
     }
     return { start, read: prepareHumanPostureTrajectory(knots) };
@@ -381,6 +385,7 @@ export function motionHumanLieDown<Instant extends string>(
         keyed[i]!,
         arms[i]!,
         i === lastStage ? folded : undefined,
+        i === 1 ? bakeRelease : undefined,
       ),
   );
   // A clock states no order of the instants a route names, so each stage is
@@ -404,7 +409,7 @@ export function motionHumanLieDown<Instant extends string>(
   const arrived: number = clock.time(props.route.at(-1)!.time);
   const settled: number = arrived / end;
   const sitting: boolean = position.startsWith("sit");
-  const contacts: IAutoMovieMotionHumanContactWindow[] = prepareLieDownContacts(
+  const contacts: IAutoMovieMotionHumanContactWindow[] = lieDownContacts.prepareLieDownContacts(
     { body, position, sitting, settled },
   )(posture(arrived));
   if (entered === null) {
@@ -459,7 +464,7 @@ interface IStanding {
   /*
    * The pelvis's place of a posture and its feet's bones.
    */
-  pelvis: ReturnType<typeof prepareLieDownPelvis>;
+  pelvis: ReturnType<typeof lieDownPelvis.prepareLieDownPelvis>;
 
   /*
    * The pelvis where the first stage lands.
@@ -469,7 +474,7 @@ interface IStanding {
   /*
    * The root's shift of a pelvis.
    */
-  shift: ReturnType<typeof prepareLieDownShift>;
+  shift: ReturnType<typeof lieDownShift.prepareLieDownShift>;
 
   /*
    * The entry's root height over its rest.
@@ -479,5 +484,5 @@ interface IStanding {
   /*
    * The feet's pins.
    */
-  plants: LieDownPinsPins;
+  plants: lieDownPins.LieDownPinsPins;
 }

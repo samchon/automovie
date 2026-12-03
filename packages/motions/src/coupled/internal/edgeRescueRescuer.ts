@@ -24,8 +24,8 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { edgeRescueScene } from "./edgeRescueScene";
 import { planSupport } from "../../compose/locomotion/support";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * The rescuer's part in an edge rescue on the shared support law: from
@@ -130,7 +130,7 @@ export function edgeRescueRescuer(
   // lying pose holds it: the reaching arm hangs below the top, over the lip.
   const low: number = stuntFallPose.prepareLowest(context.body)({
     ...prone0,
-    joints: LIE_DOWN_POSES_POSES.prone.joints,
+    joints: lieDownPoses.POSES.prone.joints,
   });
   function surface(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const area: IAutoMovieMotionHumanActionContext["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
@@ -193,7 +193,7 @@ export function edgeRescueRescuer(
       contacts: feet,
       duration: 0.3,
       event: "stand",
-      prefer: GET_UP_POSES_POSES.stood,
+      prefer: getUpPoses.POSES.stood,
     },
     {
       contacts: [
@@ -247,7 +247,7 @@ export function edgeRescueRescuer(
         contacts: knees(kneelAt),
         duration: scene.end - scene.kneel,
         event: "kneel",
-        prefer: GET_UP_POSES_POSES.halfKneel,
+        prefer: getUpPoses.POSES.halfKneel,
       },
     );
   }
@@ -385,9 +385,9 @@ const KNEES: number = 0.12;
  * clear of the hips (provisional angles, degrees).
  */
 const REACHING: IAutoMovieMotionHumanLieDown.IPose = {
-  ...LIE_DOWN_POSES_POSES.prone,
+  ...lieDownPoses.POSES.prone,
   joints: {
-    ...LIE_DOWN_POSES_POSES.prone.joints,
+    ...lieDownPoses.POSES.prone.joints,
     rightUpperArm: [90, 0, 0],
     rightLowerArm: [10, 0, 0],
     leftUpperArm: [0, 25, 0],

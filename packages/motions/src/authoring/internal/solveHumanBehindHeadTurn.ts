@@ -24,8 +24,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
-import { prepareFingersHumanBehindHead } from "./fingersHumanBehindHead";
-import { prepareRayHumanBehindHead } from "./rayHumanBehindHead";
+import { prepareFingersHumanBehindHead } from "./prepareFingersHumanBehindHead";
+import { prepareRayHumanBehindHead } from "./prepareRayHumanBehindHead";
 
 /*
  * The turn about the head's vertical, from straight behind toward a side, at

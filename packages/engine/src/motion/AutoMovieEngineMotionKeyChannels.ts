@@ -21,10 +21,16 @@ export namespace AutoMovieEngineMotionKeyChannels {
     | IAutoMovieEngineMotionKeyChannelVector
     | IAutoMovieEngineMotionKeyChannelRotation;
 
-  /** Shared key seconds and the channels on them. */
+  /**
+   * Shared key seconds and the channels on them.
+   *
+   * `peak` defaults to true. With `peak: false`, scalar and vector `peak()`
+   * reads return `undefined`. Admission, segment bounds and rotation peaks
+   * use their usual rules.
+   */
   export interface IProps<
     Channels extends readonly IChannel[] = readonly IChannel[],
-  > {
+  > extends Curve.IPeakOptions {
     readonly times: readonly number[];
     readonly channels: Channels;
   }
@@ -98,6 +104,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
       props.channels.length > 0,
     );
     if (!clock.success) return clock;
+    const estimatePeak: boolean = props.peak ?? true;
     const channels: Compiled[] = [];
     for (const [i, channel] of props.channels.entries()) {
       const prefix: string = `channels[${i}]`;
@@ -125,9 +132,19 @@ export namespace AutoMovieEngineMotionKeyChannels {
       };
       const compiled: Compiled | IAutoMovieEngineRefusal<Curve.RefusalKind> =
         channel.type === "scalar"
-          ? prepareMotionKeySegments.prepareMotionKeyScalar(clock.value, channel, paths)
+          ? prepareMotionKeySegments.prepareMotionKeyScalar(
+              clock.value,
+              channel,
+              paths,
+              estimatePeak,
+            )
           : channel.type === "vector"
-            ? prepareMotionKeySegments.prepareMotionKeyVector(clock.value, channel, paths)
+            ? prepareMotionKeySegments.prepareMotionKeyVector(
+                clock.value,
+                channel,
+                paths,
+                estimatePeak,
+              )
             : prepareMotionKeyRotation(clock.value, channel, paths);
       if ("success" in compiled) return compiled;
       channels.push(compiled);

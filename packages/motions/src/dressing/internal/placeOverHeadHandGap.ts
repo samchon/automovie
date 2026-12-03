@@ -38,16 +38,19 @@ export function placeOverHeadHandGap(
   props: placeOverHeadHandGap.IProps,
 ): placeOverHeadPath.IHandGap {
   const { body, partner, side, other }: placeOverHeadHandGap.IProps = props;
-  const otherBones: IAutoMovieResolvedBones = preparePoseBones(body)(
-    prepareAssembleHumanPosture(body)({
-      ...props.posture,
-      limbs: {},
-      joints: {
-        ...props.posture.joints,
-        ...prepareHumanHandFingers(other, "relaxed", 0)(1),
-      },
-    }).pose,
-  );
+  const otherBones: IAutoMovieResolvedBones = props.assistingFromEntry === true
+    ? props.pose
+    : preparePoseBones(body)(
+        prepareAssembleHumanPosture(body)({
+          ...props.posture,
+          limbs: {},
+          joints: {
+            ...props.posture.joints,
+            ...(props.assistingFingers ??
+              prepareHumanHandFingers(other, "relaxed", 0)(1)),
+          },
+        }).pose,
+      );
   const holding: readonly IAutoMovieVector3[] = probes(
     body,
     props.pose,
@@ -128,7 +131,12 @@ export function placeOverHeadHandGap(
   );
   return {
     shoulders: shoulderGap,
-    sweeps: { assisted: sweep(assisted, false), carried: sweep(carried, true) },
+    sweeps: {
+      assisted: sweep(assisted, false),
+      carried: sweep(carried, true),
+      approaching: sweep(carried, false),
+      seating: sweep(assisted, true),
+    },
   };
 
   function wrist(
@@ -202,6 +210,8 @@ export namespace placeOverHeadHandGap {
     other: AutoMovieHumanSide;
     holding: Target;
     grasping: Target;
+    assistingFromEntry?: true;
+    assistingFingers?: IAutoMovieMotionHumanPosture["joints"];
     partner: IPropsPartner;
   }
 

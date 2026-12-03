@@ -17,11 +17,9 @@ export interface IAutoMovieSoftBodySurface {
   step: number;
 
   /**
-   * Triangulated panel. One vertex per particle in row-major order, so a vertex
-   * index and a particle index are the same number, and two triangles per
-   * lattice quad. Normals are area-weighted from the incident triangles and UVs
-   * are the normalized lattice coordinates, so a fabric pattern does not swim
-   * as the panel folds.
+   * Triangulated panel with one vertex per physical particle. A lattice uses
+   * two triangles per quad and normalized lattice UVs. Indexed cloth preserves
+   * its triangles and material UVs. Normals are area-weighted.
    */
   mesh: IAutoMovieMesh;
 

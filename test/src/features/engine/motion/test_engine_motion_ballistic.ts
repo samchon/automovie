@@ -97,6 +97,31 @@ export function test_engine_motion_ballistic(): void {
         2,
       )({ x: 0.2, y: 3.5, z: 0 }, { x: 0, y: 0, z: 0 }) === null,
   );
+  let originReads: number = 0;
+  const opposite: number | null = AutoMovieEngineMotionBallistic.prepareGate(
+    { x: 0, y: 0, z: 0 },
+    0.12,
+    {
+      centre: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      radius: 0.2286,
+    },
+    2,
+  )(
+    {
+      get x(): number {
+        ++originReads;
+        return 0;
+      },
+      y: 1,
+      z: 0,
+    },
+    { x: 0, y: -1, z: 0 },
+  );
+  TestValidator.predicate(
+    "the opposite crossing rejects before reading the position again",
+    opposite === null && originReads === 1,
+  );
 
   // 3.
   TestValidator.predicate(

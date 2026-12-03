@@ -40,14 +40,14 @@ import { prepareAdmitHumanLimbPose } from "./HumanLimbView";
  */
 export function prepareRefitHumanPosture(
   body: IAutoMovieMotionHumanBody,
-  route: Pick<IHumanPostureRoute, "assembled" | "policy"> = {},
+  route: Pick<IHumanPostureRoute, "assembled" | "ownedPairJoints" | "policy"> = {},
 ): IHumanPostureRefit {
   const assembled: boolean = route.assembled ?? false;
   const policy: NonNullable<IHumanPostureRoute["policy"]> =
     route.policy ?? "ordinary";
   const admit = prepareAdmitHumanLimbPose(body);
   const order = prepareOrderHumanLimbs();
-  const fittedPair = HumanLimbPair.prepareFitted(body);
+  const fittedPair = HumanLimbPair.prepareFitted(body, route.ownedPairJoints);
   const single: IHumanPostureRefit["single"] = {
     leftArm: prepareApplyHumanLimbFit(body, "leftArm", policy),
     rightArm: prepareApplyHumanLimbFit(body, "rightArm", policy),

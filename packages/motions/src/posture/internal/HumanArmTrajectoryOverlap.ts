@@ -602,7 +602,7 @@ export namespace HumanArmTrajectoryOverlap {
       corner: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
       i: number,
       part: IClusterPart,
-      certified: readonly (number | undefined)[],
+      certificate: (index: number) => number,
     ): void {
       const gap: readonly number[] = centres.map(
         (centre: IAutoMovieVector3, o: number): number =>
@@ -640,8 +640,8 @@ export namespace HumanArmTrajectoryOverlap {
           if (part.related[j]) return;
           const rested: boolean = c.lying(a, k, own[j]!, corner.bone);
 
-          const least: number | undefined = rested ? undefined : certified[j];
-          if (least !== undefined && least > floor) {
+          const least: number = rested ? -Infinity : certificate(j);
+          if (least > floor) {
             if (row[j]! < 0)
               keep(out, row, j, {
                 corner: i,
@@ -818,33 +818,31 @@ export namespace HumanArmTrajectoryOverlap {
               return;
             }
             const part: IClusterPart = parts[index]!;
-            const reached: readonly boolean[] = mine.map(
-              (
-                shape: IAutoMovieMotionHumanArmGeometry.IShape,
-                j: number,
-              ): boolean =>
-                part.shapes.length !== 0 &&
-                !part.related[j] &&
-                reaches(shape.centre, shape.radius),
-            );
+            // A solid certificate is shared by the cluster's corners, but
+            // only corners admitted by the screens and outside a declared
+            // rest can consume it.
             let body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined;
-            const certificates: (number | undefined)[] = reached.map(
-              (met: boolean, j: number): number | undefined => {
-                if (!met) return undefined;
-                const gap: number = humanArmTrajectoryBoxGap(
-                  part.bounds,
-                  shapeBounds(j),
-                );
-                if (gap > Math.max(0, floor)) return gap;
-                body ??= part.shapes.map((solid) => solid());
-                const arm: AutoMovieEnginePhysicsGjkTypes.ISolid = colliding.solid(j);
-                return Math.min(
-                  ...body.map((solid) => part.certify([arm], solid, floor)),
-                );
-              },
-            );
+            const certificates: number[] = [];
+            function certificate(j: number): number {
+              if (part.shapes.length === 0) return -Infinity;
+              const cached: number | undefined = certificates[j];
+              if (cached !== undefined) return cached;
+              const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
+              if (!reaches(shape.centre, shape.radius))
+                return (certificates[j] = -Infinity);
+              const gap: number = humanArmTrajectoryBoxGap(
+                part.bounds,
+                shapeBounds(j),
+              );
+              if (gap > Math.max(0, floor)) return (certificates[j] = gap);
+              body ??= part.shapes.map((solid) => solid());
+              const arm: AutoMovieEnginePhysicsGjkTypes.ISolid = colliding.solid(j);
+              return (certificates[j] = Math.min(
+                ...body.map((solid) => part.certify([arm], solid, floor)),
+              ));
+            }
             for (let i: number = cluster.start; i < cluster.end; ++i)
-              visit(frame.body[i]!, i, part, certificates);
+              visit(frame.body[i]!, i, part, certificate);
           },
         );
         return out;

@@ -16,7 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
-import { AutoMovieMotionHumanAuditMotion, type HumanAuditFloor } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import type { HumanAuditFloor } from "./HumanAuditFloor";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";

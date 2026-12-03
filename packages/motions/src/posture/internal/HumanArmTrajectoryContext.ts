@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { prepareHumanArmFrame } from "./HumanArmFrame";
@@ -18,6 +19,13 @@ import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryCon
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanAngleRange } from "./IHumanAngleRange";
+import type { IHumanArmBase } from "./IHumanArmBase";
+
+/* Bones of the exact owned base reused by a static pair. */
+interface IStaticArmBase {
+  readonly base: IHumanArmBase;
+  readonly bones: IAutoMovieResolvedBones;
+}
 
 /*
  * The contexts of one body's arms' problems: each arm's setup, frames and
@@ -27,7 +35,7 @@ import type { IHumanAngleRange } from "./IHumanAngleRange";
  * Returns: The reader of the context of a problem of these arms, at the problem
  * and the context of the same arms on other waypoints, an earlier reading of
  * the trajectory a refinement splits, whose speed bound and beyond reading the
- * new context keeps.
+ * new context keeps. An owned static base may lend its one resolved skeleton.
  */
 export function prepareHumanArmTrajectoryContext(
   body: IAutoMovieMotionHumanBody,
@@ -35,6 +43,7 @@ export function prepareHumanArmTrajectoryContext(
 ): (
   problem: IHumanArmTrajectoryContextProblem,
   previous?: HumanArmTrajectoryModel.IContext,
+  placed?: IStaticArmBase,
 ) => HumanArmTrajectoryModel.IContext {
   const alone: boolean = sides.length === 1;
   const setups: IAutoMovieMotionHumanArmGeometry.ISetup[] = sides.map(
@@ -77,6 +86,7 @@ export function prepareHumanArmTrajectoryContext(
   return (
     problem: IHumanArmTrajectoryContextProblem,
     previous?: HumanArmTrajectoryModel.IContext,
+    placed?: IStaticArmBase,
   ): HumanArmTrajectoryModel.IContext => {
     // Another body's problem, or other arms', is read on its own setups.
     if (
@@ -150,8 +160,15 @@ export function prepareHumanArmTrajectoryContext(
             (
               frame: ReturnType<typeof prepareHumanArmFrame>,
               a: number,
-            ): IAutoMovieMotionHumanArmGeometry.IFrame =>
-              frame(base.arms?.[a] ?? base),
+            ): IAutoMovieMotionHumanArmGeometry.IFrame => {
+              const view: IHumanArmBase = base.arms?.[a] ?? base;
+              return frame(
+                view,
+                placed !== undefined && view === placed.base
+                  ? placed.bones
+                  : undefined,
+              );
+            },
           ),
           problem.arms.map(
             (

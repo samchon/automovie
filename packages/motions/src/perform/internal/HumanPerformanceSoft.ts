@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineSoftBody,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,7 +11,6 @@ import type {
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieSoftAnchor,
   IAutoMovieSoftBodyBoundarySample,
-  IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyObserver,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +23,7 @@ import {
 } from "./HumanPerformanceSoftBoundary";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
 import { findHumanProp } from "./findHumanProp";
+import { prepareHumanPerformanceSoftRims } from "./prepareHumanPerformanceSoftRims";
 
 /*
  * Read the whole solve the performance prepared for a soft prop.
@@ -54,9 +55,9 @@ export function HumanPerformanceSoft(
  * point of every moving anchor (an `actor-bone` binding on its person's bone, a
  * `node` binding on a rigid prop of that subject) and the world segment of
  * every body capsule. A hand's grip on the prop (any grip window or hold on it,
- * as `HumanPerformanceRead.grips` lists them) binds the particle nearest the
- * hand's grip socket when the grip closes, read from the solve as it stands
- * then, to that socket for the window, and releases it after, so the particle
+ * as `HumanPerformanceRead.grips` lists them) binds a material particle to
+ * the grip socket for the window. An unnamed grip picks the nearest particle
+ * from the solved prefix when it closes. The particle is released after, so it
  * falls with the velocity the hand gave it. While it holds, a grip's particle is
  * a root of the domain's declared tethers (the span cord declares them), so the
  * cloth next to the hand cannot stretch past its rest. On a cord attached at
@@ -64,7 +65,8 @@ export function HumanPerformanceSoft(
  * a model span, only the interior particles are available to the grip. Two
  * hands on one particle (a handover's shared window) bind it to the hand that
  * closed last, as a rigid prop rides the last grip. A grip with a choice of
- * particles reads the endpoint of a provisional solve. A two-link model cord
+ * particles reads the endpoint of a provisional solve, shared by closes at the
+ * same rounded step while its boundary is unchanged. A two-link model cord
  * has one interior particle, known before integration. The engine records the
  * full trajectory and loads once, after all grips are bound.
  *
@@ -83,7 +85,7 @@ export namespace HumanPerformanceSoft {
    * Returns: The hand anchors, in the domain's order.
    */
   export function held(
-    domain: IAutoMovieSoftBodyDomain,
+    domain: IAutoMovieMotionHumanProp.ISoftDomain,
   ): IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] {
     return domain.anchors.flatMap(
       (
@@ -106,8 +108,8 @@ export namespace HumanPerformanceSoft {
    * A soft prop's particle positions at a film second.
    * Parameter state: The performance.
    * Parameter subject: The soft prop.
-   * Returns: At film seconds, clamped to the performance, world metres, row-major
-   * `[x, y, z, ...]`.
+   * Returns: At film seconds, clamped to the performance, world metres in
+   * lattice or physical particle order.
    * When the prop is not soft or its span exceeds its
    * domain's step budget.
    */
@@ -115,19 +117,46 @@ export namespace HumanPerformanceSoft {
     state: IAutoMovieMotionHumanPerformanceState,
     subject: string,
   ): (t: number) => number[] {
-    const { steps, dt }: IAutoMovieMotionHumanPerformanceSoft.ISolved =
+    return prepareSample(
+      HumanPerformanceSoft(state, subject),
+      (a, b, share): number[] =>
+        Array.from(a, (value: number, index: number): number =>
+          coordinate(value, b[index]!, share),
+        ),
+    );
+  }
+
+  /** Bind one opening's material vertices to the recorded soft trajectory. */
+  export function prepareRim(
+    state: IAutoMovieMotionHumanPerformanceState,
+    subject: string,
+    name: string,
+  ): (t: number) => IAutoMovieVector3[] {
+    const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved =
       HumanPerformanceSoft(state, subject);
-    const last: number = steps.length - 1;
-    return (t: number): number[] => {
-      const place: number = Math.max(0, Math.min(last, t / dt));
-      const k: number = Math.min(last, Math.floor(place));
-      const u: number = place - k;
-      const a: Float64Array = steps[k]!;
-      const b: Float64Array = steps[Math.min(last, k + 1)]!;
-      return Array.from(a, (v: number, i: number): number =>
-        u === 0 ? v : v + (b[i]! - v) * u,
-      );
-    };
+    const rim: readonly number[] | undefined = solved.rims?.get(name);
+    if (rim === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "rim",
+        value: name,
+        feasible: {
+          kind: "alternatives",
+          values: Array.from(solved.rims?.keys() ?? []),
+        },
+        reason: `the prop ${subject} has no prepared rim named ${name}`,
+        fix: "name an opening on the indexed cloth",
+      });
+    return prepareSample(solved, (a, b, share): IAutoMovieVector3[] =>
+      rim.map((particle: number): IAutoMovieVector3 => {
+        const index: number = particle * 3;
+        return {
+          x: coordinate(a[index]!, b[index]!, share),
+          y: coordinate(a[index + 1]!, b[index + 1]!, share),
+          z: coordinate(a[index + 2]!, b[index + 2]!, share),
+        };
+      }),
+    );
   }
 
   /*
@@ -237,6 +266,23 @@ export namespace HumanPerformanceSoft {
   }
 }
 
+/** Sample a prepared soft trajectory without rebuilding its boundaries. */
+function prepareSample<Result>(
+  { steps, dt }: IAutoMovieMotionHumanPerformanceSoft.ISolved,
+  read: (first: Float64Array, next: Float64Array, share: number) => Result,
+): (t: number) => Result {
+  const last: number = steps.length - 1;
+  return (t: number): Result => {
+    const place: number = Math.max(0, Math.min(last, t / dt));
+    const step: number = Math.floor(place);
+    return read(steps[step]!, steps[Math.min(last, step + 1)]!, place - step);
+  };
+}
+
+function coordinate(first: number, next: number, share: number): number {
+  return share === 0 ? first : first + (next - first) * share;
+}
+
 /*
  * The hands of a list of holds, each once, in the order of their first ones.
  */
@@ -300,9 +346,10 @@ export function solveHumanPerformanceSoft(
   );
   const { seed, spans }: ReturnType<typeof HumanPerformanceSoftBoundary.seed> =
     HumanPerformanceSoftBoundary.seed(state, domain, span, count);
+  const rims: ReturnType<typeof prepareHumanPerformanceSoftRims> =
+    prepareHumanPerformanceSoftRims(seed);
 
-  // Each grip binds the particle nearest the hand's socket as it closes,
-  // read from the solve as it stands then.
+  // Keep the authored order and bind each closure against its solved prefix.
   const windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = (
     prepared ?? collectHumanGrips(state, subject, prop)
   )
@@ -325,32 +372,41 @@ export function solveHumanPerformanceSoft(
     );
 
   // The displayed bones of every person the domain or a grip names, read
-  // before the solves (`HumanPerformanceSoftBoundary.prepareBones`).
+  // before integrating (`HumanPerformanceSoftBoundary.prepareBones`).
   const bones: HumanPerformanceSoftBoundary.BoneReader =
     HumanPerformanceSoftBoundary.prepareBones(state, seed, windows, count, dt);
   const socketOf: ReturnType<typeof HumanPerformanceSoftBoundary.prepareGripSockets> =
     HumanPerformanceSoftBoundary.prepareGripSockets(state, bones, windows);
-  const replay: ReturnType<typeof prepareReplay> = prepareReplay(
+  const settlement: ISoftSettlement = prepareSettlement(
     state,
     seed,
     bones,
     dt,
     spans,
+    windows,
   );
   const first: number = span === undefined ? 0 : 1;
-  const oneCandidate: boolean = seed.rest.length / 3 - 2 * first === 1;
-  const grips: HumanPerformanceSoftBoundary.IGripAnchor[] = [];
+  const particles: number = seed.rest.length / 3;
+  const oneCandidate: boolean = particles - 2 * first === 1;
+  let reserved: ReadonlySet<number> | undefined;
   for (const window of windows) {
     const place: (step: number) => IAutoMovieVector3 = socketOf(
       window.subject,
       window.side,
     );
-    let particle: number = first;
-    if (!oneCandidate) {
-      const k: number = Math.min(count, Math.round(window.start / dt));
-      particle = nearest(replayPositions(replay(grips, k), k), place(k), first);
+    const k: number = Math.min(count, Math.round(window.start / dt));
+    const chosen: number | undefined = window.materialParticle;
+    if (chosen !== undefined) {
+      reserved ??= new Set(
+        seed.anchors.map(({ particle }: IAutoMovieSoftAnchor): number => particle),
+      );
+      admitMaterialParticle(chosen, particles, first, reserved);
+      admitMaterialContact(chosen, settlement.at(k), place(k));
     }
-    grips.push({
+    const particle: number = chosen ?? (
+      oneCandidate ? first : nearest(settlement.at(k), place(k), first)
+    );
+    settlement.hold({
       particle,
       person: window.subject,
       side: window.side,
@@ -359,7 +415,61 @@ export function solveHumanPerformanceSoft(
       place,
     });
   }
-  return { dt, ...recordReplay(replay(grips, count), grips, dt) };
+  return {
+    dt,
+    ...settlement.finish(count),
+    ...(rims === undefined ? {} : { rims }),
+  };
+}
+
+/** Keep explicit grips off domain anchors and model cord ends. */
+function admitMaterialParticle(
+  particle: number,
+  count: number,
+  first: number,
+  reserved: ReadonlySet<number>,
+): void {
+  if (
+    !Number.isInteger(particle) ||
+    particle < first ||
+    particle >= count - first ||
+    reserved.has(particle)
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "particle",
+      value: particle,
+      reason: "the particle is outside the soft domain or reserved for an authored attachment",
+      fix: "select a free material particle instead of a fixed anchor or cord endpoint",
+    });
+}
+
+/** Verify an explicit material grip at its native closure observation. */
+function admitMaterialContact(
+  particle: number,
+  positions: Float64Array,
+  hand: IAutoMovieVector3,
+): void {
+  const index: number = particle * 3;
+  const gap: number = Math.hypot(
+    positions[index]! - hand.x,
+    positions[index + 1]! - hand.y,
+    positions[index + 2]! - hand.z,
+  );
+  if (gap > AutoMovieEngineFilmTolerance.SITE)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "particle",
+      value: gap,
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: AutoMovieEngineFilmTolerance.SITE,
+        unit: "m",
+      },
+      reason: `material particle ${particle} is out of contact with the hand at closure`,
+      fix: "bring the displayed grip socket to the selected particle before closing",
+    });
 }
 
 /*
@@ -376,7 +486,7 @@ type ISimulated = Pick<
  * attachments when a hand holds it.
  */
 function nearest(
-  positions: readonly number[],
+  positions: Float64Array,
   socket: IAutoMovieVector3,
   first: number,
 ): number {
@@ -397,210 +507,165 @@ function nearest(
   return found;
 }
 
-/*
- * Prepare the boundary of a soft prop's replay with the given grips.
- */
-function prepareReplay(
+/* Bind each grip against the settled prefix that precedes its close. */
+function prepareSettlement(
   state: IAutoMovieMotionHumanPerformanceState,
-  seed: IAutoMovieSoftBodyDomain,
+  seed: IAutoMovieMotionHumanProp.ISoftDomain,
   bones: HumanPerformanceSoftBoundary.BoneReader,
   dt: number,
   spans: ReturnType<typeof HumanPerformanceSoftBoundary.seed>["spans"],
-): (
-  grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
-  upto: number,
-) => IReplay {
-  return (
-    grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
-    upto: number,
-  ): IReplay => {
-    const particles: ReadonlySet<number> = new Set(
-      grips.map(
-        (grip: HumanPerformanceSoftBoundary.IGripAnchor): number =>
-          grip.particle,
-      ),
-    );
-    const gripped: readonly number[] = Array.from(particles);
-    const anchored: IAutoMovieSoftBodyDomain = {
-      ...seed,
-      anchors: [
-        ...seed.anchors.filter(
-          (anchor: IAutoMovieSoftAnchor): boolean =>
-            !particles.has(anchor.particle),
-        ),
-        ...gripped.map(
-          (particle: number): IAutoMovieSoftAnchor => ({
-            id: `${HumanPerformanceSoftBoundary.GRIP}${particle}`,
-            particle,
-            position: null,
-            binding: {
-              kind: "node",
-              node: `${HumanPerformanceSoftBoundary.GRIP}${particle}`,
-              offset: { x: 0, y: 0, z: 0 },
-            },
-          }),
-        ),
-      ],
-    };
-    const boundary: ReturnType<typeof prepareHumanPerformanceSoftBoundary> =
-      prepareHumanPerformanceSoftBoundary(
-        state,
-        anchored,
-        grips,
-        gripped,
-        bones,
-      );
-    return {
-      domain: anchored,
-      boundaries: Array.from(
-        { length: upto + 1 },
-        (_: unknown, k: number): IAutoMovieSoftBodyBoundarySample =>
-          boundary(k, k * dt, spans?.[k]),
-      ),
-    };
+  windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+): ISoftSettlement {
+  const prepareBoundary: ReturnType<typeof prepareHumanPerformanceSoftBoundary> =
+    prepareHumanPerformanceSoftBoundary(state, seed, bones, dt, spans);
+  const grips: HumanPerformanceSoftBoundary.IGripAnchor[] = [];
+  const gripped: Set<number> = new Set();
+  const possible: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
+    ...windows.map(
+      ({ subject, side }): IAutoMovieMotionHumanPerformanceSoft.IHand => ({
+        person: subject,
+        side,
+      }),
+    ),
+    ...HumanPerformanceSoft.held(seed),
+  ]);
+  const handSlots: Record<AutoMovieHumanSide, Map<string, number>> = {
+    left: new Map(),
+    right: new Map(),
   };
-}
-
-/*
- * A replay's complete fixed-step boundary.
- */
-interface IReplay {
-  domain: IAutoMovieSoftBodyDomain;
-  boundaries: readonly IAutoMovieSoftBodyBoundarySample[];
-}
-
-/*
- * Read the provisional positions at a grip's closing step.
- */
-function replayPositions(
-  { domain, boundaries }: IReplay,
-  step: number,
-): number[] {
-  if (step === 0)
-    return HumanPerformanceSoftBoundary.rest(domain, boundaries[0]!);
-  return AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain)(
-    step,
-    boundaries,
-  ).positions;
-}
-
-/*
- * Record the positions and hand loads of the settled replay.
- */
-function recordReplay(
-  { domain, boundaries }: IReplay,
-  grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
-  dt: number,
-): ISimulated {
-  // A hand may bear several particles. The domain's own hand anchors that a
-  // grip did not replace are held throughout.
-  const held: readonly IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] =
-    HumanPerformanceSoft.held(domain);
-  const bearing: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] =
-    hands([...grips, ...held]);
-  const own: readonly IBearing[] = bearing.map(
-    ({ person, side }: IAutoMovieMotionHumanPerformanceSoft.IHand): IBearing => ({
-      grips: grips
-        .filter(
-          (grip: HumanPerformanceSoftBoundary.IGripAnchor): boolean =>
-            grip.person === person && grip.side === side,
-        )
-        .map(
-          (grip: HumanPerformanceSoftBoundary.IGripAnchor): IBearingGrip => ({
-            particle: grip.particle,
-            holds: prepareHolds(grips, grip),
-          }),
-        ),
-      held: held
-        .filter(
-          (anchor: IAutoMovieMotionHumanPerformanceSoft.IHandAnchor): boolean =>
-            anchor.person === person && anchor.side === side,
-        )
-        .map(
-          ({ particle }: IAutoMovieMotionHumanPerformanceSoft.IHandAnchor): number =>
-            particle,
-        ),
-    }),
+  for (const [index, { person, side }] of possible.entries())
+    handSlots[side].set(person, index);
+  const authored: ReadonlySet<number> = new Set(
+    seed.anchors.map(({ particle }: IAutoMovieSoftAnchor): number => particle),
   );
-  const steps: Float64Array[] = [
-    new Float64Array(HumanPerformanceSoftBoundary.rest(domain, boundaries[0]!)),
-  ];
+  let domain: IAutoMovieMotionHumanProp.ISoftDomain = seed;
+  let held: readonly IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] =
+    HumanPerformanceSoft.held(domain);
+  let begin:
+    | ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries>
+    | undefined;
+  let run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration | undefined;
+  let initial: IAutoMovieSoftBodyBoundarySample | undefined;
+  const steps: Float64Array[] = [];
   const loads: (IAutoMovieVector3 | undefined)[][] = [[]];
-  const observer: IAutoMovieSoftBodyObserver = {
-    step: (
-      index: number,
-      positions: Float64Array<ArrayBufferLike>,
-      _velocities: Float64Array<ArrayBufferLike>,
-      borne: readonly (IAutoMovieVector3 | undefined)[],
-    ): void => {
-      steps.push(new Float64Array(positions));
-      const t: number = index * dt;
-      loads.push(
-        own.map((hand: IBearing): IAutoMovieVector3 | undefined =>
-          [
-            ...hand.grips
-              .filter(({ holds }: IBearingGrip): boolean => holds(t))
-              .map(({ particle }: IBearingGrip): number => particle),
-            ...hand.held,
-          ]
-            .map(
-              (particle: number): IAutoMovieVector3 | undefined =>
-                borne[particle],
-            )
-            .reduce(
-              (
-                sum: IAutoMovieVector3 | undefined,
-                f: IAutoMovieVector3 | undefined,
-              ): IAutoMovieVector3 | undefined =>
-                sum === undefined || f === undefined
-                  ? (f ?? sum)
-                  : AutoMovieEngineVector3.add(sum, f),
-              undefined,
-            ),
-        ),
+
+  function restart(): void {
+    run = undefined;
+    initial = undefined;
+    steps.length = 0;
+    loads.length = 1;
+  }
+
+  function advance(target: number, keepPrevious: boolean): void {
+    if (target < steps.length - 1) restart();
+    if (target < steps.length) return;
+    const boundary: ReturnType<typeof prepareBoundary> =
+      prepareBoundary(domain.anchors);
+    if (initial === undefined) {
+      initial = boundary(
+        0,
+        HumanPerformanceSoftBoundary.selectOwners(grips, 0),
       );
+      steps.push(
+        new Float64Array(HumanPerformanceSoftBoundary.rest(domain, initial)),
+      );
+    }
+    if (target === 0) return;
+    run ??= (begin ??= AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(
+      domain,
+    ))(initial);
+    let active: readonly HumanPerformanceSoftBoundary.IGripAnchor[] = [];
+    const observer: IAutoMovieSoftBodyObserver = {
+      step: (
+        _index: number,
+        positions: Float64Array<ArrayBufferLike>,
+        _velocities: Float64Array<ArrayBufferLike>,
+        borne: readonly (IAutoMovieVector3 | undefined)[],
+      ): void => {
+        steps.push(new Float64Array(positions));
+        const row: (IAutoMovieVector3 | undefined)[] = new Array<
+          IAutoMovieVector3 | undefined
+        >(possible.length).fill(undefined);
+        for (const { particle, person, side } of [...active, ...held]) {
+          const force: IAutoMovieVector3 | undefined = borne[particle];
+          if (force === undefined) continue;
+          const slot: number = handSlots[side].get(person)!;
+          const before: IAutoMovieVector3 | undefined = row[slot];
+          row[slot] =
+            before === undefined ? force : AutoMovieEngineVector3.add(before, force);
+        }
+        loads.push(row);
+      },
+    };
+    while (run.step < target) {
+      const next: number = run.step + 1;
+      active = HumanPerformanceSoftBoundary.selectOwners(grips, next * dt);
+      run.advance(
+        boundary(next, active),
+        observer,
+        keepPrevious && next === target,
+      );
+    }
+  }
+
+  return {
+    at: (step: number): Float64Array => {
+      advance(step, true);
+      return steps[step]!;
+    },
+    hold: (grip: HumanPerformanceSoftBoundary.IGripAnchor): void => {
+      const particle: number = grip.particle;
+      const replacing: boolean = authored.has(particle) && !gripped.has(particle);
+      gripped.add(particle);
+      grips.push(grip);
+      if (replacing) {
+        // A replaced authored anchor changes the rest and every prior boundary.
+        domain = {
+          ...domain,
+          anchors: domain.anchors.filter(
+            (anchor: IAutoMovieSoftAnchor): boolean => anchor.particle !== particle,
+          ),
+        };
+        held = HumanPerformanceSoft.held(domain);
+        begin = undefined;
+        restart();
+        return;
+      }
+      const time: number = (steps.length - 1) * dt;
+      if (grip.start <= time && time < grip.end) {
+        if (run === undefined) restart();
+        else {
+          // Rounding can put a close at an already observed step. Re-solve
+          // that step with the new owner before the next observation.
+          run.rewind();
+          steps.pop();
+          loads.pop();
+        }
+      }
+    },
+    finish: (step: number): ISimulated => {
+      advance(step, false);
+      const bearing: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
+        ...grips,
+        ...held,
+      ]);
+      const indices: number[] = bearing.map(
+        ({ person, side }): number => handSlots[side].get(person)!,
+      );
+      for (let k: number = 1; k < loads.length; ++k) {
+        const before: (IAutoMovieVector3 | undefined)[] = loads[k]!;
+        loads[k] = indices.map(
+          (index: number): IAutoMovieVector3 | undefined => before[index],
+        );
+      }
+      return { hands: bearing, steps, loads };
     },
   };
-  if (boundaries.length > 1)
-    AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain)(
-      boundaries.length - 1,
-      boundaries,
-      observer,
-    );
-  return { hands: bearing, steps, loads };
 }
 
-/*
- * Whether a grip is the one that holds its particle at a film second.
- */
-function prepareHolds(
-  grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
-  grip: HumanPerformanceSoftBoundary.IGripAnchor,
-): (t: number) => boolean {
-  const owner: ReturnType<typeof HumanPerformanceSoftBoundary.prepareOwner> =
-    HumanPerformanceSoftBoundary.prepareOwner(grips, grip.particle);
-  return (t: number): boolean =>
-    t >= grip.start && t < grip.end && owner(t) === grip;
-}
-
-/*
- * What one hand bears.
- */
-interface IBearing {
-  /* Its grips. */
-  grips: readonly IBearingGrip[];
-
-  /* The particles the domain anchors to it. */
-  held: readonly number[];
-}
-
-/*
- * One grip of a hand.
- */
-interface IBearingGrip {
-  /* Its particle. */
-  particle: number;
-
-  /* Whether it holds it at a film second. */
-  holds: (t: number) => boolean;
+/* An integration and the grip observations that can revise its last step. */
+interface ISoftSettlement {
+  at(step: number): Float64Array;
+  hold(grip: HumanPerformanceSoftBoundary.IGripAnchor): void;
+  finish(step: number): ISimulated;
 }

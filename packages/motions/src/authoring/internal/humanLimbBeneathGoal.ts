@@ -3,15 +3,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareFrameHumanBone } from "../../compose/prepared/frameHumanBone";
 import { preparePlaceHumanBeneath } from "../../compose/prepared/placeHumanBeneath";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedLimbFrame } from "../../perform/internal/readPreparedLimbFrame";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";
 import { prepareHumanFrame } from "./prepareHumanFrame";
@@ -42,14 +39,12 @@ export function prepareHumanLimbBeneathGoal(
       };
     };
   }
-  const position: (t: number) => IAutoMovieVector3 =
-    prepareReadPreparedVector(track.position);
-  const turn: (t: number) => IAutoMovieQuaternion =
-    prepareReadPreparedRotation(track.rotation);
+  const read: (t: number) => IAutoMovieRigidTransform =
+    prepareReadPreparedLimbFrame(track);
   if (beneath.input === undefined)
     return (t: number): IHumanLimbBeneathGoal => {
-      const point: IAutoMovieVector3 = position(t);
-      return { point, rotation: turn(t), world: point };
+      const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
+      return { point, rotation, world: point };
     };
   const at: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
     context,
@@ -57,8 +52,7 @@ export function prepareHumanLimbBeneathGoal(
   )().at;
   const delay: number = beneath.input.delay ?? 0;
   return (t: number): IHumanLimbBeneathGoal => {
-    const point: IAutoMovieVector3 = position(t);
-    const rotation: IAutoMovieQuaternion = turn(t);
+    const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
     const frame: IAutoMovieRigidTransform = at(t - delay);
     return {
       point,

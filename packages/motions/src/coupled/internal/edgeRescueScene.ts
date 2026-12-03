@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * The edge rescue's shared scene, the same for both roles: the lip and the
@@ -279,9 +279,9 @@ export namespace edgeRescueScene {
     const prone: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
-      pitch: LIE_DOWN_POSES_POSES.prone.pitch,
-      roll: LIE_DOWN_POSES_POSES.prone.roll,
-      joints: LIE_DOWN_POSES_POSES.prone.joints,
+      pitch: lieDownPoses.POSES.prone.pitch,
+      roll: lieDownPoses.POSES.prone.roll,
+      joints: lieDownPoses.POSES.prone.joints,
       limbs: {},
     };
     const bones: IAutoMovieResolvedBones = preparePoseBones(body)(

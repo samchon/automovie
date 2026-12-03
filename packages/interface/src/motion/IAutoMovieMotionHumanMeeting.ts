@@ -8,6 +8,7 @@ import type { IAutoMovieMotionFrameTargetWorld } from "./IAutoMovieMotionFrameTa
 import type { IAutoMovieMotionHumanArmWrestle } from "./IAutoMovieMotionHumanArmWrestle";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
 import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
 import type { IAutoMovieMotionHumanMeetingKindSite } from "./IAutoMovieMotionHumanMeetingKindSite";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -99,11 +100,54 @@ export namespace IAutoMovieMotionHumanMeeting {
      * include these turns. Absent when the meeting fits no turn.
      */
     turns?: Readonly<Record<string, number>>;
+    /** The kind's maximum displacement of the held contact, metres. */
+    amplitude?: number;
     /**
      * Each declared elbow support frame, world, by role name, for a fitted
      * tabletop clasp. Its origin is the material point on the face.
      */
     elbows?: Readonly<Record<string, IAutoMovieRigidTransform>>;
+  }
+
+  /** One hand and its body at an authored palm-to-palm contact. */
+  export interface IClaspHand {
+    /** The performer, ordered by id when choosing the turns and closing fingers. */
+    subject: string;
+    /** The hand's rig and colliders. */
+    body: IAutoMovieMotionHumanBody;
+    /** The posture on which the hand reaches the contact. */
+    posture: IAutoMovieMotionHumanPosture;
+    /** The palm's outward unit normal in world space. */
+    palm: IAutoMovieVector3;
+    /** The fingers' initial direction in the palm plane, a world unit vector. */
+    fingers: IAutoMovieVector3;
+  }
+
+  /** A fixed palm contact and the two hands fitted to it. */
+  export interface IClasp {
+    /** The same side on both performers. */
+    side: AutoMovieHumanSide;
+    /** Both palms' contact point, world metres. */
+    point: IAutoMovieVector3;
+    /** The vertical reach reserve above and below the point, metres. */
+    amplitude: number;
+    /** Two different performers. The result is for the first hand. */
+    hands: readonly [IClaspHand, IClaspHand];
+    /** Whether to close the digits around the other hand. */
+    close: boolean;
+  }
+
+  /** The first hand's fitted wrist and fingers, with its pair's clearance. */
+  export interface IClasped extends Pick<
+    IAutoMovieMotionHumanGrasp.IReach,
+    "wrist" | "reference" | "turn"
+  > {
+    /** The signed minimum open-digit to partner forearm distance, metres. */
+    clearance: number;
+    /** The first hand's open digit angles, clinical degrees. */
+    offered: IAutoMovieMotionHumanPosture["joints"];
+    /** The first hand's contact digit angles, clinical degrees. */
+    fingers: IAutoMovieMotionHumanPosture["joints"];
   }
 
   /**
@@ -285,6 +329,51 @@ export namespace IAutoMovieMotionHumanMeeting {
 
     /** The second role's joint. */
     b: AutoMovieHumanoidBone;
+  }
+
+  /** A shared key pose for three or more performers (`AutoMovieMotionHumanMeeting.mesh`). */
+  export interface IGroupMesh extends Pick<IMesh, "meeting" | "pose"> {
+    /** Contacts carry the names of both of their roles. */
+    type: "group";
+
+    /** The distinct roles whose bodies are adapted together at the key pose. */
+    roles: readonly [string, string, string, ...string[]];
+
+    /** Joint offsets to fit together in the shared interaction mesh. */
+    contacts: readonly IGroupMeshContact[];
+
+    /** Joints held at fixed points in the key pose's meeting frame. */
+    anchors?: readonly IGroupMeshAnchor[];
+  }
+
+  /** A key pose contact between joints on different performers. */
+  export interface IGroupMeshContact {
+    /** The first joint. */
+    a: IGroupMeshJoint;
+
+    /** The second joint. */
+    b: IGroupMeshJoint;
+
+    /**
+     * First joint minus second in meeting-frame metres. Defaults to the key
+     * pose's offset.
+     */
+    offset?: IAutoMovieVector3;
+  }
+
+  /** A group key joint held at an authored point, such as a planted ankle. */
+  export interface IGroupMeshAnchor extends IGroupMeshJoint {
+    /** The fixed point in meeting-frame metres. */
+    point: IAutoMovieVector3;
+  }
+
+  /** A joint in a group's key pose. */
+  export interface IGroupMeshJoint {
+    /** The joint's role in the meeting. */
+    role: string;
+
+    /** The joint in that role's resolved key pose. */
+    bone: AutoMovieHumanoidBone;
   }
 
   /** The key pose adapted to the meeting's performers. */

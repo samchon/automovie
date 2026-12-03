@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanWork,
   IAutoMovieMotionMeeting,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -45,6 +46,8 @@ import { vclose } from "../../internal/vclose";
  *    on the approach and the return. Both roles keep their entry support.
  * 3. The refusal holds its hand in place. Both roles publish only the
  *    given arrival and departure cues and neither publishes a grip.
+ * 4. An offer fits its hand once. Reading its return, approach and hold again
+ *    uses the same prepared motion.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the entry, physical gap, supports and shared clock.
  * @evidence contracts/development/testing.md#behavioral-verification Calls Exchange.handshake directly with prepared entry poses and a typed meeting, then evaluates only its action-local tracks.
@@ -122,15 +125,30 @@ export async function test_motions_handling_handshake_offer_entry(): Promise<voi
     solid: true,
   };
   for (const posture of [standing.entry.posture, entering]) {
-    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandshakeParams> =
-      motionActionContext(body, { partner: "refuser", outcome: "offer" }, {
-        subject: "offerer",
-        offset,
-        posture,
-        pose: posture === entering ? display(entering) : standing.entry.pose,
-        meeting: () => meeting,
-      });
+    let fits: number = 0;
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandshakeParams> = {
+      ...motionActionContext<AutoMovieMotionHumanExchange.IHandshakeParams>(
+        body,
+        { partner: "refuser", outcome: "offer" },
+        {
+          subject: "offerer",
+          offset,
+          posture,
+          pose: posture === entering ? display(entering) : standing.entry.pose,
+          meeting: () => meeting,
+        },
+      ),
+      work: (item: IAutoMovieMotionHumanWork): void => {
+        if (
+          item.kind === "fit" &&
+          item.operation === "fitHumanLimb" &&
+          item.command === "AutoMovieMotionHumanExchange.handshake"
+        )
+          ++fits;
+      },
+    };
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(context);
+    TestValidator.equals("one fit of the offered hand", fits, 1);
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const clearance: ReturnType<typeof AutoMovieMotionHumanClearance.prepareQuery> =
@@ -191,6 +209,9 @@ export async function test_motions_handling_handshake_offer_entry(): Promise<voi
         );
       }
     }
+    for (const time of [relax! + approach / 2, approach / 2, ready!, relax!])
+      read(time, [], undefined, posture);
+    TestValidator.equals("the same fit serves shuffled playback", fits, 1);
     checkRole(motion);
   }
 

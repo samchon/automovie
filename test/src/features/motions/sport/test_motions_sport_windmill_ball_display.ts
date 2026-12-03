@@ -31,7 +31,8 @@ import { vclose } from "../../internal/vclose";
  * Scenarios:
  *
  * 1. The wrist passes in front of, above and behind the shoulder in order.
- *    It then advances below the throwing hip through release.
+ *    It then advances below the throwing hip through release on the arm's
+ *    forward reach.
  * 2. The lead ankle stays at its advanced plant while the drive foot drags
  *    forward. The film carries the ball at its grip until launch and flies
  *    it through the intended world point after release.
@@ -93,10 +94,14 @@ export async function test_motions_sport_windmill_ball_display(): Promise<void> 
     apex[hand]!.worldPosition.y > apex[shoulder]!.worldPosition.y &&
     planted[hand]!.worldPosition.z < planted[shoulder]!.worldPosition.z);
   const wrist: IAutoMovieVector3 = delivered[hand]!.worldPosition;
+  const before: IAutoMovieResolvedBones = bones(release - 1 / 24);
+  const after: IAutoMovieResolvedBones = bones(release + 1 / 24);
   TestValidator.predicate("the wrist advances below the hip through launch",
     wrist.y < delivered[hip]!.worldPosition.y &&
-    bones(release - 1 / 24)[hand]!.worldPosition.z < wrist.z &&
-    bones(release + 1 / 24)[hand]!.worldPosition.z > wrist.z);
+    before[hand]!.worldPosition.z < wrist.z &&
+    wrist.z < after[hand]!.worldPosition.z &&
+    wristForward(before) < wristForward(delivered) &&
+    wristForward(delivered) < wristForward(after));
 
   const opening: IAutoMovieResolvedBones = bones(0);
   const leadAtEntry: IAutoMovieVector3 = opening[lead]!.worldPosition;
@@ -112,11 +117,18 @@ export async function test_motions_sport_windmill_ball_display(): Promise<void> 
     vclose(gripAt(0), gripAt(release), AutoMovieEngineFilmTolerance.SITE));
 
   const launch: IAutoMovieVector3 = centre(release);
-  const arrival: number = release + (target.z - launch.z) / flight.published.velocity.z;
+  const { origin, velocity } = flight.projectile;
+  TestValidator.predicate("the flight starts at the displayed ball centre",
+    vclose(origin, launch, AutoMovieEngineFilmTolerance.RIGID));
+  const arrival: number = release + (target.z - origin.z) / velocity.z;
   TestValidator.predicate("the ball passes through the shallow world aim",
     release < arrival && arrival < Math.min(take.end, flight.end) &&
     vclose(centre(arrival), target, AutoMovieEngineFilmTolerance.SITE));
   assertTakeClean("the staged softball windmill", take);
+
+  function wristForward(pose: IAutoMovieResolvedBones): number {
+    return pose[hand]!.worldPosition.z - pose[shoulder]!.worldPosition.z;
+  }
 
   function centre(time: number): IAutoMovieVector3 {
     const frame: IAutoMovieRigidTransform = show(time);

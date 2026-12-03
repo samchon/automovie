@@ -24,6 +24,8 @@ import { vclose } from "../../internal/vclose";
  *    through the same time and zero additional work for the prepared reads.
  * 3. Sweep the coast to a fixed boundary across the same two joins. The
  *    search and subsequent playback together integrate each chunk once.
+ * 4. Rebound at that boundary and retain the outgoing drag over the same
+ *    duration. Its playback reads each retained chunk without reintegrating.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Pins the drag reader's finite preparation, chunk joins, repeated reads and isolation between launches.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public reader with a gravity component getter that observes derivative evaluations without replacing any engine method.
@@ -144,6 +146,40 @@ export function test_engine_physics_prepared_drag_flight(): void {
   TestValidator.predicate(
     "playback integrates no more chunks",
     reads === afterSweep,
+  );
+
+  const segment = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
+    contact.projectile,
+    { kind: "bounce", restitution: 0.5, friction: 0 },
+  )(contact.hit);
+  const reboundAt = AutoMovieEnginePhysicalProjectile.prepareContinued(
+    segment,
+    contact.hit.time + through,
+  );
+  const preparedReboundReads: number = reads;
+  const wall: number = 2 + Math.log1p(0.012 * 9 * through) / 0.012;
+  const outgoingSpeed: number = 4.5 / (1 + 0.012 * 9 * through);
+  for (const elapsed of [through, 0, chunk, 2 * chunk, through]) {
+    const state: IAutoMovieProjectileState = reboundAt(
+      contact.hit.time + elapsed,
+    );
+    TestValidator.predicate(
+      `prepared rebound follows the analytic coast at ${elapsed} s`,
+      nclose(
+        state.position.x,
+        wall - Math.log1p(0.012 * outgoingSpeed * elapsed) / 0.012,
+        1e-6,
+      ) &&
+        nclose(
+          state.velocity.x,
+          -outgoingSpeed / (1 + 0.012 * outgoingSpeed * elapsed),
+          1e-6,
+        ),
+    );
+  }
+  TestValidator.predicate(
+    "sampling the outgoing leg integrates no more chunks",
+    reads === preparedReboundReads,
   );
 }
 

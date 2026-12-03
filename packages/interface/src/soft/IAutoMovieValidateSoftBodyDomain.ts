@@ -1,4 +1,5 @@
 import type { IAutoMovieSoftBodyDomain } from "./IAutoMovieSoftBodyDomain";
+import type { IAutoMovieIndexedSoftCloth } from "./IAutoMovieIndexedSoftCloth";
 
 /** Typed cloth or cord domain submitted for numerical and reference admission. */
 export namespace IAutoMovieValidateSoftBodyDomain {
@@ -9,7 +10,8 @@ export namespace IAutoMovieValidateSoftBodyDomain {
    * tethers and skin (unanchored unique particles, one to four distinct bone
    * weights summing to 1, a back stop only on a fully skinned lattice
    * triangle). Right/down structural rest edges must have nonzero computed
-   * length. The validator also rejects rest particles strictly embedded in
+   * length. Indexed edges need compatible oriented incidence, and the rest
+   * triangles need nonzero area. The validator also rejects particles embedded in
    * static colliders; actor-local body capsules are deferred until primary
    * motion resolves their world endpoints.
    *
@@ -30,6 +32,6 @@ export namespace IAutoMovieValidateSoftBodyDomain {
      * Structurally present world-space cloth/cord definition to inspect;
      * semantic failures become violations without changing authored values.
      */
-    domain: IAutoMovieSoftBodyDomain;
+    domain: IAutoMovieSoftBodyDomain | IAutoMovieIndexedSoftCloth;
   }
 }

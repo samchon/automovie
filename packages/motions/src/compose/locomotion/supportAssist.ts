@@ -26,7 +26,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
 import { prepareSupportKeyPreferred } from "./supportKey";
 import { prepareSupportContactOnFloors } from "./supportContact";
 import { prepareMotionMeetingPlace } from "../internal/motionMeetingPlace";
-import { GET_UP_POSES_POSES, GET_UP_POSES_SECONDS } from "../floor/getUpPoses";
+import { getUpPoses } from "../floor/getUpPoses";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";
 
@@ -132,7 +132,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
         entry,
         {
           contacts: [{ part: "seat", kind: "bear" }],
-          prefer: GET_UP_POSES_POSES.sit,
+          prefer: getUpPoses.POSES.sit,
         },
       )(entry, (): IAutoMovieVector3 => seat);
 
@@ -202,7 +202,7 @@ function prepareSquat(
         { part: "leftFoot", kind: "bear" },
         { part: "rightFoot", kind: "bear" },
       ],
-      prefer: GET_UP_POSES_POSES.squat,
+      prefer: getUpPoses.POSES.squat,
     });
   return (from: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
     const [left, right]: IAutoMovieVector3[] = floor(from);
@@ -278,5 +278,5 @@ type Phase = "take" | "seat" | "lift";
  * Returns: A stance's share in seconds.
  */
 export function supportAssistStep(): number {
-  return GET_UP_POSES_SECONDS / (SUPPORT_ASSIST_CONTACTS.length + 1);
+  return getUpPoses.SECONDS / (SUPPORT_ASSIST_CONTACTS.length + 1);
 }

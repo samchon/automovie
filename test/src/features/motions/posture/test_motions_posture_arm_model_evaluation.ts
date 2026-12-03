@@ -272,13 +272,21 @@ function readMaterialAfterRemoteKnot(
     },
   });
   const witnessSeconds: number[] = [];
+  let witnessTipReads: number = 0;
   const context: HumanArmTrajectoryModel.IContext = {
     ...fixture.context([setup], [times.map(frame)], times, false),
     material: {
       parts: [shape.part],
       frame(_: number, t: number): IAutoMovieMotionHumanArmGeometry.IFrame {
         witnessSeconds.push(t);
-        return frame(t);
+        const actual: IAutoMovieMotionHumanArmGeometry.IFrame = frame(t);
+        return {
+          ...actual,
+          get tip(): IAutoMovieVector3 {
+            ++witnessTipReads;
+            return actual.tip;
+          },
+        };
       },
     },
   };
@@ -332,5 +340,10 @@ function readMaterialAfterRemoteKnot(
     "retaining the first interior edge still recomputes its material",
     kept.swept[0]![1]!.length,
     fresh.swept[0]![1]!.length,
+  );
+  TestValidator.equals(
+    "material witnesses leave the unrelated axis tip unread",
+    witnessTipReads,
+    0,
   );
 }

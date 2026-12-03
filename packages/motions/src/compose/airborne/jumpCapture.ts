@@ -11,7 +11,7 @@ import type {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareJumpFlightSolve, type IJumpFlightFlight } from "./jumpFlight";
-import type { IJumpLandingLanding } from "./jumpLanding";
+import type { jumpLanding } from "./jumpLanding";
 import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpStateState } from "./jumpState";
 
@@ -74,7 +74,7 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     (comL.x - comT.x) * Math.sin((landingHeading * Math.PI) / 180) +
       (comL.z - comT.z) * Math.cos((landingHeading * Math.PI) / 180),
   );
-  const caught: IJumpLandingLanding = landing(
+  const caught: jumpLanding.IJumpLandingLanding = landing(
     ahead / (flight.T + 1 / omega) / omega,
   );
   const caughtEnds: IJumpEndpointsEnds = endpoints(caught.touched);
@@ -128,7 +128,7 @@ export interface IJumpCaptureScope {
    * The landing's places, by how far behind the footprints' middle the root
    * touches down, metres.
    */
-  landing: (back: number) => IJumpLandingLanding;
+  landing: (back: number) => jumpLanding.IJumpLandingLanding;
 
   /*
    * The endpoints' reader, at the unlowered touchdown root.
@@ -158,7 +158,7 @@ export interface IJumpCaptureCapture {
   /*
    * The caught landing.
    */
-  caught: IJumpLandingLanding;
+  caught: jumpLanding.IJumpLandingLanding;
 
   /*
    * The endpoints to the caught landing.

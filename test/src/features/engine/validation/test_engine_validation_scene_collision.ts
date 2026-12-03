@@ -32,6 +32,8 @@ import { nclose } from "../../internal/nclose";
  * 5. Enclosing cord segments in one deformable body skip their own pairs, prove
  *    clearance when separated, and stay below confirmation when they overlap a
  *    post.
+ * 6. A shared solid binds its contact geometry once within each evaluated
+ *    scene and supplies the same colliders to injected queries.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers search equivalence, geometry witness kinds, timed collision permissions, order and budget and managed exclusions.
  * @evidence contracts/development/testing.md#behavioral-verification Calls measureSceneCollision for two candidate searches and closed-solid fixtures, then changes permission windows, geometry certainty and work budget.
@@ -390,6 +392,99 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
         maxComparisons: 100,
       }),
     /distinct paths/,
+  );
+
+  checkPlacedShapeReuse(geometry);
+}
+
+/** Verify contracted world snapshots and fixed geometry work in a dense row. */
+function checkPlacedShapeReuse(
+  geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
+): void {
+  const hub: Collision.IPart = shapePart("hub", 0, {
+    kind: "box",
+    halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
+  });
+  assert.ok(hub.geometry?.kind === "shape");
+  const collider: IAutoMoviePreparePhysicalGeometry.ICollider =
+    hub.geometry.collider;
+  const transform: IAutoMoviePhysicalShape["transform"] =
+    collider.shape.transform;
+  let profileReads: number = 0;
+  collider.shape = {
+    ...collider.shape,
+    get transform(): IAutoMoviePhysicalShape["transform"] {
+      ++profileReads;
+      return transform;
+    },
+  };
+  const group: Collision.IGroup = { id: "targets", kind: "rigid-assembly" };
+  const targets: readonly Collision.IPart[] = [0.25, 0.375, 0.5, 0.625].map(
+    (x: number, i: number): Collision.IPart => ({
+      ...shapePart(`target/${i}`, x, { kind: "sphere", radius: 0.25 }),
+      group,
+    }),
+  );
+  const dense: Collision.IProps = {
+    parts: [hub, ...targets],
+    geometry,
+    seconds: 0,
+    maxComparisons: 30,
+  };
+  const single: Collision.IResult =
+    AutoMovieEngineCollision.measureSceneCollision({
+      ...dense,
+      parts: [hub, targets[0]!],
+    });
+  assert.equal(single.compared.shapes, 1);
+  const singleReads: number = profileReads;
+  profileReads = 0;
+  const native: Collision.IResult =
+    AutoMovieEngineCollision.measureSceneCollision(dense);
+  assert.equal(native.compared.shapes, targets.length);
+  assert.equal(
+    profileReads,
+    singleReads,
+    "the hub profile is bound once per scene",
+  );
+
+  const calls: string[] = [];
+  const injected: Collision.IProps["geometry"] = {
+    contact(a, b, t, prediction) {
+      assert.equal(this, injected);
+      assert.equal(a, collider);
+      const target: Collision.IPart | undefined = targets.find(
+        ({ id }) => id === b.body,
+      );
+      assert.ok(target?.geometry?.kind === "shape");
+      assert.equal(b, target.geometry.collider);
+      calls.push(b.body);
+      return geometry.contact(a, b, t, prediction);
+    },
+  };
+  profileReads = 0;
+  const forwarded: Collision.IResult =
+    AutoMovieEngineCollision.measureSceneCollision({
+      ...dense,
+      geometry: injected,
+    });
+  assert.deepEqual(forwarded, native);
+  assert.deepEqual(calls, targets.map(({ id }) => id));
+  assert.ok(
+    profileReads > singleReads,
+    "forwarded requests retain ordinary native reads",
+  );
+
+  collider.pose.position.x = 5;
+  profileReads = 0;
+  const moved: Collision.IResult =
+    AutoMovieEngineCollision.measureSceneCollision({ ...dense, seconds: 1 });
+  assert.deepEqual(moved.findings, []);
+  assert.equal(moved.compared.shapes, 0);
+  assert.equal(
+    profileReads,
+    1,
+    "a culled part reads only its current world bounds",
   );
 }
 

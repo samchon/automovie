@@ -15,7 +15,6 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanWardrobe,
 } from "@automovie/motions";
@@ -139,15 +138,13 @@ export async function test_motions_dressing_wardrobe_template_plan_thread(): Pro
     posture: held, base: sit.ends, props: [shoe], holds: { left: shoe.subject },
     supports: sit.contacts.filter(({ end }) => end === 1),
   };
-  const measured = AutoMovieMotionHumanReach.measureThread(
-    motionActionContext(body, {}, options),
-    { limb: "rightLeg", garment: shoe.subject, opening: "opening" },
-  );
+  // Keep the admitted authored clock separate from the natural-clock fit.
+  // The Reach footwear case measures the same geometry and verifies its path.
   const params: AutoMovieMotionHumanWardrobe.IThread = {
     kind: "footwearOn", prop: shoe.subject, side: "right",
-    approach: 1.2 * measured.opening,
-    passage: 1.4 * (measured.clear - measured.opening),
-    recover: measured.end - measured.clear,
+    approach: 2.1552,
+    passage: 0.7056,
+    recover: 1.34,
   };
   const clear: number = params.approach + params.passage;
   const seated = motionActionContext(body, params, options);

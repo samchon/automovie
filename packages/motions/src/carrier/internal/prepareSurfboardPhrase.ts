@@ -25,7 +25,7 @@ import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSurfboardPhraseData } from "./PrepareSurfboardPhraseData";
 import { prepareSurfboardPosture } from "./prepareSurfboardPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * Mount a staged surfboard, paddle and transfer from the palms to the feet.
@@ -120,7 +120,7 @@ export function prepareSurfboardPhrase(
     yaw: 180,
     pitch: PrepareSurfboardPhraseData.PRONE_PITCH,
     roll: 0,
-    joints: LIE_DOWN_POSES_POSES.prone.joints,
+    joints: lieDownPoses.POSES.prone.joints,
     limbs: {},
   };
   const proneBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(

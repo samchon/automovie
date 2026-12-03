@@ -57,6 +57,7 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
+import { equilibrateQuadraticCoefficients } from "./internal/equilibrateQuadraticCoefficients";
 import { MotionKeyFraction } from "./internal/MotionKeyFraction";
 import { pointSegmentParameter } from "./internal/pointSegmentParameter";
 import { prepareDenseSolver } from "./internal/prepareDenseSolver";
@@ -72,6 +73,9 @@ import { prepareSplitSwingTwist } from "./internal/prepareSplitSwingTwist";
 import { prepareSwingTwistProjection } from "./internal/prepareSwingTwistProjection";
 import { closestSegmentDistanceSquared } from "./internal/closestSegmentDistanceSquared";
 import { srgbHexChannel } from "./internal/srgbHexChannel";
+
+type QuadraticData = equilibrateQuadraticCoefficients.IQuadraticData;
+type QuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
 
 /** Public operations for Auto Movie Engine Math. */
 export namespace AutoMovieEngineMath {
@@ -2024,80 +2028,7 @@ export namespace AutoMovieEngineMath {
   export function equilibrateQuadraticProgram(
     program: QuadraticData,
   ): QuadraticData {
-    const data: QuadraticData = {
-      ...program,
-      edges: program.edges?.map((edge) => ({ ...edge })),
-      p: program.p.slice(),
-      q: program.q.slice(),
-      b: program.b.slice(),
-      values: program.values.slice(),
-      d: program.d.slice(),
-      e: program.e.slice(),
-    };
-    const dn: Float64Array = new Float64Array(data.n);
-    const en: Float64Array = new Float64Array(data.m);
-    for (let pass: number = 0; pass < 10; pass++) {
-      dn.set(data.p);
-      for (const edge of data.edges ?? []) {
-        dn[edge.column] = Math.max(dn[edge.column]!, Math.abs(edge.value));
-        dn[edge.row] = Math.max(dn[edge.row]!, Math.abs(edge.value));
-      }
-      en.fill(0);
-      for (let column: number = 0; column < data.n; column++)
-        for (
-          let at: number = data.columns[column]!;
-          at < data.columns[column + 1]!;
-          at++
-        ) {
-          const value: number = Math.abs(data.values[at]!);
-          dn[column] = Math.max(dn[column]!, value);
-          en[data.rows[at]!] = Math.max(en[data.rows[at]!]!, value);
-        }
-      for (let column: number = 0; column < data.n; column++)
-        dn[column] = Math.max(
-          1e-4 / data.d[column]!,
-          Math.min(1e4 / data.d[column]!, 1 / Math.sqrt(dn[column] || 1)),
-        );
-      for (let row: number = 0; row < data.m; row++)
-        en[row] = Math.max(
-          1e-4 / data.e[row]!,
-          Math.min(1e4 / data.e[row]!, 1 / Math.sqrt(en[row] || 1)),
-        );
-      for (const edge of data.edges ?? [])
-        edge.value *= dn[edge.row]! * dn[edge.column]!;
-      let mean: number = 0;
-      let normq: number = 0;
-      for (let column: number = 0; column < data.n; column++) {
-        data.d[column] *= dn[column]!;
-        data.p[column] *= dn[column]! * dn[column]!;
-        data.q[column] *= dn[column]!;
-        mean += data.p[column]! / data.n;
-        normq = Math.max(normq, Math.abs(data.q[column]!));
-        for (
-          let at: number = data.columns[column]!;
-          at < data.columns[column + 1]!;
-          at++
-        )
-          data.values[at] *= dn[column]! * en[data.rows[at]!]!;
-      }
-      for (let row: number = 0; row < data.m; row++) {
-        data.e[row] *= en[row]!;
-        data.b[row] *= en[row]!;
-      }
-      if (mean !== 0 && normq !== 0) {
-        const scale: number = Math.max(
-          1e-4 / data.c,
-          Math.min(1e4 / data.c, 1 / Math.max(mean, normq)),
-        );
-        data.c *= scale;
-        for (const edge of data.edges ?? []) edge.value *= scale;
-        for (let column: number = 0; column < data.n; column++) {
-          data.p[column] *= scale;
-          data.q[column] *= scale;
-        }
-      }
-    }
-    return data;
+    return equilibrateQuadraticCoefficients(program);
   }
 
   /**
@@ -4130,6 +4061,28 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
+   * Prepare a strict separation test for two closed segments.
+   *
+   * Supply finite endpoints in one metre coordinate frame. The closest-pair
+   * solve and failure contract are those of {@link segmentSegmentDistance}.
+   * Ordinary gaps clear of the rounding boundary use squared separation.
+   * Boundary and extreme cases retain the metre-norm comparison.
+   *
+   * @param radius The exclusive separation limit in metres.
+   * @returns A predicate accepting both segments' endpoints in order.
+   */
+  export function prepareSegmentSegmentDistanceBelow(
+    radius: number,
+  ): (
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    c: IAutoMovieVector3,
+    d: IAutoMovieVector3,
+  ) => boolean {
+    return closestSegmentDistanceSquared.prepareBelow(radius);
+  }
+
+  /**
    * Prepare a squared distance reader for one closed segment.
    *
    * Supply finite endpoints and query points in the same metre coordinate
@@ -4466,6 +4419,15 @@ export namespace AutoMovieEngineMath {
    * inputs. Caller-specific physical acceptance and subsequent transformations
    * remain independent obligations.
    *
+   * @param data The equilibrated conic program.
+   * @param workspace Storage for one primal, slack and dual iterate.
+   * @param originalCount The number of unexpanded constraint rows.
+   * @param factor Numeric factorization for the program's changing cone diagonal.
+   * @param initialSolve Optional factor for the same program with a zero
+   * diagonal on equality rows and one on nonnegative rows. Null records a
+   * failed factorization.
+   * @returns The termination status, certificates, and resulting iterate.
+   *
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/solver.rs}
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/variables.rs}
    * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
@@ -4476,6 +4438,7 @@ export namespace AutoMovieEngineMath {
     workspace: Float64Array,
     originalCount: number,
     factor = AutoMovieEngineMath.createQuadraticFactor(data),
+    initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
   ): IAutoMovieSolveQuadraticKernel.IResult {
     const state: IAutoMovieQuadraticState = {
       x: workspace.subarray(0, data.n),
@@ -4491,7 +4454,9 @@ export namespace AutoMovieEngineMath {
     for (let column: number = 0; column < data.n; column++)
       constantRhs[column] = -data.q[column]!;
     constantRhs.set(data.b, data.n);
-    const initial: Float64Array | undefined = factor.update(h)?.(constantRhs);
+    const initialize: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]> =
+      initialSolve === undefined ? factor.update(h) : initialSolve;
+    const initial: Float64Array | undefined = initialize?.(constantRhs);
     if (initial === undefined)
       return {
         status: 9,
@@ -4503,6 +4468,9 @@ export namespace AutoMovieEngineMath {
         primal: new Array<number>(data.n).fill(NaN),
         dual: new Array<number>(originalCount).fill(NaN),
       };
+    // The zero cone has a fixed zero diagonal. Its factor and the constant
+    // Newton right-hand side are the same as at initialization.
+    const equalitiesOnly: boolean = data.equalities === data.m;
     let status: number = 0;
     state.x.set(initial.subarray(0, data.n));
     state.z.set(initial.subarray(data.n));
@@ -4551,8 +4519,10 @@ export namespace AutoMovieEngineMath {
       iterations++;
       const solve:
         | ((rhs: Float64Array) => Float64Array | undefined)
-        | null = factor.update(h);
-      const constant: Float64Array | undefined = solve?.(constantRhs);
+        | null = equalitiesOnly ? initialize : factor.update(h);
+      const constant: Float64Array | undefined = equalitiesOnly
+        ? initial
+        : solve?.(constantRhs);
       if (solve === null || constant === undefined) {
         status = 9;
         break;
@@ -4726,61 +4696,85 @@ export namespace AutoMovieEngineMath {
       AutoMovieEngineMath.solveQuadraticKernel(
         AutoMovieEngineMath.assembleQuadraticProgram(input),
       );
-    let maximumViolation: number = 0;
-    const gradient: Float64Array = new Float64Array(2 * input.linear.length);
-    for (let at: number = 0; at < input.linear.length; at++) {
-      gradient[2 * at] = input.linear[at]!;
-      AutoMovieEngineMath.addQuadraticProduct(
-        gradient,
-        at,
-        input.diagonal[at]!,
-        result.primal[at]!,
+    return measureQuadraticProgramResult(input, result);
+  }
+
+  /**
+   * Prepare a diagonal quadratic objective and finite equality rows for
+   * repeated solves with different right-hand sides. Preparation owns a
+   * snapshot of the coefficients, their Ruiz scales and the zero-cone KKT
+   * factor. Each solve starts from the new right-hand side and reports the same
+   * status, iterate and original-coordinate diagnostics as the one-shot solve.
+   *
+   * @param input The fixed objective and row coefficients. Both endpoints of
+   *   each row must be the same finite value.
+   * @returns A solver accepting one new finite value below the magnitude
+   *   sentinel for each original row, in its original order.
+   * @throws Error if the program is inadmissible, a row is an interval, or a
+   *   right-hand side has the wrong length or an unrepresentable value.
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/data_updating.rs#L150-L162} for the fixed-coefficient right-hand side update.
+   * @see {@link https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/core/cones/zerocone.rs} for the fixed zero-cone diagonal.
+   */
+  export function prepareEqualityQuadraticProgram(
+    input: IAutoMovieSolveQuadraticProgram.IInput,
+  ): (bounds: readonly number[]) => IAutoMovieSolveQuadraticProgram.IResult {
+    const conic: IAutoMovieQuadraticConicProgram =
+      AutoMovieEngineMath.createQuadraticConicProgram(
+        AutoMovieEngineMath.assembleQuadraticProgram(input),
       );
-    }
-    const value: Float64Array = new Float64Array(2);
-    const violations: Float64Array = new Float64Array(4);
-    for (let i: number = 0; i < input.rows.length; i++) {
-      const row: IAutoMovieQuadraticRow = input.rows[i]!;
-      value.fill(0);
-      for (let j: number = 0; j < row.indices.length; j++) {
-        const id: number = row.indices[j]!;
-        AutoMovieEngineMath.addQuadraticProduct(
-          value,
-          0,
-          row.weights[j]!,
-          result.primal[id]!,
+    if (conic.equalities !== input.rows.length)
+      throw new Error(
+        "Prepared quadratic program requires finite equality rows.",
+      );
+    const original: IAutoMovieSolveQuadraticProgram.IInput = {
+      diagonal: input.diagonal.slice(),
+      linear: input.linear.slice(),
+      rows: input.rows.map((row: IAutoMovieQuadraticRow) => ({
+        ...row,
+        indices: row.indices.slice(),
+        weights: row.weights.slice(),
+      })),
+    };
+    const rowScales: Float64Array[] = [];
+    const scaled: QuadraticData = equilibrateQuadraticCoefficients(
+      conic,
+      rowScales,
+    );
+    const factor: IAutoMovieCreateQuadraticFactor.IResult =
+      AutoMovieEngineMath.createQuadraticFactor(scaled);
+    const initialize: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]> =
+      factor.update(new Float64Array(scaled.m));
+    return (
+      bounds: readonly number[],
+    ): IAutoMovieSolveQuadraticProgram.IResult => {
+      if (bounds.length !== scaled.m)
+        throw new Error("Quadratic vector dimensions must agree.");
+      const endpoints: number[] = new Array<number>(scaled.m);
+      const b: Float64Array = new Float64Array(scaled.m);
+      let normb: number = 0;
+      for (let row: number = 0; row < scaled.m; row++) {
+        const value: number = bounds[row]!;
+        if (!(Math.abs(value) < AutoMovieEngineQuadraticInfinity))
+          throw new Error("Quadratic coefficients must be smaller than 1e30.");
+        endpoints[row] = value;
+        b[row] = value;
+        normb = Math.max(normb, Math.abs(value));
+      }
+      // Keep every multiplication in the original Ruiz order.
+      for (const pass of rowScales)
+        for (let row: number = 0; row < b.length; row++) b[row] *= pass[row]!;
+      const result: IAutoMovieSolveQuadraticKernel.IResult =
+        AutoMovieEngineMath.solveQuadraticInterior(
+          { ...scaled, b, normb },
+          AutoMovieEngineMath.createQuadraticMemory(
+            8 * (scaled.n + 2 * scaled.m),
+          ).heap.floats,
+          scaled.m,
+          factor,
+          initialize,
         );
-        AutoMovieEngineMath.addQuadraticProduct(
-          gradient,
-          id,
-          row.weights[j]!,
-          result.dual[i]!,
-        );
-      }
-      violations.fill(0);
-      if (row.lower !== null) {
-        violations[0] = row.lower;
-        AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[0]!, 1);
-        AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[1]!, 1);
-      }
-      if (row.upper !== null) {
-        violations[2] = -row.upper;
-        AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[0]!, 1);
-        AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[1]!, 1);
-      }
-      maximumViolation = Math.max(
-        maximumViolation,
-        violations[0]! + violations[1]!,
-        violations[2]! + violations[3]!,
-      );
-    }
-    let stationarityResidual: number = 0;
-    for (let at: number = 0; at < input.linear.length; at++)
-      stationarityResidual = Math.max(
-        stationarityResidual,
-        Math.abs(gradient[2 * at]! + gradient[2 * at + 1]!),
-      );
-    return { ...result, maximumViolation, stationarityResidual };
+      return measureQuadraticProgramResult(original, result, endpoints);
+    };
   }
 
   /**
@@ -5705,6 +5699,74 @@ function admitQuadraticScalar(value: number): number {
   if (Math.abs(value) >= AutoMovieEngineQuadraticInfinity)
     throw new Error("Quadratic coefficients must be smaller than 1e30.");
   return value;
+}
+
+/*
+ * Measure the returned iterate against the unscaled objective and rows. A
+ * prepared equality solve supplies the live endpoints of those same rows.
+ */
+function measureQuadraticProgramResult(
+  input: IAutoMovieSolveQuadraticProgram.IInput,
+  result: IAutoMovieSolveQuadraticKernel.IResult,
+  endpoints?: readonly number[],
+): IAutoMovieSolveQuadraticProgram.IResult {
+  let maximumViolation: number = 0;
+  const gradient: Float64Array = new Float64Array(2 * input.linear.length);
+  for (let at: number = 0; at < input.linear.length; at++) {
+    gradient[2 * at] = input.linear[at]!;
+    AutoMovieEngineMath.addQuadraticProduct(
+      gradient,
+      at,
+      input.diagonal[at]!,
+      result.primal[at]!,
+    );
+  }
+  const value: Float64Array = new Float64Array(2);
+  const violations: Float64Array = new Float64Array(4);
+  for (let i: number = 0; i < input.rows.length; i++) {
+    const row: IAutoMovieQuadraticRow = input.rows[i]!;
+    value.fill(0);
+    for (let j: number = 0; j < row.indices.length; j++) {
+      const id: number = row.indices[j]!;
+      AutoMovieEngineMath.addQuadraticProduct(
+        value,
+        0,
+        row.weights[j]!,
+        result.primal[id]!,
+      );
+      AutoMovieEngineMath.addQuadraticProduct(
+        gradient,
+        id,
+        row.weights[j]!,
+        result.dual[i]!,
+      );
+    }
+    violations.fill(0);
+    const lower: number | null = endpoints?.[i] ?? row.lower;
+    const upper: number | null = endpoints?.[i] ?? row.upper;
+    if (lower !== null) {
+      violations[0] = lower;
+      AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[0]!, 1);
+      AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[1]!, 1);
+    }
+    if (upper !== null) {
+      violations[2] = -upper;
+      AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[0]!, 1);
+      AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[1]!, 1);
+    }
+    maximumViolation = Math.max(
+      maximumViolation,
+      violations[0]! + violations[1]!,
+      violations[2]! + violations[3]!,
+    );
+  }
+  let stationarityResidual: number = 0;
+  for (let at: number = 0; at < input.linear.length; at++)
+    stationarityResidual = Math.max(
+      stationarityResidual,
+      Math.abs(gradient[2 * at]! + gradient[2 * at + 1]!),
+    );
+  return { ...result, maximumViolation, stationarityResidual };
 }
 
 /*
@@ -6688,16 +6750,6 @@ function axisLabel(coordinate: number): string {
   return Math.abs(rounded) <= Number.MAX_SAFE_INTEGER
     ? String(rounded || 0)
     : `=${coordinate}`;
-}
-
-interface QuadraticEdge {
-  row: number;
-  column: number;
-  value: number;
-}
-
-interface QuadraticData extends IAutoMovieQuadraticConicProgram {
-  edges?: readonly QuadraticEdge[];
 }
 
 function multiplyHessian(data: QuadraticData, x: Float64Array): Float64Array {

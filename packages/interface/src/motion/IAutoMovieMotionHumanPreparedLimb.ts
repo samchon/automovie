@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
@@ -31,6 +32,12 @@ export interface IAutoMovieMotionHumanPreparedLimb
 
   /** The wrist's or ankle's place, metres, width 3. */
   position: IAutoMovieMotionHumanPreparedCurve;
+
+  /**
+   * A fixed point in the wrist or ankle frame that `position` places, in
+   * metres. Omission places the wrist or ankle origin.
+   */
+  pivot?: IAutoMovieVector3;
 
   /** The hand's or foot's rotation, width 4. */
   rotation: IAutoMovieMotionHumanPreparedCurve;

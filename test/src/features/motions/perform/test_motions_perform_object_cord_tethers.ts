@@ -44,7 +44,9 @@ export function test_motions_perform_object_cord_tethers(): void {
       friction: 0,
     },
   );
-  const domain: IAutoMovieSoftBodyDomain = prop.soft!;
+  const domain = prop.soft;
+  if (domain === undefined || !("lattice" in domain))
+    throw new Error("a model cord must declare a lattice");
   TestValidator.equals(
     "the cord declares rest-length tethers",
     domain.tethers,

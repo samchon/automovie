@@ -4,13 +4,13 @@ import {
   AutoMovieEngineMotionWarp,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
+  AutoMovieEngineTransform,
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -38,8 +38,6 @@ import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
 import { prepareFitHumanLimb } from "../posture/internal/fitHumanLimb";
-import { prepareFrameHumanBone } from "../compose/prepared/frameHumanBone";
-import { preparePlaceHumanBeneath } from "../compose/prepared/placeHumanBeneath";
 import { HUMAN_POSTURE_LIMBS } from "../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
@@ -49,6 +47,7 @@ import { HumanHand } from "../posture/internal/HumanHand";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
+import { prepareHumanSeededKnots } from "../posture/internal/prepareHumanSeededKnots";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
@@ -127,8 +126,17 @@ export namespace AutoMovieMotionHumanWarp {
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     const rate: number = mask?.rotationRate ?? 1;
-    const beneath: (t: number) => IAutoMovieMotionHumanPosture =
-      prepareHumanBeneath(context);
+    const readBeneath: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(context, end);
+    let recent:
+      | { time: number; posture: IAutoMovieMotionHumanPosture }
+      | undefined;
+    function beneath(time: number): IAutoMovieMotionHumanPosture {
+      if (recent?.time === time) return recent.posture;
+      const posture: IAutoMovieMotionHumanPosture = readBeneath(time);
+      recent = { time, posture };
+      return posture;
+    }
     const placed: IRootReader = prepareRootAt(context, end, beneath);
     function path(t: number): IAutoMovieVector3 {
       return placed.at(t).position;
@@ -149,6 +157,7 @@ export namespace AutoMovieMotionHumanWarp {
       context,
       props.target,
     )(beneath).at;
+    const targetAtLanding: IAutoMovieRigidTransform = target(landTime);
     const displacement: ReturnType<
       typeof AutoMovieEngineMotionWarp.prepareDisplacement
     > = AutoMovieEngineMotionWarp.prepareDisplacement(mask, pivoted);
@@ -169,7 +178,7 @@ export namespace AutoMovieMotionHumanWarp {
     function carry(t: number): ICarry {
       const warp: IAutoMovieMotionWarp.IDisplacement = displacement(
         landing,
-        target(Math.min(t, landTime)),
+        t >= landTime ? targetAtLanding : target(t),
       );
       const root: IAutoMovieRigidTransform = placed.at(t);
       return {
@@ -181,11 +190,37 @@ export namespace AutoMovieMotionHumanWarp {
         ),
       };
     }
-    const times: readonly number[] = knotted(
+    const pinned: (limb: AutoMovieHumanLimb) => boolean = preparePinned(
+      context.beneath ?? [],
       start,
       end,
-      [landTime, ...placed.times(start)],
-      (t: number): readonly number[] => {
+    );
+    const held: readonly IHeldLimb[] = heldLimbs(context, start, end).filter(
+      ({ limb }: IHeldLimb): boolean => !pinned(limb),
+    );
+    const body = context.body;
+    const chains = held.map(({ limb }) => body.chains[limb]!.chain);
+    const demand =
+      held.length === 0
+        ? undefined
+        : body.poseResolution.prepareBones(
+            chains.flatMap(({ lower, effector }) => [lower, effector]),
+          );
+    const assemble =
+      demand === undefined ? undefined : prepareAssembleHumanPosture(body);
+    const { times, payloads } = prepareHumanSeededKnots<ICarriedSample>({
+      start,
+      end,
+      tolerance: {
+        kind: "absolute",
+        absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+      },
+      requiredTimes: [
+        landTime,
+        ...placed.times(start),
+        ...held.flatMap(({ start, end }) => [start, end]),
+      ],
+      evaluate(t) {
         const carried: ICarry = carry(t);
         const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           carried.root.position,
@@ -195,101 +230,85 @@ export namespace AutoMovieMotionHumanWarp {
           carried.turn,
           carried.root.rotation,
         );
-        return [
-          position.x,
-          position.y,
-          position.z,
-          rotation.x,
-          rotation.y,
-          rotation.z,
-          rotation.w,
-        ];
+        const pose: IAutoMoviePose | undefined = assemble?.(beneath(t)).pose;
+        return {
+          values: [
+            position.x,
+            position.y,
+            position.z,
+            rotation.x,
+            rotation.y,
+            rotation.z,
+            rotation.w,
+          ],
+          payload: {
+            carry: carried,
+            position,
+            rotation,
+            ...(pose === undefined
+              ? {}
+              : {
+                  placed: {
+                    pose: {
+                      ...pose,
+                      root: AutoMovieEngineTransform.of(position, rotation),
+                    },
+                    bones: demand!.map(pose),
+                  },
+                }),
+          },
+        };
       },
-    );
+    });
     const keys: readonly ICarriedKey[] = times.map(
       (time: number, i: number): ICarriedKey => ({
         type: i === times.length - 1 ? "stop" : "pass",
         time,
-        carry: carry(time),
+        ...payloads[i]!,
       }),
     );
-    const pinned: (limb: AutoMovieHumanLimb) => boolean = preparePinned(
-      context.beneath ?? [],
-      start,
-      end,
-    );
-    const limbs: IAutoMovieMotionHumanPreparedLimb[] = heldLimbs(
-      context,
-      start,
-      end,
-    )
-      .filter(
-        ({ limb }: IHeldLimb): boolean => !pinned(limb),
-      )
-      .map((held: IHeldLimb): IAutoMovieMotionHumanPreparedLimb => {
+    const limbs: IAutoMovieMotionHumanPreparedLimb[] = held.map(
+      (held: IHeldLimb, index: number): IAutoMovieMotionHumanPreparedLimb => {
         const inside: readonly ICarriedKey[] = keys.filter(
           ({ time }: ICarriedKey): boolean =>
             time >= held.start && time <= held.end,
         );
-        const side: AutoMovieHumanSide =
-          held.limb === "leftArm" || held.limb === "leftLeg" ? "left" : "right";
-        // An arm's elbow bends on its natural pole to the carried wrist; a
-        // leg's knee, and an elbow without a pole, as the body is entered,
-        // carried with it.
-        const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
-          held.limb === "leftArm" || held.limb === "rightArm"
-            ? prepareHumanNaturalBend(context, side)
-            : (): null => null;
-        const carried: readonly ICarriedLimb[] = inside.map(
-          ({ type, time, carry }: ICarriedKey, i: number): ICarriedLimb => {
-            const goal: IAutoMovieRigidTransform = held.read(time);
-            const point: IAutoMovieVector3 = carriedPoint(carry, goal.position);
-            return {
-              type: i === inside.length - 1 ? "stop" : type,
-              time,
-              carry,
-              point,
-              rotation: AutoMovieEngineQuaternion.multiply(
-                carry.turn,
-                goal.rotation,
-              ),
-              bend: natural(point),
-            };
-          },
-        );
-        const entered: IAutoMovieVector3 | null = carried.some(
-          ({ bend }: ICarriedLimb): boolean => bend === null,
-        )
-          ? goalAtEntry(context, held.limb, side).bend
-          : null;
+        const { lower, effector } = chains[index]!;
         return prepareHumanLimbTrack({
           start: Math.max(start, held.start),
           end: Math.min(end, held.end),
           body: context.body,
           limb: held.limb,
-          keys: carried.map(
-            ({
-              type,
-              time,
-              carry,
-              point,
-              rotation,
-              bend,
-            }: ICarriedLimb): IHumanLimbKey => ({
-              type,
-              time,
-              goal: {
-                point,
-                rotation,
-                bend: bend ?? carriedPoint(carry, entered!),
-              },
-              pose: context.entry.pose,
-            }),
+          keys: inside.map(
+            (
+              { type, time, carry, placed }: ICarriedKey,
+              i: number,
+            ): IHumanLimbKey => {
+              const { pose, bones } = placed!;
+              const joint: IAutoMovieResolvedBone =
+                bones[AutoMovieEngineBoneIndex[effector]]!;
+              const bend: IAutoMovieResolvedBone =
+                bones[AutoMovieEngineBoneIndex[lower]]!;
+              return {
+                type: i === inside.length - 1 ? "stop" : type,
+                time,
+                goal: {
+                  point: carriedPoint(carry, joint.worldPosition),
+                  rotation: AutoMovieEngineQuaternion.multiply(
+                    carry.turn,
+                    joint.worldRotation,
+                  ),
+                  bend: carriedPoint(carry, bend.worldPosition),
+                },
+                pose,
+              };
+            },
           ),
           command: "AutoMovieMotionHumanWarp.root",
           ...(context.work === undefined ? {} : { work: context.work }),
         });
-      });
+      },
+    );
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
@@ -299,28 +318,22 @@ export namespace AutoMovieMotionHumanWarp {
             ({
               type,
               time,
-              carry,
+              position,
             }: ICarriedKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
               type,
               time,
-              value: AutoMovieEngineVector3.add(
-                carry.root.position,
-                carry.shift,
-              ),
+              value: position,
             }),
           ),
           rotation: keys.map(
             ({
               type,
               time,
-              carry,
+              rotation,
             }: ICarriedKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
               type,
               time,
-              value: AutoMovieEngineQuaternion.multiply(
-                carry.turn,
-                carry.root.rotation,
-              ),
+              value: rotation,
             }),
           ),
         }),
@@ -676,24 +689,18 @@ interface ICarry {
   shift: IAutoMovieVector3;
 }
 
-/* A key of the carried body. */
-interface ICarriedKey {
-  type: "stop" | "pass";
-  time: number;
+/* The root and, when a limb rides it, the frames it stood on before moving. */
+interface ICarriedSample {
   carry: ICarry;
+  position: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  placed?: { pose: IAutoMoviePose; bones: IAutoMovieResolvedBones };
 }
 
-/*
- * A key of a carried limb: its wrist or ankle in the world, and the natural
- * pole's bend hint where there is one.
- */
-interface ICarriedLimb {
+/* A key of the carried body. */
+interface ICarriedKey extends ICarriedSample {
   type: "stop" | "pass";
   time: number;
-  carry: ICarry;
-  point: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  bend: IAutoMovieVector3 | null;
 }
 
 /*
@@ -753,9 +760,6 @@ interface IHeldLimb {
 
   /* Its last second. */
   end: number;
-
-  /* The wrist's or ankle's frame at a second. */
-  read: (t: number) => IAutoMovieRigidTransform;
 }
 
 /*
@@ -770,46 +774,29 @@ function heldLimbs(
   return (context.beneath ?? []).flatMap(
     ({ tracks }: IAutoMovieMotionHumanPreparedPart): IHeldLimb[] =>
       tracks.flatMap((track: IAutoMovieMotionHumanPreparedTrack): IHeldLimb[] =>
-        track.end <= start
+        track.end <= start || track.start >= end
           ? []
-          : track.type === "limb" && track.input === undefined
+          : track.type === "limb" &&
+              track.input === undefined &&
+              track.on === undefined
             ? [
                 {
                   limb: track.limb,
                   start: track.start,
                   end: track.end,
-                  read: prepareHeldRead(track),
                 },
               ]
             : track.type === "posture"
-              ? postureLimbs(context, track, start, end)
+              ? postureLimbs(track, start, end)
               : [],
       ),
   );
 }
 
 /*
- * A limb track's wrist or ankle frame by the second.
- */
-function prepareHeldRead(
-  track: IAutoMovieMotionHumanPreparedLimb,
-): (t: number) => IAutoMovieRigidTransform {
-  const position: (t: number) => IAutoMovieVector3 =
-    prepareReadPreparedVector(track.position);
-  const rotation: (t: number) => IAutoMovieQuaternion =
-    prepareReadPreparedRotation(track.rotation);
-  return (t: number): IAutoMovieRigidTransform => ({
-    position: position(t),
-    rotation: rotation(t),
-  });
-}
-
-/*
- * The limbs a posture beneath holds in the world past a window's start, each
- * where the parts beneath place its end.
+ * The limbs a posture beneath holds in the world past a window's start.
  */
 function postureLimbs(
-  context: IAutoMovieMotionHumanActionContext,
   track: IAutoMovieMotionHumanPreparedPosture,
   start: number,
   end: number,
@@ -817,25 +804,16 @@ function postureLimbs(
   const goals: IAutoMovieMotionHumanPosture["limbs"] = track.read(
     Math.max(start, track.start),
   ).limbs;
-  const place: ReturnType<typeof preparePlaceHumanBeneath> =
-    preparePlaceHumanBeneath(context);
   return HUMAN_POSTURE_LIMBS.filter(
     (limb: AutoMovieHumanLimb): boolean =>
       track.channels.includes(limb) &&
       goals[limb] !== undefined &&
       goals[limb].on === undefined,
-  ).map((limb: AutoMovieHumanLimb): IHeldLimb => {
-    const effector: AutoMovieHumanoidBone =
-      context.body.chains[limb]!.chain.effector;
-    const frame: ReturnType<typeof prepareFrameHumanBone> =
-      prepareFrameHumanBone(context.body, effector);
-    return {
-      limb,
-      start: track.start,
-      end: Math.min(end, track.end),
-      read: (t: number): IAutoMovieRigidTransform => frame(place(t)),
-    };
-  });
+  ).map((limb: AutoMovieHumanLimb): IHeldLimb => ({
+    limb,
+    start: track.start,
+    end: Math.min(end, track.end),
+  }));
 }
 
 /* The root's world frame by the second. */

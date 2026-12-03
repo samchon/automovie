@@ -21,6 +21,7 @@ export * from "./AutoMovieMotionHumanGroup";
 export * from "./AutoMovieMotionHumanGuard";
 export * from "./AutoMovieMotionHumanHand";
 export * from "./AutoMovieMotionHumanHandFrame";
+export * from "./AutoMovieMotionHumanInstrumentStroke";
 export * from "./AutoMovieMotionHumanIntercept";
 export * from "./AutoMovieMotionHumanLimits";
 export * from "./AutoMovieMotionHumanLook";

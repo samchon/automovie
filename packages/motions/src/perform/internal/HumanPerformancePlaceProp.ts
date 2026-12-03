@@ -24,6 +24,10 @@ import { prepareHumanPerformanceRest } from "./HumanPerformanceRest";
 import { prepareHumanPropSites } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
+import {
+  HUMAN_PERFORMANCE_PROP_FLIGHT,
+  type IHumanPerformancePropFlightReader,
+} from "./IHumanPerformancePropFlightReader";
 import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 import { findHumanProp } from "./findHumanProp";
 
@@ -60,7 +64,8 @@ export function HumanPerformancePlaceProp(
     const read = (demands[index] ??= laid!([AutoMovieEngineBoneNames[index]!]));
     return read(t);
   }
-  return (subject: string): IHumanPerformancePropMaterialReader => {
+  return (subject: string): IHumanPerformancePropMaterialReader &
+    IHumanPerformancePropFlightReader => {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, subject);
     if (state === undefined)
@@ -151,9 +156,12 @@ export function HumanPerformancePlaceProp(
       restsThrough: prepareHumanPerformanceRest(self, subject),
       launchAt: (t: number): IAutoMovieMotionPropLaunch | undefined =>
         active(t)?.published,
+      [HUMAN_PERFORMANCE_PROP_FLIGHT]: () =>
+        HumanPropFlight.prepareOwnership(self, state),
       flightApproach,
       mountAt: HumanPerformanceHold.prepareMount(self, subject),
       holderAt: HumanPerformanceHold.prepareHolder(self, subject),
+      gripClosesAt: HumanPerformanceHold.prepareGripClosure(self, subject),
       wearerAt: HumanPerformanceHold.prepareWearer(self, subject),
       state: travels,
     };

@@ -13,9 +13,9 @@ import type {
 
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFlightMeasuredLineup } from "./prepareHumanFlightDiveLineup";
+import { prepareHumanFlightDiveLineup } from "./prepareHumanFlightDiveLineup";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";
-import { prepareHumanFlightMeasuredImmersion } from "./prepareHumanFlightWaterImmersion";
+import { prepareHumanFlightWaterImmersion } from "./prepareHumanFlightWaterImmersion";
 
 /** Bind both display stages to the same measured foot crossing and placed line-up. */
 export function prepareHumanFlightFeetFirstImmersion(
@@ -28,8 +28,8 @@ export function prepareHumanFlightFeetFirstImmersion(
     measureHumanFlightFeetFirstImmersion(context, props, resolveSupportHeight);
   const rootFromHips: IAutoMovieVector3 =
     AutoMovieEngineVector3.subtract(entry.posture.root, entry.hips);
-  const placeLineup: ReturnType<typeof prepareHumanFlightMeasuredLineup> =
-    prepareHumanFlightMeasuredLineup(
+  const placeLineup: ReturnType<typeof prepareHumanFlightDiveLineup.prepareHumanFlightMeasuredLineup> =
+    prepareHumanFlightDiveLineup.prepareHumanFlightMeasuredLineup(
       context.body,
       {
         release,
@@ -57,7 +57,7 @@ export function prepareHumanFlightFeetFirstImmersion(
       startHips,
     );
     const wet: IAutoMovieMotionHumanPreparedPart =
-      prepareHumanFlightMeasuredImmersion(
+      prepareHumanFlightWaterImmersion.prepareHumanFlightMeasuredImmersion(
         release,
         entry,
         { start, stop, end: phases.end },

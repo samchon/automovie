@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,8 +20,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
-import type { prepareSitLowering } from "./prepareSitLowering";
+import { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
 
 /*
  * Prepare the backward socket travel that precedes seat contact. The absolute
@@ -185,7 +185,7 @@ interface ISeatDescent {
   descent: number;
   duration: number;
   prefix: number;
-  lowered: ReturnType<typeof prepareSitLowering>;
+  lowered(t: number, back: number): IAutoMovieMotionHumanPosture;
 }
 
 /*

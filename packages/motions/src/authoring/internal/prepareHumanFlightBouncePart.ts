@@ -24,10 +24,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import {
-  type IHumanFlightBounceSpan,
-  prepareHumanFlightBounce,
-} from "./prepareHumanFlightBounce";
+import { prepareHumanFlightBounce } from "./prepareHumanFlightBounce";
 
 /** Prepare the root and its independently movable animation bed together. */
 export function prepareHumanFlightBouncePart<Instant extends string>(
@@ -76,8 +73,8 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
       });
   }
 
-  const spans: IHumanFlightBounceSpan[] = [];
-  const timing: IAutoMovieMotionHumanFlight.IBounced = prepareHumanFlightBounce(
+  const spans: prepareHumanFlightBounce.IHumanFlightBounceSpan[] = [];
+  const timing: IAutoMovieMotionHumanFlight.IBounced = prepareHumanFlightBounce.prepare(
     body.massModel.mass, props, (span): void => { spans.push(span); },
   );
   const shortest: number = start + timing.duration;

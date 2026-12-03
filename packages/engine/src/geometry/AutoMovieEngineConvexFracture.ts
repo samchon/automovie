@@ -1,0 +1,300 @@
+import type {
+  IAutoMovieMesh,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { MotionKeyFraction as Exact } from "../math/internal/MotionKeyFraction";
+import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
+import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
+
+/*
+ * Voronoi clipping adapted to exact local coordinates from Bullet's
+ * VoronoiFractureDemo, copyright (c) 2011 Alain Ducharme.
+ *
+ * Bullet Continuous Collision Detection and Physics Library
+ * Copyright (c) 2003-2006 Erwin Coumans  https://bulletphysics.org
+ *
+ * This software is provided 'as-is', without any express or implied warranty.
+ * In no event will the authors be held liable for any damages arising from the
+ * use of this software.
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ *
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software in
+ *    a product, an acknowledgment in the product documentation would be
+ *    appreciated but is not required.
+ * 2. Altered source versions must be plainly marked as such, and must not be
+ *    misrepresented as being the original software.
+ * 3. This notice may not be removed or altered from any source distribution.
+ */
+
+type Scalar = Exact.IMotionKeyFraction;
+
+interface IPoint {
+  x: Scalar;
+  y: Scalar;
+  z: Scalar;
+}
+
+interface IPlane {
+  normal: IPoint;
+  offset: Scalar;
+}
+
+interface INeighbor {
+  index: number;
+  plane: IPlane;
+  squared: Scalar;
+}
+
+/** Prepare deterministic convex fragments before their displayed motion. */
+export namespace AutoMovieEngineConvexFracture {
+  /** One closed shard of the source hull. */
+  export interface IShard {
+    /** Ordinal of the site that owns this shard. */
+    readonly site: number;
+    /** Outward mesh in the source hull's local metre frame. */
+    readonly mesh: IAutoMovieMesh;
+  }
+
+  /**
+   * Partition a convex hull into the bounded Voronoi cells of its sites.
+   *
+   * Process bisectors in distance order. Each clips the current vertices and
+   * introduces only intersections containing the new plane. A site at least
+   * twice the distance of the current cell's farthest corner cannot cut it.
+   * Bisector side tests, intersections and this cutoff use exact rationals.
+   * Vertex positions are rounded once for the standard mesh builder. A
+   * represented corner must remain inside its source hull and site cell.
+   *
+   * @param corners Finite shape-local points defining the convex hull, metres.
+   * @param sites Distinct finite sites on or inside the hull, in the same frame.
+   * @returns Closed shards in site order. Their shared faces belong to both
+   *   closed cells and do not contribute an overlapping interior volume.
+   * @throws {Error} A hull is degenerate, supporting loops lack exact
+   *   planarity, a site is invalid, or the rounded cell cannot emit a closed
+   *   shard within the original half-spaces.
+   * @see https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/examples/VoronoiFracture/VoronoiFractureDemo.cpp
+   */
+  export function partition(
+    corners: readonly IAutoMovieVector3[],
+    sites: readonly IAutoMovieVector3[],
+  ): IShard[] {
+    if (sites.length === 0)
+      throw new Error("Convex fracture needs at least one site.");
+    const hull: IAutoMoviePhysicalHullFaces.IHull =
+      AutoMovieEnginePhysicalHullFaces.build(corners);
+    if (hull.faces.length === 0)
+      throw new Error("Convex fracture needs a hull with positive volume.");
+    const authored: Map<IAutoMovieVector3, IPoint> = new Map();
+    for (const corner of corners) authored.set(corner, exactPoint(corner));
+    const planes: IPlane[] = hull.faces.map(
+      (face: IAutoMoviePhysicalHullFaces.IFace): IPlane =>
+        supportPlane(face, authored),
+    );
+    for (const point of authored.values())
+      if (planes.some((plane: IPlane): boolean => side(plane, point) > 0))
+        throw new Error("A convex fracture face does not support the input hull.");
+
+    const seeds: IPoint[] = sites.map(exactPoint);
+    const keys: Set<string> = new Set();
+    for (const seed of seeds) {
+      const key: string = pointKey(seed);
+      if (keys.has(key)) throw new Error("Convex fracture sites must be distinct.");
+      if (planes.some((plane: IPlane): boolean => side(plane, seed) > 0))
+        throw new Error("A convex fracture site lies outside the source hull.");
+      keys.add(key);
+    }
+
+    const vertices: IPoint[] = hull.vertices.map(
+      (point: IAutoMovieVector3): IPoint => authored.get(point)!,
+    );
+    return seeds.map((seed: IPoint, site: number): IShard => {
+      const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.buildConvexHull(
+        clipCell(planes, vertices, seeds, site, seed),
+      );
+      const report = AutoMovieEngineGeometry.inspectMeshTopology(mesh);
+      if (!report.watertight || report.degenerate !== 0 || !(report.volume > 0))
+        throw new Error("A convex fracture cell did not produce a closed shard.");
+      return { site, mesh };
+    });
+  }
+}
+
+function supportPlane(
+  face: IAutoMoviePhysicalHullFaces.IFace,
+  authored: ReadonlyMap<IAutoMovieVector3, IPoint>,
+): IPlane {
+  const origin: IPoint = authored.get(face.loop[0]!)!;
+  const axis: IPoint = subtract(authored.get(face.loop[1]!)!, origin);
+  for (let i: number = 2; i < face.loop.length; i++) {
+    const normal: IPoint = cross(
+      axis,
+      subtract(authored.get(face.loop[i]!)!, origin),
+    );
+    if (dot(normal, normal).numerator === 0n) continue;
+    const plane: IPlane = { normal, offset: dot(normal, origin) };
+    if (
+      face.loop.some(
+        (point: IAutoMovieVector3): boolean =>
+          side(plane, authored.get(point)!) !== 0,
+      )
+    )
+      throw new Error("Convex fracture requires planar supporting faces.");
+    return plane;
+  }
+  throw new Error("Convex fracture requires supporting faces of positive area.");
+}
+
+function clipCell(
+  hull: readonly IPlane[],
+  corners: IPoint[],
+  sites: readonly IPoint[],
+  site: number,
+  seed: IPoint,
+): IAutoMovieVector3[] {
+  const neighbors: INeighbor[] = [];
+  for (const [index, other] of sites.entries()) {
+    if (index === site) continue;
+    const normal: IPoint = subtract(other, seed);
+    const squared: Scalar = dot(normal, normal);
+    neighbors.push({
+      index,
+      plane: {
+        normal,
+        offset: Exact.add(dot(normal, seed), Exact.scale(squared, 1n, 2n)),
+      },
+      squared,
+    });
+  }
+  neighbors.sort(
+    (a: INeighbor, b: INeighbor): number =>
+      Exact.compare(a.squared, b.squared) || a.index - b.index,
+  );
+  let planes: IPlane[] = hull.slice();
+  let vertices: IPoint[] = corners;
+  let reach: Scalar = cellReach(vertices, seed);
+  for (const neighbor of neighbors) {
+    if (Exact.compare(neighbor.squared, reach) >= 0) break;
+    const plane: IPlane = neighbor.plane;
+    const outside: number = vertices.findIndex(
+      (point: IPoint): boolean => side(plane, point) > 0,
+    );
+    if (outside < 0) continue;
+    vertices = clipVertices(planes, vertices, plane, outside);
+    planes.push(plane);
+    planes = planes.filter((boundary: IPlane): boolean =>
+      vertices.some((point: IPoint): boolean => side(boundary, point) === 0),
+    );
+    reach = cellReach(vertices, seed);
+  }
+  return vertices.map((point: IPoint): IAutoMovieVector3 => {
+    const rounded: IAutoMovieVector3 = roundedPoint(point);
+    const represented: IPoint = exactPoint(rounded);
+    if (
+      hull.some((plane: IPlane): boolean => side(plane, represented) > 0) ||
+      neighbors.some(
+        ({ plane }: INeighbor): boolean => side(plane, represented) > 0,
+      )
+    )
+      throw new Error("Convex fracture rounding moves a corner outside its cell.");
+    return rounded;
+  });
+}
+
+function clipVertices(
+  planes: readonly IPlane[],
+  corners: readonly IPoint[],
+  plane: IPlane,
+  outside: number,
+): IPoint[] {
+  const vertices: Map<string, IPoint> = new Map();
+  function keep(point: IPoint): void {
+    vertices.set(pointKey(point), point);
+  }
+  for (let i: number = 0; i < corners.length; i++)
+    if (i < outside || (i > outside && side(plane, corners[i]!) <= 0))
+      keep(corners[i]!);
+  for (let i: number = 0; i < planes.length; i++)
+    for (let j: number = i + 1; j < planes.length; j++) {
+      const point: IPoint | undefined = intersect(plane, planes[i]!, planes[j]!);
+      if (point === undefined) continue;
+      if (
+        planes.every((boundary: IPlane): boolean => side(boundary, point) <= 0)
+      )
+        keep(point);
+    }
+  return [...vertices.values()];
+}
+
+function intersect(a: IPlane, b: IPlane, c: IPlane): IPoint | undefined {
+  const bc: IPoint = cross(b.normal, c.normal);
+  const determinant: Scalar = dot(a.normal, bc);
+  if (determinant.numerator === 0n) return undefined;
+  const ca: IPoint = cross(c.normal, a.normal);
+  const ab: IPoint = cross(a.normal, b.normal);
+  function coordinate(key: keyof IPoint): Scalar {
+    return Exact.divide(
+      Exact.add(
+        Exact.add(
+          Exact.multiply(a.offset, bc[key]),
+          Exact.multiply(b.offset, ca[key]),
+        ),
+        Exact.multiply(c.offset, ab[key]),
+      ),
+      determinant,
+    );
+  }
+  return { x: coordinate("x"), y: coordinate("y"), z: coordinate("z") };
+}
+
+function cellReach(vertices: readonly IPoint[], seed: IPoint): Scalar {
+  let furthest: Scalar = Exact.zero;
+  for (const point of vertices) {
+    const vector: IPoint = subtract(point, seed);
+    furthest = Exact.maximum(furthest, dot(vector, vector));
+  }
+  return Exact.scale(furthest, 4n);
+}
+
+function side(plane: IPlane, point: IPoint): number {
+  return Exact.compare(dot(plane.normal, point), plane.offset);
+}
+
+function dot(a: IPoint, b: IPoint): Scalar {
+  return Exact.add(
+    Exact.add(Exact.multiply(a.x, b.x), Exact.multiply(a.y, b.y)),
+    Exact.multiply(a.z, b.z),
+  );
+}
+
+function cross(a: IPoint, b: IPoint): IPoint {
+  return {
+    x: Exact.subtract(Exact.multiply(a.y, b.z), Exact.multiply(a.z, b.y)),
+    y: Exact.subtract(Exact.multiply(a.z, b.x), Exact.multiply(a.x, b.z)),
+    z: Exact.subtract(Exact.multiply(a.x, b.y), Exact.multiply(a.y, b.x)),
+  };
+}
+
+function subtract(a: IPoint, b: IPoint): IPoint {
+  return {
+    x: Exact.subtract(a.x, b.x),
+    y: Exact.subtract(a.y, b.y),
+    z: Exact.subtract(a.z, b.z),
+  };
+}
+
+function exactPoint(point: IAutoMovieVector3): IPoint {
+  return { x: Exact.from(point.x), y: Exact.from(point.y), z: Exact.from(point.z) };
+}
+
+function roundedPoint(point: IPoint): IAutoMovieVector3 {
+  return { x: Exact.round(point.x), y: Exact.round(point.y), z: Exact.round(point.z) };
+}
+
+function pointKey({ x, y, z }: IPoint): string {
+  return `${x.numerator}/${x.denominator},${y.numerator}/${y.denominator},${z.numerator}/${z.denominator}`;
+}

@@ -312,10 +312,15 @@ function checkHandshakeReserve(body: IAutoMovieMotionHumanBody): void {
   const responder: IAutoMovieMotionHumanMeeting.IShared = share(b, a);
   const point: IAutoMovieVector3 = initiator.frames.initiator!.position;
   for (const [own, meeting] of [[a, initiator], [b, responder]] as const) {
+    TestValidator.equals(
+      "the meeting gives each role the 25 mm pump reserve",
+      amplitude,
+      meeting.amplitude,
+    );
     const start: number = meeting.time;
     const end: number = meeting.meeting.instants.relax;
     const { hold } = humanStrokeArm(own.context, {
-      stroke: { type: "meeting", meeting, amplitude: -amplitude },
+      stroke: { type: "meeting", meeting, amplitude: -meeting.amplitude! },
       effector: { type: "hand", side: "right" },
       count: 1,
       start,

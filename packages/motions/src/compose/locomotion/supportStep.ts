@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareShankTilt } from "../../carrier/internal/shankTilt";
-import { CrawlData } from "../../floor/internal/CrawlData";
+import { CrawlData } from "../floor/CrawlData";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";

@@ -41,6 +41,7 @@ const CHASER: IAutoMovieEntity<"hull"> = {
  *
  * 1. Orbit and docking preserve apsis cues, port contact and endpoint holds.
  * 2. Circular and unbound entry states, powered descent and attitude slews preserve their cues and refusals.
+ * 3. A launch binds the stage clock, pad hold and moving cutoff to the craft.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases name each coast, dock, descent and turn boundary.
  * @evidence contracts/development/testing.md#behavioral-verification The public spacecraft plans supply the sampled poses, cues and refusal paths.
@@ -49,6 +50,7 @@ const CHASER: IAutoMovieEntity<"hull"> = {
 export function test_motions_entity_spacecraft_plans(): void {
   checkOrbitAndDock();
   checkEntryAndLanding();
+  checkLaunch();
 }
 
 /**
@@ -299,6 +301,71 @@ function checkEntryAndLanding(): void {
       qclose(initial.rotation, turn.turn.from) &&
       qclose(final.rotation, turn.turn.to) &&
       qclose(slew.pose(slew.end).root.rotation, final.rotation),
+  );
+}
+
+/** Check a two-stage launch on a nonzero film epoch. */
+function checkLaunch(): void {
+  const gravity: number = 9.80665;
+  const launch: AutoMovieMotionSpacecraft.ILaunch<"hull"> = {
+    entity: CHASER,
+    course: {
+      pad: { x: 4, y: 2, z: -3 },
+      start: 17,
+      stages: [
+        { dry: 4, propellant: 8, thrust: 40 * gravity, impulse: 4 },
+        { dry: 5, propellant: 3, thrust: 20 * gravity, impulse: 10 },
+      ],
+      payload: 4,
+      coast: 0.5,
+      heading: 90,
+      pitchTime: 0.6,
+      pitch: 2,
+    },
+  };
+  const plan: IAutoMovieMotionEntityPlan<"hull"> = admitted(
+    AutoMovieMotionSpacecraft.launch(launch),
+  );
+  const cues: readonly IAutoMovieMotionEntityPlan.IInstant[] = [
+    { name: "ignition", time: 17 },
+    { name: "pitch", time: 17.6 },
+    { name: "burnout1", time: 17.8 },
+    { name: "separation1", time: 18.3 },
+    { name: "burnout2", time: 19.8 },
+    { name: "separation2", time: 19.8 },
+  ];
+  TestValidator.equals(
+    "ascent keeps the ordered film cues, including the final pair at cutoff",
+    plan.instants.map(({ name }): string => name),
+    cues.map(({ name }): string => name),
+  );
+  const cutoff: IAutoMovieRigidTransform = plan.pose(plan.end).root;
+  const before: IAutoMovieRigidTransform = plan.pose(16).root;
+  TestValidator.predicate(
+    "the rig holds at the pad and preserves the moving cutoff on reordered reads",
+    plan.entity === CHASER &&
+      nclose(plan.start, 17) &&
+      nclose(plan.end, 19.8) &&
+      cues.every(
+        ({ time }, index): boolean => nclose(plan.instants[index]!.time, time),
+      ) &&
+      vclose(before.position, launch.course.pad) &&
+      vclose(plan.pose(17).root.position, launch.course.pad) &&
+      cutoff.position.y > launch.course.pad.y &&
+      plan.rate(plan.end)!.velocity.y > 0 &&
+      vclose(plan.pose(21).root.position, cutoff.position) &&
+      qclose(plan.pose(21).root.rotation, cutoff.rotation) &&
+      vclose(plan.rate(21)!.velocity, { x: 0, y: 0, z: 0 }),
+  );
+
+  const noCoast: AutoMovieMotionSpacecraft.IResult<"hull"> =
+    AutoMovieMotionSpacecraft.launch({
+      ...launch,
+      course: { ...launch.course, coast: -0.1 },
+    });
+  TestValidator.predicate(
+    "negative interstage coast keeps the engine's time refusal",
+    !noCoast.success && noCoast.type === "time" && noCoast.axis === "coast",
   );
 }
 

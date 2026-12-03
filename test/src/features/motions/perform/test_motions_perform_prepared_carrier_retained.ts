@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -8,6 +10,7 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
@@ -48,10 +51,12 @@ import { vclose } from "../../internal/vclose";
  *    the same result.
  * 4. With an exact displayed hand, each carried sample reads the requested
  *    posture once, including the first read after the drive stops.
+ * 5. A displayed grip shares the independently driven site with the prop row.
+ *    Contact-only samples use that support on the half-open drive interval.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the handoff instant, the moving holder and playback order.
- * @evidence contracts/development/testing.md#behavioral-verification Public performance reads exercise the authored shared path and count posture samples on a prepared fixed drive.
- * @evidence contracts/development/testing.md#independent-expectations The authored path, displayed wrist and analytic root displacement predict the frames. The sample clock predicts one posture read for exact-hand playback.
+ * @evidence contracts/development/testing.md#behavioral-verification Public performance reads exercise the authored shared path and its displayed site. Contact-only requests and posture counts exercise a prepared fixed drive.
+ * @evidence contracts/development/testing.md#independent-expectations The authored path, displayed wrist and analytic root displacement predict the frames. The authored drive limits predict support availability and the sample clock predicts one posture read.
  */
 export async function test_motions_perform_prepared_carrier_retained(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -192,6 +197,24 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
   }
   const first: IAutoMovieRigidTransform = propAt(2.25);
   expectFrame("the drive keeps its midpoint", propAt(1), frame(0.5));
+  const displayed = held.frame({
+    people: [{ subject: "actor", contacts: true }],
+    props: [{ subject: prop.subject, sites: ["right"] }],
+  });
+  assert.ok(displayed.success);
+  const shared = displayed.value(1);
+  const grip = shared.people[0]?.contacts?.active.find(
+    ({ window }: IAutoMovieMotionHumanPerformance.IDisplayedContact): boolean =>
+      window.contact.kind === "grip",
+  );
+  assert.ok(grip?.supportFrame, "the shared path supplies the grip support");
+  assert.equal(grip.support.geometry.type, "frame");
+  assert.equal(grip.supportFrame, shared.props[0]?.sites?.[0]);
+  expectFrame(
+    "grip support follows its named handle",
+    grip.supportFrame,
+    handleAt(1),
+  );
   expectFrame(
     "the independent path owns the instant before the stop",
     propAt(stop - 1e-9),
@@ -244,6 +267,7 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
   );
 
   const reads: number[] = [];
+  const driveStart: number = 0.375;
   const driveEnd: number = 0.5;
   const speed: number = 0.2;
   const driveTarget: IAutoMovieRigidTransform = frame(0);
@@ -275,16 +299,16 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
             {
               type: "prop",
               prop: prop.subject,
-              start: 0,
+              start: driveStart,
               end: driveEnd,
               position: {
-                times: [0, driveEnd],
+                times: [driveStart, driveEnd],
                 width: 3,
                 degree: 0,
                 coefficients: [driveTarget.position.x, driveTarget.position.y, driveTarget.position.z],
               },
               rotation: {
-                times: [0, driveEnd],
+                times: [driveStart, driveEnd],
                 width: 4,
                 degree: 0,
                 coefficients: [0, 0, 0],
@@ -302,6 +326,7 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
               support: {
                 kind: "prop",
                 subject: prop.subject,
+                point: "right",
                 carries: false,
                 followDisplayedHand: true,
               },
@@ -311,6 +336,39 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
       },
     }),
   );
+  const contacts = counted.frame({
+    people: [{ subject: "actor", contacts: true }],
+  });
+  assert.ok(contacts.success);
+  const rightHandle: IAutoMovieRigidTransform = {
+    position: {
+      ...driveTarget.position,
+      x: driveTarget.position.x - body.measure.shoulderHalfWidth,
+    },
+    rotation: driveTarget.rotation,
+  };
+  for (const t of [0.4375, 0.3125, driveStart, driveEnd, 0.625, 0.4375]) {
+    const before: number = reads.length;
+    const grip: IAutoMovieMotionHumanPerformance.IDisplayedContact | undefined =
+      contacts.value(t).people[0]?.contacts?.active[0];
+    assert.ok(grip);
+    assert.deepEqual(reads.slice(before), [t]);
+    if (driveStart <= t && t < driveEnd) {
+      assert.equal(grip.support.geometry.type, "frame");
+      assert.ok(grip.supportFrame);
+      expectFrame(
+        `the drive supplies the contact at ${t} s`,
+        grip.supportFrame,
+        rightHandle,
+      );
+    } else {
+      assert.deepEqual(grip.support.geometry, {
+        type: "unavailable",
+        reason: "unsupportedGeometry",
+      });
+      assert.equal(grip.supportFrame, undefined);
+    }
+  }
   const countedAt: (t: number) => IAutoMovieRigidTransform =
     counted.prop(prop.subject);
   expectFrame("the drive owns the stop frame", countedAt(driveEnd), driveTarget);

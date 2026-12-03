@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionFrame,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
@@ -39,6 +42,18 @@ import { prepareStandPosture } from "../../../../../packages/motions/src/compose
  *    lean, and the pitch-roll heading reports the lean.
  * 3. The plan records both feet planted on the deck's site for `stand`, and the
  *    seat for `seat`, over the whole act.
+ * 4. A pitching, accelerating deck with zero balance share reads only the
+ *    current second, even out of order. Half attitude response keeps half
+ *    the pitch and full response keeps the body upright.
+ * 5. Stride averaging levels the ride on a bobbing deck.
+ * 6. Two foot sites carry the standing root at their midpoint.
+ * 7. A seated ride refuses two foot sites.
+ * 8. An omitted share applies and reports the default and reads the
+ *    acceleration stencil in chronological order.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the motion, contacts, sampling and refusal cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares and evaluates the public ride command against in-memory moving sites.
+ * @evidence contracts/development/testing.md#independent-expectations Derives root displacement, pitch and acceleration lean from the carrier curves and records the exact seconds passed to each site reader.
  */
 export async function test_motions_authoring_base_ride(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -109,30 +124,80 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
       nclose(Math.acos(up.y), lean, 1e-6) &&
       up.x < 0,
   );
-  // 4. Seat response: a deck pitching about its point, fully counter-leaned,
-  // leaves the body upright.
+  // 4. A pitching deck carries the body with half the deck's pitch.
+  const attitudeReads: number[] = [];
   const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const pitching = ride(
-      moving(
-        body,
-        rest,
-        (t: number): IAutoMovieRigidTransform => ({
-          position: { x: 0, y: 0, z: 0 },
-          rotation: pitch(20 * t),
-        }),
-      ),
-      { phases, site: TREAD, posture: "astride", share: 0, attitude: 1 },
+  const pitchingContext: IAutoMovieMotionHumanActionContext = moving(
+    body,
+    rest,
+    (t: number): IAutoMovieRigidTransform => {
+      attitudeReads.push(t);
+      return {
+        position: { x: t * t, y: 0.1 * t * t, z: 0.3 * t },
+        rotation: pitch(20 * t + 10 * t * t),
+      };
+    },
+  );
+  const pitching = ride(pitchingContext, {
+    phases,
+    site: TREAD,
+    posture: "astride",
+    share: 0,
+    attitude: 0.5,
+  });
+  for (const t of [1, 0.35, 1]) {
+    attitudeReads.length = 0;
+    const posture: IAutoMovieMotionHumanPosture = pitching.posture(t);
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(posture),
+      { x: 0, y: 1, z: 0 },
     );
+    const radians: number = ((10 * t + 5 * t * t) * Math.PI) / 180;
+    const cosine: number = Math.cos(radians);
+    const sine: number = Math.sin(radians);
+    TestValidator.predicate(
+      "half attitude response preserves half the live pitch about the moving site",
+      vclose(up, { x: 0, y: cosine, z: sine }, 1e-9) &&
+        vclose(
+          posture.root,
+          {
+            x: t * t + rest.root.x,
+            y: 0.1 * t * t + rest.root.y * cosine - rest.root.z * sine,
+            z: 0.3 * t + rest.root.y * sine + rest.root.z * cosine,
+          },
+          1e-9,
+        ),
+    );
+    TestValidator.equals(
+      "zero balance share reads one carrier frame",
+      attitudeReads.length,
+      1,
+    );
+    TestValidator.predicate(
+      "the carrier frame is read at the current second",
+      nclose(attitudeReads[0]!, t, 1e-12),
+    );
+  }
+  TestValidator.predicate(
+    "the astride seat keeps both thigh contacts on the pitching deck",
+    pitching.contacts
+      .map((c: IAutoMovieMotionHumanContactWindow): string => c.part)
+      .join() === "seat,leftUpperLeg,rightUpperLeg",
+  );
+  const levelled: IAutoMovieMotionHumanPosture = ride(pitchingContext, {
+    phases,
+    site: TREAD,
+    posture: "astride",
+    share: 0,
+    attitude: 1,
+  }).posture(1);
   const upright: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    humanPostureHeading(pitching.posture(1)),
+    humanPostureHeading(levelled),
     { x: 0, y: 1, z: 0 },
   );
   TestValidator.predicate(
-    "full seat response keeps the body upright on a pitching deck",
-    vclose(upright, { x: 0, y: 1, z: 0 }, 1e-9) &&
-      pitching.contacts
-        .map((c: IAutoMovieMotionHumanContactWindow): string => c.part)
-        .join() === "seat,leftUpperLeg,rightUpperLeg",
+    "full attitude response keeps the body upright",
+    vclose(upright, { x: 0, y: 1, z: 0 }, 1e-9),
   );
 
   // 5. Averaged over the stride: a deck bobbing 0.1 sin(2πt/0.5) with a 0.5 s
@@ -216,16 +281,21 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     ["parameter", "feet"],
   );
   // 8. No share stated: the ride.leanShare default, its use reported.
+  const defaultReads: number[] = [];
   const defaultedContext: IAutoMovieMotionHumanActionContext<object> = deck(
     body,
     rest,
-    (t: number): number => 2 * t - 2.45 * t * t,
+    (t: number): number => {
+      defaultReads.push(t);
+      return 2 * t - 2.45 * t * t;
+    },
   );
   const defaulted = ride(defaultedContext, {
       phases,
       site: TREAD,
       posture: "seat",
     });
+  defaultReads.length = 0;
   const defaultedUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     humanPostureHeading(defaulted.posture(0.2)),
     { x: 0, y: 1, z: 0 },
@@ -239,6 +309,15 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
       defaulted.defaults[0]!.key === "ride.leanShare" &&
       defaulted.defaults[0]!.value === leanShare &&
       nclose(Math.acos(defaultedUp.y), leanShare * Math.atan(4.9 / g), 1e-6),
+  );
+  const step: number = AutoMovieEngineMotionFrame.STEP;
+  TestValidator.predicate(
+    "default balance share reads the acceleration stencil in chronological order",
+    defaultReads.length === 3 &&
+      [0.2 - step, 0.2, 0.2 + step].every(
+        (time: number, i: number): boolean =>
+          nclose(defaultReads[i]!, time, 1e-12),
+      ),
   );
   // 3. Contacts.
   TestValidator.predicate(

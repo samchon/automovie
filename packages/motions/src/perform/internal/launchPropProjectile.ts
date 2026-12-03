@@ -14,11 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { aimHumanCustodyAngle } from "../../compose/internal/humanCustodyAngled";
 
 /*
  * Construct the flight state from the displayed prop origin at release. An
  * opt-in sphere flies by its centre. A world aim is resolved at the displayed
- * release, with the stated flight time or launch speed.
+ * release, with the stated flight time, launch speed, or elevation.
  * Parameter launch: The published release request.
  * Parameter drag: The body's optional quadratic drag data.
  * Returns: Of the prop's displayed origin in world metres and its displayed
@@ -53,15 +54,16 @@ export function prepareLaunchPropProjectile(
   if (
     aim !== undefined &&
     (drag !== undefined ||
-      ("duration" in aim ? aim.duration <= 0 : aim.speed <= 0))
+      ("duration" in aim ? aim.duration <= 0 :
+        aim.type === "speed" && aim.speed <= 0))
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "aim",
       value: aim,
       reason:
-        "an aimed launch needs a drag-free prop and a positive flight time or launch speed",
-      fix: "supply a time or speed for a drag-free prop, or give an explicit release velocity",
+        "an aimed launch needs a drag-free prop and a positive flight time or launch speed, when given",
+      fix: "aim a drag-free prop or give an explicit release velocity",
     });
 
   return (
@@ -114,6 +116,7 @@ function releaseVelocity(
         aim.duration / 2,
       ),
     );
+  if (aim.type === "angle") return aimHumanCustodyAngle(origin, aim);
   const solution: IAutoMovieBallisticSolution | null =
     AutoMovieEngineAir.prepareSolveBallisticLaunch(
       origin,

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
   AutoMovieEngineMotionBound,
 } from "@automovie/engine";
 import type {
@@ -109,27 +110,71 @@ export function prepareRotatingHumanDisplaySpeed(
   return speed === undefined ? undefined : { ...window, speed };
 }
 
-/** The constant angular speed of one affine yaw vector from identity. */
+/** Bound the angular speed of one displayed affine or cubic yaw cell. */
 function yawRate(
-  curve: IAutoMovieMotionHumanPreparedCurve,
+  {
+    width,
+    degree,
+    times,
+    origins,
+    coefficients,
+  }: IAutoMovieMotionHumanPreparedCurve,
   window: IAutoMovieMotionInterval,
 ): number | undefined {
-  const [qx, qy, qz, qw] = curve.origins ?? [];
+  const [qx, qy, qz, qw] = origins ?? [];
+  const stride: number = degree + 1;
   if (
-    curve.width !== 4 ||
-    !coversAffineCell(curve, window) ||
+    width !== 4 ||
+    (degree !== 1 && degree !== 3) ||
+    !coversCell(times, window) ||
+    coefficients.length !== 3 * stride ||
     qx !== 0 ||
     qy !== 0 ||
     qz !== 0 ||
-    (qw !== 1 && qw !== -1)
+    (qw !== 1 && qw !== -1) ||
+    coefficients[stride] !== 0 ||
+    coefficients.some(
+      (value, index): boolean =>
+        !Number.isFinite(value) ||
+        ((index < stride || index >= 2 * stride) && value !== 0),
+    )
   )
     return undefined;
-  const [x, dx, y, dy, z, dz] = curve.coefficients;
-  if (x !== 0 || dx !== 0 || y !== 0 || z !== 0 || dz !== 0) return undefined;
-  const rate: number = Math.abs(dy!);
-  return rate > 0 && rate * (curve.times[1]! - curve.times[0]!) <= Math.PI / 2
-    ? rate
-    : undefined;
+  const span: number = times[1]! - times[0]!;
+  if (!(span > 0 && span < Number.MAX_VALUE)) return undefined;
+  if (degree === 1) {
+    const rate: number = Math.abs(coefficients[stride + 1]!);
+    return rate > 0 && rate * span <= Math.PI / 2 ? rate : undefined;
+  }
+
+  // The displayed yaw is a1*s + a2*s² + a3*s³ from the cell's origin.
+  // Bound |yaw'| over the closed cell by the absolute derivative terms,
+  // rounding the elapsed span, products and sums upward.
+  const seconds: number = AutoMovieEngineMath.adjacentFloat64(span, true);
+  const cubic: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+    0,
+    [3],
+    [Math.abs(coefficients[stride + 3]!)],
+  );
+  if (cubic === undefined) return undefined;
+  const tail: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+    0,
+    [2, cubic],
+    [Math.abs(coefficients[stride + 2]!), seconds],
+  );
+  if (tail === undefined) return undefined;
+  const rate: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+    Math.abs(coefficients[stride + 1]!),
+    [tail],
+    [seconds],
+  );
+  if (rate === undefined || rate === 0) return undefined;
+  const angle: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+    0,
+    [rate],
+    [seconds],
+  );
+  return angle !== undefined && angle <= Math.PI / 2 ? rate : undefined;
 }
 
 /** The speed bound of a world translation held or affine on one cell. */
@@ -139,7 +184,7 @@ function translationSpeed(
 ): number | undefined {
   if (curve.width !== 3) return undefined;
   if (curve.times.length === 1 && curve.degree === 0) return 0;
-  if (!coversAffineCell(curve, window)) return undefined;
+  if (curve.degree !== 1 || !coversCell(curve.times, window)) return undefined;
   const [, x, , y, , z] = curve.coefficients;
   return AutoMovieEngineMotionBound.chainSpeed(
     Math.abs(x!),
@@ -148,12 +193,10 @@ function translationSpeed(
   );
 }
 
-/** The requested seconds belong to one affine cell on the film clock. */
-function coversAffineCell(
-  { degree, times }: IAutoMovieMotionHumanPreparedCurve,
+/** The requested seconds belong to one cell on the film clock. */
+function coversCell(
+  times: readonly number[],
   { start, end }: IAutoMovieMotionInterval,
 ): boolean {
-  return (
-    degree === 1 && times.length === 2 && times[0]! <= start && end <= times[1]!
-  );
+  return times.length === 2 && times[0]! <= start && end <= times[1]!;
 }

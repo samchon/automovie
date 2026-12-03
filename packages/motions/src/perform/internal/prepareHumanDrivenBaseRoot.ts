@@ -2,19 +2,17 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareLayPreparedRoot } from "./layPreparedRoot";
 
 /** Read an independent base root without evaluating the hands the prop drives. */
-export function prepareHumanDrivenBaseRoot({
+export function prepareHumanDrivenBasePosture({
   context,
   motion,
 }: Pick<IAutoMovieMotionHumanSegment, "context" | "motion">):
-  | ((t: number) => IAutoMovieRigidTransform)
+  | ((t: number) => IAutoMovieMotionHumanPosture)
   | undefined {
   if (context.carrier !== undefined || motion.overlay === true) return undefined;
 
@@ -44,10 +42,10 @@ export function prepareHumanDrivenBaseRoot({
     end: track.end >= motion.end - 1e-9 ? Infinity : track.end,
     lay: prepareLayPreparedRoot(track),
   }));
-  return (t: number): IAutoMovieRigidTransform => {
+  return (t: number): IAutoMovieMotionHumanPosture => {
     let posture: IAutoMovieMotionHumanPosture = initial;
     for (const { start, end, lay } of read)
       if (start <= t && t < end) posture = lay(t, [], posture);
-    return humanFrameScope.root(posture);
+    return posture;
   };
 }

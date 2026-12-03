@@ -26,7 +26,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
@@ -163,7 +163,7 @@ export function environmentRailCatch(
           contacts: [anchor, recovered],
           duration: LET_GO,
           event: "railReleased",
-          prefer: GET_UP_POSES_POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
       ],
     },

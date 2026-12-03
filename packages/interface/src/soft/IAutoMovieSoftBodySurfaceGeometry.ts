@@ -1,13 +1,15 @@
 import type { IAutoMovieSoftBodyDomain } from "./IAutoMovieSoftBodyDomain";
 import type { IAutoMovieSoftBodyState } from "./IAutoMovieSoftBodyState";
+import type { IAutoMovieIndexedSoftCloth } from "./IAutoMovieIndexedSoftCloth";
 
-/** Lattice topology and particle snapshot used for cloth surface extraction. */
+/** Material topology and particle snapshot used for cloth surface extraction. */
 export namespace IAutoMovieSoftBodySurfaceGeometry {
   /**
    * Borrowed topology and particle field for deriving fresh panel mesh arrays.
    * Two fixed triangles cover each lattice quad, UVs follow lattice coordinates
    * in [0, 1] with zero on a singleton axis, and area-weighted vertex normals
-   * use +Y when their accumulated vector is zero. Bounds include indexed
+   * use +Y when their accumulated vector is zero. Indexed cloth retains its
+   * authored triangles and UVs. Bounds include indexed
    * triangle vertices; a cord or point with no quads returns null bounds while
    * positions remain present.
    *
@@ -19,14 +21,12 @@ export namespace IAutoMovieSoftBodySurfaceGeometry {
    */
   export interface IProps {
     /**
-     * Admitted lattice dimensions and output domain id; rest positions and
-     * physical solver parameters are not read.
+     * Admitted lattice dimensions or material indices, plus the output id.
      */
-    domain: IAutoMovieSoftBodyDomain;
+    domain: IAutoMovieSoftBodyDomain | IAutoMovieIndexedSoftCloth;
 
     /**
-     * Compatible row-major xyz positions in world metres and output step label;
-     * positions are copied and velocities are unused.
+     * Compatible particle xyz positions in world metres and output step label.
      */
     state: IAutoMovieSoftBodyState;
   }

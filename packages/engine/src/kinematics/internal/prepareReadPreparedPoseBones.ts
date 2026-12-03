@@ -24,29 +24,17 @@ export function prepareReadPreparedPoseBones(
     rig,
     demand.closure,
   );
-  const bone: (
-    frames: composePoseFrames.IFrames,
-    index: number,
-  ) => IAutoMovieResolvedBone = composePoseFrames.prepareBone(rig.tables.names);
+  const read: prepareReadPreparedPoseBones.IFrameReaders =
+    prepareReadPreparedPoseBones.frames(rig, demand);
   return {
     list: (
       articulations: Float64Array,
       root: IAutoMoviePose["root"],
-    ): IAutoMovieResolvedBone[] => {
-      const frames: composePoseFrames.IFrames = compose(articulations, root);
-      return demand.rows.map(
-        (row: number): IAutoMovieResolvedBone => bone(frames, row),
-      );
-    },
+    ): IAutoMovieResolvedBone[] => read.list(compose(articulations, root)),
     map: (
       articulations: Float64Array,
       root: IAutoMoviePose["root"],
-    ): IAutoMovieResolvedBones => {
-      const frames: composePoseFrames.IFrames = compose(articulations, root);
-      const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-      for (const row of demand.rows) bones[rig.bones[row]!] = bone(frames, row);
-      return bones;
-    },
+    ): IAutoMovieResolvedBones => read.map(compose(articulations, root)),
   };
 }
 
@@ -54,6 +42,32 @@ export function prepareReadPreparedPoseBones(
  * The readers of a prepared demand.
  */
 export namespace prepareReadPreparedPoseBones {
+  /** Project a frame buffer to the demanded bones as fresh public records. */
+  export function frames(
+    rig: IPreparedSkeletonRig,
+    demand: IPreparedPoseDemand,
+  ): IFrameReaders {
+    const bone: ReturnType<typeof composePoseFrames.prepareBone> =
+      composePoseFrames.prepareBone(rig.tables.names);
+    return {
+      list: (frames: composePoseFrames.IFrames): IAutoMovieResolvedBone[] =>
+        demand.rows.map(
+          (row: number): IAutoMovieResolvedBone => bone(frames, row),
+        ),
+      map: (frames: composePoseFrames.IFrames): IAutoMovieResolvedBones => {
+        const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+        for (const row of demand.rows) bones[rig.bones[row]!] = bone(frames, row);
+        return bones;
+      },
+    };
+  }
+
+  /** The list and map projections of an already composed demand. */
+  export interface IFrameReaders {
+    list: (frames: composePoseFrames.IFrames) => IAutoMovieResolvedBone[];
+    map: (frames: composePoseFrames.IFrames) => IAutoMovieResolvedBones;
+  }
+
   export interface IReaders {
     /*
      * The demanded bones, parent first.

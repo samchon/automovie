@@ -41,8 +41,8 @@ import { vclose } from "../../internal/vclose";
  * 1. Shift to a neighboring site on the cylinder after a lead-in. The arm
  *    stays at its displayed wrist over the shift, while the contact moves the
  *    prop and keeps the result after the shift.
- * 2. A twist without an arm-path certificate and a roll without pad contacts
- *    refuse before publishing a change of custody.
+ * 2. The bounded axial turn publishes a wrist pivot and retains custody.
+ *    A turn beyond the anatomical arc and a roll without pad contact refuse.
  * 3. In playback both material sites slide along the same cylindrical axis.
  *    The next act enters holding the cylinder and carries its settled site.
  *
@@ -192,12 +192,18 @@ export async function test_motions_authoring_custody_fixed_held_regrip(): Promis
   ));
   assert.deepEqual(reads, [fixture.entry.time]);
 
+  const twisted = AutoMovieMotionHumanCustody.regrip(fixture, {
+    ...props,
+    move: { type: "twist", axis: "near", angle: 3 },
+  });
+  assert.ok(twisted.tracks.some((track) => track.type === "limb" && track.pivot !== undefined));
+  assert.equal(twisted.holds[0]?.prop, cylinder.subject);
   const twist = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.regrip(fixture, {
-      ...props, move: { type: "twist", axis: "near", angle: 25 },
+      ...props, move: { type: "twist", axis: "near", angle: 161 },
     }),
   );
-  assert.ok(twist?.kind === "reach" && twist.axis === "move.axis");
+  assert.ok(twist?.kind === "reach" && twist.axis === "move.angle");
   const roll = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.regrip(fixture, {
       ...props, move: { type: "roll", site: { type: "site", site: "near" } },

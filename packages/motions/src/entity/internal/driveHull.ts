@@ -22,7 +22,12 @@ export function driveHull<Link extends string>(
   const fit: vehicleRide.Fitted | IAutoMovieMotionVehicleDriveFailure | null =
     props.surface === undefined
       ? null
-      : vehicleRide.fitted(props.surface, trajectory, vehicle.samples);
+      : vehicleRide.fitted(
+          props.surface,
+          trajectory,
+          vehicle.samples,
+          "placement",
+        );
   if (fit !== null && "success" in fit) return fit;
   const oars: vehicleOars.IPrepared<Link> | null =
     vehicle.oars === undefined

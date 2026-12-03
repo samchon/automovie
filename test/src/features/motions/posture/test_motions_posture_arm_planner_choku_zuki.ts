@@ -1,60 +1,154 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  HumanArmTrajectory
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
+import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
+import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
+import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
+import { motionHumanBody } from "../../internal/motionHumanBody";
 
 /**
- * The arm planner on the problem choku-zuki hands it, stored once
- * (`armPlanner/chokuZuki.json`): the average man's left arm over the 2.2 s
- * action, its 35 knots, the 67 instants of its frame grid with the trunk's pose
- * at each, the hand's site and its 10 mm disc over the punch, the rest, the
- * law's goal arm and the laid trajectory's hold. The trajectory laid from that hold is
- * refused for its sweep, so the planner itself must find the path: the seed,
- * the SQP and the refinement on the knots. Its result is then read on the
- * played arm independently of the solve's own verdict
- * (`armPlannerFixture.broken`).
+ * A straight punch diverts around an opposing forearm that crosses between frames.
  *
  * Scenarios:
  *
- * 1. The laid trajectory is refused for its sweep (the problem reaches the solve), and
- *    the solve admits a trajectory, raising no refusal.
- * 2. Every hold frame's hand lies within its site's disc, every instant every 5 ms
- *    within the joints' ranges, the model's reading of the played grid within
- *    its tolerance (nothing interpenetrates), and the played arm C2 across
- *    every knot.
- * 3. Solving the same problem again gives the same solution, bit for bit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes recovery from a refused authored sweep using the actual stored animated arm problem.
- * @evidence contracts/development/testing.md#behavioral-verification Checks the laid trajectory refusal, solves the typed 2.2 s fixture and measures the played arm, then repeats the solver on the same input.
- * @evidence contracts/development/testing.md#independent-expectations The authored contact disc, rig ranges and played-grid tolerance bound the solution. Derivative continuity is measured at every knot and repeated solutions must match bit for bit.
+ * 1. Both frame readings are clear, but the straight sweep is refused.
+ * 2. A repair with explicit crossing samples clears them and lands at the cue.
+ * 3. The same problem produces the same solution again.
  */
-export async function test_motions_posture_arm_planner_choku_zuki(): Promise<void> {
-  const loaded: armPlannerFixture.ILoaded =
-    await armPlannerFixture.load("chokuZuki");
+export function test_motions_posture_arm_planner_choku_zuki(): void {
+  const body = motionHumanBody("m-average");
+  const arm = armPlannerAuthored(body, "right");
+  const base = arm.base();
+  const at = arm.place(base);
+  const ratio = (t: number): number => Math.min(1, t / 0.4, (1.4 - t) / 0.4);
+  const punch = (t: number): IAutoMovieMotionHumanArmClearance.IArm => ({
+    upper: [20 + 20 * ratio(t), 25, 0],
+    lower: [78 - 12 * ratio(t), 0, -20],
+    hand: [0, 8, 0],
+  });
+  const crossing = 18.5 / 30;
+  const out = at(arm.encode(punch(crossing)));
+  const middle = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.add(out.elbow, out.wrist),
+    0.5,
+  );
+  const across = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.subtract(out.wrist, out.elbow),
+      { x: 0, y: 1, z: 0 },
+    ),
+  );
+  const centre = (t: number) =>
+    AutoMovieEngineVector3.add(
+      middle,
+      AutoMovieEngineVector3.scale(
+        across,
+        0.22 * Math.max(-1, Math.min(1, 2 * (30 * t - 18.5))),
+      ),
+    );
+  const radius = 0.025;
+  const shapes = [armTrajectoryReading.sphere(radius)];
+  const rotation = AutoMovieEngineQuaternion.identity();
+  const opposing = (t: number): IAutoMovieMotionHumanColliders.IPlaced => ({
+    bone: "leftLowerArm",
+    pose: { position: centre(t), rotation },
+    shapes,
+  });
+  const site = armPlannerAuthored.wristSite(arm, base, punch(0.9));
+  const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+    body,
+    times,
+    bases: times.map((t) => ({ ...base, others: [opposing(t)] })),
+    arms: [
+      {
+        side: "right",
+        rest: punch(0),
+        guess: punch(0.9),
+        sites: times.map((t) => (t >= 0.8 && t <= 0.95 ? site : undefined)),
+      },
+    ],
+    ratio,
+  });
+  const grid = Array.from({ length: 43 }, (_, i) => i / 30);
+  const knots = [0, 0.3, 0.5, 0.7, 0.9, 1.1, 1.4];
+  for (const t of [18 / 30, 19 / 30])
+    TestValidator.predicate(
+      `the straight punch clears at ${t} s`,
+      armPlannerAuthored.forearmDistance(out, centre(t)) > radius,
+    );
+  TestValidator.predicate(
+    "the straight punch crosses the forearm between frame readings",
+    armPlannerAuthored.forearmDistance(out, centre(crossing)) < radius,
+  );
+  const laid = HumanArmTrajectoryLaid.admitted(
+    problem(grid),
+    [grid.map(punch)],
+    1,
+    () => 2,
+  );
   TestValidator.equals(
-    "the laid trajectory's refusal",
-    loaded.laid()?.refused,
+    "the straight punch fails its sweep",
+    laid.refused,
     "swept",
   );
-  let solved: HumanArmTrajectory.ISolved | undefined;
-  let refusal: string = "";
-  try {
-    solved = armPlannerFixture.solve(loaded);
-  } catch (error: unknown) {
-    refusal = String(error);
+
+  // Give the repair the crossing instants so it checks the arm's placement
+  // there as well as the adjoining probe chords.
+  const crossingTimes = [18.25 / 30, crossing, 18.75 / 30];
+  const refined = [...grid.slice(0, 19), ...crossingTimes, ...grid.slice(19)];
+  const route = HumanArmTrajectoryLaid.admitted(
+    problem(refined),
+    [refined.map(punch)],
+    1,
+    () => 2,
+  );
+  TestValidator.predicate(
+    "the sampled seed also requires repair",
+    !route.admitted,
+  );
+  const solved = HumanArmTrajectory.solve(problem, knots, route);
+  const play = solved.trajectories[0]!;
+  const failures = armPlannerPlayback(arm.setup, play, solved.state.times);
+  for (const t of crossingTimes) {
+    const shown = at(arm.encode(play(t)));
+    const overlap = radius - armPlannerAuthored.forearmDistance(shown, centre(t));
+    if (overlap > 0)
+      failures.push(`forearm axis is ${1000 * overlap} mm inside at ${t} s`);
   }
-  TestValidator.equals("the solve admits a trajectory", refusal, "");
-  if (solved === undefined) return;
+  const miss = AutoMovieEngineVector3.distance(
+    at(arm.encode(play(0.9))).wrist,
+    site.point,
+  );
+  if (miss > site.disc + 0.001)
+    failures.push(`the repaired punch misses its cue by ${1000 * miss} mm`);
   TestValidator.equals(
-    "the planner's contracts",
-    armPlannerFixture.broken(loaded, solved),
+    "the repaired punch clears the crossing and meets its cue within its ranges",
+    failures,
     [],
   );
-  TestValidator.equals(
-    "the same solution again",
-    armPlannerFixture.solve(loaded).state,
-    solved.state,
+  const repeated = HumanArmTrajectory.solve(problem, knots, route).state;
+  const state = solved.state;
+  const original = state.x[0]!;
+  const replayed = repeated.x[0]!;
+  TestValidator.predicate(
+    "repeating the same solve gives the same state bit for bit",
+    Object.is(repeated.penalty, state.penalty) &&
+      repeated.times.length === state.times.length &&
+      repeated.times.every((t, i) => Object.is(t, state.times[i])) &&
+      replayed.length === original.length &&
+      replayed.every(
+        (row, i) =>
+          row.length === original[i]!.length &&
+          row.every((q, d) => Object.is(q, original[i]![d])),
+      ),
   );
 }

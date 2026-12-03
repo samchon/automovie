@@ -11,6 +11,7 @@ import type { IAutoMovieRenderMaterialShaderPatch } from "../../IAutoMovieRender
 import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatches";
 import { ReadAutoMovieDisplayedBoxData } from "./ReadAutoMovieDisplayedBoxData";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
+import { readCollisionTopology } from "./readCollisionTopology";
 
 import "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
 
@@ -87,6 +88,69 @@ export function readDisplayedBox(
  * Stock display admission shared with the posed vertex reader.
  */
 export namespace readDisplayedBox {
+  /**
+   * Read the rigid geometry's local box proof and drawn topology together.
+   * A stock box's small buffers can be compared with the geometry's last
+   * reading before repeating either proof, including edits to raw attributes
+   * that did not increment a Three buffer version. The placement and appearance
+   * still belong to each sampled mesh.
+   */
+  export function readRigidGeometry(geometry: IStockBoxGeometry): IRigidGeometry {
+    if (
+      !Object.is(geometry.constructor, THREE.BoxGeometry) ||
+      geometry.getAttribute !== THREE.BufferGeometry.prototype.getAttribute ||
+      geometry.getIndex !== THREE.BufferGeometry.prototype.getIndex ||
+      geometry.drawRange.start !== 0 ||
+      !(geometry.drawRange.count >= 36) ||
+      geometry.morphAttributes.position?.length
+    )
+      return readLocalGeometry(geometry);
+    const positions = geometry.getAttribute("position");
+    const index: THREE.BufferAttribute | null = geometry.getIndex();
+    if (
+      !AutoMovieRenderThreeKind.isBufferAttribute(positions) ||
+      !(positions.array instanceof Float32Array) ||
+      positions.array.length !== 72 ||
+      positions.count !== 24 ||
+      positions.itemSize !== 3 ||
+      positions.normalized ||
+      positions.getX !== THREE.BufferAttribute.prototype.getX ||
+      positions.getY !== THREE.BufferAttribute.prototype.getY ||
+      positions.getZ !== THREE.BufferAttribute.prototype.getZ ||
+      index === null ||
+      !(index.array instanceof Uint16Array) ||
+      index.array.length !== 36 ||
+      index.count !== 36 ||
+      index.itemSize !== 1 ||
+      index.normalized ||
+      index.getX !== THREE.BufferAttribute.prototype.getX
+    )
+      return readLocalGeometry(geometry);
+    const positionValues: Float32Array = positions.array;
+    const indexValues: Uint16Array = index.array;
+    let slot: IStockBoxSlot | undefined = geometry[STOCK_BOX];
+    if (slot === undefined) {
+      if (!Object.isExtensible(geometry)) return readLocalGeometry(geometry);
+      slot = {};
+      Object.defineProperty(geometry, STOCK_BOX, { value: slot });
+    }
+    const previous: IStockBoxReading | undefined = slot.current;
+    if (
+      previous?.positions === positions &&
+      sameValues(previous.positionValues, positionValues) &&
+      sameValues(previous.indexValues, indexValues)
+    )
+      return previous.geometry;
+    const result: IRigidGeometry = readLocalGeometry(geometry);
+    slot.current = {
+      positions,
+      positionValues: new Float32Array(positionValues),
+      indexValues: new Uint16Array(indexValues),
+      geometry: result,
+    };
+    return result;
+  }
+
   /*
    * Admit original opaque stock vertex paths with unchanged geometric output.
    */
@@ -226,6 +290,44 @@ export namespace readDisplayedBox {
       shape,
     };
   }
+}
+
+const STOCK_BOX: unique symbol = Symbol("automovieCollisionStockBox");
+
+interface IStockBoxGeometry extends THREE.BufferGeometry {
+  readonly [STOCK_BOX]?: IStockBoxSlot;
+}
+
+interface IStockBoxSlot {
+  current?: IStockBoxReading;
+}
+
+interface IStockBoxReading {
+  readonly positions: THREE.BufferAttribute;
+  readonly positionValues: Float32Array;
+  readonly indexValues: Uint16Array;
+  readonly geometry: IRigidGeometry;
+}
+
+interface IRigidGeometry {
+  readonly localBox: THREE.Box3 | null;
+  readonly topology: readCollisionTopology.ITopology | null;
+}
+
+function readLocalGeometry(geometry: THREE.BufferGeometry): IRigidGeometry {
+  return {
+    topology: readCollisionTopology(geometry),
+    localBox: readDisplayedBox(geometry),
+  };
+}
+
+function sameValues(
+  before: ArrayLike<number>,
+  after: ArrayLike<number>,
+): boolean {
+  for (let i: number = 0; i < before.length; ++i)
+    if (!Object.is(before[i], after[i])) return false;
+  return true;
 }
 
 /*

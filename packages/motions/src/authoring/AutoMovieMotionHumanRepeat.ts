@@ -325,7 +325,7 @@ function arm<Instant extends string>(
             time,
             goal: {
               ...goal,
-              rotation: goal.rotation ?? held(beneath).rotation!,
+              rotation: (goal.rotation ?? held(beneath).rotation)!,
             },
             pose: resolve(beneath),
           };

@@ -26,7 +26,7 @@ import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
 export function validateSoftAnchors(
   out: IAutoMovieViolationCollector,
   root: string,
-  domain: IAutoMovieSoftBodyDomain,
+  domain: Pick<IAutoMovieSoftBodyDomain, "anchors" | "states">,
   count: number,
 ): void {
   validateSoftBounded(

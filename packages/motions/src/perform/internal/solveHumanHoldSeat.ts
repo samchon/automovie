@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -55,6 +56,7 @@ export function solveHumanHoldSeat(
     w.bone === undefined &&
     w.mount === undefined &&
     w.caught === undefined &&
+    w.rebound === undefined &&
     !taken
   )
     for (let i: number = grips.length - 1; i >= 0; --i) {
@@ -82,22 +84,29 @@ export function solveHumanHoldSeat(
       : displaceHumanHold(earlier, seat, w.start, earlier.hand?.(w.start));
   }
 
-  // A catch ends its flight, whose last second is read at the catch itself.
+  // A hand closure that ends flight seats where that flight actually arrived.
+  // The ordinary prop reader switches owners at the endpoint and would read
+  // the prior release while the incoming grip is still being seated.
+  const expected: IAutoMovieMotionPropLaunch | undefined =
+    input.flightEndpoint === undefined ? (w.caught?.launch ?? w.rebound) : undefined;
+  const prepared: readonly IAutoMovieMotionHumanPropFlight.IFlight[] | undefined =
+    expected === undefined ? undefined : findHumanProp(self, subject)?.flying;
   const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
-    w.caught === undefined
+    expected === undefined
       ? undefined
-      : HumanPropFlight.prepareFlights(self, subject)(w.start).find(
-          (
-            flown: IAutoMovieMotionHumanPropFlight.IFlight,
-            i: number,
-            all: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
-          ): boolean =>
-            flown.launch <= w.start &&
-            flown.supersededAt === w.start &&
-            !((all[i + 1]?.launch ?? Infinity) <= w.start),
-        );
+      : (prepared ?? HumanPropFlight.prepareFlights(self, subject)(w.start)).find(
+        (
+          flown: IAutoMovieMotionHumanPropFlight.IFlight,
+          i: number,
+          all: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
+        ): boolean =>
+          flown.launch < w.start &&
+          flown.published === expected &&
+          flown.supersededAt === w.start &&
+          !((all[i + 1]?.launch ?? Infinity) <= w.start),
+      );
   const before: IAutoMovieRigidTransform =
-    flight?.frame(w.start) ??
+    input.flightEndpoint ?? flight?.frame(w.start) ??
     HumanPerformanceHold.prepareProp(
       self,
       subject,

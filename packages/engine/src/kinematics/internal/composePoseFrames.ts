@@ -194,8 +194,11 @@ export namespace composePoseFrames {
    * and `Vector3.add`, in their grouping, so a frame has the components the
    * record forms of the same operands give.
    * Parameter tables: The rig's rows (`composePoseFrames.tables`).
-   * Parameter indices: Optional parent-first row selection; each selected row's
-   * parent must be selected before it. Every row when absent.
+   * Parameter indices: Optional parent-first row selection. Each parent must
+   * have been composed earlier in the selection or already be in the output.
+   * Every row when absent.
+   * Parameter output: Optional private frame buffers for repeated fills. Rows
+   * outside the selection retain their values.
    * Returns: A reader of the pose's frames from each bone's rest-relative
    * articulation, four numbers a bone (x, y, z, w) in the rig's row order, the
    * rotation the rootless bones stand under and their origin, model metres.
@@ -203,6 +206,7 @@ export namespace composePoseFrames {
   export function prepareComposePoseFrames(
     tables: composePoseFrames.ITables,
     indices?: readonly number[],
+    output?: IFrames,
   ): (
     articulations: Float64Array,
     rootRotation: IAutoMovieQuaternion,
@@ -211,15 +215,17 @@ export namespace composePoseFrames {
     const parents: Int32Array = tables.parents;
     const rests: Float64Array = tables.rests;
     const offsets: Float64Array = tables.offsets;
-    const count: number = indices === undefined ? tables.count : indices.length;
     return (
       articulations: Float64Array,
       rootRotation: IAutoMovieQuaternion,
       rootTranslation: IAutoMovieVector3,
     ): composePoseFrames.IFrames => {
-      const local: Float64Array = new Float64Array(4 * tables.count);
-      const world: Float64Array = new Float64Array(4 * tables.count);
-      const place: Float64Array = new Float64Array(3 * tables.count);
+      const frames: IFrames = output ?? {
+        local: new Float64Array(4 * tables.count),
+        rotation: new Float64Array(4 * tables.count),
+        position: new Float64Array(3 * tables.count),
+      };
+      const { local, rotation: world, position: place }: IFrames = frames;
       const rootX: number = rootRotation.x;
       const rootY: number = rootRotation.y;
       const rootZ: number = rootRotation.z;
@@ -227,6 +233,7 @@ export namespace composePoseFrames {
       const originX: number = rootTranslation.x;
       const originY: number = rootTranslation.y;
       const originZ: number = rootTranslation.z;
+      const count: number = indices?.length ?? tables.count;
       for (let ordinal: number = 0; ordinal < count; ++ordinal) {
         const index: number = indices === undefined ? ordinal : indices[ordinal]!;
         const q: number = 4 * index;
@@ -302,7 +309,7 @@ export namespace composePoseFrames {
         place[v + 1] = oy + ry;
         place[v + 2] = oz + rz;
       }
-      return { local, rotation: world, position: place };
+      return frames;
     };
   }
 }

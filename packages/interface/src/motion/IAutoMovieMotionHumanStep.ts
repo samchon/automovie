@@ -18,6 +18,7 @@ import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanE
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanSupportTransfer } from "./IAutoMovieMotionHumanSupportTransfer";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
@@ -612,5 +613,36 @@ export namespace IAutoMovieMotionHumanStep {
     hands?: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>
     >;
+  }
+
+  /** A timed crossing between two named rectangular dock surfaces. */
+  export interface IDock<Instant extends string = string>
+    extends IAutoMovieMotionHumanSupportTransfer {
+    /** The action's names for the four fixed contact boundaries. */
+    cues: IDockCues<Instant>;
+  }
+
+  /** Names for the two toe-offs and two landings, distinct from start, shift and end. */
+  export interface IDockCues<Instant extends string = string> {
+    /** The lead foot leaves the source at 18% of the action. */
+    leadToeOff: Instant;
+
+    /** The lead foot lands on the destination at 44% of the action. */
+    leadContact: Instant;
+
+    /** The trailing foot leaves the source at 55% of the action. */
+    trailToeOff: Instant;
+
+    /** The trailing foot lands and the root changes frames at 82% of the action. */
+    trailContact: Instant;
+  }
+
+  /** Dock phases and base tracks ready for action composition. */
+  export interface IPreparedDock<Instant extends string = string> {
+    /** The action clock and its four contact events. */
+    phases: IAutoMovieMotionHumanPhases<Instant | "start" | "shift" | "end">;
+
+    /** The root and foot tracks and their plants on the two live carriers. */
+    base: IAutoMovieMotionHumanPreparedPart;
   }
 }

@@ -383,13 +383,31 @@ export namespace prepareSelectiveSetDownGrip {
   }
 
   export interface IMeasure {
-    selected(shape: IBox, frame: IAutoMovieRigidTransform): boolean;
-    retained(shape: IBox, frame: IAutoMovieRigidTransform): boolean;
+    selected(
+      shape: IBox,
+      frame: IAutoMovieRigidTransform,
+      axis?: IAutoMovieVector3,
+    ): boolean;
+    pinchGaps(
+      shape: IBox,
+      frame: IAutoMovieRigidTransform,
+      axis: IAutoMovieVector3,
+    ): string;
+    retained(
+      shape: IBox,
+      frame: IAutoMovieRigidTransform,
+      axis?: IAutoMovieVector3,
+    ): boolean;
     clear(
       shape: IAutoMoviePhysicalShape,
       frame: IAutoMovieRigidTransform,
       pressed?: IHumanGripPressed,
     ): boolean;
+    clearanceFailure(
+      shape: IAutoMoviePhysicalShape,
+      frame: IAutoMovieRigidTransform,
+      pressed: IHumanGripPressed,
+    ): string | undefined;
   }
 
   export const CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
@@ -408,7 +426,7 @@ export namespace prepareSelectiveSetDownGrip {
    * The grip's contacts as a hand's posed colliders show them.
    *
    * - `selected`: the thumb and index pads each on one of the box's two
-   *   opposed x faces, within the contact tolerance and on the face itself.
+   *   opposed grip faces, within the contact tolerance and on the face itself.
    * - `retained`: the item stored in the hand by its ulnar digits (Exner 1992,
    *   "In-hand manipulation skills", in Case-Smith and Pehoski, Development of
    *   Hand Skills in the Child, AOTA: the ulnar digits keep an object stored
@@ -421,7 +439,8 @@ export namespace prepareSelectiveSetDownGrip {
    *   until it meets what it meets or its range ends, and need not touch:
    *   Exner's ulnar digits are the hand's stability side, not a contact the
    *   hold needs, and what the hand must not do is pass into the item
-   *   (`clear`).
+   *   (`clear`). For either grip the axis is local to the box's shape and
+   *   defaults to the positive x axis of the original fitted frame.
    * - `clear`: no part of the hand inside a solid, strictly: the depth of
    *   rounding alone is let through, and a `pressed` part may sink its `by`
    *   deeper (a pad bearing on the support, `HUMAN_GRIP_PAD`).
@@ -461,51 +480,53 @@ function prepareMeasured(
       selected: (
         shape: prepareSelectiveSetDownGrip.IBox,
         frame: IAutoMovieRigidTransform,
+        axis: IAutoMovieVector3 = X,
       ): boolean => {
-        const outward: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineRigidTransform.prepareCompose(frame)(
-              shape.transform,
-            ).rotation,
-            X,
-          );
+        const negative: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, -1);
         return (
-          (hasFace(parts, thumb, shape, frame, outward) &&
-            hasFace(
-              parts,
-              index,
-              shape,
-              frame,
-              AutoMovieEngineVector3.scale(outward, -1),
-            )) ||
-          (hasFace(parts, index, shape, frame, outward) &&
-            hasFace(
-              parts,
-              thumb,
-              shape,
-              frame,
-              AutoMovieEngineVector3.scale(outward, -1),
-            ))
+          (hasFace(parts, thumb, shape, frame, axis) &&
+            hasFace(parts, index, shape, frame, negative)) ||
+          (hasFace(parts, index, shape, frame, axis) &&
+            hasFace(parts, thumb, shape, frame, negative))
         );
+      },
+      pinchGaps: (shape, frame, axis): string => {
+        const positive = prepareGripFace(shape, frame, axis);
+        const negative = prepareGripFace(
+          shape,
+          frame,
+          AutoMovieEngineVector3.scale(axis, -1),
+        );
+        function gaps(digit: readonly AutoMovieHumanoidBone[]): string {
+          return [positive, negative].map((face): string => {
+            let distance: number = Infinity;
+            for (const part of parts)
+              if (digit.includes(part.bone))
+                for (const segment of part.shapes)
+                  if (segment.kind === "capsule")
+                    distance = Math.min(
+                      distance,
+                      face(segment)(part.pose)?.clearance ?? Infinity,
+                    );
+            return distance === Infinity
+              ? "outside face"
+              : `${(1000 * distance).toFixed(3)} mm`;
+          }).join(" / ");
+        }
+        return `thumb ${gaps(thumb)}, index ${gaps(index)} (positive / negative face)`;
       },
       retained: (
         shape: prepareSelectiveSetDownGrip.IBox,
         frame: IAutoMovieRigidTransform,
+        axis: IAutoMovieVector3 = X,
       ): boolean => {
-        const outward: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineRigidTransform.prepareCompose(frame)(
-              shape.transform,
-            ).rotation,
-            X,
-          );
         const palm: IHumanColliderPlacementPlaced | undefined = parts.find(
           (p): boolean => p.bone === `${side}Hand`,
         );
         return (
           palm !== undefined &&
           gap(palm, frame, shape) <= prepareSelectiveSetDownGrip.CONTACT &&
-          hasFace(parts, ring, shape, frame, outward)
+          hasFace(parts, ring, shape, frame, axis)
         );
       },
       clear: (
@@ -519,6 +540,29 @@ function prepareMeasured(
               (pressed?.bones.includes(part.bone) === true ? pressed.by : 0) >=
             -ROUNDING,
         ),
+      clearanceFailure: (shape, frame, pressed): string | undefined => {
+        let margin: number = -ROUNDING;
+        let failure: string | undefined;
+        for (const part of parts) {
+          const depth: number = pressed.bones.includes(part.bone)
+            ? pressed.by
+            : 0;
+          for (const collider of part.shapes) {
+            const distance: number =
+              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                collider,
+                shape,
+              )(part.pose, frame);
+            const remaining: number = distance + depth;
+            if (remaining >= margin) continue;
+            margin = remaining;
+            failure =
+              `${part.bone} (${collider.id ?? collider.kind}) has ${(1000 * distance).toFixed(3)} mm signed gap to ${shape.id ?? shape.kind}` +
+              ` with ${(1000 * depth).toFixed(3)} mm allowed penetration`;
+          }
+        }
+        return failure;
+      },
     };
   };
 }
@@ -1109,8 +1153,15 @@ function hasFace(
   digit: readonly AutoMovieHumanoidBone[],
   shape: prepareSelectiveSetDownGrip.IBox,
   frame: IAutoMovieRigidTransform,
-  outward: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
 ): boolean {
+  const box: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(frame)(shape.transform);
+  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    box.rotation,
+    axis,
+  );
+  let face: ReturnType<typeof prepareGripFace> | undefined;
   return parts.some(
     (part): boolean =>
       digit.includes(part.bone) &&
@@ -1120,7 +1171,7 @@ function hasFace(
           AutoMovieEngineRigidTransform.prepareCompose(part.pose)(
             segment.transform,
           );
-        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const span: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           capsule.rotation,
           { x: 0, y: segment.halfLength, z: 0 },
         );
@@ -1131,14 +1182,60 @@ function hasFace(
           segment.radius,
         ])(
           frame,
-          AutoMovieEngineVector3.subtract(capsule.position, axis),
-          AutoMovieEngineVector3.add(capsule.position, axis),
+          AutoMovieEngineVector3.subtract(capsule.position, span),
+          AutoMovieEngineVector3.add(capsule.position, span),
         );
+        if (
+          nearest.distance > prepareSelectiveSetDownGrip.CONTACT ||
+          nearest.distance < -ROUNDING
+        )
+          return false;
+        if (AutoMovieEngineVector3.dot(nearest.normal, outward) > 1 - 1e-6)
+          return true;
+        // The global nearest feature can be an adjacent face or edge. A
+        // pad can still bear on the stipulated finite face within the gap.
+        face ??= prepareGripFace(shape, frame, axis);
+        const onFace = face(segment)(part.pose);
         return (
-          nearest.distance <= prepareSelectiveSetDownGrip.CONTACT &&
-          nearest.distance >= -ROUNDING &&
-          AutoMovieEngineVector3.dot(nearest.normal, outward) > 1 - 1e-6
+          onFace !== undefined &&
+          onFace.clearance >= -ROUNDING &&
+          onFace.clearance <= prepareSelectiveSetDownGrip.CONTACT
         );
       }),
   );
+}
+
+/* Bind the finite material face, with face-local Y directed out of the box. */
+function prepareGripFace(
+  shape: prepareSelectiveSetDownGrip.IBox,
+  frame: IAutoMovieRigidTransform,
+  axis: IAutoMovieVector3,
+): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact> {
+  const forward: IAutoMovieVector3 = Math.abs(axis.x) > 0.5 ? Z : X;
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, forward);
+  function extent(direction: IAutoMovieVector3): number {
+    return (
+      Math.abs(direction.x) * shape.halfExtents.x +
+      Math.abs(direction.y) * shape.halfExtents.y +
+      Math.abs(direction.z) * shape.halfExtents.z
+    );
+  }
+  const x: number = extent(across);
+  const z: number = extent(forward);
+  const box: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(frame)(shape.transform);
+  const pose: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(box)({
+      position: AutoMovieEngineVector3.scale(axis, extent(axis)),
+      rotation: prepareAlignHumanHandSurface({ normal: Y, forward: Z })({
+        normal: axis,
+        forward,
+      }),
+    });
+  return AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(pose, [
+    { x: -x, y: 0, z: -z },
+    { x, y: 0, z: -z },
+    { x, y: 0, z },
+    { x: -x, y: 0, z },
+  ]);
 }

@@ -25,53 +25,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanObjectCord } from "./HumanObjectCord";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { findHumanProp } from "./findHumanProp";
 
 /*
- * One step's boundary of a soft prop in a performance: every moving anchor's
- * world point (an `actor-bone` binding on its person's displayed bone, a `node`
- * binding on a rigid prop's frame or a span endpoint on that prop, a grip's
- * particle on the gripping hand's grip socket), the grips' particles released
- * at this step, every body capsule on its person's displayed bones, and the
- * skin actor's displayed bones when the domain declares a skin.
- * Parameter state: The performance.
- * Parameter domain: The soft domain with its grips' anchors added.
- * Parameter grips: The grips that bind particles.
- * Parameter gripped: The particles whose anchors this replay assigned to grips.
- * Parameter bones: The displayed bones by person and step.
- * Returns: Of the absolute step, its film second and a span's world endpoints for
- * the first and last particles at it, the step's boundary sample.
+ * Sample each fixed boundary once. Each integration span supplies its
+ * remaining authored anchors and its current grip windows.
  */
 export function prepareHumanPerformanceSoftBoundary(
   state: IAutoMovieMotionHumanPerformanceState,
-  domain: IAutoMovieSoftBodyDomain,
-  grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
-  gripped: readonly number[],
+  domain: IAutoMovieMotionHumanProp.ISoftDomain,
   bones: HumanPerformanceSoftBoundary.BoneReader,
+  dt: number,
+  spans: readonly IAutoMovieMotionHumanObject.ISpanEnds[] | undefined,
 ): (
+  declared: readonly IAutoMovieSoftAnchor[],
+) => (
   k: number,
-  t: number,
-  spanEnds?: IAutoMovieMotionHumanObject.ISpanEnds,
+  active: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
 ) => IAutoMovieSoftBodyBoundarySample {
-  const anchors: readonly Anchored[] = domain.anchors.flatMap(
-    (anchor: IAutoMovieSoftAnchor): readonly Anchored[] =>
-      anchor.binding === undefined
-        ? []
-        : [
-            prepareAnchor(
-              state,
-              domain,
-              grips,
-              gripped,
-              bones,
-              anchor.particle,
-              anchor.binding,
-            ),
-          ],
-  );
   const capsules: readonly ICapsule[] = domain.colliders
     .filter(
       (c: IAutoMovieSoftCollider): c is IAutoMovieSoftColliderBodyCapsule =>
@@ -87,30 +62,15 @@ export function prepareHumanPerformanceSoftBoundary(
       }),
     );
   const skin: ((k: number) => IAutoMovieResolvedBones) | undefined =
-    domain.skin === undefined || domain.skin === null
+    !("lattice" in domain) || domain.skin === undefined || domain.skin === null
       ? undefined
       : bones(domain.skin.actor);
-  return (
-    k: number,
-    t: number,
-    spanEnds?: IAutoMovieMotionHumanObject.ISpanEnds,
-  ): IAutoMovieSoftBodyBoundarySample => {
-    const placed: readonly IPlaced[] = anchors.map(
-      (anchor: Anchored): IPlaced => anchor(k, t, spanEnds),
-    );
-    const released: readonly number[] = placed.flatMap(
-      ({ particle, position }: IPlaced): number[] =>
-        position === undefined ? [particle] : [],
-    );
-    return {
+  const fixed: IAutoMovieSoftBodyBoundarySample[] = [];
+  const authored: Map<IAutoMovieSoftAnchor, Anchored> = new Map();
+  const base = (k: number): IAutoMovieSoftBodyBoundarySample =>
+    (fixed[k] ??= {
       step: k,
-      anchors: placed.flatMap(
-        ({
-          particle,
-          position,
-        }: IPlaced): IAutoMovieSoftBodyBoundarySample["anchors"] =>
-          position === undefined ? [] : [{ particle, position }],
-      ),
+      anchors: [],
       capsules: capsules.map(
         ({
           id,
@@ -128,7 +88,6 @@ export function prepareHumanPerformanceSoftBoundary(
           };
         },
       ),
-      ...(released.length === 0 ? {} : { released: [...released] }),
       ...(skin === undefined
         ? {}
         : {
@@ -136,34 +95,60 @@ export function prepareHumanPerformanceSoftBoundary(
               (bone: IAutoMovieResolvedBone | undefined) => bone !== undefined,
             ),
           }),
+    });
+  return (declared) => {
+    const anchors: Anchored[] = [];
+    for (const anchor of declared) {
+      const { particle, binding } = anchor;
+      if (binding === undefined) continue;
+      let read: Anchored | undefined = authored.get(anchor);
+      if (read === undefined) {
+        const place: Anchored = prepareAnchor(
+          state,
+          domain,
+          bones,
+          particle,
+          binding,
+        );
+        const samples: IPlaced[] = [];
+        read = (k, t, spanEnds) => (samples[k] ??= place(k, t, spanEnds));
+        authored.set(anchor, read);
+      }
+      anchors.push(read);
+    }
+    return (k, active): IAutoMovieSoftBodyBoundarySample => {
+      if (anchors.length === 0 && active.length === 0) return base(k);
+      const t: number = k * dt;
+      const resolved: IAutoMovieSoftBodyBoundarySample["anchors"][number][] = [];
+      const released: number[] = [];
+      for (const anchor of anchors) {
+        const { particle, position } = anchor(k, t, spans?.[k]);
+        if (position === undefined) released.push(particle);
+        else resolved.push({ particle, position });
+      }
+      for (const { particle, place } of active)
+        resolved.push({ particle, position: place(k) });
+      return {
+        ...base(k),
+        anchors: resolved,
+        ...(released.length === 0 ? {} : { released }),
+      };
     };
   };
 }
 
-/*
- * One moving anchor's world point at a step; a grip's particle is released at a
- * step no grip holds it.
- */
+/* An authored moving anchor's world point at each step. */
 function prepareAnchor(
   state: IAutoMovieMotionHumanPerformanceState,
-  domain: IAutoMovieSoftBodyDomain,
-  grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
-  gripped: readonly number[],
+  domain: IAutoMovieMotionHumanProp.ISoftDomain,
   bones: HumanPerformanceSoftBoundary.BoneReader,
   particle: number,
   binding: IAutoMovieSoftAnchorBinding,
 ): Anchored {
-  if (gripped.includes(particle)) {
-    const owner: ReturnType<typeof HumanPerformanceSoftBoundary.prepareOwner> =
-      HumanPerformanceSoftBoundary.prepareOwner(grips, particle);
-    return (k: number, t: number): IPlaced => ({
-      particle,
-      position: owner(t)?.place(k),
-    });
-  }
   if (binding.kind === "node") {
     const first: boolean = particle === 0;
-    const last: boolean = particle === domain.lattice.rows - 1;
+    const last: boolean =
+      "lattice" in domain && particle === domain.lattice.rows - 1;
     const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
       HumanPerformanceRead.prepareProp(state, binding.node);
     return (
@@ -243,8 +228,8 @@ export namespace HumanPerformanceSoftBoundary {
    * The displayed bones a soft pass reads, read before its solves: every step
    * of each person a moving anchor (`actor-bone`), a body capsule or the skin
    * names, and
-   * the steps of each grip window for its gripping person. The solves replay
-   * from step 0 once per grip, so each of these reads serves every replay.
+   * the steps of each grip window for its gripping person. The provisional
+   * and settled solves share these bone reads.
    * Parameter state: The performance.
    * Parameter domain: The soft domain as seeded.
    * Parameter windows: The grip windows on the prop, clipped to the performance.
@@ -254,12 +239,13 @@ export namespace HumanPerformanceSoftBoundary {
    */
   export function prepareBones(
     state: IAutoMovieMotionHumanPerformanceState,
-    domain: IAutoMovieSoftBodyDomain,
+    domain: IAutoMovieMotionHumanProp.ISoftDomain,
     windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
     count: number,
     dt: number,
   ): BoneReader {
-    const skin: IAutoMovieSoftSkin | null = domain.skin ?? null;
+    const skin: IAutoMovieSoftSkin | null =
+      "lattice" in domain ? (domain.skin ?? null) : null;
     const actors: readonly string[] = [
       ...domain.anchors.flatMap((anchor: IAutoMovieSoftAnchor): string[] =>
         anchor.binding?.kind === "actor-bone" ? [anchor.binding.actor] : [],
@@ -319,27 +305,23 @@ export namespace HumanPerformanceSoftBoundary {
   }
 
   /*
-   * The grip that holds a particle at a second: the one that closed last among
-   * those open.
+   * The grips holding particles at a second, in input order. On a shared
+   * particle, the most recent active close owns the boundary and its load.
    */
-  export function prepareOwner(
+  export function selectOwners(
     grips: readonly IGripAnchor[],
-    particle: number,
-  ): (t: number) => IGripAnchor | undefined {
-    const own: readonly IGripAnchor[] = grips.filter(
-      (g: IGripAnchor): boolean => g.particle === particle,
+    t: number,
+  ): IGripAnchor[] {
+    const held: Map<number, IGripAnchor> = new Map();
+    for (const grip of grips) {
+      if (grip.start > t || t >= grip.end) continue;
+      const previous: IGripAnchor | undefined = held.get(grip.particle);
+      if (previous === undefined || grip.start >= previous.start)
+        held.set(grip.particle, grip);
+    }
+    return grips.filter(
+      (grip: IGripAnchor): boolean => held.get(grip.particle) === grip,
     );
-    return (t: number): IGripAnchor | undefined => {
-      let last: IGripAnchor | undefined;
-      for (const grip of own)
-        if (
-          grip.start <= t &&
-          t < grip.end &&
-          (last === undefined || grip.start >= last.start)
-        )
-          last = grip;
-      return last;
-    };
   }
 
   /*
@@ -390,11 +372,19 @@ export namespace HumanPerformanceSoftBoundary {
    */
   export function seed(
     state: IAutoMovieMotionHumanPerformanceState,
-    domain: IAutoMovieSoftBodyDomain,
+    domain: IAutoMovieMotionHumanProp.ISoftDomain,
     span: IAutoMovieMotionHumanProp.ISoftSpan | undefined,
     count: number,
   ): IHumanPerformanceSoftBoundarySeedResult {
     if (span === undefined) return { seed: domain };
+    if (!("lattice" in domain))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "softSpan",
+        value: span.id,
+        reason: `the indexed cloth ${domain.id} has no lattice cord endpoints`,
+        fix: "bind the cloth's individual particles with authored anchors",
+      });
 
     const placed: (t: number) => IAutoMovieMotionHumanObject.ISpanEnds =
       preparePlacedSpan(state, domain, span);
@@ -420,16 +410,11 @@ export namespace HumanPerformanceSoftBoundary {
   }
 
   /*
-   * The node name prefix of an anchor a grip makes.
-   */
-  export const GRIP: string = "grip:";
-
-  /*
    * Step 0's positions: the rest with the first boundary's anchors applied, as
    * the engine starts.
    */
   export function rest(
-    domain: IAutoMovieSoftBodyDomain,
+    domain: IAutoMovieMotionHumanProp.ISoftDomain,
     first: IAutoMovieSoftBodyBoundarySample,
   ): number[] {
     const out: number[] =
@@ -446,7 +431,7 @@ export namespace HumanPerformanceSoftBoundary {
    * The record of `IHumanPerformanceSoftBoundarySeedResult`'s site.
    */
   type IHumanPerformanceSoftBoundarySeedResult = {
-    seed: IAutoMovieSoftBodyDomain;
+    seed: IAutoMovieMotionHumanProp.ISoftDomain;
     spans?: readonly IAutoMovieMotionHumanObject.ISpanEnds[];
   };
 

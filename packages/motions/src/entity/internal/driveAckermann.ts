@@ -5,7 +5,6 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionGroundFit,
   IAutoMovieMotionPose,
   IAutoMovieMotionSuspension,
   IAutoMovieMotionTrajectory,
@@ -115,6 +114,9 @@ export function driveAckermann<Link extends string>(
           props.surface,
           trajectory,
           axles.map((axle: IAxle<Link>): IAutoMovieVector3 => axle.contact),
+          axles.some((axle: IAxle<Link>): boolean => axle.strut !== undefined)
+            ? "residuals"
+            : "placement",
         );
   if (fit !== null && "success" in fit) return fit;
   const sprung:
@@ -131,7 +133,7 @@ export function driveAckermann<Link extends string>(
       t: number,
     ): IAutoMovieMotionPose<Link> => {
       // The chassis and struts use the same support fit at this time.
-      const supported: IAutoMovieMotionGroundFit.IFit | undefined = fit?.(
+      const supported: ReturnType<vehicleRide.Fitted> | undefined = fit?.(
         state,
         t,
       );
@@ -175,10 +177,11 @@ export function driveAckermann<Link extends string>(
             ? steer.left + (slide?.left ?? 0)
             : steer.right + (slide?.right ?? 0);
       // The fit's residuals follow the contacts, which are the axles' order.
-      if (supported !== undefined)
+      const residuals: readonly number[] | undefined = supported?.residuals;
+      if (residuals !== undefined)
         axles.forEach((axle: IAxle<Link>, i: number): void => {
           if (axle.strut !== undefined)
-            travels[axle.strut] = supported.residuals[i]!;
+            travels[axle.strut] = residuals[i]!;
         });
       const gain: number = state.acceleration + load(state.speed);
       const standing: boolean = state.speed === 0 && state.acceleration === 0;

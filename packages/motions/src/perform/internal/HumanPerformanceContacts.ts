@@ -67,10 +67,13 @@ export namespace HumanPerformanceContacts {
         });
     }
     for (const hold of motion.holds) {
-      const from: number = segment.offset + hold.start * motion.end;
+      // Use the admitted film second of a pinned catch: reconstructing it
+      // from the fraction can place a receipt past a coincident cut.
+      const from: number = hold.caught?.at ?? segment.offset + hold.start * motion.end;
       if (
         from > segment.end + 1e-9 ||
-        (hold.caught !== undefined && from < segment.entryTime - 1e-9)
+        ((hold.caught !== undefined || hold.rebound !== undefined) &&
+          from < segment.entryTime - 1e-9)
       )
         continue;
       person.holds.push({
@@ -81,6 +84,7 @@ export namespace HumanPerformanceContacts {
         ...(hold.use === undefined ? {} : { use: hold.use }),
         start: from,
         ...(hold.caught === undefined ? {} : { caught: hold.caught }),
+        ...(hold.rebound === undefined ? {} : { rebound: hold.rebound }),
         end: Infinity,
       });
     }

@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 
 /*
@@ -175,7 +175,7 @@ export function thrown(
     {
       pitch: supine.pitch,
       roll: supine.roll,
-      joints: LIE_DOWN_POSES_POSES.supine.joints,
+      joints: lieDownPoses.POSES.supine.joints,
     },
   );
   const ending: IAutoMovieVector3 =

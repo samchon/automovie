@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareJumpJoints } from "./jumpJoints";
-import type { IJumpPushProps, IJumpPushPush, IJumpPushPhase } from "./jumpPush";
+import { jumpJoints } from "./jumpJoints";
+import type { jumpPush } from "./jumpPush";
 
 /*
  * The lowered raw push posture from the same paths used at release.
@@ -12,17 +12,17 @@ import type { IJumpPushProps, IJumpPushPush, IJumpPushPhase } from "./jumpPush";
  * lowering, at the push's own time, held at its endpoints.
  */
 export function prepareJumpPushPosture(
-  props: IJumpPushProps,
-  paths: IJumpPushPush,
+  props: jumpPush.IJumpPushProps,
+  paths: jumpPush.IJumpPushPush,
 ): (t: number) => IAutoMovieMotionHumanPosture {
-  const table: ReturnType<typeof prepareJumpJoints> = prepareJumpJoints(
+  const table: ReturnType<typeof jumpJoints.prepareJumpJoints> = jumpJoints.prepareJumpJoints(
     props.body,
     props.upright.joints,
   );
   const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
     prepareLowerHumanPosture(props.body)();
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const phase: IJumpPushPhase = paths.sample(
+    const phase: jumpPush.IJumpPushPhase = paths.sample(
       Math.min(props.push, Math.max(0, t)),
     );
     const joints: IAutoMovieMotionHumanPosture["joints"] = table(

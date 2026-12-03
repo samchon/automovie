@@ -1,4 +1,8 @@
-import { AutoMovieEngineComposition } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineComposition,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -10,6 +14,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionWeaponContact,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -44,6 +49,9 @@ interface ISnapshot {
  *    original stop after another stop is appended to that action.
  * 3. A clean preparation returns the same hits. Sequential and shuffled
  *    playback reads never re-enter the stop callbacks.
+ * 4. Each actor's settled template receives its full sequence of stops once.
+ * 5. A capsule on the forearm met by a strike stops on the same instant as
+ *    the striker, even when it would not touch the striker by itself.
  */
 export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -73,7 +81,11 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
       radius: 0.25, start: contact, end: 0.75, speed: 0,
     };
   }
-  function stage(snapshots: ISnapshot[]): AutoMovieMotionHumanPerformance {
+  function stage(
+    snapshots: ISnapshot[],
+    settled: Record<string, string[][]> = {},
+    forearm?: IAutoMovieVector3,
+  ): AutoMovieMotionHumanPerformance {
     function action(
       subject: string,
       weapons: readonly IAutoMovieMotionHumanPreparedWeapon[],
@@ -84,6 +96,10 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
         template(
           context: IAutoMovieMotionHumanActionContext,
         ): IAutoMovieMotionHumanPrepared {
+          if (context.settled === true)
+            (settled[subject] ??= []).push(
+              (context.stops ?? []).map(({ weapon }): string => weapon),
+            );
           const phases: IAutoMovieMotionHumanPhases =
             AutoMovieMotionHumanPhases.sequence(context, {
               phases: [{ name: "sweep", length: 1, fixed: true }],
@@ -114,20 +130,47 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
         },
       });
     }
+    const first: AutoMovieMotionHumanChain = action(
+      "first",
+      forearm === undefined
+        ? [weapon("a", "leftHand"), weapon("b", "rightHand")]
+        : [weapon("a", "leftHand")],
+    );
+    const partner: AutoMovieMotionHumanChain =
+      forearm === undefined
+        ? action("second", [weapon("c", "leftHand")])
+        : action("target", [
+            {
+              id: "counter",
+              bone: "leftLowerArm",
+              tip: { x: 0, y: 0, z: 0 },
+              tail: body.bones[AutoMovieEngineBoneIndex.leftHand]!.rest.translation,
+              radius: 0.025,
+              start: contact,
+              end: 0.75,
+              speed: 0,
+            },
+          ]);
     return new AutoMovieMotionHumanPerformance({
       seed: "strike-stop-prefix",
       performers,
-      props: [marker],
-      composition: AutoMovieEngineComposition.parallel(
-        action("first", [weapon("a", "leftHand"), weapon("b", "rightHand")]),
-        action("second", [weapon("c", "leftHand")]),
-      ),
+      props: [
+        forearm === undefined
+          ? marker
+          : { ...marker, frame: { ...marker.frame, position: forearm } },
+      ],
+      composition: AutoMovieEngineComposition.parallel(first, partner),
     });
   }
 
   const snapshots: ISnapshot[] = [];
-  const film: AutoMovieMotionHumanPerformance = stage(snapshots);
+  const settled: Record<string, string[][]> = {};
+  const film: AutoMovieMotionHumanPerformance = stage(snapshots, settled);
   const fresh: AutoMovieMotionHumanPerformance = stage([]);
+  TestValidator.equals("each settled template receives its ordered stops once", settled, {
+    first: [["a", "b"]],
+    second: [["c"]],
+  });
   const hits = film.hits("target");
   TestValidator.equals(
     "three separate hits", hits.map(({ actor }) => actor), ["first", "first", "second"],
@@ -169,4 +212,18 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
       nclose(pose(t).root!.translation.x, recomputed(t).root!.translation.x),
     );
   TestValidator.equals("playback adds no stop callback", snapshots.length, preparedCalls);
+
+  const target: IAutoMovieResolvedBones = body.poseResolution
+    .prepareBones(["leftLowerArm", "leftHand"])
+    .map(fresh.pose("target")(contact));
+  const forearm: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    target[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
+    target[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+  )(0.5);
+  const mutual = stage([], {}, forearm).hits();
+  TestValidator.equals(
+    "both capsules stop at the incoming capsule's first contact",
+    mutual.map(({ actor, target, time }) => [actor, target, time]),
+    [["first", "target", contact], ["target", "first", contact]],
+  );
 }

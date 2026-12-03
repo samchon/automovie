@@ -20,4 +20,6 @@ export interface IAutoMovieMotionHumanContactWindowPropSupport {
   point?: string;
   /** The bearing affordance when `point` names a distinct staged placement. */
   affordance?: string;
+  /** A soft grip binds this physical particle rather than the nearest one. */
+  materialParticle?: number;
 }

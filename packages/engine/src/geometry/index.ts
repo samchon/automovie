@@ -7,6 +7,8 @@ export * from "./AutoMovieEngineMeshCrossingQuery";
 export * from "./AutoMovieEnginePlanarRegion";
 
 export * from "./AutoMovieEngineConvexSupportLoft";
+export * from "./AutoMovieEngineConvexFracture";
+export * from "./AutoMovieEngineSolidSplit";
 
 export * from "./AutoMovieEngineGeometry";
 export * from "./AutoMovieEnginePlanarEpsilon";

@@ -29,7 +29,7 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { planSupport } from "../../compose/locomotion/support";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { prepareSupportKeyBlended } from "../../compose/locomotion/supportKey";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
@@ -211,7 +211,7 @@ export namespace squatVault {
           },
           {
             contacts: [palm("left"), palm("right")],
-            prefer: GET_UP_POSES_POSES.squat,
+            prefer: getUpPoses.POSES.squat,
             event: "tucked",
           },
         ],

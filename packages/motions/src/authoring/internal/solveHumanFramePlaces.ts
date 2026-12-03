@@ -70,7 +70,14 @@ export function solveHumanFramePlaces(
           behindHead: solveHumanBehindHeadTurn(context.body, target.side),
         };
       return {};
-    default:
+    case "held":
+    case "link":
+    case "root":
+    case "segment":
+    case "site":
+    case "surface":
+    case "world":
+    case "worn":
       return {};
   }
 }

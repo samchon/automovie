@@ -107,11 +107,17 @@ export namespace AutoMovieEngineRigidTransform {
   export function preparePoint(
     frame: IAutoMovieRigidTransform,
   ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
-    return (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+    return (local: IAutoMovieVector3): IAutoMovieVector3 => {
+      const position: IAutoMovieVector3 = frame.position;
+      const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        local,
       );
+      point.x = position.x + point.x;
+      point.y = position.y + point.y;
+      point.z = position.z + point.z;
+      return point;
+    };
   }
 
   /**

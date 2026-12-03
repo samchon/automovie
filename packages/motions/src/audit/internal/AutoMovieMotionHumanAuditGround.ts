@@ -25,7 +25,8 @@ import type {
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { AutoMovieMotionHumanAuditMotion, type HumanAuditFloor } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import type { HumanAuditFloor } from "./HumanAuditFloor";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 

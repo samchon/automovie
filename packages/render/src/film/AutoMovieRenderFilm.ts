@@ -35,6 +35,7 @@ import { AutoMovieRenderDraw } from "../draw/AutoMovieRenderDraw";
 import type { AutoMovieRenderDrawSubjects } from "../draw/AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../draw/IAutoMovieRenderDrawSubject";
+import { stockDrawInspectors } from "../draw/internal/observePlacedInspection";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProduction";
 import { assertSingleGuidePass } from "./internal/assertSingleGuidePass";
@@ -107,6 +108,17 @@ export namespace AutoMovieRenderFilm {
           return clampProductionSeconds(seconds, film.durationSeconds);
         }
         const prepareMarks = prepareMarkFilmProduction(production);
+        const inspectPlaced = (
+          sample: IAutoMovieRenderDrawScene.IPlacedSample,
+        ): IAutoMovieInspectionDiagnostics =>
+          inspectFilmProduction({
+            name,
+            production,
+            geometry,
+            fps: film.fps,
+            ...(verdicts === undefined ? {} : { verdicts }),
+            sample,
+          });
         const subject: IAutoMovieRenderDrawScene = {
           scene: production.scene,
           camera: production.camera,
@@ -171,17 +183,7 @@ export namespace AutoMovieRenderFilm {
                   seconds: number,
                 ): void => production.beforeDraw!(renderer, clamp(seconds)),
               }),
-          inspectPlaced: (
-            sample: IAutoMovieRenderDrawScene.IPlacedSample,
-          ): IAutoMovieInspectionDiagnostics =>
-            inspectFilmProduction({
-              name,
-              production,
-              geometry,
-              fps: film.fps,
-              ...(verdicts === undefined ? {} : { verdicts }),
-              sample,
-            }),
+          inspectPlaced,
           marks: (seconds) => prepareMarks(() => true)(seconds),
           prepareMarks,
           seek: async (seconds: number): Promise<void> =>
@@ -201,13 +203,23 @@ export namespace AutoMovieRenderFilm {
         };
         const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
           production.softPropsAt?.bind(production);
-        return softPropsAt === undefined
-          ? subject
-          : AutoMovieRenderDraw.bindAutoMovieDrawSceneSoftProps(
-              subject,
-              (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] =>
-                softPropsAt(clamp(seconds)),
-            );
+        const mounted: IAutoMovieRenderDrawScene =
+          softPropsAt === undefined
+            ? subject
+            : AutoMovieRenderDraw.bindAutoMovieDrawSceneSoftProps(
+                subject,
+                (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] =>
+                  softPropsAt(clamp(seconds)),
+              );
+        // Only the stock observer with its automatic layers and checks may
+        // serve a second draw from the same settled placement.
+        if (
+          production.inspectPlaced === undefined &&
+          production.inspectionLayers === undefined &&
+          production.inspectionChecks === undefined
+        )
+          stockDrawInspectors.set(mounted, inspectPlaced);
+        return mounted;
       },
     };
   }

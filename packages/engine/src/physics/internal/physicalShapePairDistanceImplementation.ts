@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
@@ -93,12 +93,8 @@ function readSide(
 ): number {
   const { segments, radius } = own.wires;
   let least: number = found;
-  function world(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      centre,
-      AutoMovieEngineQuaternion.rotateVector(rotation, p),
-    );
-  }
+  const world: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
+    AutoMovieEngineRigidTransform.preparePoint({ position: centre, rotation });
 
   // The other shape lies inside the sphere about its bounds, so a wire is
   // no nearer it than the wire is to that sphere, inside the shape or out.

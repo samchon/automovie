@@ -33,7 +33,7 @@ import { diveFootRoll } from "./diveFootRoll";
 import { diveLift } from "./diveLift";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareFloorEntryBothFeet } from "../../compose/floor/floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
@@ -188,7 +188,7 @@ export namespace dive {
     const toLeft: number = (context.params.side ?? "left") === "left" ? 1 : -1;
     const feet: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IParams>["entry"]["feet"] =
       context.entry.feet;
-    prepareFloorEntryBothFeet(
+    floorEntry.prepareBothFeet(
       `a ${kind} starts from both feet on the floor`,
       "stand before it",
     )(feet.left.planted, feet.right.planted);

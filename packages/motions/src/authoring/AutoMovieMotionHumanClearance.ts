@@ -1081,8 +1081,8 @@ function least(
 ): number {
   let best: number = Infinity;
   for (const p of a) {
-    const readers: IAgainst =
-      external?.against[p.prepared.place] ?? p.prepared.own[subject]!;
+    const readers: IAgainst = (external?.against[p.prepared.place] ??
+      p.prepared.own[subject])!;
     for (let k: number = 0; k < p.shapes.length; ++k)
       for (let j: number = 0; j < b.length; ++j) {
         const q = b[j]!;

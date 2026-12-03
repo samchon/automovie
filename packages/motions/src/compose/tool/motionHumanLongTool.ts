@@ -23,7 +23,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
+import { LongToolStroke } from "./LongToolStroke";
 import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
 import { prepareToolWorkPhase } from "./toolWorkPhase";
 import { prepareHumanHeldPoint } from "../internal/humanHeldPoint";

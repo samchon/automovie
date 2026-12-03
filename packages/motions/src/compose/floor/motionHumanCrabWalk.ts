@@ -18,16 +18,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import {
-  prepareCrabWalkClock,
-  prepareCrabWalkClockStep,
-  crabWalkClockContacts,
-  type ICrabWalkClockClock,
-} from "./crabWalkClock";
-import {
-  prepareCrabWalkBoundsHeight,
-  crabWalkBoundsArch,
-} from "./crabWalkBounds";
+import { crabWalkClock } from "./crabWalkClock";
+import { crabWalkBounds } from "./crabWalkBounds";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
@@ -146,7 +138,7 @@ export function planHumanCrabWalk<Instant extends string>(
       fix: "name distinct opening, settled and arrival instants in order",
     });
   const stature: number = body.measure.stature;
-  const height: number = prepareCrabWalkBoundsHeight(body.measure)(
+  const height: number = crabWalkBounds.prepareCrabWalkBoundsHeight(body.measure)(
     params.height ?? 0.22,
   );
   const to: IAutoMovieVector3 = params.to;
@@ -154,7 +146,7 @@ export function planHumanCrabWalk<Instant extends string>(
     params.backbend === true
       ? HUMAN_CRAB_WALK_SHAPES.backbend
       : HUMAN_CRAB_WALK_SHAPES.plain;
-  const arched: IAutoMovieMotionHumanPosture["joints"] = crabWalkBoundsArch(
+  const arched: IAutoMovieMotionHumanPosture["joints"] = crabWalkBounds.crabWalkBoundsArch(
     body,
     shape.arch,
   );
@@ -249,7 +241,7 @@ export function planHumanCrabWalk<Instant extends string>(
   };
 
   // The strides and the clock.
-  const clock: ICrabWalkClockClock = prepareCrabWalkClock(distance, stature, {
+  const clock: crabWalkClock.IClock = crabWalkClock.prepare(distance, stature, {
     settled,
     arrived,
     end: params.phases.end,
@@ -263,8 +255,8 @@ export function planHumanCrabWalk<Instant extends string>(
   function prepareLimb(
     limb: ILimb,
   ): (t: number, progress: number) => IAutoMovieHumanLimbGoal {
-    const step: ReturnType<typeof prepareCrabWalkClockStep> =
-      prepareCrabWalkClockStep(clock, limb.phase);
+    const step: ReturnType<typeof crabWalkClock.prepareStep> =
+      crabWalkClock.prepareStep(clock, limb.phase);
     const stance: IAutoMovieVector3 = frame(limb.stance);
     const bend: IAutoMovieVector3 = frame(limb.bend);
     const hand =
@@ -343,7 +335,7 @@ export function planHumanCrabWalk<Instant extends string>(
   }
 
   // The contacts: each end bears between its swings.
-  const contacts: IAutoMovieMotionHumanContactWindow[] = crabWalkClockContacts(
+  const contacts: IAutoMovieMotionHumanContactWindow[] = crabWalkClock.contacts(
     clock,
     [rightHandLimb, leftFootLimb, leftHandLimb, rightFootLimb],
   );

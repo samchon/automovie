@@ -64,7 +64,7 @@ export async function test_motions_perform_segment_leg_seeds(): Promise<void> {
     prepareReadHumanLimbSeed(body, "leftLeg")(entry.pose);
   const rightSeed: IAutoMovieSwivelSeed | null =
     prepareReadHumanLimbSeed(body, "rightLeg")(entry.pose);
-  const solve = prepareSolveHumanGoals(body);
+  const solve = prepareSolveHumanGoals(body, false);
   let leftReads: number = 0;
   let rightReads: number = 0;
   const near: IAutoMovieMotionHumanResolveHumanPosture.INear = {

@@ -18,8 +18,6 @@ import type {
 
 import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
 import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { HumanClasp } from "../../handling/internal/HumanClasp";
-import { HumanClaspClearance } from "../../handling/internal/HumanClaspClearance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -28,6 +26,8 @@ import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHuma
 import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
+import { HumanClasp } from "./HumanClasp";
+import { HumanClaspClearance } from "./HumanClaspClearance";
 
 /** One role's palm at the shared placement. */
 interface IPalm {

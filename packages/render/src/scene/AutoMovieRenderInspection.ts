@@ -2173,21 +2173,30 @@ function observeLayer(
   }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
     AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
-  const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map(
-    collected.parts.map((part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IPart] => [
-      part.id,
-      part,
-    ]),
-  );
+  let readSolid: findCollisionWitness.IProps["solidOf"] | undefined;
+  function solidOf(id: string): findCollisionWitness.ISolidResult {
+    if (readSolid === undefined) {
+      const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
+      for (const part of collected.parts) byId.set(part.id, part);
+      readSolid = findCollisionWitness.createSolidLookup(
+        byId,
+        collected.surfaces,
+      );
+    }
+    return readSolid(id);
+  }
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieEngineCollision.measureSceneCollision({
-      parts: collected.parts,
-      geometry: props.geometry,
-      seconds: layer.localSeconds,
-      allowances: layer.allowances,
-      refinement: props.refinement,
-      maxComparisons: budget.comparisons,
-    });
+    AutoMovieEngineCollision.measureSceneCollision(
+      {
+        parts: collected.parts,
+        geometry: props.geometry,
+        seconds: layer.localSeconds,
+        allowances: layer.allowances,
+        refinement: props.refinement,
+        maxComparisons: budget.comparisons,
+      },
+      collected.exclusions.size === 0 ? undefined : collected.exclusions,
+    );
   budget.comparisons -= Object.values(result.compared).reduce(
     (a: number, b: number): number => a + b,
     0,
@@ -2236,10 +2245,7 @@ function observeLayer(
       required,
       { paths: [pair.first, pair.second], basis: "static" },
     );
-  const solidOf: findCollisionWitness.IProps["solidOf"] =
-    findCollisionWitness.createSolidLookup(byId, collected.surfaces);
   for (const hit of result.findings) {
-    if (collected.exclusions.get(hit.first)?.has(hit.second) === true) continue;
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
     const location = { paths, basis: "static" as const };
@@ -2309,12 +2315,7 @@ function observeLayer(
   observeSweptCollision({
     sweeps: layer.sweeps,
     allowances: layer.allowances ?? [],
-    groups: new Map(
-      collected.parts.flatMap(
-        (part: IAutoMovieSceneCollision.IPart): [string, IAutoMovieSceneCollision.IGroup][] =>
-          part.group === undefined ? [] : [[part.id, part.group]],
-      ),
-    ),
+    parts: collected.parts,
     exclusions: collected.exclusions,
     give: (first: string, second: string): number =>
       collectCollisionParts.give(collected, first, second),

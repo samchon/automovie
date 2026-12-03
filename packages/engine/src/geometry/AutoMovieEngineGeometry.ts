@@ -2906,21 +2906,22 @@ export namespace AutoMovieEngineGeometry {
       ...new Array<number>(count).fill(1),
     ];
     const linear: number[] = new Array<number>(2 * count).fill(0);
+    const solve: ReturnType<
+      typeof AutoMovieEngineMath.prepareEqualityQuadraticProgram
+    > = AutoMovieEngineMath.prepareEqualityQuadraticProgram({
+      diagonal,
+      linear,
+      rows,
+    });
+    const bounds: number[] = new Array<number>(rows.length).fill(0);
     const coordinates: number[] = new Array<number>(3 * count).fill(0);
     const iterations: number[] = [];
     let maximumEqualityError: number = 0;
     for (let axis: number = 0; axis < 3; axis++) {
-      equalities.forEach(
-        (
-          row: { terms: Map<number, number>; target: readonly number[] },
-          i: number,
-        ): void => {
-          rows[i]!.lower = row.target[axis]!;
-          rows[i]!.upper = row.target[axis]!;
-        },
-      );
+      for (let i: number = 0; i < equalities.length; i++)
+        bounds[i] = equalities[i]!.target[axis]!;
       const solved: IAutoMovieSolveQuadraticProgram.IResult =
-        AutoMovieEngineMath.solveQuadraticProgram({ diagonal, linear, rows });
+        solve(bounds);
       if (solved.status !== 1)
         throw new Error(`subdivision fitting solve incomplete: ${solved.status}`);
       // This and the following infinity tests detect overflow of this code's own
@@ -5671,9 +5672,16 @@ export namespace AutoMovieEngineGeometry {
    * `inspectMeshTopology`.
    *
    * @param mesh Mesh to measure.
+   * @param includeBoundaryCycles Whether to return ordered source vertex
+   *   indices for each rim of a consistently wound manifold piece. Read a
+   *   deforming mesh's authored topology once, then use these indices to read
+   *   its posed rim positions.
    * @returns One record per piece, in first-triangle order.
    */
-  export function measureMeshPieces(mesh: IAutoMovieMesh): IAutoMovieMeshPiece[] {
+  export function measureMeshPieces(
+    mesh: IAutoMovieMesh,
+    includeBoundaryCycles: boolean = false,
+  ): IAutoMovieMeshPiece[] {
     const { indices, corners, identities }: weldMeshCorners.IResult =
       weldMeshCorners(mesh, "mesh topology");
     const triangles: number = indices.length / 3;
@@ -5753,7 +5761,21 @@ export namespace AutoMovieEngineGeometry {
     }
     for (const edge of edges.values())
       pieces[order.get(piece.find(edge.uses[0]!))!]!.edges.push(edge);
-    return pieces.map(summarize);
+    if (includeBoundaryCycles !== true) return pieces.map(summarize);
+    return pieces.map((tally: IPieceTally): IAutoMovieMeshPiece => {
+      const summary: IAutoMovieMeshPiece = summarize(tally);
+      return {
+        ...summary,
+        boundaryCycles:
+          summary.manifold && summary.consistentlyWound
+            ? measureMeshPieceBoundaryCycles(
+                tally.edges,
+                (triangle: number, vertex: number): number =>
+                  indices[slot(triangle, vertex)]!,
+              )
+            : null,
+      };
+    });
   }
 
   /**
@@ -10039,6 +10061,42 @@ function summarize(tally: IPieceTally): IAutoMovieMeshPiece {
     consistentlyWound,
     genus: orientable === true ? (2 - euler - boundaryLoops) / 2 : null,
   };
+}
+
+/**
+ * Walk the oriented one-use edges of a consistently wound manifold piece.
+ * Each boundary vertex has one successor under these premises. The source
+ * corner on that outgoing edge names the vertex even at an attribute seam.
+ *
+ * Positions are absent from the walk. The prepared cycles can read deformed
+ * vertices without letting new spatial contacts change material identity.
+ *
+ * References: PositionBasedDynamics `IndexedFaceMesh::buildNeighbors`,
+ * aa62c44f0d43956452e1f960a40333ec2d6d3ea5, and Geometry Central's
+ * boundary loop traversal, https://geometry-central.net/surface/surface_mesh/boundaries/.
+ */
+function measureMeshPieceBoundaryCycles(
+  edges: readonly MeasureMeshPiecesIEdge[],
+  source: (triangle: number, vertex: number) => number,
+): number[][] {
+  const outgoing: Map<number, MeasureMeshPiecesIEdge> = new Map();
+  for (const edge of edges)
+    if (edge.uses.length === 1)
+      outgoing.set(edge.forward[0] ? edge.low : edge.high, edge);
+
+  const cycles: number[][] = [];
+  for (const start of outgoing.keys()) {
+    const cycle: number[] = [];
+    let vertex: number = start;
+    do {
+      const edge: MeasureMeshPiecesIEdge = outgoing.get(vertex)!;
+      outgoing.delete(vertex);
+      cycle.push(source(edge.uses[0]!, vertex));
+      vertex = edge.forward[0] ? edge.high : edge.low;
+    } while (vertex !== start);
+    cycles.push(cycle);
+  }
+  return cycles;
 }
 
 /*

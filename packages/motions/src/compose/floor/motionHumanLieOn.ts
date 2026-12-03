@@ -27,14 +27,11 @@ import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPostu
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { prepareLieOnSurfaceFits } from "./lieOnSurfaceFits";
+import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
-import {
-  prepareLieOnSurfaceSeatKey,
-  type ILieOnSurfaceSeatKey,
-} from "./lieOnSurfaceSeat";
+import { lieOnSurfaceSeat } from "./lieOnSurfaceSeat";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
+import { lieDownPoses } from "./lieDownPoses";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
@@ -130,7 +127,7 @@ export function motionHumanLieOn<Instant extends string>(
   const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
     openingMaterial.frame,
   )({ position: edge.frame.translation, rotation: edge.frame.rotation });
-  prepareLieOnSurfaceFits(body, MARGIN)(surface);
+  lieOnSurfaceFits.prepareLieOnSurfaceFits(body, MARGIN)(surface);
 
   // The head end lies along the surface's -Z; the body lies onto the side
   // that turns toward it.
@@ -187,7 +184,7 @@ export function motionHumanLieOn<Instant extends string>(
         },
       )
     : entryHips;
-  const perched: ILieOnSurfaceSeatKey = prepareLieOnSurfaceSeatKey(body)(
+  const perched: lieOnSurfaceSeat.ILieOnSurfaceSeatKey = lieOnSurfaceSeat.prepareLieOnSurfaceSeatKey(body)(
     seatedHips.y,
     0,
   );
@@ -202,8 +199,8 @@ export function motionHumanLieOn<Instant extends string>(
   const lateral: IKey = {
     pose: {
       ...(side === "left"
-        ? LIE_DOWN_POSES_POSES.lateralLeft
-        : LIE_DOWN_POSES_POSES.lateralRight),
+        ? lieDownPoses.POSES.lateralLeft
+        : lieDownPoses.POSES.lateralRight),
       pitch: -2,
       roll,
     },
@@ -212,7 +209,7 @@ export function motionHumanLieOn<Instant extends string>(
     lying: true,
   };
   const supine: IKey = {
-    pose: { ...LIE_DOWN_POSES_POSES.supine, pitch: -90, roll },
+    pose: { ...lieDownPoses.POSES.supine, pitch: -90, roll },
     yaw,
     hips: lyingHips,
     lying: true,

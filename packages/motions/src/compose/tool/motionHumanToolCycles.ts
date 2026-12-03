@@ -36,16 +36,16 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HumanToolTurn } from "../../tasks/internal/HumanToolTurn";
-import { HumanToolWork } from "../../tasks/internal/HumanToolWork";
-import { prepareToolPlayback } from "../../tasks/internal/prepareToolPlayback";
-import { useToolClock } from "../../tasks/internal/useToolClock";
+import { HumanToolTurn } from "./HumanToolTurn";
+import { HumanToolWork } from "./HumanToolWork";
+import { prepareToolPlayback } from "./prepareToolPlayback";
+import { useToolClock } from "./useToolClock";
 import {
   prepareUseToolCycle,
   type useToolCycle,
-} from "../../tasks/internal/useToolCycle";
-import { useToolPose } from "../../tasks/internal/useToolPose";
-import { prepareUseToolTarget } from "../../tasks/internal/useToolTarget";
+} from "./useToolCycle";
+import { useToolPose } from "./useToolPose";
+import { prepareUseToolTarget } from "./useToolTarget";
 import { prepareHumanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
 import { prepareHumanArmTargetOrigin } from "../internal/humanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../internal/humanArmTargetPoint";

@@ -1,5 +1,4 @@
 import {
-  AutoMovieEnginePhysicalJointChart,
   AutoMovieEnginePhysicalRecoverySupportGoals,
   AutoMovieEnginePhysicalStanceBalance,
   AutoMovieEnginePhysicalSwingReference,
@@ -10,8 +9,10 @@ import {
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -19,8 +20,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { PhysicalBalanceReplay } from "../../internal/PhysicalBalanceReplay";
-import { PhysicalHumanProfiles } from "../../internal/PhysicalHumanProfiles";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
@@ -43,22 +42,18 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    level attitude, so the swing's goal is unchanged by the pitch; read at its
  *    own pitched attitude its toe would hang more than 1 cm and raise its own
  *    goal (Pratt et al., M2V2, Section VII-D1).
- * 5. Pose: the canonical Human's right leg, its stored profile
- *    (`PhysicalHumanProfiles`, `m-average`) with the support pattern and
- *    standing targets of its quiet recording (`human_p0_z`), fitted to a foot
- *    pose 10 cm ahead and 8 cm up at its planned level attitude, on ten
- *    successive frames each seeded from the last, keeps every chain joint
- *    within 1 degree of the first fit, its endpoint within the tolerance of the
- *    goal, and the foot's rotation relative to the shank on the plan about each
- *    axis the ankle has, within 0.01 rad; the turn about the axis it lacks is
- *    the hip's (Kajita et al., Introduction to Humanoid Robotics, Section 2.5;
- *    TSID `ex_4_walking`).
+ * 5. Pose: a bent two-link leg reaches 10 cm ahead and 8 cm up through ten
+ *    fits seeded from the previous pose. Its endpoint stays within 1 mm, its
+ *    knee agrees with the geometric angle, and its joint angles drift by at
+ *    most 1 degree. The foot follows the plan within 0.01 rad on its free
+ *    ankle axes and the hip carries its yaw (Kajita et al., Introduction to
+ *    Humanoid Robotics, Section 2.5; TSID `ex_4_walking`).
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes lift-off pose and velocity continuity, shared endpoint clearance and foot hang, and a stable repeated leg fit.
- * @evidence contracts/development/testing.md#behavioral-verification Samples two-link references from lift-off through fade, checks a pitched foot's planned versus observed hang, and repeats the fit on a stored fixture profile.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples two-link references from lift-off through fade, checks a pitched foot's planned versus observed hang, and repeats the fit on an in-memory two-link leg.
  * @evidence contracts/development/testing.md#independent-expectations Declared share zero and one fix the endpoint joint references. The halfway velocity is their mean, and a level planned foot avoids the independently measured pitched-toe lift.
  */
-export async function test_engine_physics_physical_recovery_support(): Promise<void> {
+export function test_engine_physics_physical_recovery_support(): void {
   const failures: string[] = [];
   function near(name: string, actual: number, expected: number): void {
     if (!(Math.abs(actual - expected) <= PhysicalTolerance.ACCUMULATED))
@@ -339,150 +334,206 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
   if (!(hangAt((): IAutoMovieRigidTransform => pitched) > 0.01))
     failures.push("a pitched foot's own attitude hangs nothing");
 
-  // 5. The Human's right leg fitted to a full foot pose, 10 cm ahead and 8 cm
-  // up, on ten successive frames from the previous fit: the canonical Human's
-  // stored profile, support pattern and standing targets, as its recorded
-  // quiet stance handed them to the controller.
-  const recording: PhysicalBalanceReplay.IFixture =
-    await PhysicalBalanceReplay.load("human_p0_z.json");
-  const human: {
-    profile: IAutoMoviePhysicalProfile;
-    targets: Record<string, IAutoMovieRigidTransform>;
-  } = {
-    profile: await PhysicalBalanceReplay.stored({
-      ...recording,
-      profile: await PhysicalHumanProfiles.load("m-average"),
+  // 5. Opposed rest inclinations put the foot directly below the hip.
+  const length: number = 0.4;
+  const lean: number = Math.PI / 9;
+  const drop: number = length * Math.cos(lean);
+  const footHeight: number = 0.05;
+  const hipY: number = 2 * drop + footHeight;
+  const hipX: number = -0.09;
+  const toePitch: number = 12;
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const authored: Record<string, IAutoMovieRigidTransform> = {
+    pelvis: { position: { x: 0, y: hipY, z: 0 }, rotation: identity },
+    thigh: { position: { x: hipX, y: hipY, z: 0 }, rotation: about(-20) },
+    shin: {
+      position: { x: hipX, y: hipY - drop, z: length * Math.sin(lean) },
+      rotation: about(20),
+    },
+    foot: { position: { x: hipX, y: footHeight, z: 0 }, rotation: identity },
+    toes: {
+      position: { x: hipX, y: footHeight - 0.025, z: 0.12 },
+      rotation: about(toePitch),
+    },
+  };
+  function axis(
+    name: IAutoMoviePhysicalJointAxis["axis"],
+    minimum: number,
+    maximum: number,
+  ): IAutoMoviePhysicalJointAxis {
+    return {
+      axis: name,
+      minimum,
+      maximum,
+      stiffness: 0,
+      damping: 0,
+      maximumTorque: 1,
+      channel: name,
+    };
+  }
+  function joint(
+    parent: string,
+    child: string,
+    position: IAutoMovieVector3,
+    axes: IAutoMoviePhysicalJointAxis[],
+  ): IAutoMoviePhysicalJoint {
+    return {
+      id: child,
+      parent,
+      child,
+      parentFrame: { position, rotation: identity },
+      childFrame: { position: zero, rotation: identity },
+      order: ["y", "z", "x"],
+      axes,
+    };
+  }
+  const hip: IAutoMoviePhysicalJoint = joint(
+    "pelvis",
+    "thigh",
+    { x: hipX, y: 0, z: 0 },
+    [axis("x", -1.6, 0.7), axis("y", -0.8, 0.8), axis("z", -0.7, 0.7)],
+  );
+  const down: IAutoMovieVector3 = { x: 0, y: -length, z: 0 };
+  const knee: IAutoMoviePhysicalJoint = joint("thigh", "shin", down, [
+    axis("x", 0, 2.2),
+  ]);
+  const ankle: IAutoMoviePhysicalJoint = joint("shin", "foot", down, [
+    axis("x", -1.1, 1.1),
+    axis("z", -0.5, 0.5),
+  ]);
+  const toes: IAutoMoviePhysicalJoint = joint(
+    "foot",
+    "toes",
+    { x: 0, y: -0.025, z: 0.12 },
+    [axis("x", -0.6, 0.6)],
+  );
+  // The fit needs joint frames. Equal spheres close the profile without
+  // introducing an anatomical mesh or another solved pose.
+  const radius: number = 0.025;
+  const inertia: number = (2 * radius * radius) / 5;
+  const segments: IAutoMoviePhysicalSegment[] = Object.entries(authored).map(
+    ([bone, neutral]): IAutoMoviePhysicalSegment => ({
+      bone,
+      mass: 1,
+      centerOfMass: zero,
+      inertia: { x: inertia, y: inertia, z: inertia },
+      inertiaRotation: identity,
+      neutral,
+      shapes: [
+        {
+          id: bone,
+          material: "sole",
+          kind: "sphere",
+          radius,
+          transform: { position: zero, rotation: identity },
+        },
+      ],
     }),
-    targets: recording.records.find(
-      (
-        record: PhysicalBalanceReplay.IRecord,
-      ): record is PhysicalBalanceReplay.IAdvanceRecord =>
-        record.kind === "advance" && record.reason === "fixed 0.1",
-    )!.input.targets,
+  );
+  const chainJoints: IAutoMoviePhysicalJoint[] = [hip, knee, ankle];
+  const profile: IAutoMoviePhysicalProfile = {
+    id: "two-link-swing",
+    provenance: "Equal 0.4 m links and uniform 1 kg spheres at their joint origins.",
+    mass: segments.length,
+    centerOfMass: {
+      x: (4 * hipX) / segments.length,
+      y: (3 * hipY - drop + 2 * footHeight - 0.025) / segments.length,
+      z: (length * Math.sin(lean) + 0.12) / segments.length,
+    },
+    joints: [...chainJoints, toes],
+    segments,
+    materials: [
+      { id: "sole", friction: 0.7, restitution: 0, compliance: 0, damping: 0 },
+    ],
   };
-  const limb: IAutoMovieFootfallPattern["limbs"][number] =
-    recording.body.balance!.pattern.limbs.find(
-      (candidate: IAutoMovieFootfallPattern["limbs"][number]): boolean =>
-        candidate.bone === "rightFoot",
-    )!;
-  const hip: IAutoMoviePhysicalJoint = human.profile.joints.find(
-    (joint: IAutoMoviePhysicalJoint): boolean => joint.child === limb.chain[0],
-  )!;
-  const standingPoint: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint)(
-      human.targets[limb.bone]!,
-    );
-  const swingGoal: IAutoMovieVector3 = {
-    x: standingPoint.x,
-    y: standingPoint.y + 0.08,
-    z: standingPoint.z + 0.1,
-  };
-  const plannedFoot: IAutoMovieQuaternion = human.targets[limb.bone]!.rotation;
-  const ankleJoint: IAutoMoviePhysicalJoint = human.profile.joints.find(
-    (joint: IAutoMoviePhysicalJoint): boolean => joint.child === limb.bone,
-  )!;
+  const sole: IAutoMovieVector3 = { x: 0, y: -footHeight, z: 0 };
+  const swingGoal: IAutoMovieVector3 = { x: hipX, y: 0.08, z: 0.1 };
+  const plannedFoot: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(6);
+  const reach: number = Math.hypot(2 * drop - 0.08, 0.1);
+  const expectedKnee: number =
+    (2 * Math.acos(reach / (2 * length)) * 180) / Math.PI;
+  const fitPose: ReturnType<
+    typeof AutoMovieEnginePhysicalSwingReference.preparePose
+  > = AutoMovieEnginePhysicalSwingReference.preparePose({
+    profile,
+    chain: ["thigh", "shin", "foot"],
+    localPoint: sole,
+    iterations: 24,
+    tolerance: 0.001,
+  });
   function relativeAngle(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-    child: string,
+    link: IAutoMoviePhysicalJoint,
   ): number {
-    const joint: IAutoMoviePhysicalJoint = human.profile.joints.find(
-      (candidate: IAutoMoviePhysicalJoint): boolean =>
-        candidate.child === child,
-    )!;
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(
-        AutoMovieEngineQuaternion.multiply(
-          poses[joint.parent]!.rotation,
-          joint.parentFrame.rotation,
-        ),
-      ),
-      AutoMovieEngineQuaternion.multiply(
-        poses[child]!.rotation,
-        joint.childFrame.rotation,
-      ),
+      AutoMovieEngineQuaternion.inverse(poses[link.parent]!.rotation),
+      poses[link.child]!.rotation,
     );
     return (2 * Math.acos(Math.min(1, Math.abs(turn.w))) * 180) / Math.PI;
   }
-  let seed: Record<string, IAutoMovieRigidTransform> = { ...human.targets };
+  let seed: Record<string, IAutoMovieRigidTransform> = authored;
   let first: number[] | undefined;
   for (let frame: number = 0; frame < 10; frame++) {
-    const fitted = AutoMovieEnginePhysicalSwingReference.preparePose({
-      profile: human.profile,
-      chain: limb.chain,
-      ...(limb.localPoint ? { localPoint: limb.localPoint } : {}),
-      iterations: 24,
-      tolerance: 0.001,
-    })({
-      base: human.targets[hip.parent]!,
+    const fitted: AutoMovieEnginePhysicalSwingReference.IPoseResult = fitPose({
+      base: authored.pelvis!,
       seed,
-      authored: human.targets,
+      authored,
       goal: swingGoal,
       rotation: plannedFoot,
     });
     seed = { ...seed, ...fitted.targets };
-    const angles: number[] = limb.chain.map((bone: string): number =>
-      relativeAngle(seed, bone),
+    const angles: number[] = chainJoints.map(
+      (link: IAutoMoviePhysicalJoint): number => relativeAngle(seed, link),
     );
     first ??= angles;
     angles.forEach((angle: number, i: number): void => {
       if (!(Math.abs(angle - first![i]!) <= 1))
         failures.push(
-          `frame ${frame}: ${limb.chain[i]} at ${angle} against ${first![i]}`,
+          `frame ${frame}: ${chainJoints[i]!.child} at ${angle} against ${first![i]}`,
         );
     });
-    // The ankle's free axes take the plan's rotation relative to the shank;
-    // what remains turns about the axis it does not have.
-    const socket: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      seed[ankleJoint.parent]!.rotation,
-      ankleJoint.parentFrame.rotation,
-    );
-    const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(socket),
-      AutoMovieEngineQuaternion.multiply(
-        plannedFoot,
-        ankleJoint.childFrame.rotation,
-      ),
-    );
+    if (!(Math.abs(angles[1]! - expectedKnee) <= 1))
+      failures.push(`frame ${frame}: knee at ${angles[1]} against ${expectedKnee}`);
+    near(`frame ${frame}: authored toe pitch`, relativeAngle(seed, toes), toePitch);
+    // In the Y-Z-X chart, the local X axis exposes ankle yaw without
+    // reading the same Euler angle chart used by the fit.
     const held: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(socket),
-      AutoMovieEngineQuaternion.multiply(
-        seed[limb.bone]!.rotation,
-        ankleJoint.childFrame.rotation,
-      ),
+      AutoMovieEngineQuaternion.inverse(seed.shin!.rotation),
+      seed.foot!.rotation,
+    );
+    const ankleX: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      held,
+      { x: 1, y: 0, z: 0 },
+    );
+    near(`frame ${frame}: locked ankle yaw`, Math.atan2(-ankleX.z, ankleX.x), 0);
+    const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(seed.shin!.rotation),
+      plannedFoot,
     );
     const left: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(held),
       wanted,
     );
-    const sign: number = left.w < 0 ? -1 : 1;
     const span: number = Math.hypot(left.x, left.y, left.z);
     const scale: number =
       span > PhysicalTolerance.ROUNDING
-        ? (2 * Math.atan2(span, Math.abs(left.w)) * sign) / span
-        : 2 * sign;
-    // An axis the plan drives past its range stops at its limit.
-    function coordinate(axis: "x" | "y" | "z"): number {
-      if (ankleJoint.order !== undefined)
-        return AutoMovieEnginePhysicalJointChart.prepareAngles(
-          ankleJoint.order,
-        )(held)[ankleJoint.order.indexOf(axis)]!;
-      const w: number = held.w < 0 ? -held.w : held.w;
-      return 2 * Math.atan((held.w < 0 ? -held[axis] : held[axis]) / w);
+        ? (2 * Math.atan2(span, Math.abs(left.w))) / span
+        : 2;
+    for (const axis of ankle.axes) {
+      if (!(Math.abs(left[axis.axis] * scale) <= 0.01))
+        failures.push(`frame ${frame}: the ankle's ${axis.axis} misses the plan`);
     }
-    for (const axis of ankleJoint.axes) {
-      const at: number = coordinate(axis.axis);
-      const limited: boolean =
-        Math.abs(at - axis.minimum) < PhysicalTolerance.CONVERGED ||
-        Math.abs(at - axis.maximum) < PhysicalTolerance.CONVERGED;
-      if (!limited && !(Math.abs(left[axis.axis] * scale) <= 0.01))
-        failures.push(
-          `frame ${frame}: the ankle's ${axis.axis} at ${at} misses the plan by ${left[axis.axis] * scale} rad`,
-        );
-    }
-    if (!(fitted.residual <= 0.001))
-      failures.push(
-        `frame ${frame}: the endpoint misses its goal by ${fitted.residual} m`,
-      );
+    if (!(Math.abs(left.y * scale) <= 0.01))
+      failures.push(`frame ${frame}: the hip turn misses the foot's planned yaw`);
+    const endpoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      seed.foot!.position,
+      AutoMovieEngineQuaternion.rotateVector(seed.foot!.rotation, sole),
+    );
+    const gap: number = AutoMovieEngineVector3.distance(endpoint, swingGoal);
+    near(`frame ${frame}: reported endpoint residual`, fitted.residual, gap);
+    if (!(gap <= 0.001))
+      failures.push(`frame ${frame}: the endpoint misses its goal by ${gap} m`);
   }
 
   TestValidator.equals("swing reference", failures, []);

@@ -49,7 +49,7 @@ export namespace AutoMovieEngineCompositionContact {
   }
 
   /**
-   * Binds unique physical pairs for earliest continuous contact.
+   * Binds unique sphere or capsule pairs for earliest continuous contact.
    *
    * The declared orientation sets the witness direction. Hits identify the
    * input pair slots and include every proved tie in that order. An unresolved

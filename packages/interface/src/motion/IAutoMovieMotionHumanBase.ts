@@ -1693,7 +1693,7 @@ export namespace IAutoMovieMotionHumanBase {
     /** The route. */
     route: IClimbRoute;
 
-    /** The hands free to climb; both when absent. The other keeps its load. */
+    /** The hands available to climb. The supported routes require both hands. */
     hands?: readonly AutoMovieHumanSide[];
   }
 

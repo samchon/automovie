@@ -48,24 +48,19 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
-import { digitName, instrumentDigits, measureHumanHandVoice } from "./measureHumanHandVoice";
+import { measureHumanHandVoice } from "./measureHumanHandVoice";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import { arrangeHumanVoiceCrossings, prepareAuthoredVoiceKeyStroke, type IHumanVoiceTiming } from "./prepareHumanHandVoiceTiming";
-import {
-  checkHumanVoiceStrum,
-  type IHumanVoiceStrum,
-  type IHumanVoiceStrumTail,
-  prepareHumanVoiceStrum,
-} from "./prepareHumanVoiceStrum";
-import { type IInstrumentDigit, prepareInstrumentDigitFits } from "./prepareInstrumentDigitFits";
+import { prepareHumanHandVoiceTiming } from "./prepareHumanHandVoiceTiming";
+import { prepareHumanVoiceStrum } from "./prepareHumanVoiceStrum";
+import { prepareInstrumentDigitFits } from "./prepareInstrumentDigitFits";
 import { prepareInstrumentStringContact } from "./prepareInstrumentStringContact";
 
 type Surface = IAutoMovieMotionHumanHand.DigitSurface;
 type Digits = NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
 type Keys = readonly AutoMovieEngineMotionKeyCurve.IKey[];
 
-interface IStroke extends IInstrumentDigit {
+interface IStroke extends prepareInstrumentDigitFits.IInstrumentDigit {
   index: number;
   side: AutoMovieHumanSide;
   site: string;
@@ -105,7 +100,7 @@ interface IKey {
 
 interface IFittedKey {
   pose: IAutoMoviePose;
-  misses: ReturnType<ReturnType<typeof prepareInstrumentDigitFits>["misses"]>;
+  misses: ReturnType<ReturnType<typeof prepareInstrumentDigitFits.prepare>["misses"]>;
 }
 
 /** Prepare wrist, digit and drive curves for an admitted instrument score. */
@@ -114,7 +109,7 @@ export function prepareHumanHandVoice<Instant extends string>(
   props: IAutoMovieMotionHumanHand.IVoice<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   const { instrument, phases } = props;
-  const { result, prop, first: passageFirst, release: passageRelease, timing } = measureHumanHandVoice(context, props);
+  const { result, prop, first: passageFirst, release: passageRelease, timing } = measureHumanHandVoice.measure(context, props);
   const start: number = phases.time(props.start);
   const origin: number = phases.time(props.time);
   const end: number = props.end === undefined ? phases.end : phases.time(props.end);
@@ -127,8 +122,8 @@ export function prepareHumanHandVoice<Instant extends string>(
       reason: "the score must have an approach and its last release must fit before the return",
       fix: "start earlier or lengthen the phases or return window",
     });
-  const strums: ReadonlyMap<number, IHumanVoiceStrum> | undefined =
-    prepareHumanVoiceStrum(props, { start, origin, end });
+  const strums: ReadonlyMap<number, prepareHumanVoiceStrum.IHumanVoiceStrum> | undefined =
+    prepareHumanVoiceStrum.prepare(props, { start, origin, end });
 
   const target: IAutoMovieMotionFrameTarget = { type: "root", entity: instrument.prop };
   const input: IAutoMovieMotionHumanPreparedInput = { name: `instrument:${instrument.prop}`, target };
@@ -170,7 +165,7 @@ export function prepareHumanHandVoice<Instant extends string>(
       }
       frames.set(site, frame);
     }
-    const clock: IHumanVoiceTiming = timing[index]!;
+    const clock: prepareHumanHandVoiceTiming.IHumanVoiceTiming = timing[index]!;
     const at: number = origin + clock.at;
     const release: number = origin + clock.release;
     const attack: number | undefined = clock.attack === undefined ? undefined : origin + clock.attack;
@@ -221,7 +216,7 @@ export function prepareHumanHandVoice<Instant extends string>(
   }
   if (instrument.type === "fretted" && sounding.length > 0)
     strokes.push(...soundFretted(
-      sounding, instrument, instrumentDigits(context, sounding[0]!.side), strums,
+      sounding, instrument, measureHumanHandVoice.instrumentDigits(context, sounding[0]!.side), strums,
     ));
   if (strums !== undefined)
     for (const { index, start, end } of strums.values())
@@ -282,12 +277,12 @@ function prepareHand(
       [item.start, ...item.keys.map(({ time }): number => time), item.end]),
   ])].sort((a: number, b: number): number => a - b);
   const joints = new Map<AutoMovieHumanoidBone, AutoMovieHumanDigit>();
-  const used = new Map<Surface, IInstrumentDigit>();
+  const used = new Map<Surface, prepareInstrumentDigitFits.IInstrumentDigit>();
   for (const { digit, surface } of strokes) {
     used.set(surface, { digit, surface });
-    for (const bone of readHumanDigitBones(side, digitName(surface))) joints.set(bone, digit);
+    for (const bone of readHumanDigitBones(side, measureHumanHandVoice.digitName(surface))) joints.set(bone, digit);
   }
-  const verify = prepareInstrumentDigitFits(context, side, [...used.values()]);
+  const verify = prepareInstrumentDigitFits.prepare(context, side, [...used.values()]);
   // ElKoura and Singh (2003, section 5.3) initialize playing fingers in flexion.
   // Measure the same seed used in the fit so it can extend or curl after wrist projection.
   const ready: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(side, "relaxed");
@@ -529,7 +524,7 @@ function prepareStrokes(strokes: readonly IStroke[], start: number, end: number)
             fix: "separate the authored attack and release boundaries by more time",
           });
         return { ...item, start: from, end: to,
-          ...prepareAuthoredVoiceKeyStroke(from, item.attack, item.at, item.release, item.released, to) };
+          ...prepareHumanHandVoiceTiming.prepareAuthoredVoiceKeyStroke(from, item.attack, item.at, item.release, item.released, to) };
       }
       const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [];
       const approaches: boolean = item.mode !== "sweep" || item.sweepStart !== undefined;
@@ -565,17 +560,17 @@ function soundFretted(
   sounding: readonly IStroke[],
   instrument: Extract<IAutoMovieMotionHumanHand.IVoiceInstrument, { type: "fretted" }>,
   digits: readonly Surface[],
-  strums: ReadonlyMap<number, IHumanVoiceStrum> | undefined,
+  strums: ReadonlyMap<number, prepareHumanVoiceStrum.IHumanVoiceStrum> | undefined,
 ): IStroke[] {
   const output: IStroke[] = [];
   const order = new Map(instrument.strings.map(({ site }, index): [string, number] => [site, index]));
   const pluck: boolean = instrument.sound === "pluck";
-  let previous: IHumanVoiceStrumTail | undefined;
+  let previous: prepareHumanVoiceStrum.IHumanVoiceStrumTail | undefined;
   for (let i: number = 0; i < sounding.length;) {
     const at: number = sounding[i]!.at;
     let j: number = i + 1;
     while (sounding[j]?.at === at) j++;
-    const chord: IStroke[] = arrangeHumanVoiceCrossings(sounding.slice(i, j).sort((a: IStroke, b: IStroke): number =>
+    const chord: IStroke[] = prepareHumanHandVoiceTiming.arrangeHumanVoiceCrossings(sounding.slice(i, j).sort((a: IStroke, b: IStroke): number =>
       order.get(a.site)! - order.get(b.site)!,
     ), instrument.sound === "strum", sounding[j]?.at ?? Infinity);
     const stop: number = Math.min(sounding[j]?.at ?? Infinity, ...chord.map((item: IStroke): number => item.release));
@@ -594,7 +589,7 @@ function soundFretted(
       // order, in at most the published pluck interaction's 50 ms upper end.
       const attack: number = item.sound ?? (pluck ? at : at + Math.min(0.05, (stop - at) / 2) * index / chord.length);
       output.push({
-        ...item, surface, digit: `${item.side}${digitName(surface)}` as AutoMovieHumanDigit,
+        ...item, surface, digit: `${item.side}${measureHumanHandVoice.digitName(surface)}` as AutoMovieHumanDigit,
         at: attack, release: attack,
         ...(!pluck && index === chord.length - 1 ? { finishSweep: true } : {}),
       });
@@ -602,8 +597,8 @@ function soundFretted(
     if (strums !== undefined) {
       const first: IStroke = output[firstIndex]!;
       const last: IStroke = output.at(-1)!;
-      const envelope: IHumanVoiceStrum | undefined = strums.get(at);
-      previous = checkHumanVoiceStrum(envelope, first.at, last.at, previous);
+      const envelope: prepareHumanVoiceStrum.IHumanVoiceStrum | undefined = strums.get(at);
+      previous = prepareHumanVoiceStrum.checkHumanVoiceStrum(envelope, first.at, last.at, previous);
       if (envelope !== undefined) {
         first.sweepStart = envelope.start;
         last.sweepEnd = envelope.end;
@@ -672,7 +667,7 @@ function stroke(
     index, side: voiced.side, site: voiced.site, surface, at,
     release,
     travel, frame, mode,
-    digit: `${voiced.side}${digitName(surface)}` as AutoMovieHumanDigit,
+    digit: `${voiced.side}${measureHumanHandVoice.digitName(surface)}` as AutoMovieHumanDigit,
   };
 }
 

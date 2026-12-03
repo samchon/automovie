@@ -43,11 +43,15 @@ import type { HumanArmSegment } from "./HumanArmSegment";
  * two arms solved together read each other through their own colliders.
  * Returns: The reader of the frame of the arm and solve at a base: the pose and
  * another body's colliders, the arms of the problem left out of what they hold.
+ * A caller that already resolved the same owned pose may supply its bones.
  */
 export function prepareHumanArmFrame(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   alone: boolean,
-): (base: IHumanArmBase) => IAutoMovieMotionHumanArmGeometry.IFrame {
+): (
+  base: IHumanArmBase,
+  resolved?: IAutoMovieResolvedBones,
+) => IAutoMovieMotionHumanArmGeometry.IFrame {
   const body: IAutoMovieMotionHumanBody = setup.body;
   const bones: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
   const side: AutoMovieHumanSide = bones.upper.startsWith("left")
@@ -162,8 +166,8 @@ export function prepareHumanArmFrame(
   );
   return (
     base: IHumanArmBase,
+    resolved: IAutoMovieResolvedBones = posed(base.pose),
   ): IAutoMovieMotionHumanArmGeometry.IFrame => {
-    const resolved: IAutoMovieResolvedBones = posed(base.pose);
     const parent: IAutoMovieResolvedBone | undefined =
       parentIndex < 0 ? undefined : resolved[parentIndex];
     if (parent === undefined)

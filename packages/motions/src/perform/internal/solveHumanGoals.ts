@@ -24,6 +24,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  */
 export function prepareSolveHumanGoals(
   body: IAutoMovieMotionHumanBody,
+  ownedPairJoints: boolean,
 ): (props: prepareSolveHumanGoals.IProps) => prepareSolveHumanGoals.ISolved {
   const limbs: readonly ILimb[] = HUMAN_POSTURE_LIMBS.map(
     (limb: AutoMovieHumanLimb): ILimb => ({
@@ -33,7 +34,7 @@ export function prepareSolveHumanGoals(
   );
   const pose: ReturnType<typeof preparePosed> = preparePosed(body);
   const fit: ReturnType<typeof prepareFitHumanPosture> =
-    prepareFitHumanPosture(body);
+    prepareFitHumanPosture(body, undefined, { assembled: true, ownedPairJoints });
   return (
     props: prepareSolveHumanGoals.IProps,
   ): prepareSolveHumanGoals.ISolved => {

@@ -1,101 +1,83 @@
-import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
-import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
 import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 
 /**
- * A contact trajectory repaired at its far end keeps the hand's frame its earlier
- * holds ask.
- *
- * The stored problem is the right arm of a standing m-average picking a mug up
- * and carrying it: the grip closes on the mug, lifts it 0.1 m with the hand's
- * frame kept (a rotation asked with no declared freedom), then carries it to a
- * carry place its own fits do not reach.
+ * Repairing a carry endpoint keeps the hand's requested attitude at earlier
+ * holds. Three waypoints hold a grip in place, and a fourth carries it to a
+ * reachable wrist site farther along the bend of the elbow.
  *
  * Scenarios:
  *
- * 1. The laid trajectory is refused at the carry place: its own reading names the
- *    hand's miss of a site there.
- * 2. The continuation that repairs the carry end turns the hand at no held frame
- *    farther off its site's asked rotation than the laid trajectory does there,
- *    past the planner's turn tolerance: the lift is not swung round its contact
- *    point to meet the carry.
+ * 1. Leaving the hand at the original grip misses the carry endpoint.
+ * 2. Continuation reaches the endpoint and keeps the attitude of the earlier
+ *    holds within the arm's rotation tolerance.
  */
-export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<void> {
-  const loaded: armPlannerFixture.ILoaded =
-    await armPlannerFixture.load("mugPickUp");
-  const trajectory: armPlannerFixture.IStoredTrajectory =
-    loaded.stored.trajectory!;
-  const held: number[] = loaded.stored.grid
-    .map((_: number, k: number): number => k)
-    .filter((k: number): boolean =>
-      trajectory.held.some(
-        (arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[]): boolean =>
-          arm[k] !== null,
-      ),
-    );
-  const laid: HumanArmTrajectoryLaid.IAdmitted =
-    HumanArmTrajectoryLaid.admitted(
-      loaded.whole,
-      trajectory.held.map(
-        (
-          arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[],
-        ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
-          arm.map(
-            (
-              h: IAutoMovieMotionHumanArmClearance.IArm | null,
-            ): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
-              h ?? undefined,
-          ),
-      ),
-      trajectory.tempo ?? undefined,
-    );
+export function test_motions_posture_arm_planner_mug_pick_up(): void {
+  const fixture = syntheticArmPath([0, 1, 2, 3, 4]);
+  const arm = fixture.problem.arms[0]!;
+  const { rest } = arm;
+  const grip = fixture.site(rest);
+  const carry = fixture.site({ ...rest, lower: [100, 0, -25] });
+  const held = [1, 2, 3, 4];
+  const last = held.at(-1)!;
+  const laid = HumanArmTrajectoryLaid.admitted(
+    {
+      ...fixture.problem,
+      arms: [{ ...arm, sites: [undefined, grip, grip, grip, carry] }],
+    },
+    [[undefined, rest, rest, rest, rest]],
+    1,
+    () => 2,
+  );
   TestValidator.equals(
     "the laid trajectory is refused at a site",
     [laid.admitted, laid.refused],
     [false, "site"],
   );
 
-  const repaired: HumanArmTrajectoryLaid.IAdmitted =
-    HumanArmTrajectoryContactContinuation(
-      held,
-      laid,
-      trajectory.tempo ?? undefined,
-    );
-  const c: HumanArmTrajectoryModel.IContext = laid.read.context;
-  function turned(a: number, k: number, q: readonly number[]): number {
-    return HumanArmTrajectoryPairs.angle(
-      prepareResolveHumanArmChain(c.setups[a]!)(c.frames[a]![k]!)(q).hand,
-      c.sites[a]![k]!.rotation!,
+  function miss(trajectory: HumanArmTrajectoryLaid.IAdmitted): number {
+    const wrist = fixture.frame(trajectory.read.x[0]![last]!).wrist;
+    return Math.hypot(
+      wrist.x - carry.point.x,
+      wrist.y - carry.point.y,
+      wrist.z - carry.point.z,
     );
   }
-  const turnedOff: string[] = [];
-  c.sites.forEach((sites, a: number): void =>
-    held.forEach((k: number): void => {
-      const site: HumanArmTrajectoryModel.ISite | undefined = sites[k];
-      if (
-        site?.rotation === undefined ||
-        site.freedom !== undefined ||
-        site.on !== undefined
-      )
-        return;
-      const before: number = turned(a, k, laid.read.x[a]![k]!);
-      const after: number = turned(a, k, repaired.read.x[a]![k]!);
-      if (after > before + AutoMovieEngineRomTolerance)
-        turnedOff.push(
-          `${loaded.stored.grid[k]!.toFixed(3)} s: ${before.toFixed(1)} -> ${after.toFixed(1)} deg`,
-        );
-    }),
+  TestValidator.predicate(
+    "the original wrist misses by more than 20 mm",
+    miss(laid) > 0.02,
   );
-  TestValidator.equals(
-    "held frames turned farther off their asked rotation",
-    turnedOff,
-    [],
+
+  const repaired = HumanArmTrajectoryContactContinuation(held, laid);
+  TestValidator.predicate(
+    "the repaired trajectory is admitted",
+    repaired.admitted,
+  );
+  TestValidator.predicate(
+    "the terminal wrist reaches the 1 mm site",
+    miss(repaired) <= carry.disc,
+  );
+
+  const requested = grip.rotation!;
+  function turned(rotation: IAutoMovieQuaternion): number {
+    const dot =
+      rotation.w * requested.w +
+      rotation.x * requested.x +
+      rotation.y * requested.y +
+      rotation.z * requested.z;
+    return (360 * Math.acos(Math.min(1, Math.abs(dot)))) / Math.PI;
+  }
+  TestValidator.predicate(
+    "continuation keeps each earlier grip's attitude",
+    held.slice(0, -1).every((k) => {
+      const before = fixture.frame(laid.read.x[0]![k]!).hand;
+      const after = fixture.frame(repaired.read.x[0]![k]!).hand;
+      return turned(after) <= turned(before) + AutoMovieEngineRomTolerance;
+    }),
   );
 }

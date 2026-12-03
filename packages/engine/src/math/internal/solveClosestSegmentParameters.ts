@@ -187,16 +187,22 @@ export namespace solveClosestSegmentParameters {
       y: c.y + v.y * t,
       z: c.z + v.z * t,
     };
-    const distance: number = Math.hypot(
+    const distance: number = residualDistance(
       pointA.x - pointB.x,
       pointA.y - pointB.y,
       pointA.z - pointB.z,
     );
+    return { pointA, pointB, distance };
+  }
+
+  /** Read the finite metre norm of the same reconstructed witness difference. */
+  export function residualDistance(x: number, y: number, z: number): number {
+    const distance: number = Math.hypot(x, y, z);
     if (AutoMovieEngineMath.overflowsBinary64(distance))
       throw new Error(
         "Segment proximity cannot represent its witness distance.",
       );
-    return { pointA, pointB, distance };
+    return distance;
   }
 }
 

@@ -33,7 +33,7 @@ import { nearPrepared } from "./nearPrepared";
 export function preparePlantPreparedPosture(
   body: IAutoMovieMotionHumanBody,
   refit: ReturnType<typeof prepareRefitHumanPosture> =
-    prepareRefitHumanPosture(body),
+    prepareRefitHumanPosture(body, { ownedPairJoints: true }),
 ): (
   posture: IAutoMovieMotionHumanPosture,
   closed: readonly IPreparedPostureClosed[],

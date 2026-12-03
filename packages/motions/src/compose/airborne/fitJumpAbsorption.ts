@@ -13,8 +13,8 @@ import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieM
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareJumpPath } from "./jumpPath";
-import type { IJumpLandingLanding } from "./jumpLanding";
+import { jumpPath } from "./jumpPath";
+import type { jumpLanding } from "./jumpLanding";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
@@ -37,7 +37,7 @@ import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets
  */
 export function prepareFitJumpAbsorption(
   body: IAutoMovieMotionHumanBody,
-  landing: IJumpLandingLanding,
+  landing: jumpLanding.IJumpLandingLanding,
   velocity: IAutoMovieVector3,
   end: number,
   demand: (
@@ -45,7 +45,7 @@ export function prepareFitJumpAbsorption(
   ) => (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture,
 ): IFitJumpAbsorptionPath {
   const limit: number = AutoMovieMotionHumanAuditLimits.jump;
-  const { absorbed, stood }: IJumpLandingLanding = landing;
+  const { absorbed, stood }: jumpLanding.IJumpLandingLanding = landing;
   const span: number = stood.y - absorbed.y;
   const authored: IFitJumpAbsorptionPath = { root: absorbed, acceleration: 0 };
   if (span <= 0 || end <= 0) return authored;
@@ -86,7 +86,7 @@ export function prepareFitJumpAbsorption(
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const braked: IAutoMovieVector3 = { x: 0, y: acceleration, z: 0 };
     return (depth: number): number => {
-      const path: (t: number) => IAutoMovieVector3 = prepareJumpPath(
+      const path: (t: number) => IAutoMovieVector3 = jumpPath.prepareJumpPath(
         landing.touched,
         velocity,
         { ...absorbed, y: stood.y - depth },

@@ -39,8 +39,6 @@ export function prepareClosePreparedPosture(
   laid: IPreparedPostureLaid,
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
 ) => IClosed {
-  const solve: ReturnType<typeof prepareSolveHumanGoals> =
-    prepareSolveHumanGoals(body);
   const limbs: readonly AutoMovieHumanLimb[] = HUMAN_POSTURE_LIMBS.filter(
     (limb: AutoMovieHumanLimb): boolean => track.channels.includes(limb),
   );
@@ -63,6 +61,15 @@ export function prepareClosePreparedPosture(
   const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined = still
     ? seeds?.legs
     : undefined;
+  // A kept leg fit can lend caller-supplied records. Without it the solver
+  // builds the records itself, using only the rig's names and live angles.
+  const solve: ReturnType<typeof prepareSolveHumanGoals> =
+    prepareSolveHumanGoals(
+      body,
+      kept === undefined &&
+        limbs.includes("leftArm") &&
+        limbs.includes("rightArm"),
+    );
   return (
     t: number,
     posture: IAutoMovieMotionHumanPosture,

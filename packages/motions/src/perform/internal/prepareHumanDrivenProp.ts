@@ -14,10 +14,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareExternalHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import {
+  prepareExternalHumanFrame,
+  prepareHumanFrame,
+} from "../../authoring/internal/prepareHumanFrame";
+import { uprightHumanPropFrame } from "../../authoring/internal/uprightHumanPropFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { findHumanProp } from "./findHumanProp";
-import { prepareHumanDrivenBaseRoot } from "./prepareHumanDrivenBaseRoot";
+import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBaseRoot";
 import { prepareReadPreparedRotation } from "./readPreparedRotation";
 import { prepareReadPreparedVector } from "./readPreparedVector";
 import { refuseHumanMissing } from "./refuseHumanMissing";
@@ -234,13 +238,30 @@ function prepareSpan(
     track.source === undefined ? undefined : action.motion.inputs[track.source];
   const fixed: IAutoMovieMotionFrameTarget | undefined =
     input !== undefined && fixedWorld(input.target) ? input.target : undefined;
+  const roots: readonly string[] | undefined =
+    fixed === undefined && input !== undefined
+      ? rootSources(input.target, action.context.subject)
+      : undefined;
+  const own: boolean = roots?.includes(action.context.subject) === true;
+  const base: ReturnType<typeof prepareHumanDrivenBasePosture> =
+    own ? prepareHumanDrivenBasePosture(action) : undefined;
+  for (const entity of roots ?? []) {
+    if (entity === action.context.subject) continue;
+    try {
+      action.context.performer(entity);
+    } catch {
+      refuse(
+        track,
+        `the live course's root "${entity}" is not a performer`,
+        "use an earlier placed performer's root or a fixed world frame",
+      );
+    }
+  }
   const live:
     | ((t: number) => IAutoMovieRigidTransform)
     | undefined =
-    input?.target.type === "root" &&
-    (input.target.entity === undefined ||
-      input.target.entity === action.context.subject)
-      ? prepareHumanDrivenBaseRoot(action)
+    input !== undefined && roots !== undefined && (!own || base !== undefined)
+      ? prepareHumanFrame(action.context, input.target)(base).at
       : undefined;
   if (
     (input !== undefined || track.input !== undefined) &&
@@ -250,7 +271,7 @@ function prepareSpan(
     refuse(
       track,
       "the root path needs a frame independent of the prop and the limb tracks it drives",
-      "use the world, a fixed world frame, or the acting performer's world-keyed base root",
+      "use a fixed world frame or independent performer roots",
     );
   const compose:
     | ((local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform)
@@ -264,7 +285,7 @@ function prepareSpan(
   const end: number = offset + track.end;
   const { transition }: Action = action;
   if (
-    live !== undefined &&
+    own &&
     transition?.offset !== undefined &&
     start < Math.min(end, action.end, transition.cut + transition.duration)
   )
@@ -288,11 +309,35 @@ function prepareSpan(
       };
       // Godot Transform3D::operator*= (8bcb7986) maps a local origin and
       // basis through the parent at the same instant.
-      if (live !== undefined)
-        return AutoMovieEngineRigidTransform.prepareCompose(live(local))(at);
-      return compose === undefined ? at : compose(at);
+      const world: IAutoMovieRigidTransform = live !== undefined
+        ? AutoMovieEngineRigidTransform.prepareCompose(live(local))(at)
+        : compose === undefined ? at : compose(at);
+      return track.upright === true ? uprightHumanPropFrame(world) : world;
     },
   };
+}
+
+/** Identify the only live dependencies an independent prop course can read. */
+function rootSources(
+  target: IAutoMovieMotionFrameTarget,
+  actor: string,
+): readonly string[] | undefined {
+  switch (target.type) {
+    case "world":
+      return [];
+    case "root":
+      return [target.entity ?? actor];
+    case "offset":
+      return rootSources(target.of, actor);
+    case "between": {
+      const a: readonly string[] | undefined = rootSources(target.a, actor);
+      const b: readonly string[] | undefined = rootSources(target.b, actor);
+      return a === undefined || b === undefined ? undefined
+        : [...a, ...b, ...(target.axes === "root" ? [actor] : [])];
+    }
+    default:
+      return undefined;
+  }
 }
 
 /** Admit only frame trees whose evaluation cannot enter a displayed entity. */

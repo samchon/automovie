@@ -33,10 +33,26 @@ export function prepareLayPreparedRoot(
   );
   const rotation: (t: number) => IAutoMovieQuaternion =
     prepareReadPreparedRotation(track.rotation);
+  const adds: boolean = track.blend === "add";
+  if (
+    !adds &&
+    track.source === undefined &&
+    track.weight === undefined &&
+    track.mask === undefined
+  ) {
+    const heading: Heading | undefined =
+      track.rotation.degree === 0 && track.rotation.times.length <= 2
+        ? humanPostureHeadingAngles(rotation(track.rotation.times[0]!))
+        : undefined;
+    return (t, _inputs, posture): IAutoMovieMotionHumanPosture => ({
+      ...posture,
+      root: position(t),
+      ...(heading ?? humanPostureHeadingAngles(rotation(t))),
+    });
+  }
   const carry: ReturnType<typeof prepareCarryPreparedFrame> =
     prepareCarryPreparedFrame(track.source);
   const weight: (t: number) => number = prepareReadPreparedWeight(track);
-  const adds: boolean = track.blend === "add";
   return (
     t: number,
     inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
@@ -46,23 +62,24 @@ export function prepareLayPreparedRoot(
       position: position(t),
       rotation: rotation(t),
     };
-    const beneath: IAutoMovieQuaternion = humanPostureHeading(posture);
-    const placed: IAutoMovieRigidTransform = adds
-      ? {
-          position: AutoMovieEngineVector3.add(posture.root, read.position),
-          rotation: AutoMovieEngineQuaternion.multiply(read.rotation, beneath),
-        }
-      : carry(inputs, read);
+    const beneath: IAutoMovieQuaternion | undefined = adds
+      ? humanPostureHeading(posture)
+      : undefined;
+    const placed: IAutoMovieRigidTransform =
+      beneath === undefined
+        ? carry(inputs, read)
+        : {
+            position: AutoMovieEngineVector3.add(posture.root, read.position),
+            rotation: AutoMovieEngineQuaternion.multiply(read.rotation, beneath),
+          };
     const whole: number = weight(t);
-    const heading: Pick<
-      IAutoMovieMotionHumanPosture,
-      "yaw" | "pitch" | "roll"
-    > = humanPostureHeadingAngles(
+    const heading: Heading = humanPostureHeadingAngles(
       whole === 1
         ? placed.rotation
-        : AutoMovieEngineQuaternion.prepareSlerp(beneath, placed.rotation)(
-            whole,
-          ),
+        : AutoMovieEngineQuaternion.prepareSlerp(
+            beneath ?? humanPostureHeading(posture),
+            placed.rotation,
+          )(whole),
     );
     return {
       ...posture,
@@ -78,3 +95,5 @@ export function prepareLayPreparedRoot(
     };
   };
 }
+
+type Heading = Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">;

@@ -19,7 +19,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { edgeRescueScene } from "./edgeRescueScene";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * The faller's part in an edge rescue, closed form over the shared scene:
@@ -84,9 +84,9 @@ export function edgeRescueFaller(
       AutoMovieEngineVector3.scale(scene.out, -0.6),
     ),
     yaw,
-    pitch: LIE_DOWN_POSES_POSES.kneel.pitch,
-    roll: LIE_DOWN_POSES_POSES.kneel.roll,
-    joints: LIE_DOWN_POSES_POSES.kneel.joints,
+    pitch: lieDownPoses.POSES.kneel.pitch,
+    roll: lieDownPoses.POSES.kneel.roll,
+    joints: lieDownPoses.POSES.kneel.joints,
     limbs: {},
   };
   const kneelRoot: IAutoMovieVector3 = { ...kneelPose.root, y: scene.lip.y };
@@ -105,9 +105,9 @@ export function edgeRescueFaller(
   const supine: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
-    pitch: LIE_DOWN_POSES_POSES.supine.pitch,
-    roll: LIE_DOWN_POSES_POSES.supine.roll,
-    joints: LIE_DOWN_POSES_POSES.supine.joints,
+    pitch: lieDownPoses.POSES.supine.pitch,
+    roll: lieDownPoses.POSES.supine.roll,
+    joints: lieDownPoses.POSES.supine.joints,
     limbs: {},
   };
   function at(root: IAutoMovieVector3): IAutoMovieMotionHumanPosture {

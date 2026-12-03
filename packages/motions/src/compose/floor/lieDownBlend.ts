@@ -35,7 +35,7 @@ export function lieDownBlend(
 /*
  * What `lieDown.plan` prepared for its `blend`.
  */
-export interface ILieDownBlendPrepared {
+interface ILieDownBlendPrepared {
   /*
    * The `keys` `lieDown.plan` prepared.
    */

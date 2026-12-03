@@ -29,7 +29,8 @@ type Compiled = prepareMotionKeySegments.ICompiledMotionKeyChannel<
 /**
  * Bind an aligned rotation curve to the shared clock.
  *
- * Stop arcs and stationary spans supply parent-frame radians per second.
+ * Stop arcs, stationary spans and certified two-key pass arcs supply
+ * parent-frame radians per second.
  * The moving Godot cubic preserves the value across log-chart choices.
  */
 export function prepareMotionKeyRotation(
@@ -93,13 +94,20 @@ export function prepareMotionKeyRotation(
     );
     if (value === undefined)
       return rotationDomain(paths.value(i + 1), clock.times[i + 1]!);
-    spans.push({
+    const span: IRotationSpan = {
       restsAtEnds: false,
       at: value,
       rate: undefined,
       peak: undefined,
       speedBound: undefined,
-    });
+    };
+    spans.push(
+      values.length === 2 &&
+        channel.interpolation[i]!.type === "pass" &&
+        channel.interpolation[i + 1]!.type === "pass"
+        ? prepareTwoKeyPass(a, b, h, span)
+        : span,
+    );
   }
   const measure: prepareMotionKeyClock.IMotionKeyMeasure<
     IAutoMovieQuaternion,
@@ -161,6 +169,82 @@ function zero(): IAutoMovieVector3 {
   return { x: 0, y: 0, z: 0 };
 }
 
+function prepareTwoKeyPass(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+  h: F.IMotionKeyFraction,
+  span: IRotationSpan,
+): IRotationSpan {
+  const left: readonly F.IMotionKeyFraction[] = [a.x, a.y, a.z, a.w].map(F.from);
+  const right: readonly F.IMotionKeyFraction[] = [b.x, b.y, b.z, b.w].map(F.from);
+  const along: F.IMotionKeyFraction = dot(left, right);
+  // The signed preblend has positive weights in the open span. Both
+  // endpoint logs stay in one chart if their exact mutual dot is nonnegative.
+  // Rounded hemisphere alignment alone can hide a small negative dot.
+  if (along.numerator < 0n) return span;
+
+  const cross: readonly F.IMotionKeyFraction[] = parentImaginary(left, right);
+  const crossSquared: F.IMotionKeyFraction = dot(cross, cross);
+  if (crossSquared.numerator === 0n)
+    return { ...span, restsAtEnds: true, rate: zero, peak: 0, speedBound: 0 };
+
+  // Godot's clamped neighbors repeat A and B. The guarded Barry–Goldman
+  // weights add to one and B's total is u² + 2u²(1-u). The two logs commute,
+  // canceling the preblend angle for either SLERP or the normalized chord.
+  // The resulting angle share is 3u²-2u³, whose derivative peaks at 3/2.
+  // Im(B conj(A)) points along the turn axis in the parent frame.
+  const tangentGain: F.IMotionKeyFraction | undefined =
+    along.numerator > 0n ? F.divide(F.make(3n), F.multiply(h, along)) : undefined;
+  // The binary64 value immediately above pi gives an exact rational cap.
+  const piBound: number = F.round(
+    F.divide(F.scale(F.from(3.1415926535897936), 3n, 2n), h),
+    1,
+  );
+  // Bound the exact angle independently of libm: angle <= pi and
+  // atan(s / c) <= s / c for s = |Im(B conj(A))| and c > 0.
+  const tangentBound: number =
+    tangentGain === undefined
+      ? piBound
+      : F.sqrt(
+          F.multiply(crossSquared, F.multiply(tangentGain, tangentGain)),
+          1,
+        );
+  const bound: number = Math.min(piBound, tangentBound);
+  const resting: IRotationSpan = { ...span, restsAtEnds: true };
+  if (!Number.isFinite(bound)) return resting;
+
+  const length: number = F.sqrt(crossSquared, 0);
+  // The small-angle limit avoids underflow before dividing by the clock span.
+  // Here c is near one, and 0 <= x - atan(x) <= x³/3 for x = s/c.
+  const gain: F.IMotionKeyFraction =
+    length < 2 ** -27 && tangentGain !== undefined
+      ? tangentGain
+      : F.divide(
+          F.scale(F.from(Math.atan2(length, F.round(along)) / length), 3n),
+          h,
+        );
+  const midpoint: number[] = cross.map(
+    (value: F.IMotionKeyFraction): number => F.round(F.multiply(value, gain)),
+  );
+  if (!midpoint.every(Number.isFinite)) return resting;
+  const rounded: F.IMotionKeyFraction[] = midpoint.map(F.from);
+  const roundedSquared: F.IMotionKeyFraction = dot(rounded, rounded);
+  // Also enclose the norm of the rounded rate vector. Scaling by [0, 1]
+  // cannot increase any component's magnitude after binary64 rounding.
+  const speedBound: number = Math.max(bound, F.sqrt(roundedSquared, 1));
+  if (!Number.isFinite(speedBound)) return resting;
+  const [x, y, z]: number[] = midpoint;
+  return {
+    ...resting,
+    rate: (u: number): IAutoMovieVector3 => {
+      const share: number = Math.min(1, 4 * (u * (1 - u)));
+      return { x: x! * share, y: y! * share, z: z! * share };
+    },
+    peak: F.sqrt(roundedSquared, 0),
+    speedBound,
+  };
+}
+
 /* Flash–Hogan minimum jerk over the same signed chord or sine-weighted arc. */
 function prepareStop(
   a: IAutoMovieQuaternion,
@@ -179,23 +263,7 @@ function prepareStop(
   const aa: F.IMotionKeyFraction = dot(left, left);
   const bb: F.IMotionKeyFraction = dot(right, right);
   const ab: F.IMotionKeyFraction = dot(left, right);
-  function component(i: number, j: number, k: number): F.IMotionKeyFraction {
-    return F.add(
-      F.subtract(
-        F.multiply(left[3]!, right[i]!),
-        F.multiply(right[3]!, left[i]!),
-      ),
-      F.subtract(
-        F.multiply(left[j]!, right[k]!),
-        F.multiply(left[k]!, right[j]!),
-      ),
-    );
-  }
-  const cross: readonly F.IMotionKeyFraction[] = [
-    component(0, 1, 2),
-    component(1, 2, 0),
-    component(2, 0, 1),
-  ];
+  const cross: readonly F.IMotionKeyFraction[] = parentImaginary(left, right);
   const crossSquared: F.IMotionKeyFraction = dot(cross, cross);
   if (crossSquared.numerator === 0n)
     return { restsAtEnds: true, at, rate: zero, peak: 0, speedBound: 0 };
@@ -268,9 +336,28 @@ function dot(a: readonly F.IMotionKeyFraction[], b: readonly F.IMotionKeyFractio
   );
 }
 
+function parentImaginary(
+  left: readonly F.IMotionKeyFraction[],
+  right: readonly F.IMotionKeyFraction[],
+): readonly F.IMotionKeyFraction[] {
+  function component(i: number, j: number, k: number): F.IMotionKeyFraction {
+    return F.add(
+      F.subtract(
+        F.multiply(left[3]!, right[i]!),
+        F.multiply(right[3]!, left[i]!),
+      ),
+      F.subtract(
+        F.multiply(left[j]!, right[k]!),
+        F.multiply(left[k]!, right[j]!),
+      ),
+    );
+  }
+  return [component(0, 1, 2), component(1, 2, 0), component(2, 0, 1)];
+}
+
 /*
- * Godot 7c97c297793ce4711679491d34693a5719a79ebe, quaternion.cpp:236 and
- * math_funcs.h:411. Expand the guarded Barry–Goldman weights at preparation.
+ * Godot 7c97c297793ce4711679491d34693a5719a79ebe, quaternion.cpp:217–251 and
+ * math_funcs.h:385–405. Expand the guarded Barry–Goldman weights at preparation.
  */
 function prepareSpherical(
   pre: IAutoMovieQuaternion,

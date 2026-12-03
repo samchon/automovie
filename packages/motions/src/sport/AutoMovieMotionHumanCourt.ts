@@ -35,7 +35,6 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareCourtPairedCatch } from "./internal/prepareCourtPairedCatch";
 
 /** Court action templates and basketball possession and rim targets. */
 export namespace AutoMovieMotionHumanCourt {
@@ -231,15 +230,7 @@ export namespace AutoMovieMotionHumanCourt {
           recruit: "head",
           track: "frozen",
         }),
-        {
-          ...launch,
-          launches: launch.launches.map(
-            (released: IAutoMovieMotionPropLaunch): IAutoMovieMotionPropLaunch => ({
-              ...released,
-              aim: { point: { ...at }, duration: flightDuration },
-            }),
-          ),
-        },
+        launch,
       ],
       decisive: "stroke",
       interrupts: CONTEST_CUTS,
@@ -304,8 +295,20 @@ export namespace AutoMovieMotionHumanCourt {
   export function stageCatch(
     context: IAutoMovieMotionHumanActionContext<IStageCatch>,
   ): IAutoMovieMotionHumanPrepared {
-    if (context.params.hands !== undefined)
-      return prepareCourtPairedCatch(context, context.params);
+    if (context.params.hands !== undefined) {
+      const { phases, base, part }: IAutoMovieMotionHumanIntercept.IPreparedPaired =
+        AutoMovieMotionHumanIntercept.preparePaired(context, context.params);
+      return AutoMovieMotionHumanAuthoring.prepare(context, {
+        phases,
+        base,
+        parts: [part],
+        decisive: "contact",
+        family: "catchObject",
+        interrupts: PAIRED_CATCH_INTERRUPTS,
+        accepts: CATCH_ACCEPTS,
+        ...(context.carrier === undefined ? {} : { overlay: true }),
+      });
+    }
     const { partner, ball, hand, intercept } = context.params;
     const carried: boolean = context.carrier !== undefined;
     if (!carried) {
@@ -574,10 +577,20 @@ const CATCH_ACCEPTS: IAutoMovieMotionHumanPrepared["accepts"] =
 
 /** Continue with the ball once the incoming motion has been absorbed. */
 const CATCH_INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
+  catchInterrupts();
+
+/** Keep the paired reception's 0.2 s pass and throw cuts. */
+const PAIRED_CATCH_INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
+  catchInterrupts(0.2);
+
+function catchInterrupts(
+  blend?: number,
+): IAutoMovieMotionHumanPrepared["interrupts"] {
+  const transition: { blend?: number } = blend === undefined ? {} : { blend };
+  return AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "ballSport", window: { start: "secured", end: 1 } },
-      { target: "throwObject", window: { start: "secured", end: 1 } },
+      { target: "ballSport", window: { start: "secured", end: 1 }, ...transition },
+      { target: "throwObject", window: { start: "secured", end: 1 }, ...transition },
       {
         target: "stand",
         window: { start: "secured", end: 1 },
@@ -590,6 +603,7 @@ const CATCH_INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
       },
     ],
   });
+}
 
 /** The two arms of a chest pass, including the free support arm. */
 const CHEST_PASS_SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

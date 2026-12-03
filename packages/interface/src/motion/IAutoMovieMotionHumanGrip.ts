@@ -48,6 +48,30 @@ import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
  * unknown.
  */
 export namespace IAutoMovieMotionHumanGrip {
+  /** Read a staged slider's remaining stroke at the action's entry. */
+  export interface IMeasureSlide {
+    /** The staged prop's subject. */
+    prop: string;
+
+    /** The articulated slider's affordance id. */
+    site: string;
+
+    /** The zero coordinate or the declared positive stop. */
+    to: "rest" | "forwardStop";
+
+    /** The caller's input to name in a refusal of the slider. */
+    axis: string;
+  }
+
+  /** The remaining stroke of a slider, in metres. */
+  export interface ISlideMeasurement {
+    /** Signed displacement for a slide drive. */
+    travel: number;
+
+    /** Unsigned displacement for timing the movement. */
+    distance: number;
+  }
+
   /** A prepared mechanism operation and its action-local timing. */
   export interface IOperation extends IAutoMovieMotionHumanPreparedPart {
     /** The operator's final second. */
@@ -375,7 +399,7 @@ export namespace IAutoMovieMotionHumanGrip {
   /**
    * A hand gathering a soft prop over a window (a cover drawn up, a towel taken from
    * a rail): the fingers close into the cloth wherever another part brings the hand,
-   * and the prop binds its nearest particle there.
+   * and the prop binds a declared material particle or its nearest particle there.
    *
    * @template Instant The instants the phases name.
    */
@@ -390,6 +414,13 @@ export namespace IAutoMovieMotionHumanGrip {
 
     /** The soft prop's subject. */
     prop: string;
+
+    /**
+     * Its free physical particle to hold. At the native step nearest closure,
+     * it must already meet the displayed grip socket within the film's site
+     * bound. Absent binds the nearest eligible particle at that step.
+     */
+    particle?: number;
 
     /**
      * The instant the fingers start to close, so the hand arrives gathered and its

@@ -27,41 +27,23 @@ export class AutoMovieSkinPose {
   public radius: number = 0;
 
   /*
-   * Largest absolute cached coordinate, the scale of the float32 error.
+   * Padding for GPU float32 rounding at the largest cached coordinate.
    */
-  public largest: number = 0;
+  public padding: number = 0;
 
-  /*
-   * Geometry the cache was read from; null before the first evaluation.
-   */
-  private source: THREE.BufferGeometry | null = null;
-
-  /*
-   * Whether a writer invalidated since the key was last checked.
-   */
-  private stale: boolean = true;
-
-  /*
-   * Skeleton slots weighing on at least one vertex of source.
-   */
-  private used: Int32Array = new Int32Array(0);
-
-  /*
-   * Attribute versions, morph influences and `K_j` of the used joints at
-   * evaluation.
-   */
-  private key: Float64Array = new Float64Array(0);
-
-  /*
-   * Rest sphere and weighted joints of a geometry at its attribute versions.
-   */
-  private rest: IRest = {
-    geometry: null,
-    version: "",
-    centre: new THREE.Vector3(),
-    radius: 0,
-    used: new Int32Array(0),
-  };
+  private skin: ISkin | null = null;
+  private restPosition: IPosition | null = null;
+  private readonly rest: THREE.Sphere = new THREE.Sphere();
+  private paletteMethod: AutoMovieSkinPose.IMesh["method"] | null = null;
+  private paletteSkeleton: THREE.Skeleton | null = null;
+  private palettePending: boolean = true;
+  private palette: Float64Array = new Float64Array(0);
+  private matrices: Float64Array = new Float64Array(0);
+  private posePosition: IPosition | null = null;
+  private poseMorphs: IMorph[] = [];
+  private poseMorphsRelative: boolean = false;
+  private enclosure: boolean | undefined;
+  private readonly envelope: THREE.Sphere = new THREE.Sphere();
 
   /*
    * Parameter mesh: The skinned mesh this pose belongs to.
@@ -72,78 +54,73 @@ export class AutoMovieSkinPose {
    * Mark the key for checking at the next query.
    */
   public invalidate(): void {
-    this.stale = true;
+    this.palettePending = true;
   }
 
   /*
    * Forget the cache entirely, as a copied mesh must.
    */
   public reset(): void {
-    this.source = null;
-    this.rest.geometry = null;
-    this.stale = true;
+    this.skin = null;
+    this.restPosition = null;
+    this.posePosition = null;
+    this.poseMorphs = [];
+    this.paletteSkeleton = null;
+    this.palettePending = true;
   }
 
   /*
-   * Bring the cache to the current key, evaluating the vertices only when it
-   * changed.
+   * Bring the vertices to the current key. Bulk queries can check the live
+   * matrices explicitly. Repeated point queries follow the writer's revision.
    */
-  public evaluate(): void {
+  public evaluate(checkMatrices: boolean = false): void {
     const mesh: AutoMovieSkinPose.IMesh = this.mesh;
     const geometry: THREE.BufferGeometry = mesh.geometry;
-    if (this.source === geometry && !this.stale) return;
-    const indices: THREE.BufferAttribute = readBufferAttribute(
-      geometry,
-      "skinIndex",
-    );
-    const weights: THREE.BufferAttribute = readBufferAttribute(
-      geometry,
-      "skinWeight",
-    );
-    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
-      geometry.attributes.position!;
-    const count: number = position.count;
-    if (this.source !== geometry)
-      this.used = AutoMovieSkinBlend.usedJoints(indices, weights);
+    const { indices, weights, used }: ISkin = this.prepareSkin();
+    if (
+      checkMatrices ||
+      this.palettePending ||
+      this.paletteMethod !== mesh.method ||
+      this.paletteSkeleton !== mesh.skeleton
+    )
+      this.refreshPalette(used);
 
-    // The key: attribute versions, morph influences, then K_j of every used
-    // joint, written straight into the shared joint table the blend reads.
-    const t: Float64Array = AutoMovieSkinPose.table(mesh.skeleton.bones.length);
-    const influences: number[] = mesh.morphTargetInfluences ?? [];
-    const size: number = 3 + influences.length + 16 * this.used.length;
-    const key: Float64Array =
-      this.key.length === size && this.source === geometry
-        ? this.key
-        : new Float64Array(size);
-    let same: boolean = key === this.key;
-    function put(at: number, value: number): void {
-      if (key[at] !== value) {
-        key[at] = value;
-        same = false;
-      }
-    }
-    put(0, AutoMovieSkinBlend.versionOf(position));
-    put(1, indices.version);
-    put(2, weights.version);
-    influences.forEach((value: number, i: number): void => put(3 + i, value));
-    let at: number = 3 + influences.length;
-    for (const slot of this.used) {
-      AutoMovieSkinPose.joint(mesh, slot, t, slot * AutoMovieSkinBlend.STRIDE);
-      for (let e: number = 0; e < 16; ++e)
-        put(at++, t[slot * AutoMovieSkinBlend.STRIDE + e]!);
-    }
-    this.key = key;
-    this.stale = false;
-    if (same && this.source === geometry) return;
-    this.source = geometry;
+    const position: Attribute = geometry.attributes.position!;
+    const version: number = AutoMovieSkinBlend.versionOf(position);
+    const targets: Attribute[] =
+      geometry.morphAttributes.position ?? EMPTY_TARGETS;
+    const influences: number[] =
+      mesh.morphTargetInfluences ?? EMPTY_INFLUENCES;
+    const morphing: boolean = targets.length !== 0 && influences.some(nonzero);
+    const relative: boolean = geometry.morphTargetsRelative;
+    if (
+      this.posePosition?.attribute === position &&
+      this.posePosition.version === version &&
+      (morphing
+        ? this.poseMorphsRelative === relative &&
+          sameMorphs(this.poseMorphs, targets, influences)
+        : this.poseMorphs.length === 0)
+    )
+      return;
+
+    this.posePosition = { attribute: position, version };
+    this.poseMorphsRelative = relative;
+    this.poseMorphs = morphing
+      ? targets.map(
+          (attribute: Attribute, i: number): IMorph => ({
+            attribute,
+            version: AutoMovieSkinBlend.versionOf(attribute),
+            weight: influences[i]!,
+          }),
+        )
+      : [];
+    const count: number = position.count;
+    const t: Float64Array = this.palette;
 
     // Morph through Three's own query when any influence is live; otherwise
     // read the buffers directly.
     if (this.posed.length !== count * 3)
       this.posed = new Float32Array(count * 3);
-    const morphing: boolean =
-      geometry.morphAttributes.position !== undefined &&
-      influences.some((value: number): boolean => value !== 0);
     const morph: (index: number, target: THREE.Vector3) => THREE.Vector3 =
       THREE.Mesh.prototype.getVertexPosition;
     const dual: boolean = mesh.method === "dual-quaternion";
@@ -254,8 +231,11 @@ export class AutoMovieSkinPose {
       if (squared > farthest) farthest = squared;
     }
     this.radius = count === 0 ? 0 : Math.sqrt(farthest);
-    this.largest =
-      count === 0 ? 0 : Math.max(-minX, maxX, -minY, maxY, -minZ, maxZ, 0);
+    this.padding =
+      count === 0
+        ? 0
+        : Math.max(-minX, maxX, -minY, maxY, -minZ, maxZ, 0) *
+          AutoMovieSkinBlend.GPU_RELATIVE_ERROR;
   }
 
   /*
@@ -266,8 +246,119 @@ export class AutoMovieSkinPose {
   public enclose(sphere: THREE.Sphere): boolean {
     const mesh: AutoMovieSkinPose.IMesh = this.mesh;
     const geometry: THREE.BufferGeometry = mesh.geometry;
-    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
-      geometry.attributes.position!;
+    const position: Attribute = geometry.attributes.position!;
+    if (position.count === 0) {
+      sphere.makeEmpty();
+      return true;
+    }
+    if (
+      geometry.morphAttributes.position?.length &&
+      mesh.morphTargetInfluences?.some(nonzero)
+    ) {
+      // A live morph needs admission before we prepare its exact pose.
+      this.palettePending = true;
+      return false;
+    }
+
+    const { used }: ISkin = this.prepareSkin();
+    this.refreshPalette(used);
+    if (this.enclosure === false) return false;
+    const version: number = AutoMovieSkinBlend.versionOf(position);
+    if (
+      this.restPosition?.attribute !== position ||
+      this.restPosition.version !== version
+    )
+      this.enclosure = undefined;
+    this.enclosure ??= this.computeEnvelope(used, position, version);
+    if (this.enclosure) sphere.copy(this.envelope);
+    return this.enclosure;
+  }
+
+  /*
+   * Refuse a loose dual blend before solving for the envelope's anchor.
+   */
+  private computeEnvelope(
+    used: Int32Array,
+    position: Attribute,
+    version: number,
+  ): boolean {
+    if (used.length === 0) return false;
+    const t: Float64Array = this.palette;
+    let least: number = 1;
+    if (this.paletteMethod === "dual-quaternion") {
+      // Include the diagonal, preserving the same bound for rounded rotations.
+      for (let i: number = 0; i < used.length; ++i) {
+        const a: number = used[i]! * AutoMovieSkinBlend.STRIDE + 16;
+        for (let j: number = i; j < used.length; ++j) {
+          const b: number = used[j]! * AutoMovieSkinBlend.STRIDE + 16;
+          const dot: number = Math.abs(
+            t[a]! * t[b]! +
+            t[a + 1]! * t[b + 1]! +
+            t[a + 2]! * t[b + 2]! +
+            t[a + 3]! * t[b + 3]!,
+          );
+          if (dot < least) least = dot;
+        }
+      }
+      if (least <= MINIMUM_ALIGNMENT) return false;
+    }
+    if (
+      this.restPosition?.attribute !== position ||
+      this.restPosition.version !== version
+    ) {
+      _box.makeEmpty();
+      for (let v: number = 0; v < position.count; ++v)
+        _box.expandByPoint(_point.fromBufferAttribute(position, v));
+      _box.getCenter(this.rest.center);
+      let farthest: number = 0;
+      for (let v: number = 0; v < position.count; ++v)
+        farthest = Math.max(
+          farthest,
+          this.rest.center.distanceToSquared(
+            _point.fromBufferAttribute(position, v),
+          ),
+        );
+      this.rest.radius = Math.sqrt(farthest);
+      this.restPosition = { attribute: position, version };
+    }
+    // Each weighted joint's image of the rest centre; the anchor is the one
+    // whose farthest other image is nearest, lowest slot on a tie.
+    const images: THREE.Vector3[] = [];
+    for (const slot of used) {
+      _matrix.fromArray(t, slot * AutoMovieSkinBlend.STRIDE);
+      images.push(this.rest.center.clone().applyMatrix4(_matrix));
+    }
+    const reaches: Float64Array = new Float64Array(images.length);
+    for (let i: number = 0; i < images.length; ++i) {
+      const image: THREE.Vector3 = images[i]!;
+      for (let j: number = i + 1; j < images.length; ++j) {
+        const distance: number = image.distanceTo(images[j]!);
+        reaches[i] = Math.max(reaches[i]!, distance);
+        reaches[j] = Math.max(reaches[j]!, distance);
+      }
+    }
+    let anchor: number = 0;
+    let spread: number = Infinity;
+    for (const [k, reach] of reaches.entries()) {
+      if (reach < spread) {
+        spread = reach;
+        anchor = k;
+      }
+    }
+    this.envelope.center.copy(images[anchor]!);
+    const radius: number = this.rest.radius + spread / least;
+    this.envelope.radius =
+      radius +
+      (this.envelope.center.length() + radius) *
+        AutoMovieSkinBlend.GPU_RELATIVE_ERROR;
+    return true;
+  }
+
+  /*
+   * Discover weighted slots only when either skin attribute changes.
+   */
+  private prepareSkin(): ISkin {
+    const geometry: THREE.BufferGeometry = this.mesh.geometry;
     const indices: THREE.BufferAttribute = readBufferAttribute(
       geometry,
       "skinIndex",
@@ -277,91 +368,93 @@ export class AutoMovieSkinPose {
       "skinWeight",
     );
     if (
-      geometry.morphAttributes.position !== undefined &&
-      (mesh.morphTargetInfluences ?? []).some((v: number): boolean => v !== 0)
-    )
-      return false;
-    if (position.count === 0) {
-      sphere.makeEmpty();
-      return true;
-    }
-
-    // The rest sphere and weighted joints, once per geometry and attribute versions.
-    const version: string = `${AutoMovieSkinBlend.versionOf(position)}:${indices.version}:${weights.version}`;
-    if (this.rest.geometry !== geometry || this.rest.version !== version) {
-      const box: THREE.Box3 = new THREE.Box3();
-      for (let v: number = 0; v < position.count; ++v)
-        box.expandByPoint(_point.fromBufferAttribute(position, v));
-      const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
-      let farthest: number = 0;
-      for (let v: number = 0; v < position.count; ++v)
-        farthest = Math.max(
-          farthest,
-          centre.distanceToSquared(_point.fromBufferAttribute(position, v)),
-        );
-      this.rest = {
-        geometry,
-        version,
-        centre,
-        radius: Math.sqrt(farthest),
-        used: AutoMovieSkinBlend.usedJoints(indices, weights),
+      this.skin?.indices !== indices ||
+      this.skin.weights !== weights ||
+      this.skin.indicesVersion !== indices.version ||
+      this.skin.weightsVersion !== weights.version
+    ) {
+      const previous: Int32Array | undefined = this.skin?.used;
+      const used: Int32Array = AutoMovieSkinBlend.usedJoints(indices, weights);
+      this.skin = {
+        indices,
+        weights,
+        indicesVersion: indices.version,
+        weightsVersion: weights.version,
+        used,
       };
+      this.posePosition = null;
+      this.palettePending = true;
+      if (
+        previous === undefined ||
+        previous.length !== used.length ||
+        used.some((slot: number, i: number): boolean => slot !== previous[i])
+      )
+        this.paletteMethod = null;
     }
+    return this.skin;
+  }
 
-    // Each weighted joint's image of the rest centre; the anchor is the one
-    // whose farthest other image is nearest.
-    const used: Int32Array = this.rest.used;
-    const t: Float64Array = AutoMovieSkinPose.table(mesh.skeleton.bones.length);
-    const images: THREE.Vector3[] = [];
-    for (const slot of used) {
-      AutoMovieSkinPose.joint(mesh, slot, t, slot * AutoMovieSkinBlend.STRIDE);
-      _matrix.fromArray(t, slot * AutoMovieSkinBlend.STRIDE);
-      images.push(this.rest.centre.clone().applyMatrix4(_matrix));
+  /*
+   * Compare actual bind and bone matrices. Use Three's stored bind inverse
+   * for both modes, since skin and skeleton may move in different frames.
+   */
+  private refreshPalette(used: Int32Array): void {
+    const mesh: AutoMovieSkinPose.IMesh = this.mesh;
+    const skeleton: THREE.Skeleton = mesh.skeleton;
+    const size: number = skeleton.bones.length * AutoMovieSkinBlend.STRIDE;
+    const reset: boolean =
+      this.paletteMethod !== mesh.method ||
+      this.paletteSkeleton !== skeleton ||
+      this.palette.length !== size;
+    if (this.palette.length !== size) this.palette = new Float64Array(size);
+    const matricesSize: number = (2 + 2 * used.length) * 16;
+    if (this.matrices.length !== matricesSize)
+      this.matrices = new Float64Array(matricesSize);
+    const bind: boolean = this.rememberMatrix(mesh.bindMatrix, 0);
+    const inverse: boolean = this.rememberMatrix(mesh.bindMatrixInverse, 16);
+    let changed: boolean = reset;
+    for (const [i, slot] of used.entries()) {
+      const at: number = 32 + i * 32;
+      const world: boolean = this.rememberMatrix(
+        skeleton.bones[slot]?.matrixWorld ?? IDENTITY,
+        at,
+      );
+      const rest: boolean = this.rememberMatrix(
+        skeleton.boneInverses[slot] ?? IDENTITY,
+        at + 16,
+      );
+      if (reset || bind || inverse || world || rest)
+        changed =
+          AutoMovieSkinPose.joint(
+            mesh,
+            slot,
+            this.palette,
+            slot * AutoMovieSkinBlend.STRIDE,
+          ) || changed;
     }
-    let anchor: number = 0;
-    let spread: number = Infinity;
-    images.forEach((image: THREE.Vector3, k: number): void => {
-      let reach: number = 0;
-      for (const other of images)
-        reach = Math.max(reach, image.distanceTo(other));
-      if (reach < spread) {
-        spread = reach;
-        anchor = k;
+    if (changed) {
+      this.posePosition = null;
+      this.enclosure = undefined;
+    }
+    this.paletteMethod = mesh.method;
+    this.paletteSkeleton = skeleton;
+    this.palettePending = false;
+  }
+
+  private rememberMatrix(matrix: THREE.Matrix4, at: number): boolean {
+    const elements: number[] = matrix.elements;
+    let changed: boolean = false;
+    for (let i: number = 0; i < 16; ++i)
+      if (this.matrices[at + i] !== elements[i]) {
+        this.matrices[at + i] = elements[i]!;
+        changed = true;
       }
-    });
-    if (images.length === 0) return false;
-
-    // Dual quaternions: the aligned blend's rotation norm is at least the
-    // least |q_k . q_l|, which divides the anchor-relative translation.
-    if (mesh.method === "dual-quaternion") {
-      let least: number = 1;
-      for (const k of used)
-        for (const l of used) {
-          const dot: number = Math.abs(
-            t[k * AutoMovieSkinBlend.STRIDE + 16]! *
-              t[l * AutoMovieSkinBlend.STRIDE + 16]! +
-              t[k * AutoMovieSkinBlend.STRIDE + 17]! *
-                t[l * AutoMovieSkinBlend.STRIDE + 17]! +
-              t[k * AutoMovieSkinBlend.STRIDE + 18]! *
-                t[l * AutoMovieSkinBlend.STRIDE + 18]! +
-              t[k * AutoMovieSkinBlend.STRIDE + 19]! *
-                t[l * AutoMovieSkinBlend.STRIDE + 19]!,
-          );
-          if (dot < least) least = dot;
-        }
-      if (least <= MINIMUM_ALIGNMENT) return false;
-      spread /= least;
-    }
-    sphere.center.copy(images[anchor]!);
-    const radius: number = this.rest.radius + spread;
-    sphere.radius =
-      radius +
-      (sphere.center.length() + radius) * AutoMovieSkinBlend.GPU_RELATIVE_ERROR;
-    return true;
+    return changed;
   }
 
   /*
    * Write joint `j`'s `K_j`, rotation and dual part into `out` at `offset`.
+   * Return whether the matrix changed.
    * Parameter mesh: The mesh whose bind matrices conjugate the bone transform.
    * Parameter j: Skeleton slot.
    * Parameter out: Joint table.
@@ -372,7 +465,7 @@ export class AutoMovieSkinPose {
     j: number,
     out: Float64Array,
     offset: number,
-  ): void {
+  ): boolean {
     const bone: THREE.Bone | undefined = mesh.skeleton.bones[j];
     _matrix.multiplyMatrices(
       bone === undefined ? IDENTITY : bone.matrixWorld,
@@ -380,8 +473,13 @@ export class AutoMovieSkinPose {
     );
     _matrix.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
     const e: number[] = _matrix.elements;
-    for (let i: number = 0; i < 16; ++i) out[offset + i] = e[i]!;
-    if (mesh.method !== "dual-quaternion") return;
+    let changed: boolean = false;
+    for (let i: number = 0; i < 16; ++i)
+      if (out[offset + i] !== e[i]) {
+        out[offset + i] = e[i]!;
+        changed = true;
+      }
+    if (mesh.method !== "dual-quaternion") return changed;
     _rotation.setFromRotationMatrix(_matrix);
     const tx: number = e[12]!;
     const ty: number = e[13]!;
@@ -398,15 +496,7 @@ export class AutoMovieSkinPose {
       0.5 * (tx * _rotation.y - ty * _rotation.x + tz * _rotation.w);
     out[offset + 23] =
       0.5 * (-tx * _rotation.x - ty * _rotation.y - tz * _rotation.z);
-  }
-
-  /*
-   * The shared joint table, grown to at least `bones` entries.
-   */
-  private static table(bones: number): Float64Array {
-    if (scratch.length < bones * AutoMovieSkinBlend.STRIDE)
-      scratch = new Float64Array(bones * AutoMovieSkinBlend.STRIDE);
-    return scratch;
+    return changed;
   }
 }
 
@@ -435,20 +525,52 @@ export namespace AutoMovieSkinPose {
  */
 const MINIMUM_ALIGNMENT: number = 0.25;
 
-/*
- * Joint table of the mesh being evaluated, indexed by skeleton slot.
- */
-let scratch: Float64Array = new Float64Array(0);
-
 const IDENTITY: THREE.Matrix4 = new THREE.Matrix4();
 const _matrix: THREE.Matrix4 = new THREE.Matrix4();
 const _rotation: THREE.Quaternion = new THREE.Quaternion();
 const _point: THREE.Vector3 = new THREE.Vector3();
+const _box: THREE.Box3 = new THREE.Box3();
+const EMPTY_TARGETS: Attribute[] = [];
+const EMPTY_INFLUENCES: number[] = [];
 
-interface IRest {
-  geometry: THREE.BufferGeometry | null;
-  version: string;
-  centre: THREE.Vector3;
-  radius: number;
+type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+
+interface ISkin {
+  indices: THREE.BufferAttribute;
+  indicesVersion: number;
+  weights: THREE.BufferAttribute;
+  weightsVersion: number;
   used: Int32Array;
+}
+
+interface IPosition {
+  attribute: Attribute;
+  version: number;
+}
+
+interface IMorph extends IPosition {
+  weight: number;
+}
+
+function nonzero(value: number): boolean {
+  return value !== 0;
+}
+
+function sameMorphs(
+  cached: IMorph[],
+  targets: Attribute[],
+  influences: number[],
+): boolean {
+  if (cached.length !== targets.length) return false;
+  for (let i: number = 0; i < cached.length; ++i) {
+    const { attribute, version, weight }: IMorph = cached[i]!;
+    if (
+      weight !== influences[i] ||
+      (weight !== 0 &&
+        (attribute !== targets[i] ||
+          version !== AutoMovieSkinBlend.versionOf(attribute)))
+    )
+      return false;
+  }
+  return true;
 }

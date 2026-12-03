@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -21,6 +22,7 @@ import type {
 import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { motionHumanChannel } from "../internal/motionHumanChannel";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
@@ -36,7 +38,8 @@ import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 /*
  * A quiet stance over a motion, as tracks: the root from the entry over the
  * feet and then on its sway, each foot rolled flat by the end of the settle,
- * and the column and arms upright and hanging, clear of the moving thighs.
+ * and the column and free arms upright and hanging, clear of the moving
+ * thighs. Retained grips continue to drive their own arms and fingers.
  *
  * Every fit is made at a key of the settle. Once settled the feet rest, so
  * only the root moves, on the sway's signals read once each quarter period of
@@ -67,10 +70,16 @@ export function prepareStandPart(
     context.body,
     stand,
   );
-  const clear: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
-    context.body,
-    SIDES,
-  );
+  const free: AutoMovieHumanSide[] = [];
+  const held: Set<AutoMovieMotionHumanChannel> = new Set();
+  for (const side of SIDES)
+    if (context.entry.holds[side] === undefined) free.push(side);
+    else {
+      held.add(`${side}Arm`);
+      held.add(`${side}Hand`);
+    }
+  const clear: ReturnType<typeof prepareHumanArmSwing> | undefined =
+    free.length === 0 ? undefined : prepareHumanArmSwing(context.body, free);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
@@ -82,7 +91,7 @@ export function prepareStandPart(
       z: 0,
     });
     const posture: IAutoMovieMotionHumanPosture =
-      ratio === 1 ? written : clear(written);
+      ratio === 1 || clear === undefined ? written : clear(written);
     return {
       type: ratio === 0 || ratio === 1 ? "stop" : "pass",
       time: ratio * settle,
@@ -117,7 +126,7 @@ export function prepareStandPart(
       root(context, stand, pose, props, settle, share, window, frame),
       leg(context, "left", keys, window, frame),
       leg(context, "right", keys, window, frame),
-      ...joints(keys, end),
+      ...joints(keys, end, held),
     ],
     inputs:
       stand.on === undefined
@@ -271,11 +280,12 @@ function leg(
 }
 
 /*
- * Every joint a key writes, at the keys.
+ * Every joint a key writes outside the retained grip channels, at the keys.
  */
 function joints(
   keys: readonly IKey[],
   end: number,
+  held: ReadonlySet<AutoMovieMotionHumanChannel>,
 ): IAutoMovieMotionHumanPreparedTrack[] {
   // Every bone the keys write, in the order each first appears.
   const bones: readonly AutoMovieHumanoidBone[] = Object.keys(
@@ -284,27 +294,29 @@ function joints(
       ...keys.map((key: IKey): IAutoMovieMotionHumanPosture["joints"] => key.posture.joints),
     ),
   ) as AutoMovieHumanoidBone[];
-  return [...bones].map(
-    (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
-      prepareHumanJointTrack({
-        start: 0,
-        end,
-        bone,
-        blend: "replace",
-        angles: keys.map(
-          (key: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-            const [x, y, z] = key.posture.joints[bone] ?? [0, 0, 0];
-            return { type: key.type, time: key.time, value: { x, y, z } };
-          },
-        ),
-      }),
-  );
+  return bones
+    .filter((bone) => !held.has(motionHumanChannel(bone)))
+    .map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
+        prepareHumanJointTrack({
+          start: 0,
+          end,
+          bone,
+          blend: "replace",
+          angles: keys.map(
+            (key: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              const [x, y, z] = key.posture.joints[bone] ?? [0, 0, 0];
+              return { type: key.type, time: key.time, value: { x, y, z } };
+            },
+          ),
+        }),
+    );
 }
 
 /*
  * A quiet stance over a motion.
  */
-export interface IStandPartProps {
+interface IStandPartProps {
   /*
    * The motion's length, seconds.
    */

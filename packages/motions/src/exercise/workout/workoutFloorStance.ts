@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanWorkout,
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
-import { floorEntryDisplayed } from "../../compose/floor/floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 
 /*
  * Classify the entry.
@@ -54,7 +54,7 @@ export function workoutFloorStance(
       context.entry.base.kind === "crouched");
   return {
     held,
-    entered: lowered || held ? floorEntryDisplayed(context) : null,
+    entered: lowered || held ? floorEntry.displayed(context) : null,
   };
 }
 

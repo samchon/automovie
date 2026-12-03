@@ -16,6 +16,8 @@ import type {
 import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { vclose } from "../../internal/vclose";
+
 type Pair = "front" | "middle" | "rear";
 type Foot = `${"left" | "right"}-${Pair}`;
 type Link = "chassis" | Foot | `${Foot}-mount` | `${Foot}-knee`;
@@ -43,10 +45,18 @@ const BALL: IAutoMovieJointSpherical = {
 /**
  * Move a six-legged rig with authored pair names through an alternating tripod.
  *
+ * Scenarios:
+ *
+ * 1. The three feet in each tripod bear on alternating half-strides.
+ * 2. A joint-limited knee keeps its sole planted just after touchdown and in
+ *    shuffled reads across the stance.
+ * 3. A named pair supplies its own contact duty, and an impossible duty or an
+ *    empty limb table refuses.
+ *
  * @see https://pubmed.ncbi.nlm.nih.gov/5321575/ Wilson, Insect walking (1966).
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the articulated rig, distinct pairs, gait and displayed contacts.
- * @evidence contracts/development/testing.md#behavioral-verification Plans and moves a typed in-memory rig through the public commands, then reads its posed effectors.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans and moves a typed in-memory rig through the public commands, then reads its posed effectors. A constrained knee also reads its prepared track out of order.
  * @evidence contracts/development/testing.md#independent-expectations Wilson's alternating tripod fixes the three supports in each half-turn, a planted contact has one world position, and each authored duration divided by the stride gives its duty.
  */
 export function test_motions_legged_named_pairs(): void {
@@ -133,6 +143,26 @@ export function test_motions_legged_named_pairs(): void {
     );
   }
 
+  const constrained: IAutoMovieEntity<Link> = fixture("right-middle-knee");
+  const fitted = AutoMovieMotionLegged.move({ ...props, entity: constrained });
+  if (!fitted.success) throw new Error(fitted.reason);
+  const posed = AutoMovieEngineEntity.prepare(constrained);
+  const sole = (time: number): IAutoMovieVector3 =>
+    posed.pose(fitted.plan.pose(time)).effectors["right-middle"]!.position;
+  const planted: IAutoMovieVector3 = sole(1.25);
+  for (const time of [1.437, 1.02, 1.25, 1.111]) {
+    const point: IAutoMovieVector3 = sole(time);
+    TestValidator.predicate(
+      `the constrained sole stays planted in a shuffled read at ${time}`,
+      Math.abs(point.y) <= AutoMovieEngineFilmTolerance.RIGID &&
+        vclose(point, planted, AutoMovieEngineFilmTolerance.SLIP),
+    );
+  }
+  TestValidator.predicate(
+    "the fitted midpoint replays after out-of-order reads",
+    vclose(sole(1.25), planted, tolerance),
+  );
+
   const wait = (seconds: number): ReturnType<typeof AutoMovieMotionLegged.plan> =>
     AutoMovieMotionLegged.plan({
       ...props,
@@ -170,7 +200,7 @@ export function test_motions_legged_named_pairs(): void {
   );
 }
 
-function fixture(): IAutoMovieEntity<Link> {
+function fixture(constrained?: Link): IAutoMovieEntity<Link> {
   const bones: IAutoMovieArticulatedRig.IBone<Link>[] = [
     { bone: "chassis", parent: null, rest: at(0, 0, 0), joint: { type: "fixed" } },
   ];
@@ -182,7 +212,14 @@ function fixture(): IAutoMovieEntity<Link> {
     const z: number = pair === "front" ? 0.28 : pair === "rear" ? -0.28 : 0;
     bones.push(
       { bone: mount, parent: "chassis", rest: at(x, 0.46, z), joint: BALL },
-      { bone: knee, parent: mount, rest: at(0, -0.24, 0.14), joint: BALL },
+      {
+        bone: knee,
+        parent: mount,
+        rest: at(0, -0.24, 0.14),
+        joint: knee === constrained
+          ? { ...BALL, limit: { type: "cone", swing: 120, twist: { min: -90, max: 90 } } }
+          : BALL,
+      },
       { bone: effector, parent: knee, rest: at(0, -0.22, -0.14), joint: BALL },
     );
     effectors.push({

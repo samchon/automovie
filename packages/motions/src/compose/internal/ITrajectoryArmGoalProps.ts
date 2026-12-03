@@ -34,6 +34,13 @@ export interface ITrajectoryArmGoalProps
   ) => IAutoMovieMotionHumanActionPlan;
 
   /*
+   * The first span that changing a family can affect, counting the opening
+   * span as zero. Earlier spans must have identical body, goals, contacts,
+   * and boundary states under each such choice.
+   */
+  firstSpanForFamily?: (family: IAutoMovieHumanLimbGoal.IFamily) => number;
+
+  /*
    * The trajectory's instants, seconds since the plan's start: the reach from
    * `start` to `ready`, the hold on the plan's goal to `relax`, the return to
    * `end`.

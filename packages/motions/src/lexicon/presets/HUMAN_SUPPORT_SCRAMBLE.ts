@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 import { HumanSupportContacts } from "./HumanSupportContacts";
 import { HumanSupportScrambleData } from "./HumanSupportScrambleData";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * The scramble preset: up onto a ledge, the palms on its top half a forearm and
@@ -58,7 +58,7 @@ function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
           HumanSupportContacts.on("leftFoot", 0.5),
           HumanSupportContacts.on("rightFoot", 0.5),
         ],
-        prefer: GET_UP_POSES_POSES.stood,
+        prefer: getUpPoses.POSES.stood,
         duration: 0.75,
         event: "stance3",
       },

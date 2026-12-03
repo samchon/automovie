@@ -37,7 +37,7 @@ import {
   type ISupportContactStance,
 } from "../../compose/locomotion/supportContact";
 import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
@@ -434,7 +434,7 @@ export function planLadderAccess(
             ),
             event: "landingEntry",
             duration: planLadderAccessBounds.SETTLE,
-            prefer: GET_UP_POSES_POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
           placings: entry[0]!,
         },
@@ -447,7 +447,7 @@ export function planLadderAccess(
             ),
             event: "leftEdge",
             duration: planLadderAccessBounds.BEAT,
-            prefer: GET_UP_POSES_POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
           placings: entry[1]!,
         },
@@ -456,7 +456,7 @@ export function planLadderAccess(
         // stance prefers the upright stand over its feet.
         ...[...history].reverse().map(
           ({ stance, placings }: ILadderStanced): ILadderStanced => ({
-            stance: { ...stance, prefer: GET_UP_POSES_POSES.stood },
+            stance: { ...stance, prefer: getUpPoses.POSES.stood },
             placings,
           }),
         ),
@@ -655,7 +655,7 @@ function ladderStances(steps: readonly ILadderStep[]): ILadderStanced[] {
         ),
         event: step.event,
         duration: step.duration ?? planLadderAccessBounds.BEAT,
-        ...(step.stood === true ? { prefer: GET_UP_POSES_POSES.stood } : {}),
+        ...(step.stood === true ? { prefer: getUpPoses.POSES.stood } : {}),
       },
       placings,
     });

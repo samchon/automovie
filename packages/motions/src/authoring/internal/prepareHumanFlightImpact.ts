@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFlightLanding } from "./prepareHumanFlightTakeoffLanding";
+import { prepareHumanFlightTakeoffLanding } from "./prepareHumanFlightTakeoffLanding";
 
 /** Compose the neutral feet-first animated launch and its fixed-plane landing. */
 export function prepareHumanFlightImpact<Instant extends string>(
@@ -41,7 +41,7 @@ export function prepareHumanFlightImpact<Instant extends string>(
   const air: IAutoMovieMotionHumanPreparedPart = prepareArc(context, {
     phases, start: props.start, end: props.time, velocity: launch.velocity,
   });
-  const grounded: IAutoMovieMotionHumanPreparedPart = prepareHumanFlightLanding(
+  const grounded: IAutoMovieMotionHumanPreparedPart = prepareHumanFlightTakeoffLanding.prepareHumanFlightLanding(
     { ...context, beneath: [...(context.beneath ?? []), { ...air, ends: { kind: "airborne" } }] },
     { phases, time: props.time, end: props.end, feet: "both" },
     target?.transform.position.y ?? 0,

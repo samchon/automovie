@@ -139,6 +139,14 @@ export interface IHumanArmPlannedDecision {
    * solve.
    */
   trial: boolean;
+
+  /* The prepared arm and digits of an unchanged span in this placement. */
+  transport?: {
+    replay?: readonly IAutoMovieMotionHumanArmTrajectory.Played[];
+    remember?: (
+      played: readonly IAutoMovieMotionHumanArmTrajectory.Played[],
+    ) => void;
+  };
 }
 
 /*
@@ -532,7 +540,10 @@ export function humanArmPlannedPlanned(
     chosen = taken.chosen;
     laid = taken.laid;
   }
-  return solve(chosen, laid, refusal);
+  const played: readonly IAutoMovieMotionHumanArmTrajectory.Played[] =
+    solve(chosen, laid, refusal);
+  decision?.transport?.remember?.(played);
+  return played;
 
   /*
    * The plan solved on a reading and its laid trajectory, naming the group in a

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -109,7 +110,10 @@ export function trajectoryArmGoal(
     // The law binds all its goals and contacts to each candidate. Placement
     // already needs the chosen arm and fingers for the next action's entry,
     // so use the same admission when placing and when preparing to play.
-    return prepareHumanArmTransportChoice<IArmTrajectoryPlan>(
+    return prepareHumanArmTransportChoice<
+      IArmTrajectoryPlan,
+      readonly IAutoMovieMotionHumanArmTrajectory.Played[]
+    >(
       families,
       later.length + 1,
       (values) => {
@@ -117,8 +121,20 @@ export function trajectoryArmGoal(
           ...props,
           plan: prepareSelection(families, values),
         };
-        return (span, previous, trial): IArmTrajectoryPlan => {
-          const decision: IHumanArmPlannedDecision = { families, values, trial };
+        return (span, previous, trial, replay, remember): IArmTrajectoryPlan => {
+          const decision: IHumanArmPlannedDecision = {
+            families,
+            values,
+            trial,
+            ...(replay === undefined && remember === undefined
+              ? {}
+              : {
+                  transport: {
+                    ...(replay === undefined ? {} : { replay }),
+                    ...(remember === undefined ? {} : { remember }),
+                  },
+                }),
+          };
           const traced: IArmTrajectoryPlan =
             previous === undefined
               ? lay({ ...selected, after: "angles" }, decision)
@@ -126,6 +142,9 @@ export function trajectoryArmGoal(
           return traced.prepare?.() ?? traced;
         };
       },
+      props.firstSpanForFamily === undefined
+        ? undefined
+        : families.map(props.firstSpanForFamily),
     );
   }
   const initial: IAutoMovieMotionHumanActionPlan = chain(props, later);
@@ -360,6 +379,8 @@ function lay(
           return goal;
         };
       }
+      const replay: IAutoMovieMotionHumanArmTrajectory.Played | undefined =
+        decision?.transport?.replay?.[a];
       return humanArmCarryCarried({
         ...(group === undefined ? {} : { together: group }),
         ...(beside === undefined ? {} : { beside }),
@@ -404,6 +425,9 @@ function lay(
         goal: prepareGoal(read),
       }, decision, (base: IAutoMovieMotionHumanActionPlan) =>
         prepareGoal(base.goals?.posture ?? read),
+      replay === undefined
+        ? undefined
+        : (): IAutoMovieMotionHumanArmTrajectory.Played => replay,
       );
     },
   );

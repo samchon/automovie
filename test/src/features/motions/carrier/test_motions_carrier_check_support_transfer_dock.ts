@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { checkSupportTransferDock } from "../../../../../packages/motions/src/carrier/internal/checkSupportTransferDock";
+import { checkSupportTransferDock } from "../../../../../packages/motions/src/authoring/internal/checkSupportTransferDock";
 
 /** A support rectangle and its prop's motion (`checkSupportTransferDock`). */
 type Endpoint = Parameters<typeof checkSupportTransferDock>[0];

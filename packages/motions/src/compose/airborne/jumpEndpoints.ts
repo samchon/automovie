@@ -5,17 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareJumpGroundPosture } from "./jumpGroundPosture";
-import {
-  prepareJumpJoints,
-  JUMP_JOINTS_TAKEOFF,
-  JUMP_JOINTS_LANDING,
-} from "./jumpJoints";
-import { prepareJumpPushEnd } from "./jumpPushEnd";
+import { jumpJoints } from "./jumpJoints";
+import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
 import { prepareJumpState, type IJumpStateState } from "./jumpState";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import type { IJumpPushProps } from "./jumpPush";
+import type { jumpPush } from "./jumpPush";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -29,7 +25,7 @@ import type { IJumpPushProps } from "./jumpPush";
  */
 export function prepareJumpEndpoints(
   props: Pick<
-    IJumpPushProps,
+    jumpPush.IJumpPushProps,
     | "body"
     | "takeoff"
     | "reaching"
@@ -49,7 +45,7 @@ export function prepareJumpEndpoints(
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(props.body)();
-  const joints: ReturnType<typeof prepareJumpJoints> = prepareJumpJoints(
+  const joints: ReturnType<typeof jumpJoints.prepareJumpJoints> = jumpJoints.prepareJumpJoints(
     props.body,
     props.upright.joints,
   );
@@ -64,7 +60,7 @@ export function prepareJumpEndpoints(
     pitch: 0,
     roll: 0,
     joints: {
-      ...joints(JUMP_JOINTS_TAKEOFF, JUMP_JOINTS_TAKEOFF),
+      ...joints(jumpJoints.JUMP_JOINTS_TAKEOFF, jumpJoints.JUMP_JOINTS_TAKEOFF),
       ...terminal.joints,
     },
     limbs: terminal.limbs,
@@ -101,7 +97,7 @@ export function prepareJumpEndpoints(
           yaw: landingHeading,
           pitch: 0,
           roll: 0,
-          joints: joints(JUMP_JOINTS_LANDING, JUMP_JOINTS_LANDING),
+          joints: joints(jumpJoints.JUMP_JOINTS_LANDING, jumpJoints.JUMP_JOINTS_LANDING),
           limbs: {
             leftLeg: {
               point: landing.left.ankle,

@@ -105,7 +105,7 @@ export namespace AutoMovieMotionLegged {
    * to its elevation, a point on the cannon between the fetlock's and the
    * carpus's or hock's heights at rest. The body follows the trajectory, fitted to
    * the ground over its feet's rest positions
-   * (`AutoMovieEngineMotionGroundFit.prepareFit`) and sunk by the gait's bob as many
+   * (`AutoMovieEngineMotionGroundFit.preparePlacement`) and sunk by the gait's bob as many
    * times a stride as the gait has beats, one for a leaded gait and two
    * otherwise, lowest at the reference foot's touchdown; the head nods about
    * `props.neck` within half its gait's nod range, timed to the footfalls as
@@ -123,16 +123,18 @@ export namespace AutoMovieMotionLegged {
    * times: each touchdown, lift-off and swing apex. Between them each link's
    * articulation follows a prepared cubic Hermite polynomial, and the two links
    * above the bent joint reach the foot in closed form, so a planted sole holds
-   * its point and attitude to rounding and no sample solves iteratively. A
-   * chain with joint limits keeps FABRIK at every sample. The sole holds its
+   * its point and attitude to rounding. Other multi-link chains fit their
+   * local joint tracks at contact and trajectory keys and refine against the
+   * displayed sole's path. Their touchdown and lift-off keys take their rates
+   * from the stance. A one-link chain turns in closed form. The sole holds its
    * heading at the plant and aligns to the terrain when `props.ground.normal`
    * supplies a normal. The sole turns between plant attitudes during the swing.
    * Where a plant has no terrain normal, it carries its rest attitude at the
-   * stance's heading. A foot the limits or the limb's length keep from its
-   * target stops short of it. The pose is a pure function of film seconds and
-   * holds its endpoints outside its plan. A tail named by `props.tail` trails
-   * its parent through the engine's damped secondary motion. It moves
-   * independently of planted limbs.
+   * stance's heading. A fitted track refuses if its foot cannot follow the
+   * path within the film's rigid-contact tolerance. The pose is a pure function
+   * of film seconds and holds its endpoints outside its plan. A tail named by
+   * `props.tail` trails its parent through the engine's damped secondary motion.
+   * It moves independently of planted limbs.
    *
    * An effector with `swingFold` folds its next-to-last joint to the gait's
    * `fold` at the swing's apex, reached and left on a minimum-jerk share of the
@@ -173,7 +175,8 @@ export namespace AutoMovieMotionLegged {
    *   links, the ground and any turn lean.
    * @returns The movement with its footfalls, or the first defect: any `plan`
    *   refuses, an entity the engine does not admit (`entity`), a limb no
-   *   effector carries (`entity.effectors`), a chain link off a spherical joint
+   *   effector carries or a foot path the fitted articulation cannot hold
+   *   (`entity.effectors`), a chain link off a spherical joint
    *   or a chain with no parent (`entity.rig`), or a swing fold whose link is
    *   not the next-to-last, with a flexion axis, of a chain of four or five
    *   unlocked, freely turning spherical joints (`entity.effectors.swingFold`).

@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { LIE_DOWN_POSES_POSES } from "../../../../../packages/motions/src/compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../../../../packages/motions/src/compose/floor/lieDownPoses";
 
 /**
  * The rise transition carries a body lying on its back up through sitting and
@@ -37,7 +37,7 @@ import { LIE_DOWN_POSES_POSES } from "../../../../../packages/motions/src/compos
 export async function test_motions_authoring_base_get_up(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const lying: IAutoMovieMotionHumanPosture = {
-    ...LIE_DOWN_POSES_POSES.supine,
+    ...lieDownPoses.POSES.supine,
     ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }),
     root: { x: 0, y: 0.12, z: 0 },
     limbs: {},

@@ -171,9 +171,6 @@ export namespace HumanArmOptimiser {
       prepareHumanArmSiteStepFeasible(HUMAN_ARM_TRAJECTORY_TOLERANCE);
     const startRates: ReturnType<typeof HumanArmTrajectoryKnots.prepareRates> =
       HumanArmTrajectoryKnots.prepareRates(context.times);
-    function spread(it: IIterate): number[][][] {
-      return knots === undefined ? it.x : knots.read(it.x, it.rates);
-    }
     return (
       start: readonly (readonly (readonly number[])[])[],
       from?: number,
@@ -193,6 +190,7 @@ export namespace HumanArmOptimiser {
           )
         : undefined;
 
+      let linearisation: ILinearisation | undefined;
       const problem: Parameters<
         typeof prepareHumanSequentialConvexMinimise<IIterate, IReading>
       >[0] = {
@@ -205,36 +203,54 @@ export namespace HumanArmOptimiser {
               }),
         }),
         evaluate: (x: IIterate): IReading => {
+          const coordinates: number[][][] =
+            knots === undefined ? x.x : knots.read(x.x, x.rates);
           const evaluation: HumanArmTrajectoryModel.IEvaluation = evaluate(
-            spread(x),
+            coordinates,
             undefined,
             fixed,
           );
-          return { ...evaluation, greatest: evaluation.worst.value };
+          return { ...evaluation, greatest: evaluation.worst.value, coordinates };
         },
         convexify: (
           x: IIterate,
           evaluation: IReading,
           coefficient: number,
-        ): ReturnType<typeof shell> => {
+        ): IModel => {
           // The rows are the iterate's own reading's pairs within trajopt's
           // contact distance of their bounds (`HUMAN_ARM_TRAJECTORY_CHECK`).
-          const built: HumanArmTrajectoryConvex.IProblem =
-            convexify(spread(x), evaluation, coefficient);
-          return shell(
-            knots === undefined ? built : knots.reduce(built),
-            x,
-            evaluation,
-          );
+          // The merit loop can raise the penalty without accepting a new point.
+          // Reuse its sampled coordinates and geometry, as in Ceres's
+          // EvaluationCallback (include/ceres/evaluation_callback.h,
+          // new_evaluation_point).
+          if (linearisation === undefined || linearisation.point !== x) {
+            const built: HumanArmTrajectoryConvex.IProblem = convexify(
+              evaluation.coordinates,
+              evaluation,
+            );
+            linearisation = {
+              point: x,
+              solve: shell(
+                knots === undefined ? built : knots.reduce(built),
+                x,
+                evaluation,
+              ),
+            };
+          }
+          const { solve } = linearisation;
+          return {
+            state: undefined,
+            solve: (box: number): IStep => solve(box, coefficient),
+          };
         },
       };
 
-      // One linearisation at one coefficient as the loop's model.
+      // Bind the model and trust rows at the same point as its evaluation.
       function shell(
         model: HumanArmTrajectoryConvex.IProblem,
         x: IIterate,
         evaluation: IReading,
-      ): IModel {
+      ): (box: number, penalty: number) => IStep {
         const value: ReturnType<typeof prepareHumanQuadraticValue> =
           prepareHumanQuadraticValue(model);
         // The box's rows, one per variable: a smaller box changes only their
@@ -251,40 +267,38 @@ export namespace HumanArmOptimiser {
               (row) => row.weight === undefined && row.l === row.u,
             )
           : [];
-        let sparse:
-          | ReturnType<typeof prepareHumanArmTrajectoryQuadratic>
-          | undefined;
-        return {
-          state: undefined,
-          solve: (box: number): IStep => {
-            // lbtrust = fmax(x - box, lb), ubtrust = fmin(x + box, ub), as steps.
-            const trust: ITrustBound[] = boxed.map(
-              ({ scale, low, high }: IRange): ITrustBound => ({
-                l: Math.max(-box * scale, low),
-                u: Math.min(box * scale, high),
-              }),
-            );
-            if (siteRows.some((row): boolean => !feasible(row, trust)))
-              return { trial: x, merit: Infinity, failed: true };
-            const solved: Float64Array | undefined =
-              (sparse ??= prepareHumanArmTrajectoryQuadratic(model))(trust);
-            if (solved === undefined)
-              return { trial: x, merit: Infinity, failed: true };
+        const sparse: ReturnType<typeof prepareHumanArmTrajectoryQuadratic> =
+          prepareHumanArmTrajectoryQuadratic(model);
+        const trust: ITrustBound[] = boxed.map(
+          (): ITrustBound => ({ l: 0, u: 0 }),
+        );
+        return (box: number, penalty: number): IStep => {
+          // lbtrust = fmax(x - box, lb), ubtrust = fmin(x + box, ub), as steps.
+          for (let i: number = 0; i < boxed.length; ++i) {
+            const { scale, low, high }: IRange = boxed[i]!;
+            const bound: ITrustBound = trust[i]!;
+            bound.l = Math.max(-box * scale, low);
+            bound.u = Math.min(box * scale, high);
+          }
+          if (siteRows.some((row): boolean => !feasible(row, trust)))
+            return { trial: x, merit: Infinity, failed: true };
+          const solved: Float64Array | undefined = sparse(trust, penalty);
+          if (solved === undefined)
+            return { trial: x, merit: Infinity, failed: true };
 
-            // The model merit: the convexified costs and the priced linearised
-            // constraints at the solution. The model omits the costs' value at
-            // the iterate, its constant, which the iterate's exact objective is.
-            return {
-              trial: stepped(
-                x,
-                order === undefined
-                  ? solved
-                  : Float64Array.from(order, (i: number): number => solved[i]!),
-              ),
-              merit: evaluation.objective + value(solved),
-              failed: false,
-            };
-          },
+          // The model merit: the convexified costs and the priced linearised
+          // constraints at the solution. The model omits the costs' value at
+          // the iterate, its constant, which the iterate's exact objective is.
+          return {
+            trial: stepped(
+              x,
+              order === undefined
+                ? solved
+                : Float64Array.from(order, (i: number): number => solved[i]!),
+            ),
+            merit: evaluation.objective + value(solved, undefined, penalty),
+            failed: false,
+          };
         };
       }
 
@@ -300,10 +314,11 @@ export namespace HumanArmOptimiser {
         x: first,
         ...(grid === undefined ? {} : { rates: rates ?? startRates(first) }),
       });
+      const { coordinates: _coordinates, ...evaluation } = solved.evaluation;
       return {
         x: solved.x.x,
         ...(solved.x.rates === undefined ? {} : { rates: solved.x.rates }),
-        evaluation: solved.evaluation,
+        evaluation,
         penalty: solved.coefficient,
       };
     };
@@ -659,6 +674,9 @@ export namespace HumanArmOptimiser {
      * The worst violation past its slack (`IWorst.value`).
      */
     greatest: number;
+
+    /** The iterate's coordinates on the grid used to evaluate it. */
+    coordinates: number[][][];
   }
 
   /*
@@ -687,6 +705,12 @@ export namespace HumanArmOptimiser {
   interface IModel {
     state: undefined;
     solve: (box: number) => IStep;
+  }
+
+  /* Geometry and sparse preparation retained while the accepted point stays. */
+  interface ILinearisation {
+    point: IIterate;
+    solve: (box: number, penalty: number) => IStep;
   }
 
   type IStep = IAutoMovieMotionHumanSequentialConvex.IStep<IIterate>;

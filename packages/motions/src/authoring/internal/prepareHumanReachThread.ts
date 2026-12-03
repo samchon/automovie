@@ -127,6 +127,12 @@ function prepareSleeve(
       "opening", props.opening, `use the staged garment's ${side}SleeveOpening aperture`,
     );
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.garment);
+  if (reader.prop.soft !== undefined)
+    throw wardrobeHands.refusal(
+      "opening",
+      props.opening,
+      "sleeve threading requires a rigid staged aperture",
+    );
   const socket: IAutoMovieRigidTransform = wardrobeHands.frame(
     wardrobeHands.site(reader.prop, "wear", "socket"),
   );

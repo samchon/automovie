@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineAffordanceArticulation,
   AutoMovieEngineGravity,
+  AutoMovieEngineMath,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineShapeValidation,
   AutoMovieEngineVector3,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropDynamics,
+  IAutoMovieMotionTrajectoryInterval,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -225,8 +227,10 @@ export namespace HumanPropDynamics {
    * stop is located inside its step and the integration restarted there at
    * rest: the switching point of a discontinuous right-hand side (Hairer,
    * Nørsett and Wanner, Solving Ordinary Differential Equations I, section
-   * II.6). The integrator locates the falling zero of speed on the kinetic
-   * step's cubic Hermite curve. At each declared jump in the push
+   * II.6). Sample held spans at step midpoints and ends, locating release
+   * within the first bracket over the static threshold. Integrate only the
+   * kinetic spans and stop at the falling zero of speed on their Hermite
+   * curve. At each declared jump in the push
    * (`ISlide.breaks`), integration ends and restarts from the same state,
    * reading the push from the corresponding side of the jump.
    * Parameter props: The prop and the force.
@@ -236,10 +240,15 @@ export namespace HumanPropDynamics {
   export function slide(
     props: IAutoMovieMotionHumanPropDynamics.ISlide,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    if (props.end <= props.start)
+      throw new Error(
+        `integrateMotionTrajectory: the interval ${props.start} to ${props.end} is not forward`,
+      );
     const { mass } = props;
     const g: number = AutoMovieEngineGravity.STANDARD;
     const held: number = props.friction * mass * g;
     const braked: number = props.kinetic * mass * g;
+    const h: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
     const pieces: IPiece[] = [];
     let x0: readonly number[] = [0, 0];
     for (const [start, end] of spans(props.start, props.end, props.breaks)) {
@@ -253,48 +262,66 @@ export namespace HumanPropDynamics {
       ): IAutoMovieIntegrateMotionTrajectory.IRate {
         return { dx: [x[1]!, (force(t) - braked) / mass] };
       }
-      function law(
-        t: number,
-        x: readonly number[],
-      ): IAutoMovieIntegrateMotionTrajectory.IRate {
-        return x[1]! <= 0 && force(t) <= held
-          ? { dx: [0, 0] }
-          : sliding(t, x);
-      }
-      let t0: number = start;
-      for (;;) {
+      let second: number = start;
+      while (second < end) {
+        if (x0[1] === 0) {
+          const release: number = slideRelease(second, end, h, force, held);
+          if (release > second)
+            pieces.push({
+              end: release,
+              path: heldSlide(second, release, h, x0[0]!),
+            });
+          second = release;
+          if (second === end) break;
+
+          // A falling event starting at zero needs its first positive lobe
+          // bracketed on the launch step. Use the step's own Hermite data.
+          const launchEnd: number = Math.min(end, second + h);
+          if (launchEnd <= second)
+            throw new Error(`A slide step cannot advance from ${second} s`);
+          const launch: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+            AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+              f: sliding,
+              x0,
+              start: second,
+              end: launchEnd,
+              h: launchEnd - second,
+            });
+          const stop: number | undefined = launchSlideStop(
+            launch.interval!(second),
+          );
+          if (stop !== undefined) {
+            const distance: number = launch.at(stop).x[0]!;
+            const rest: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+              heldSlide(stop, stop, h, distance);
+            pieces.push({
+              end: stop,
+              path: {
+                ...launch,
+                end: stop,
+                h,
+                times: [second, stop],
+                at: (t: number): IAutoMovieIntegrateMotionTrajectory.IState =>
+                  t < stop ? launch.at(t) : rest.at(t),
+              },
+            });
+            second = stop;
+            x0 = [distance, 0];
+            if (second === end)
+              pieces.push({ end, path: rest });
+            continue;
+          }
+          second = launch.end;
+          pieces.push({ end: second, path: { ...launch, h } });
+          x0 = launch.at(second).x;
+          if (second === end) break;
+        }
         const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
           AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-            f: law,
-            x0,
-            start: t0,
-            end: end,
-          });
-        function knot(k: number): number {
-          return path.times[k]!;
-        }
-        let k: number = 1;
-        while (
-          k < path.knots &&
-          (path.at(knot(k)).x[1]! > 0 || path.at(knot(k - 1)).x[1]! <= 0)
-        )
-          k++;
-        if (k === path.knots) {
-          pieces.push({ end, path });
-          x0 = path.at(end).x;
-          break;
-        }
-        // Use kinetic friction through the crossing. The held law would
-        // otherwise clamp intermediate Runge-Kutta stages inside this step.
-        const from: number = knot(k - 1);
-        const to: number = knot(k);
-        const tail: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-          AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
             f: sliding,
-            x0: path.at(from).x,
-            start: from,
-            end: to,
-            h: to - from,
+            x0,
+            start: second,
+            end,
             events: [
               {
                 g: (_t: number, x: readonly number[]): number => x[1]!,
@@ -302,11 +329,14 @@ export namespace HumanPropDynamics {
               },
             ],
           });
-        const stop: number = tail.end;
-        pieces.push({ end: from, path }, { end: stop, path: tail });
-        x0 = [tail.at(stop).x[0]!, 0];
-        if (stop >= end) break;
-        t0 = stop;
+        second = path.end;
+        pieces.push({ end: second, path });
+        x0 = path.at(second).x;
+        if (path.stopped !== undefined) {
+          x0 = [x0[0]!, 0];
+          if (second === end)
+            pieces.push({ end, path: heldSlide(end, end, h, x0[0]!) });
+        }
       }
     }
     return joined(props.start, props.end, pieces);
@@ -379,6 +409,90 @@ export namespace HumanPropDynamics {
   interface IPiece {
     end: number;
     path: IAutoMovieIntegrateMotionTrajectory.ITrajectory;
+  }
+
+  /** Locate the first observed departure from a held span. */
+  function slideRelease(
+    start: number,
+    end: number,
+    h: number,
+    force: (t: number) => number,
+    held: number,
+  ): number {
+    let below: number = start;
+    if (force(start) > held) return start;
+    while (below < end) {
+      const step: number = below + h;
+      const next: number = step > below ? Math.min(end, step) : end;
+      const middle: number = below + (next - below) / 2;
+      for (const above of [middle, next]) {
+        if (force(above) > held) {
+          // Equality includes a plateau. Bisect its strict positive exit,
+          // since any earlier zero within the plateau still holds the prop.
+          return AutoMovieEngineMath.bracketedBisection(
+            (t: number): boolean => force(t) <= held,
+            below,
+            above,
+            h * 2 ** -40,
+          );
+        }
+        below = above;
+      }
+    }
+    return end;
+  }
+
+  /** Remove the known zero at launch before finding a falling speed root. */
+  function launchSlideStop(
+    span: IAutoMovieMotionTrajectoryInterval,
+  ): number | undefined {
+    const duration: number = span.end - span.start;
+    const initial: number = duration * span.first[1]!;
+    const final: number = duration * span.last[1]!;
+    const speed: number = span.endState[1]!;
+    const linear: number = 3 * speed - 2 * initial - final;
+    const square: number = initial - 2 * speed + final;
+    const quotient = (u: number): number =>
+      u === 1 ? speed : (square * u + linear) * u + initial;
+    const minimum: number = square > 0 ? -linear / (2 * square) : 1;
+    const high: number = minimum > 0 && minimum < 1 ? minimum : 1;
+    // The one-sided drive sample can round a terminal zero a few ulps up.
+    if (
+      high === 1 &&
+      final < 0 &&
+      speed >= 0 &&
+      speed <= Number.EPSILON * (initial - final)
+    )
+      return span.end;
+    if (quotient(high) > 0) return undefined;
+    const root: number = AutoMovieEngineMath.bracketedRoot(
+      quotient,
+      0,
+      high,
+      2 ** -40,
+    );
+    return span.start + duration * root;
+  }
+
+  /** Hold an exact rest state with no integration knots in its interior. */
+  function heldSlide(
+    start: number,
+    end: number,
+    h: number,
+    distance: number,
+  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    const times: readonly number[] = start === end ? [start] : [start, end];
+    return {
+      start,
+      end,
+      h,
+      knots: times.length,
+      times,
+      at: (): IAutoMovieIntegrateMotionTrajectory.IState => ({
+        x: [distance, 0],
+        q: null,
+      }),
+    };
   }
 
   /*

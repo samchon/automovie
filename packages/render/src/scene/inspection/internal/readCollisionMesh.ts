@@ -43,9 +43,9 @@ export function readCollisionMesh(
     AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
   if (skin === undefined && mesh.constructor !== THREE.Mesh)
     return withoutGeometry("custom-mesh");
-  const topology: readCollisionTopology.ITopology | null =
-    readCollisionTopology(mesh.geometry);
   if (skin !== undefined) {
+    const topology: readCollisionTopology.ITopology | null =
+      readCollisionTopology(mesh.geometry);
     if (topology === null) return withoutGeometry("no-displayed-geometry");
     let admitted: boolean = false;
     const bounds: IAutoMovieSubjectBox | "budget" | null =
@@ -68,12 +68,12 @@ export function readCollisionMesh(
   // copied here, so a lazy read poses it where it stood at collection even
   // after the scene has been placed at another instant.
   const world: THREE.Matrix4 = mesh.matrixWorld.clone();
+  const { topology, localBox } = readDisplayedBox.readRigidGeometry(mesh.geometry);
   function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
     return target
       .fromBufferAttribute(topology!.positions, vertex)
       .applyMatrix4(world);
   }
-  const localBox: THREE.Box3 | null = readDisplayedBox(mesh.geometry);
   const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
     localBox === null
       ? null

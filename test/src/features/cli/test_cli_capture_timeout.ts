@@ -1,5 +1,6 @@
 import {
   AutoMovieRenderDrawSession,
+  type IAutoMovieRenderDrawActivity,
   type IAutoMovieRenderDrawPage,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -17,9 +18,10 @@ import assert from "node:assert/strict";
  * 2. Both keep the two-minute default, preserve the minimum and maximum timer
  *    delays, and accept a longer explicit budget.
  * 3. The draw session passes that budget to the browser when loading the page.
+ *    A refused navigation reports the request and leaves it unacknowledged.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the host-owned timeout, request preservation, default and accepted bounds, and browser navigation forwarding.
- * @evidence contracts/development/testing.md#behavioral-verification Calls both host-option readers on literal requests and verifies the remaining subject options, default, and explicit timer values. Drives the draw session with a recording browser page to observe its navigation timeout.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls both host-option readers on literal requests and verifies the remaining subject options, default, and explicit timer values. Drives the draw session with a recording browser page to observe its navigation timeout and its last activity when navigation rejects.
  * @evidence contracts/development/testing.md#independent-expectations Uses 120,000 ms for two minutes, the positive timer endpoints 1 and 2,147,483,647 ms, and a literal longer budget that must reach navigation unchanged.
  */
 export async function test_cli_capture_timeout(): Promise<void> {
@@ -67,6 +69,7 @@ export async function test_cli_capture_timeout(): Promise<void> {
 
   const timeout: number = 600_000;
   const navigationError: Error = new Error("navigation reached its deadline");
+  const activity: IAutoMovieRenderDrawActivity[] = [];
   let navigationTimeout: number | undefined;
   const page: IAutoMovieRenderDrawPage = {
     addInitScript: async (): Promise<void> => {},
@@ -92,8 +95,14 @@ export async function test_cli_capture_timeout(): Promise<void> {
       props: { subject: "person", props: null },
       backend: "test",
       timeout,
+      observe: (event: IAutoMovieRenderDrawActivity): void => {
+        activity.push(event);
+      },
     }),
     (error: unknown): boolean => error === navigationError,
   );
   assert.equal(navigationTimeout, timeout);
+  assert.deepEqual(activity, [
+    { type: "requested", stage: "navigate", budgetMilliseconds: timeout },
+  ]);
 }

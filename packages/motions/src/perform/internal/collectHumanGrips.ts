@@ -91,6 +91,7 @@ export function collectHumanGrips(
           start: held.start,
           end: held.end,
           ...(held.caught === undefined ? {} : { caught: held.caught }),
+          ...(held.rebound === undefined ? {} : { rebound: held.rebound }),
           // A prop held from the film's start keeps the offset its grasp
           // resolved; any other is seated where the hand closed on it.
           ...(held.offset === undefined ? {} : { offset: held.offset }),
@@ -117,11 +118,20 @@ export function collectHumanGrips(
             segment.offset + c.end * segment.motion.end,
           );
           if (to >= from) {
+            const side: "left" | "right" = c.part === "leftHand" ? "left" : "right";
+            const rebound: IAutoMovieMotionHumanPerformanceState.IGrip["rebound"] =
+              continuing.find(({ source, grip }): boolean =>
+                source === segment && grip.side === side && grip.start === from,
+              )?.grip.rebound;
             const grip: IAutoMovieMotionHumanPerformanceState.IGrip = {
               subject: person.performer.subject,
-              side: c.part === "leftHand" ? "left" : "right",
+              side,
               start: from,
               end: to,
+              ...(c.support.materialParticle === undefined
+                ? {}
+                : { materialParticle: c.support.materialParticle }),
+              ...(rebound === undefined ? {} : { rebound }),
             };
             out.push(grip);
             if (c.inHand === undefined) continue;

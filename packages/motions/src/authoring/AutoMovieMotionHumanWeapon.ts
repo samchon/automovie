@@ -143,6 +143,8 @@ export namespace AutoMovieMotionHumanWeapon {
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "staging", length: motion.end, fixed: true, event: false }],
     });
+    const yields: IAutoMovieMotionHumanActionPlan["yields"] =
+      plan.yields ?? law.yields;
     return {
       phases,
       base: prepareHumanPlan(motion),
@@ -157,9 +159,7 @@ export namespace AutoMovieMotionHumanWeapon {
         ? {}
         : { physicalWindow: plan.physicalWindow }),
       ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
-      ...(plan.yields === undefined && law.yields === undefined
-        ? {}
-        : { yields: plan.yields ?? law.yields! }),
+      ...(yields === undefined ? {} : { yields }),
     };
   }
 

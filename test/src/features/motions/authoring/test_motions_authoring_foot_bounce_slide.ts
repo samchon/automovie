@@ -138,6 +138,51 @@ async function checkHeelBounce(): Promise<void> {
   assert.deepEqual(refusal(() => AutoMovieMotionHumanFoot.bounce(context, { ...props, end: "bounce" })), ["parameter", "to"]);
   assert.deepEqual(refusal(() => AutoMovieMotionHumanFoot.bounce(context, { ...props, rate: 0 })), ["parameter", "rate"]);
   assert.deepEqual(refusal(() => AutoMovieMotionHumanFoot.bounce(context, { ...props, lift: 1 })), ["reach", "lift"]);
+
+  const countedPhases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "bounce", length: AutoMovieMotionHumanFoot.bounceDuration({ count: 3, rate: 5 }), fixed: true },
+      { name: "rest", length: 0.15, fixed: true },
+    ],
+  });
+  const countedProps = {
+    phases: countedPhases,
+    start: "bounce",
+    end: "rest",
+    side: "left",
+    count: 3,
+    angle: 6,
+  } as const;
+  const counted = AutoMovieMotionHumanFoot.bounce(context, countedProps);
+  const countedMotion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: countedPhases,
+    base: AutoMovieMotionHumanBase.seat(context, { phases: countedPhases }),
+    parts: [counted],
+  });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, countedMotion);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const bones = body.poseResolution.prepareBones(["leftFoot"]);
+  const posed = (t: number) => read(t, [], undefined, context.entry.posture);
+  const entry = bones.map(context.entry.pose)[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation;
+  const peak = AutoMovieEngineQuaternion.multiply(
+    entry,
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(6),
+  );
+  const angleBound = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
+  for (const t of [0.1, 0.3, 0.5]) {
+    const posture = posed(t);
+    const rotation = bones.map(display(posture))[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation;
+    assert(AutoMovieEngineQuaternion.angle(rotation, peak) <= angleBound, `rocker peak at ${t} s`);
+    assert(vclose(sockets(posture)[1]!.point, ball!.point, tolerance), `ball retained at ${t} s`);
+  }
+  for (const t of [0.2, 0.4, 0.6, 0.7])
+    assert(vclose(sockets(posed(t))[0]!.point, heel!.point, tolerance), `heel lowers at ${t} s`);
+  assert.equal(counted.contacts[0]?.socket, "ball");
+  assert.equal(countedPhases.time("rest"), 0.6);
+  assert.equal(counted.events.find(({ name }) => name === "heelDown")?.time, 0.6);
+  assert(nclose(counted.events.find(({ name }) => name === "heelPeak")!.time, 0.1));
+  assert.deepEqual(refusal(() => AutoMovieMotionHumanFoot.bounce(context, { ...countedProps, count: 2.5 })), ["parameter", "count"]);
+  assert.deepEqual(refusal(() => AutoMovieMotionHumanFoot.bounce(context, { ...countedProps, angle: 180 })), ["reach", "angle"]);
 }
 
 /**

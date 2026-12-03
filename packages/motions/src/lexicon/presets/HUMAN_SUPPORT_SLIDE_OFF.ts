@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 import { HumanSupportContacts } from "./HumanSupportContacts";
 import { HumanSupportSlideOffData } from "./HumanSupportSlideOffData";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * The slide-off preset: seated upright on a table's edge with the seat and the
@@ -29,6 +29,6 @@ export const HUMAN_SUPPORT_SLIDE_OFF: IAutoMovieMotionHumanSupport.IPreset = {
       ],
       prefer: HumanSupportSlideOffData.SEATED,
     },
-    { contacts: HumanSupportContacts.FEET, prefer: GET_UP_POSES_POSES.stood },
+    { contacts: HumanSupportContacts.FEET, prefer: getUpPoses.POSES.stood },
   ],
 };

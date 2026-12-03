@@ -340,13 +340,23 @@ function prepareToolTraceElbow(
       ),
     });
   }
-  const solve = (
-    elbow.type === "level"
-      ? AutoMovieMotionHumanBend.prepareLevel
-      : elbow.type === "forearmLevel"
-        ? AutoMovieMotionHumanBend.prepareForearmLevel
-        : AutoMovieMotionHumanBend.prepareSolve
-  )({ body: context.body, side });
+  const arm = { body: context.body, side };
+  let solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve>;
+  if (elbow.type === "strain" && !context.beneath?.length) {
+    // Without an underlay, each key uses the same entry posture even when
+    // its wrist is placed in a different frame. Share the placed sweep.
+    const prepare = AutoMovieMotionHumanBend.prepareSolveAt(arm);
+    let placed: ReturnType<typeof prepare> | undefined;
+    solve = (moment) => (placed ??= prepare(moment))(moment);
+  } else {
+    solve = (
+      elbow.type === "level"
+        ? AutoMovieMotionHumanBend.prepareLevel
+        : elbow.type === "forearmLevel"
+          ? AutoMovieMotionHumanBend.prepareForearmLevel
+          : AutoMovieMotionHumanBend.prepareSolve
+    )(arm);
+  }
   return (posture, _time, frame, goal) => {
     const world: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareCompose(frame)({

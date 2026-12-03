@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionSuspension,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
 } from "@automovie/interface";
@@ -42,24 +43,35 @@ export namespace vehicleRide {
   export type Fitted = (
     state: IAutoMovieMotionTrajectory.IState,
     t: number,
-  ) => IAutoMovieMotionGroundFit.IFit;
+  ) => ISupport;
+
+  /* The body's placement and the residuals when its struts use them. */
+  interface ISupport {
+    placement: IAutoMovieTransform;
+    residuals?: readonly number[];
+  }
 
   /*
-   * Fit a body's support points on its surface; refuse points no plane
-   * carries, probed once, since the points are fixed in the body.
+   * Probe the fixed support points once and fit them to the surface at each time.
+   * A strut uses the ordered residual pass, including heights at earlier contacts.
    */
   export function fitted(
     surface: (t: number) => IAutoMovieMotionGround,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     contacts: readonly IAutoMovieVector3[],
+    result: "placement" | "residuals",
   ): Fitted | IAutoMovieMotionVehicleDriveFailure {
-    const fit: ReturnType<typeof AutoMovieEngineMotionGroundFit.prepareFit> =
-      AutoMovieEngineMotionGroundFit.prepareFit({ contacts });
+    const fit:
+      | ReturnType<typeof AutoMovieEngineMotionGroundFit.prepareFit>
+      | ReturnType<typeof AutoMovieEngineMotionGroundFit.preparePlacement> =
+      result === "residuals"
+        ? AutoMovieEngineMotionGroundFit.prepareFit({ contacts })
+        : AutoMovieEngineMotionGroundFit.preparePlacement({ contacts });
     function at(
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
     ):
-      | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
+      | IAutoMovieMotionGroundFit.ISuccess<ISupport>
       | IAutoMovieMotionGroundFit.IFailure {
       return fit(state.placement, surface(t));
     }
@@ -79,13 +91,8 @@ export namespace vehicleRide {
     return (
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
-    ): IAutoMovieMotionGroundFit.IFit =>
-      (
-        at(
-          state,
-          t,
-        ) as IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
-      ).value;
+    ): ISupport =>
+      (at(state, t) as IAutoMovieMotionGroundFit.ISuccess<ISupport>).value;
   }
 
   /*

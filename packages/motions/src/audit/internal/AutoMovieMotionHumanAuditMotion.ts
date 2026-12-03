@@ -8,20 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-
-/**
- * Floor candidates below the performer. Horizontal-only floors collapse to
- * their lowest elevation.
- */
-export type HumanAuditFloor = number | readonly HumanAuditGroundSurface[];
-
-/** A plane's world pose and point expressed in its fixed frame. */
-interface IHumanAuditGroundPlane {
-  clearance: (world: IAutoMovieVector3) => number;
-  pose: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
-}
-
-type HumanAuditGroundSurface = number | IHumanAuditGroundPlane;
+import type { HumanAuditFloor } from "./HumanAuditFloor";
 
 /*
  * Contact-window, floor and sample-grid readers for the canonical motion-audit

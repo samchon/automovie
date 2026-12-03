@@ -474,7 +474,7 @@ export namespace AutoMovieMotionHumanHand {
     | IAutoMovieMotionHumanHandVoiced
     | IAutoMovieMotionHumanMeasureFailure {
     try {
-      return measureHumanHandVoice(context, props).result;
+      return measureHumanHandVoice.measure(context, props).result;
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       const { kind, axis, value, feasible, reason, fix } = error;
@@ -2012,7 +2012,7 @@ interface IPressStop {
 }
 
 interface IChordAudit {
-  digits: Parameters<typeof prepareInstrumentDigitFits>[2];
+  digits: Parameters<typeof prepareInstrumentDigitFits.prepare>[2];
   axis: (digit: AutoMovieHumanDigit) => string;
 }
 
@@ -2124,7 +2124,7 @@ function pressing<Instant extends string>(
       }),
     };
   });
-  const audit = chord === undefined ? undefined : prepareInstrumentDigitFits(context, props.side, chord.digits);
+  const audit = chord === undefined ? undefined : prepareInstrumentDigitFits.prepare(context, props.side, chord.digits);
   const poses: IAutoMoviePose[] = [];
   const tracks: IAutoMovieMotionHumanPreparedJoint[] = digitTracks(
       context,

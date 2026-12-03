@@ -103,15 +103,22 @@ export class AutoMovieRenderDrawPlacement {
   /**
    * Place the shot the picture at `seconds` shows, its trails included, and
    * bind a fresh inspection of `request`, calling `onPlaced` on the settled
-   * scene before the inspection changes it. `onTrails` receives the samples
-   * used for the marks when the request finds a trail. A refused plan rejects
-   * before anything is placed.
+   * scene with its placed entry before the inspection changes it. An observer
+   * that visits other seconds can clear their mouth reads before restoring
+   * this placement. `onTrails` receives the samples used for the marks when
+   * the request finds a trail. Pass the picture's admitted `preparedPlacement`
+   * when a compositor has already planned this second. Otherwise a refused
+   * plan rejects before placement.
    */
   public async inspect(
     request: IAutoMovieInspectionRequest,
     seconds: number,
-    onPlaced?: () => void,
+    onPlaced?: (
+      placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+      clearMouths: () => void,
+    ) => void,
     onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
+    preparedPlacement?: AutoMovieRenderDraw.IPlanPicture["placed"],
   ): Promise<IAutoMovieRenderInspectionHandle> {
     const previous: IAutoMovieRenderInspectionHandle | null = this.applied_;
     this.applied_ = null;
@@ -124,7 +131,7 @@ export class AutoMovieRenderDrawPlacement {
         markKinds: this.scene.markKinds,
         references: this.scene.references,
         place: (): Promise<IAutoMovieMark[]> =>
-          this.place(request, seconds, onPlaced, onTrails),
+          this.place(request, seconds, preparedPlacement, onPlaced, onTrails),
       });
     this.applied_ = handle;
     return handle;
@@ -166,14 +173,20 @@ export class AutoMovieRenderDrawPlacement {
   private async place(
     request: IAutoMovieInspectionRequest,
     seconds: number,
-    onPlaced?: () => void,
+    preparedPlacement: AutoMovieRenderDraw.IPlanPicture["placed"] | undefined,
+    onPlaced?: (
+      placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+      clearMouths: () => void,
+    ) => void,
     onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
   ): Promise<IAutoMovieMark[]> {
     const scene: IAutoMovieRenderDrawScene = this.scene;
     const readMarks: IAutoMovieRenderDrawScene["marks"] =
       AutoMovieRenderDraw.prepareInspectionMarks(scene, request);
-    const placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null =
-      AutoMovieRenderDraw.planPicture(this.name, scene, seconds).placed;
+    const placed: AutoMovieRenderDraw.IPlanPicture["placed"] =
+      preparedPlacement === undefined
+        ? AutoMovieRenderDraw.planPicture(this.name, scene, seconds).placed
+        : preparedPlacement;
     const name: string = this.name;
     function seek(at: number): Promise<void> {
       return AutoMovieRenderDraw.placeAutoMovieDrawLayer(name, scene, placed, at);
@@ -188,10 +201,10 @@ export class AutoMovieRenderDrawPlacement {
             seconds,
           );
 
-    // The mouths read from here on are the ones placed at the drawn second.
-    this.spoken_?.clear();
+    const clearMouths = (): void => this.spoken_?.clear();
+    clearMouths();
     await seek(seconds);
-    onPlaced?.();
+    onPlaced?.(placed, clearMouths);
     const marks: IAutoMovieMark[] = [
       ...(readMarks?.(seconds) ?? []),
       ...AutoMovieRenderInspection.markTrails(trails, seconds),

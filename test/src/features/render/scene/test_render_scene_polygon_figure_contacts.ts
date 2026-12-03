@@ -125,10 +125,10 @@ function checkFace(figure: AutoMovieRenderHumanPolygon.IFigure): THREE.Object3D 
         .map((part: THREE.Object3D): string =>
           part === head ? "head" : part.name.replace("human.cartoon.", ""),
         )
-        .sort()
+        .sort(compareText)
         .join(" | "),
     )
-    .sort();
+    .sort(compareText);
   TestValidator.equals("only the five fitted face joins are declared", names, [
     "eye.left | head",
     "eye.left | pupil.left",
@@ -137,4 +137,8 @@ function checkFace(figure: AutoMovieRenderHumanPolygon.IFigure): THREE.Object3D 
     "head | nose",
   ]);
   return face;
+}
+
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }

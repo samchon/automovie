@@ -66,8 +66,8 @@ import { prepareHumanFloorRestHeight } from "../posture/internal/humanFloorRestH
 import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import { GET_UP_POSES_POSES } from "../compose/floor/getUpPoses";
-import { LIE_DOWN_POSES_POSES } from "../compose/floor/lieDownPoses";
+import { getUpPoses } from "../compose/floor/getUpPoses";
+import { lieDownPoses } from "../compose/floor/lieDownPoses";
 import { prepareHumanBodyFitFit } from "../posture/internal/HumanBodyFit";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
@@ -270,22 +270,22 @@ export namespace AutoMovieMotionHumanPose {
     Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanJoints.Angles>
   > = {
     get sit(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES_POSES.sit.joints;
+      return getUpPoses.POSES.sit.joints;
     },
     get squat(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES_POSES.squat.joints;
+      return getUpPoses.POSES.squat.joints;
     },
     get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES_POSES.prone.joints;
+      return getUpPoses.POSES.prone.joints;
     },
     get quadruped(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES_POSES.quadruped.joints;
+      return getUpPoses.POSES.quadruped.joints;
     },
     get halfKneel(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES_POSES.halfKneel.joints;
+      return getUpPoses.POSES.halfKneel.joints;
     },
     get stood(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES_POSES.stood.joints;
+      return getUpPoses.POSES.stood.joints;
     },
   };
 
@@ -337,16 +337,16 @@ export namespace AutoMovieMotionHumanPose {
     >
   > = {
     get supine(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES_POSES.supine.joints;
+      return lieDownPoses.POSES.supine.joints;
     },
     get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES_POSES.prone.joints;
+      return lieDownPoses.POSES.prone.joints;
     },
     get lateralLeft(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES_POSES.lateralLeft.joints;
+      return lieDownPoses.POSES.lateralLeft.joints;
     },
     get lateralRight(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES_POSES.lateralRight.joints;
+      return lieDownPoses.POSES.lateralRight.joints;
     },
   };
 
@@ -522,6 +522,8 @@ export namespace AutoMovieMotionHumanPose {
           k: number,
         ): AutoMovieEngineMotionKeyCurve.IRotationKey[] => {
           const next: readonly number[] = coordinates[k + 1] ?? x;
+          const start: number = times[k]!;
+          const duration: number = (times[k + 1] ?? start) - start;
           const pieces: number = Math.max(
             1,
             Math.ceil(
@@ -538,8 +540,7 @@ export namespace AutoMovieMotionHumanPose {
               _unused: unknown,
               j: number,
             ): AutoMovieEngineMotionKeyCurve.IRotationKey => {
-              const time: number =
-                times[k]! + (((times[k + 1] ?? times[k]!) - times[k]!) * j) / pieces;
+              const time: number = start + (duration * j) / pieces;
               return {
                 type: j === 0 ? types[k]! : "pass",
                 time,
@@ -1493,7 +1494,7 @@ function prepareViaPoints(
     }),
   );
   const prepared = requireHumanKeyCurve(
-    AutoMovieEngineMotionKeyChannels.prepare({ times, channels }),
+    AutoMovieEngineMotionKeyChannels.prepare({ times, channels, peak: false }),
   );
   const curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[] =
     prepared.channels;

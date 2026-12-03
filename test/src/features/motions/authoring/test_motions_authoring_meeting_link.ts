@@ -46,8 +46,8 @@ import { vclose } from "../../internal/vclose";
  * 2. A grip rides its rigid socket, closes the fingers and stays active
  *    through the last sample when no release is named.
  * 3. A missing or self partner, reversed window, repeated hand, occupied
- *    hand, bad region, unreachable boundary or interior key, forearm effector
- *    and follower role report the axis that prevented the hold.
+ *    hand, bad region, unreachable boundary, phase key or footfall, forearm
+ *    effector, spring request and follower role report the blocking axis.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the walking hold, release and reach refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the walking and linked parts through the public commands, then compares displayed frames through the hold.
@@ -89,6 +89,15 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
   const steps: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.toward(
     entry, { phases, target, start: "joined", end: "apart" },
   );
+  const footfall: number = steps.events.find(
+    ({ name, time }): boolean =>
+      name.includes("HeelStrike") &&
+      time > open &&
+      time < close &&
+      Math.abs(time - middle) > 1e-6,
+  )!.time;
+  const footfallRadius: number =
+    Math.min(footfall - open, close - footfall, Math.abs(footfall - middle)) / 2;
   const walk: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
     entry, { phases, base, parts: [steps] },
   );
@@ -132,7 +141,7 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
 
   function linked(
     surface: "palm" | "handBack" | "grip",
-    far?: "end" | "middle",
+    far?: "end" | "middle" | "footfall",
   ) {
     const kind: "bear" | "grip" = surface === "grip" ? "grip" : "bear";
     const local: IAutoMovieVector3 =
@@ -153,8 +162,15 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
             ? 0.012 * Math.max(0, (t - close) / (phases.end - close))
             : 0;
           const wave: number = Math.sin(Math.PI * ratio);
-          const deflect: number = 0.015 * wave + tail +
-            (far === "end" ? 3 * ratio : far === "middle" ? 3 * wave : 0);
+          const spike: number =
+            far === "footfall"
+              ? Math.max(0, 1 - Math.abs(t - footfall) / footfallRadius)
+              : far === "end"
+                ? ratio
+                : far === "middle"
+                  ? wave
+                  : 0;
+          const deflect: number = 0.015 * wave + tail + 3 * spike;
           const site: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             at.root, { ...palmMark, x: palmMark.x + deflect },
           );
@@ -276,6 +292,7 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
   const first: IAutoMovieMotionHumanMeeting.ILinkHold = bear.props.holds[0]!;
   const far = linked("palm", "end");
   const spike = linked("palm", "middle");
+  const stride = linked("palm", "footfall");
   function refused(
     name: string,
     kind: AutoMovieMotionHumanRefusal["kind"],
@@ -309,8 +326,18 @@ export async function test_motions_authoring_meeting_link(): Promise<void> {
   });
   refused("unreachable at release", "reach", "holds[0]", {}, far.context);
   refused("unreachable at the interior key", "reach", "holds[0]", {}, spike.context);
+  refused(
+    "unreachable on a heel strike between phase keys",
+    "reach",
+    "holds[0]",
+    {},
+    stride.context,
+  );
   refused("forearm hold needs an intermediate effector constraint", "parameter", "holds[0].effector", {
     holds: [{ ...first, effector: { type: "forearm", side: "right" } }],
   });
   refused("following needs the leader's step schedule", "parameter", "role", { role: "follow" });
+  refused("a spring needs a coupled gait", "parameter", "compliance", {
+    compliance: { delay: 0.125, frequency: 2, damping: 1 },
+  });
 }

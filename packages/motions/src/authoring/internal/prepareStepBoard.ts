@@ -245,20 +245,26 @@ export function prepareStepBoard<Instant extends string>(
 }
 
 /** Bind the material support address carried by a landing target. */
-function boardSupport(context: IAutoMovieMotionHumanActionContext, target: IAutoMovieMotionFrameTarget, side: AutoMovieHumanSide): Support {
-  switch (target.type) {
-    case "world": return { kind: "ground", height: target.transform.position.y };
-    case "offset": {
-      const support: Support = boardSupport(context, target.of, side);
-      if (support.kind === "prop" && target.axes === "world") break;
-      return support;
-    }
-    case "root":
-    case "site": {
-      const subject: string | undefined = target.entity;
-      if (subject === undefined || subject === context.subject) break;
+function boardSupport(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+  side: AutoMovieHumanSide,
+): Support {
+  if (target.type === "world")
+    return { kind: "ground", height: target.transform.position.y };
+  if (target.type === "offset") {
+    const support: Support = boardSupport(context, target.of, side);
+    if (support.kind !== "prop" || target.axes !== "world") return support;
+  }
+  if (target.type === "root" || target.type === "site") {
+    const subject: string | undefined = target.entity;
+    if (subject !== undefined && subject !== context.subject) {
       context.prop(subject);
-      return { kind: "prop", subject, ...(target.type === "site" ? { point: target.site } : {}) };
+      return {
+        kind: "prop",
+        subject,
+        ...(target.type === "site" ? { point: target.site } : {}),
+      };
     }
   }
   throw siteRefusal("onto", side);
@@ -324,7 +330,7 @@ function rootTrack(frame: IBoardFrame, start: number, end: number, pose: IAutoMo
   });
 }
 
-/** Apply the existing short-step bound from carrier/internal/supportTransfer. */
+/** Apply the same short-step reach bound as the named dock crossing. */
 function assertReach(side: AutoMovieHumanSide, distance: number, maximum: number): void {
   if (distance <= maximum) return;
   throw new AutoMovieMotionHumanRefusal({

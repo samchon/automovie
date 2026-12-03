@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeCyclingHelmet,
   AutoMovieArchetypeFrame,
+  AutoMovieArchetypeNecklace,
   AutoMovieArchetypeStageFootwear,
 } from "@automovie/archetypes";
 import {
@@ -8,6 +9,7 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -157,6 +159,70 @@ export namespace wardrobeTemplatePlanFixtures {
       `expected a displayed finger on the shoe pull, gap ${closest} m`,
     );
     return { shoe, held };
+  }
+
+  /** A rigid stage ribbon with grips angled for passage to the nape. */
+  export function stagedWardrobeNeckLoop(
+    crown: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanProp {
+    // At crown + 20 mm the rear ribbon already penetrates the dresser's chest.
+    const ribbon: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "medal",
+      AutoMovieArchetypeNecklace.create({
+        kind: "ribbon",
+        length: 0.9,
+        breadth: 0.22,
+      }),
+      { at: { x: 0, y: crown.position.y + 0.04, z: 0.17 }, yaw: 0 },
+    );
+    const shapes: IAutoMoviePhysicalShape[] = [...ribbon.shapes!];
+    const affordances: IAutoMovieAffordance[] =
+      ribbon.affordances!.filter(({ kind }) => kind !== "handle");
+    const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {
+      ...ribbon.points,
+    };
+    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
+    const yaw = AutoMovieEngineQuaternion.prepareAxisAngle(up);
+    for (const [id, sign] of [["holdLeft", 1], ["holdRight", -1]] as const) {
+      // The shoulders stay fixed as the loop descends. Angle the material bars
+      // so the starting grip can follow that descent within the wrist's range.
+      const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.11, z: 0.03 };
+      const turn = AutoMovieEngineQuaternion.multiply(yaw(sign * 25), pitch);
+      const frame = AutoMovieArchetypeFrame.facing(
+        position,
+        AutoMovieEngineQuaternion.rotateVector(turn, { x: sign, y: 0.25, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: -0.35, z: -1 }),
+      );
+      const radius: number = 0.013;
+      const halfLength: number = 0.055;
+      affordances.push({
+        id,
+        kind: "handle",
+        frame,
+        extent: null,
+        grip: "power",
+        symmetry: "round",
+        aperture: 2 * radius,
+        length: 2 * halfLength,
+      });
+      shapes.push({
+        id: `${id}-bar`,
+        kind: "capsule",
+        material: "plastic",
+        radius,
+        halfLength,
+        transform: {
+          position,
+          rotation: AutoMovieEngineMath.rotationBetween(
+            up,
+            AutoMovieArchetypeFrame.axis(frame, "x"),
+          ),
+        },
+      });
+      points[id] = { point: position, normal: AutoMovieArchetypeFrame.axis(frame, "y") };
+    }
+    return { ...ribbon, shapes, affordances, points };
   }
 
   /** A rigid stage helmet with two padded grips outside the crown clearance. */

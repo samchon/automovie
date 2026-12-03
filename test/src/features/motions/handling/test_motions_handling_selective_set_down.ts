@@ -136,7 +136,13 @@ export async function test_motions_handling_selective_set_down(): Promise<void> 
     .find((segment) => segment.id === params.id)!;
   assert.ok(action.entryTime < retainedGrip && retainedGrip < selectedGrip);
   assert.ok(selectedGrip < settled && settled < released && released < action.end);
-  assert.deepEqual(action.motion.holds.map((hold) => hold.prop), [retained.subject]);
+  assert.deepEqual(
+    action.motion.holds.map(({ prop, side }) => ({ prop, side })),
+    [
+      { prop: retained.subject, side: "right" },
+      { prop: other.subject, side: "left" },
+    ],
+  );
   assert.deepEqual(action.motion.mounts.map((mount) => mount.prop), [selected.subject]);
 
   const step: number = 1e-5;
@@ -146,6 +152,7 @@ export async function test_motions_handling_selective_set_down(): Promise<void> 
   const shownOther: (t: number) => IAutoMovieRigidTransform = performance.prop(other.subject);
   const selectedReader: IAutoMovieMotionHumanPropReader = action.context.prop(selected.subject);
   const retainedReader: IAutoMovieMotionHumanPropReader = action.context.prop(retained.subject);
+  const otherReader: IAutoMovieMotionHumanPropReader = action.context.prop(other.subject);
   const hand = { subject: params.performer, side: "right" } as const;
   assert.equal(retainedReader.holderAt!(retainedGrip - step), undefined);
   assert.deepEqual(retainedReader.holderAt!(retainedGrip + step), hand);
@@ -193,6 +200,25 @@ export async function test_motions_handling_selective_set_down(): Promise<void> 
   const selectedLock: IAutoMovieRigidTransform = inHand("rightHand", shownSelected(selectedGrip + step), selectedGrip + step);
   const retainedLock: IAutoMovieRigidTransform = inHand("rightHand", shownRetained(selectedGrip + step), selectedGrip + step);
   const leftLock: IAutoMovieRigidTransform = inHand("leftHand", shownOther(action.entryTime), action.entryTime);
+  const benchTop: IAutoMoviePhysicalShape = tabletop.shapes!.find(({ id }) => id === "top")!;
+  const thumbBone: AutoMovieHumanoidBone = "leftThumbDistal";
+  const thumb = body.colliders.segments.find(({ bone }) => bone === thumbBone);
+  assert.ok(thumb);
+  const thumbRead = performer.prepareBones([thumbBone]);
+  const thumbGaps = thumb.shapes.map((shape) =>
+    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, benchTop),
+  );
+  for (const t of [retainedGrip, selectedGrip, settled, released, action.end - step]) {
+    const thumbFrame = AutoMovieEngineRigidTransform.prepareCompose(
+      AutoMovieEngineRigidTransform.bone(thumbRead(t)[AutoMovieEngineBoneIndex[thumbBone]]!),
+    )({ position: thumb.offset, rotation: thumb.rotation });
+    assert.ok(
+      thumbGaps.every((gap) => gap(thumbFrame, tabletop.frame) >= 0),
+      `the opposite hand's thumb clears the bench at ${t.toFixed(3)} s`,
+    );
+    assert.deepEqual(otherReader.holderAt!(t), { subject: params.performer, side: "left" });
+    sameFrame(inHand("leftHand", shownOther(t), t), leftLock, millimetre);
+  }
   assert.ok(AutoMovieEngineVector3.distance(
     retainedLock.position,
     inHand("rightHand", shownRetained(retainedGrip + step), retainedGrip + step).position,

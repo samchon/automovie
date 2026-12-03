@@ -4,17 +4,37 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 /**
  * Prepare one arm linearisation as a sparse quadratic program.
  *
- * A soft interval uses a nonnegative epigraph variable with linear cost
- * equal to its weight. Its least feasible value is the interval violation.
- * TrajOpt's trust retries replace only bounds
- * (tesseract-robotics/trajopt 23335de, `trajopt_sco/src/optimizers.cpp`,
+ * A soft interval uses a nonnegative epigraph variable whose linear cost is
+ * the current merit penalty. Its least feasible value is the interval violation.
+ * Positive penalty changes update those costs, as in Clarabel's vector data
+ * updates. Zero penalty omits the epigraph rows. TrajOpt's trust retries change
+ * bounds (tesseract-robotics/trajopt 23335de, `trajopt_sco/src/optimizers.cpp`,
  * `BasicTrustRegionSQP::setTrustBoxConstraints`). The shared solver retains
  * its symbolic factorization across those retries (Clarabel.rs b6aa042,
  * `src/qdldl/qdldl.rs`). Its barrier iterations refactor numerically.
  */
 export function prepareHumanArmTrajectoryQuadratic(
   model: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-): (trust: readonly IInterval[]) => Float64Array | undefined {
+): (trust: readonly IInterval[], penalty: number) => Float64Array | undefined {
+  let penalized: ReturnType<typeof prepareProgram> | undefined;
+  let unpenalized: ReturnType<typeof prepareProgram> | undefined;
+  return (
+    trust: readonly IInterval[],
+    penalty: number,
+  ): Float64Array | undefined => {
+    const solve: ReturnType<typeof prepareProgram> =
+      penalty === 0
+        ? (unpenalized ??= prepareProgram(model, false))
+        : (penalized ??= prepareProgram(model, true));
+    return solve(trust, penalty);
+  };
+}
+
+/* Bind the sparse structure for a model with or without paid violations. */
+function prepareProgram(
+  model: IAutoMovieMotionHumanQuadraticProgram.IProblem,
+  soft: boolean,
+): (trust: readonly IInterval[], penalty: number) => Float64Array | undefined {
   const linear: number[] = Array.from(model.q);
   const lower: number[] = [];
   const upper: number[] = [];
@@ -33,7 +53,8 @@ export function prepareHumanArmTrajectoryQuadratic(
   }
 
   for (const { index, coef, l, u, weight } of model.rows) {
-    if (weight === 0 || (l === -Infinity && u === Infinity)) continue;
+    if ((!soft && weight !== undefined) || (l === -Infinity && u === Infinity))
+      continue;
     const terms: Map<number, number> = new Map();
     index.forEach((column: number, i: number): void => {
       const value: number = (terms.get(column) ?? 0) + coef[i]!;
@@ -43,7 +64,7 @@ export function prepareHumanArmTrajectoryQuadratic(
     if (weight === undefined) add(terms, l, u);
     else if (terms.size !== 0) {
       const slack: number = linear.length;
-      linear.push(weight);
+      linear.push(0);
       columns.push([]);
       if (l !== -Infinity) {
         terms.set(slack, 1);
@@ -81,7 +102,15 @@ export function prepareHumanArmTrajectoryQuadratic(
   );
   const prepared: AutoMovieEngineSparseQuadratic.IPrepared =
     AutoMovieEngineSparseQuadratic.prepare({ hessian, constraints });
-  return (trust: readonly IInterval[]): Float64Array | undefined => {
+  let appliedPenalty: number | undefined;
+  return (
+    trust: readonly IInterval[],
+    penalty: number,
+  ): Float64Array | undefined => {
+    if (appliedPenalty !== penalty) {
+      linear.fill(penalty, model.n);
+      appliedPenalty = penalty;
+    }
     for (let i: number = 0; i < model.n; ++i) {
       lower[trustStart + i] = trust[i]!.l;
       upper[trustStart + i] = trust[i]!.u;
@@ -93,9 +122,10 @@ export function prepareHumanArmTrajectoryQuadratic(
       lower,
       upper,
     });
-    return result.success
-      ? Float64Array.from(result.x.slice(0, model.n))
-      : undefined;
+    if (!result.success) return undefined;
+    const step: Float64Array = new Float64Array(model.n);
+    for (let i: number = 0; i < model.n; ++i) step[i] = result.x[i]!;
+    return step;
   };
 }
 

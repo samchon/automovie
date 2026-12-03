@@ -145,12 +145,41 @@ export namespace AutoMovieEngineMotionGroundFit {
    */
   export function prepareFit(
     props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
-  ): (
-    placement: IAutoMovieMotionGroundFit.IProps["placement"],
-    ground?: IAutoMovieMotionGround,
-  ) =>
-    | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
-    | IAutoMovieMotionGroundFit.IFailure {
+  ): FitReader<IAutoMovieMotionGroundFit.IFit> {
+    return prepare(props, withResiduals);
+  }
+
+  /**
+   * Prepare a body placement from one ground height per support point.
+   *
+   * Uses the same plane and centroid as {@link prepareFit}. Preparation and
+   * each read take linear time in the support count.
+   *
+   * @param props The support points and default ground, level at `y = 0` when absent.
+   * @returns The reader of the level placement and optional live ground. It
+   *   returns the fitted placement or refuses empty support.
+   */
+  export function preparePlacement(
+    props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
+  ): FitReader<Pick<IAutoMovieMotionGroundFit.IFit, "placement">> {
+    return prepare(
+      props,
+      (
+        placement: IAutoMovieTransform,
+      ): Pick<IAutoMovieMotionGroundFit.IFit, "placement"> => ({ placement }),
+    );
+  }
+
+  /** Fit the level contacts and finish the requested result. */
+  function prepare<Value>(
+    props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
+    finish: (
+      placement: IAutoMovieTransform,
+      plane: IAutoMovieMotionGroundFit.IPlane,
+      ground: IAutoMovieMotionGround,
+      contacts: readonly IAutoMovieVector3[],
+    ) => Value,
+  ): FitReader<Value> {
     const defaultGround: IAutoMovieMotionGround = props.ground ?? LEVEL;
     const contacts: IAutoMovieVector3[] = props.contacts.map(
       (contact: IAutoMovieVector3): IAutoMovieVector3 => ({ ...contact }),
@@ -173,7 +202,7 @@ export namespace AutoMovieEngineMotionGroundFit {
       given: IAutoMovieMotionGroundFit.IProps["placement"],
       ground: IAutoMovieMotionGround = defaultGround,
     ):
-      | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
+      | IAutoMovieMotionGroundFit.ISuccess<Value>
       | IAutoMovieMotionGroundFit.IFailure => {
       const heading: number = spatialFrame.heading(given.rotation);
       const level: IAutoMovieTransform = {
@@ -221,22 +250,40 @@ export namespace AutoMovieEngineMotionGroundFit {
         rotation,
         scale: { ...given.scale },
       };
-      const settled: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-        spatialFrame.preparePoint(placement);
       return {
         success: true,
-        value: {
-          placement,
-          plane: surface,
-          residuals: contacts.map((contact: IAutoMovieVector3): number => {
-            const placed: IAutoMovieVector3 = settled(contact);
-            return ground.height(placed.x, placed.z) - placed.y;
-          }),
-        },
+        value: finish(placement, surface, ground, contacts),
       };
     };
   }
+
+  /** Report the heights under the placed contacts in their original order. */
+  function withResiduals(
+    placement: IAutoMovieTransform,
+    plane: IAutoMovieMotionGroundFit.IPlane,
+    ground: IAutoMovieMotionGround,
+    contacts: readonly IAutoMovieVector3[],
+  ): IAutoMovieMotionGroundFit.IFit {
+    const settled: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+      spatialFrame.preparePoint(placement);
+    return {
+      placement,
+      plane,
+      residuals: contacts.map((contact: IAutoMovieVector3): number => {
+        const placed: IAutoMovieVector3 = settled(contact);
+        return ground.height(placed.x, placed.z) - placed.y;
+      }),
+    };
+  }
 }
+
+/** The reader of one ground fit at a level placement. */
+type FitReader<Value> = (
+  placement: IAutoMovieMotionGroundFit.IProps["placement"],
+  ground?: IAutoMovieMotionGround,
+) =>
+  | IAutoMovieMotionGroundFit.ISuccess<Value>
+  | IAutoMovieMotionGroundFit.IFailure;
 
 /** A local centroid coordinate whose divisor is applied after live scale. */
 interface ICentroidAxis {

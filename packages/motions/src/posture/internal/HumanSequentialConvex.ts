@@ -96,17 +96,19 @@ function prepareSqp<
         const step: IStep<X, S> = model.solve(box, state);
         state = step.state;
         if (step.failed) return { x, current, box, state, status: "failed" };
-        const next: E = problem.evaluate(step.trial);
-        const newMerit: number = next.objective + coefficient * next.violation;
         const approxMeritImprove: number = oldMerit - step.merit;
-        const exactMeritImprove: number = oldMerit - newMerit;
-        const meritImproveRatio: number =
-          exactMeritImprove / approxMeritImprove;
+        // TrajOpt 23335de0, BasicTrustRegionSQP::optimize, tests model
+        // convergence before deciding whether the trial replaces the iterate.
         if (approxMeritImprove < parameters.minApproxImprove)
           return { x, current, box, state, status: "converged" };
         if (approxMeritImprove / oldMerit < parameters.minApproxImproveFrac)
           return { x, current, box, state, status: "converged" };
-        else if (
+        const next: E = problem.evaluate(step.trial);
+        const newMerit: number = next.objective + coefficient * next.violation;
+        const exactMeritImprove: number = oldMerit - newMerit;
+        const meritImproveRatio: number =
+          exactMeritImprove / approxMeritImprove;
+        if (
           exactMeritImprove < 0 ||
           meritImproveRatio < parameters.improveRatioThreshold
         )

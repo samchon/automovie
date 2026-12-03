@@ -100,26 +100,68 @@ export function prepareKneelWrite(
       return { left: transition("left"), right: transition("right") };
     },
   );
+  // A moving foot turns down about its toe pads before rotating freely above
+  // the floor. A flat plant eases this turn in and out.
+  function weight(
+    { still, lift, strike }: ITransition,
+    linear: number,
+    duration: number,
+  ): number {
+    return still
+      ? 0
+      : linear < lift
+        ? share(linear / lift)
+        : linear > strike
+          ? 1 - share((linear - strike) / (1 - strike))
+          : Math.min(
+              lift > 0
+                ? 1
+                : Math.max(0, Math.min(1, (linear * duration) / EASE)),
+              strike < 1
+                ? 1
+                : Math.max(0, Math.min(1, ((1 - linear) * duration) / EASE)),
+            );
+  }
+  function prepareFrame(t: number): IKneelWriteFrame {
+    const { phase, index, u, linear }: ReturnType<typeof at> = at(t);
+    const { feet, root }: ReturnType<typeof prepareKneelPhases>[number] =
+      geometry[index]!;
+    const { left, right }: Record<AutoMovieHumanSide, ITransition> =
+      transitions[index]!;
+    return {
+      phase,
+      u,
+      left: feet.left(u, linear),
+      right: feet.right(u, linear),
+      leftWeight: weight(left, linear, phase.duration),
+      rightWeight: weight(right, linear, phase.duration),
+      fixed: root?.(u),
+    };
+  }
+  function height(
+    ankle: IAutoMovieVector3,
+    hip: IAutoMovieVector3,
+    flat: IAutoMovieVector3,
+    reach: number,
+  ): number {
+    const distance: number = Math.hypot(
+      ankle.x - (flat.x + hip.x),
+      ankle.z - (flat.z + hip.z),
+    );
+    return ankle.y + Math.sqrt(Math.max(0, reach * reach - distance * distance)) - hip.y;
+  }
   return (
     landing: kneelWrite.ILanding,
     trajectories: readonly (kneelWrite.Trajectory | undefined)[],
   ): kneelWrite.Write => {
-  const write: kneelWrite.Write = (
+  function place(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
+    frame: IKneelWriteFrame,
     along?: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const { phase, index, u, linear }: ReturnType<typeof at> = at(t);
-    const feet: Record<
-      AutoMovieHumanSide,
-      ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["left"]>
-    > = {
-      left: geometry[index]!.feet.left(u, linear),
-      right: geometry[index]!.feet.right(u, linear),
-    };
+  ): IAutoMovieMotionHumanPosture {
+    const { phase, u, fixed }: IKneelWriteFrame = frame;
     const pair: number = phase.from + phase.to;
-    const fixed: ((share: number) => IAutoMovieVector3) | undefined =
-      geometry[index]!.root;
     let root: IAutoMovieVector3;
     let pitch: number = 0;
 
@@ -128,18 +170,19 @@ export function prepareKneelWrite(
     if (fixed === undefined) {
       const step: number = pair === 3 ? 1 : phase.from === 0 ? u : 1 - u;
       const low: number = pair === 1 ? 0 : phase.from === 1 ? u : 1 - u;
-      const trajectory: number = (
-        trajectories[phase.from < phase.to ? 0 : 1] ?? ((): number => 0)
-      )(t);
       // The fourth power keeps the hips on the balance trajectory through most
       // of a phase and brings them to the key late (provisional profile).
-      const s: number =
-        along ??
-        (pair === 3
+      let s: number;
+      if (along !== undefined) s = along;
+      else {
+        const trajectory: number =
+          trajectories[phase.from < phase.to ? 0 : 1]?.(t) ?? 0;
+        s = pair === 3
           ? trajectory + (kneeling - trajectory) * low ** 4
           : phase.from === 1
             ? trajectory * (1 - u ** 4)
-            : trajectory);
+            : trajectory;
+      }
       // A knee placed aside carries the hips aside as the foot travels.
       const flat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
@@ -151,21 +194,8 @@ export function prepareKneelWrite(
       const reach: number =
         (solved.extension + (REACH - solved.extension) * step) * length;
       const high: number = Math.min(
-        ...(["left", "right"] as const).map(
-          (side: AutoMovieHumanSide): number => {
-            const ankle: IAutoMovieVector3 = feet[side].placement.ankle;
-            const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-              flat,
-              solved.rest[side],
-            );
-            const d: number = Math.hypot(ankle.x - hip.x, ankle.z - hip.z);
-            return (
-              ankle.y +
-              Math.sqrt(Math.max(0, reach * reach - d * d)) -
-              solved.rest[side].y
-            );
-          },
-        ),
+        height(frame.left.placement.ankle, solved.rest.left, flat, reach),
+        height(frame.right.placement.ankle, solved.rest.right, flat, reach),
       );
       // Once the foot has landed the hips never ride above the straight
       // way between the neighbouring states' heights.
@@ -188,11 +218,11 @@ export function prepareKneelWrite(
           right: AutoMovieEngineVector3.add(root, solved.rest.right),
         },
         {
-          left: feet.left.placement.ankle,
-          right: feet.right.placement.ankle,
+          left: frame.left.placement.ankle,
+          right: frame.right.placement.ankle,
         },
       );
-    } else root = fixed(u);
+    } else root = fixed;
     const placed: IAutoMovieMotionHumanPosture = tip(
       { ...posture, root, yaw },
       pitch,
@@ -202,54 +232,60 @@ export function prepareKneelWrite(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(placed),
+      { x: 0, y: 0, z: 1 },
+    );
     for (const side of ["left", "right"] as const) {
-      // A moving foot never bends its ankle past what a weightless ankle
-      // reaches while it bears nothing (`kneelLiftedFoot`): it is turned
-      // toes down about its toe pads, its toes extending. It rolls into
-      // the turn on its toe pads before it lifts off a heel-up stance, and
-      // out of it on them after its toes strike a heel-up landing, as the
-      // knee comes off or down over them. A foot leaving or landing flat
-      // eases its turn in and out over `EASE` at its plants.
-      const { still, lift, strike }: ITransition = transitions[index]![side];
-      function ease(span: number): number {
-        return Math.max(0, Math.min(1, (span * phase.duration) / EASE));
-      }
-      const weight: number = still
-        ? 0
-        : linear < lift
-          ? share(linear / lift)
-          : linear > strike
-            ? 1 - share((linear - strike) / (1 - strike))
-            : Math.min(
-                lift > 0 ? 1 : ease(linear),
-                strike < 1 ? 1 : ease(1 - linear),
-              );
+      const weight: number = side === "left" ? frame.leftWeight : frame.rightWeight;
       // A foot rolling on its toe pads bears, but its goal is free to turn
       // over them; it is held as planted once it rests at its key.
       const goal: IAutoMovieHumanLimbGoal = legGoal[side](
         placed,
-        feet[side].placement,
-        feet[side].planted && weight === 0,
+        frame[side].placement,
+        frame[side].planted && weight === 0,
       );
       const turned: kneelLiftedFoot.IFoot = lifted[side](
         AutoMovieEngineVector3.add(root, solved.rest[side]),
         goal,
-        feet[side].toes,
+        frame[side].toes,
         weight,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(placed), {
-          x: 0,
-          y: 0,
-          z: 1,
-        }),
+        forward,
       );
       limbs[`${side}Leg`] = turned.goal;
       joints[`${side}Toes`] = [turned.toes, 0, 0];
     }
     return lowerOnto({ ...placed, joints, limbs });
+  }
+
+  function write(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+    along?: number,
+  ): IAutoMovieMotionHumanPosture {
+    return place(posture, t, prepareFrame(t), along);
+  }
+  write.prepare = (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): ((along: number) => IAutoMovieMotionHumanPosture) => {
+    const frame: IKneelWriteFrame = prepareFrame(t);
+    return (along: number): IAutoMovieMotionHumanPosture =>
+      place(posture, t, frame, along);
   };
 
   return write;
   };
+}
+
+interface IKneelWriteFrame {
+  phase: kneelPhaseTable.IPhase;
+  u: number;
+  left: ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["left"]>;
+  right: ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["right"]>;
+  leftWeight: number;
+  rightWeight: number;
+  fixed: IAutoMovieVector3 | undefined;
 }
 
 /*
@@ -375,9 +411,17 @@ export namespace kneelWrite {
    * Parameter along: The hips' place along the heading asked by a trajectory's solve.
    * Returns: The posture.
    */
-  export type Write = (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-    along?: number,
-  ) => IAutoMovieMotionHumanPosture;
+  export interface Write {
+    (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      along?: number,
+    ): IAutoMovieMotionHumanPosture;
+
+    /** Read the foot phase once for the hip corrections at a single key. */
+    prepare(
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): (along: number) => IAutoMovieMotionHumanPosture;
+  }
 }

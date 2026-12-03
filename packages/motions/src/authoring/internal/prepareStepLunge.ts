@@ -11,7 +11,7 @@ import { prepareMotionIntervalLinear } from "../../compose/internal/motionInterv
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { StrikingAdvance } from "../../striking/internal/StrikingAdvance";
-import { admitStepGround, prepareStepFootwork } from "./prepareStepFootwork";
+import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**
  * Preserve the lift, carry and lowering from StrikingAdvance.ts (eb9a001ca), with the
@@ -21,7 +21,7 @@ export function prepareStepLunge<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   { phases, side, travel, start, time, back }: IAutoMovieMotionHumanStep.ILunge<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  admitStepGround(context);
+  prepareStepFootwork.admitStepGround(context);
   AutoMovieMotionHumanRefusal.Bound.above("travel", travel, 0, "m");
   const liftAt: number = phases.time(start);
   const land: number = phases.time(time);
@@ -50,7 +50,7 @@ export function prepareStepLunge<Instant extends string>(
   const stand: ReturnType<typeof StrikingAdvance.prepareStood> =
     StrikingAdvance.prepareStood(context, side, humanFrameForward(context.entry.posture.yaw));
   const lift: number = 0.02 * context.body.measure.stature;
-  return prepareStepFootwork(context, {
+  return prepareStepFootwork.prepare(context, {
     end: phases.end,
     required,
     side,

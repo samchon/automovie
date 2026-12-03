@@ -1,4 +1,4 @@
-import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -7,7 +7,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function HumanPerformanceSoftBudget(
   subject: string,
-  domain: IAutoMovieSoftBodyDomain,
+  domain: IAutoMovieMotionHumanProp.ISoftDomain,
   duration: number,
 ): number {
   const dt: number = domain.solver.fixedStepDuration;

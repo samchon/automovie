@@ -196,7 +196,8 @@ export class AutoMovieMotionHumanPerformance
    *   this performance's own motion.
    * @returns The performance with the window baked.
    * @throws {AutoMovieMotionHumanRefusal} When the window is outside the film,
-   *   names an unknown performer, or reaches an obstacle with openings.
+   *   names an unknown performer, reaches an obstacle with openings, or would
+   *   replace a performer during a certified stationary group span.
    */
   public async simulate(
     window: IAutoMovieMotionHumanSimulationWindow,
@@ -459,19 +460,36 @@ export class AutoMovieMotionHumanPerformance
   }
 
   /**
-   * A soft prop's particle positions at a film second: its lattice solved once
+   * A soft prop's particle positions at a film second: its material solved
    * over the performance from the displayed poses at its domain's fixed step,
    * and read between the two steps around the second, so a seek costs no solve
    * and every frame rate reads the same state (`HumanPerformanceSoft`).
    *
    * @param subject The soft prop.
-   * @returns The reader of world metres, row-major `[x, y, z, ...]`, from film
-   *   seconds.
+   * @returns The reader of world metres, packed `[x, y, z, ...]` in lattice or
+   *   physical particle order, from film seconds.
    * @throws {AutoMovieMotionHumanRefusal} When the prop is not soft or the
    *   performance outlasts its domain's step budget.
    */
   public soft(subject: string): (t: number) => number[] {
     return HumanPerformanceSoft.prepareAt(this.resolved, subject);
+  }
+
+  /**
+   * Sample only the physical particles of a named opening on indexed cloth.
+   *
+   * @param subject The soft prop.
+   * @param name The rim's name on the prop's indexed domain.
+   * @returns The reader of world positions in cyclic material order from its
+   *   marker, in metres at a film second.
+   * @throws {AutoMovieMotionHumanRefusal} When the prop has no prepared rim of
+   *   that name.
+   */
+  public softRim(
+    subject: string,
+    name: string,
+  ): (t: number) => IAutoMovieVector3[] {
+    return HumanPerformanceSoft.prepareRim(this.resolved, subject, name);
   }
 
   /**

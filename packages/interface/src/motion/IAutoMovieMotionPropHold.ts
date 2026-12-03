@@ -44,6 +44,9 @@ export namespace IAutoMovieMotionPropHold {
     /** Launch identity in its placed action's publish list. */
     launch: IAutoMovieMotionPropLaunch;
 
+    /** Exact film second when the placed launch pins the reception time. */
+    at?: number;
+
     /**
      * First film second of this bare hand's fitted spherical reception. The
      * receiving hand and fingers belong to that grip through closure and must

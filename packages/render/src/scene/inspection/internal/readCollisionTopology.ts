@@ -1,9 +1,15 @@
-import type { IAutoMovieSubjectBox } from "@automovie/interface";
+import { AutoMovieEngineGeometry } from "@automovie/engine";
+import type {
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieSpatialQueryEntry,
+  IAutoMovieSubjectBox,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { collectCollisionParts } from "./collectCollisionParts";
+import { prepareCollisionWindingRay } from "./prepareCollisionWindingRay";
 
 /*
  * Read the drawn triangles, local bounds and closure of the current geometry.
@@ -78,10 +84,26 @@ interface IPreparedTopology {
 }
 
 const TOPOLOGY: unique symbol = Symbol("automovieCollisionTopology");
+const POSED_EDGES: unique symbol = Symbol("automovieCollisionPosedEdges");
+const POSED_TRIANGLES: unique symbol = Symbol(
+  "automovieCollisionPosedTriangles",
+);
+const POSED_WINDING: unique symbol = Symbol("automovieCollisionPosedWinding");
 
 type IReadTopology = (
   input: ITopologyInput,
 ) => readCollisionTopology.ITopology | null;
+
+type IDrawnEdges = readonly (readonly [number, number])[];
+
+interface IPosedSurface extends AutoMovieRenderInspectionGeometry.ISurface {
+  readonly [POSED_EDGES]?: () => IDrawnEdges;
+  readonly [POSED_TRIANGLES]?: () => ITriangleHierarchy;
+  readonly [POSED_WINDING]?: () => ReturnType<typeof prepareCollisionWindingRay>;
+}
+
+type ITriangleHierarchy =
+  IAutoMovieMeshQueryHierarchy<IAutoMovieSpatialQueryEntry>;
 
 interface IBoundGeometry extends THREE.BufferGeometry {
   readonly [TOPOLOGY]?: IReadTopology;
@@ -175,19 +197,62 @@ export namespace readCollisionTopology {
       if (result !== undefined) return result;
       if (!admitted && !admitVertices(budget, topology.positions.count))
         return (result = { success: false, type: "budget" });
-      const surface: AutoMovieRenderInspectionGeometry.ISurface | null =
-        poseSurface(
-          topology,
-          pose,
-          typeof error === "number" ? error : error(),
-          labels,
-        );
-      result =
-        surface === null
-          ? { success: false, type: "incomplete" }
-          : { success: true, surface };
-      return result;
+      const surface: IPosedSurface = poseSurface(
+        topology,
+        pose,
+        typeof error === "number" ? error : error(),
+        labels,
+      );
+      return (result = { success: true, surface });
     };
+  }
+
+  /* Read the first-seen edges of the nondegenerate posed triangles. */
+  export function drawnEdges(surface: IPosedSurface): IDrawnEdges {
+    return surface[POSED_EDGES]?.() ?? buildDrawnEdges(surface.triangles);
+  }
+
+  /**
+   * Read the integer winding of a certified posed cycle.
+   *
+   * @param surface The admitted world surface.
+   * @param point The search point in world metres.
+   * @returns The degree, or undefined for an unprepared or ambiguous query.
+   */
+  export function rayWinding(
+    surface: IPosedSurface,
+    point: THREE.Vector3,
+  ): number | undefined {
+    return surface[POSED_WINDING]?.()?.(point);
+  }
+
+  /** Borrow the drawn triangles whose boxes overlap a padded segment box. */
+  export function crossingTriangles(
+    surface: IPosedSurface,
+    start: THREE.Vector3,
+    end: THREE.Vector3,
+    padding: number,
+  ): readonly IAutoMovieSpatialQueryEntry[] {
+    const bounds: IAutoMovieSpatialQueryEntry = queryEntry(
+      0,
+      [
+        Math.min(start.x, end.x) - padding,
+        Math.min(start.y, end.y) - padding,
+        Math.min(start.z, end.z) - padding,
+      ],
+      [
+        Math.max(start.x, end.x) + padding,
+        Math.max(start.y, end.y) + padding,
+        Math.max(start.z, end.z) + padding,
+      ],
+    );
+    // One cell retains the submitted triangle order after box screening.
+    return AutoMovieEngineGeometry.collectSpatialQueryCandidates(
+      surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
+      bounds,
+      Infinity,
+      "overlap",
+    );
   }
 
   /* Charge a complete posed buffer before reading any of its vertices. */
@@ -304,7 +369,7 @@ function poseSurface(
   pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
   error: number,
   labels: ((vertex: number) => string | undefined) | undefined,
-): AutoMovieRenderInspectionGeometry.ISurface | null {
+): IPosedSurface {
   const values: THREE.Vector3[] = Array.from(
     { length: topology.positions.count },
     (_: unknown, i: number): THREE.Vector3 => pose(i, new THREE.Vector3()),
@@ -336,13 +401,90 @@ function poseSurface(
   }
   const bounds: THREE.Box3 = new THREE.Box3();
   for (const vertex of drawn) bounds.expandByPoint(values[vertex]!);
+  const posedTriangles: Uint32Array = Uint32Array.from(triangles);
+  const positioned = { values, triangles: posedTriangles };
+  let edges: IDrawnEdges | undefined;
+  let hierarchy: ITriangleHierarchy | undefined;
+  let winding: ReturnType<typeof prepareCollisionWindingRay> | null;
+  const readTriangles = (): ITriangleHierarchy =>
+    (hierarchy ??= buildTriangleHierarchy(positioned));
   return {
-    values,
-    triangles: Uint32Array.from(triangles),
+    ...positioned,
     drawn: Uint32Array.from(drawn),
     error: slack,
     closed: topology.closed,
     bounds,
+    [POSED_EDGES]: (): IDrawnEdges =>
+      (edges ??= buildDrawnEdges(posedTriangles)),
+    [POSED_TRIANGLES]: readTriangles,
+    [POSED_WINDING]: () => {
+      // A vertex may settle the pair before its first edge. Borrow the index
+      // only after a crossing query has already paid to prepare it.
+      if (hierarchy === undefined) return undefined;
+      if (winding === undefined)
+        winding = prepareCollisionWindingRay(positioned, hierarchy) ?? null;
+      return winding ?? undefined;
+    },
     ...(labels === undefined ? {} : { label: labels }),
   };
+}
+
+function buildTriangleHierarchy(
+  surface: Pick<IPosedSurface, "values" | "triangles">,
+): ITriangleHierarchy {
+  const entries: IAutoMovieSpatialQueryEntry[] = Array.from(
+    { length: surface.triangles.length / 3 },
+    (_: unknown, ordinal: number): IAutoMovieSpatialQueryEntry =>
+      triangleEntry(surface, ordinal),
+  );
+  return AutoMovieEngineGeometry.buildMeshQueryHierarchy(entries);
+}
+
+function triangleEntry(
+  { values, triangles }: Pick<IPosedSurface, "values" | "triangles">,
+  ordinal: number,
+): IAutoMovieSpatialQueryEntry {
+  const i: number = ordinal * 3;
+  const a: THREE.Vector3 = values[triangles[i]!]!;
+  const b: THREE.Vector3 = values[triangles[i + 1]!]!;
+  const c: THREE.Vector3 = values[triangles[i + 2]!]!;
+  return queryEntry(
+    ordinal,
+    [Math.min(a.x, b.x, c.x), Math.min(a.y, b.y, c.y), Math.min(a.z, b.z, c.z)],
+    [Math.max(a.x, b.x, c.x), Math.max(a.y, b.y, c.y), Math.max(a.z, b.z, c.z)],
+  );
+}
+
+/** Prepare the partition centre from the actual enclosing coordinates. */
+function queryEntry(
+  ordinal: number,
+  low: number[],
+  high: number[],
+): IAutoMovieSpatialQueryEntry {
+  return {
+    ordinal,
+    low,
+    high,
+    centre: low.map(
+      (value: number, axis: number): number => value / 2 + high[axis]! / 2,
+    ),
+  };
+}
+
+/* Keep the submitted orientation and order of each edge's first appearance. */
+function buildDrawnEdges(triangles: Uint32Array): IDrawnEdges {
+  const seen: Set<string> = new Set();
+  const edges: [number, number][] = [];
+  for (let i: number = 0; i < triangles.length; i += 3)
+    for (const [p, q] of [
+      [triangles[i]!, triangles[i + 1]!],
+      [triangles[i + 1]!, triangles[i + 2]!],
+      [triangles[i + 2]!, triangles[i]!],
+    ] as const) {
+      const key: string = p < q ? `${p},${q}` : `${q},${p}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      edges.push([p, q]);
+    }
+  return edges;
 }

@@ -47,12 +47,13 @@ import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
-import { prepareFingersHumanBehindHead } from "./fingersHumanBehindHead";
+import { prepareFingersHumanBehindHead } from "./prepareFingersHumanBehindHead";
 import { frameHumanSurface } from "./frameHumanSurface";
 import {
   type HumanFrameBefore,
@@ -66,7 +67,7 @@ import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { preparePointHumanLink } from "./pointHumanLink";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import { prepareHumanPresentedFrame } from "./prepareHumanPresentedFrame";
-import { prepareRayHumanBehindHead } from "./rayHumanBehindHead";
+import { prepareRayHumanBehindHead } from "./prepareRayHumanBehindHead";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import { solveHumanCarryAbduction } from "./solveHumanCarryAbduction";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
@@ -212,7 +213,14 @@ function isWorldTree(target: IAutoMovieMotionFrameTarget): boolean {
       return target.axes !== "root" && isWorldTree(target.a) && isWorldTree(target.b);
     case "aimed":
       return isWorldTree(target.at) && isWorldTree(target.toward) && isWorldTree(target.roll);
-    default:
+    case "held":
+    case "link":
+    case "place":
+    case "ring":
+    case "root":
+    case "segment":
+    case "site":
+    case "worn":
       return false;
   }
 }
@@ -1360,15 +1368,16 @@ function held(
     type: "link",
     link: side === "left" ? "leftHand" : "rightHand",
   };
-  // The hand as the entry posture shows it, the one that displayed the hold:
-  // an overlay's carrier poses its own arms, which do not hold the prop.
-  const hand: IAutoMovieRigidTransform = humanFrameScope.prepareLink(
-    context.body,
-    link.link,
-  )(context.entry.posture);
+  // Bind the actual displayed entry, before a new part fits the working arm.
+  const bone: IAutoMovieResolvedBone =
+    preparePoseBones(context.body, [link.link])(context.entry.pose)[AutoMovieEngineBoneIndex[link.link]]!;
+  const hand: IAutoMovieRigidTransform = {
+    position: bone.worldPosition,
+    rotation: bone.worldRotation,
+  };
   const item: IAutoMovieRigidTransform = context
     .prop(prop)
-    .frame(context.offset);
+    .frame(context.entry.time);
   return {
     type: "offset",
     of: link,

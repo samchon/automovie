@@ -201,6 +201,17 @@ export namespace IAutoMovieMotionHumanFoot {
     lift: number;
   }
 
+  /** Heel bounces counted over the entire window at an authored rocker angle. */
+  export interface IBounceByCount<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends Pick<IBounce<Instant>, "phases" | "start" | "end" | "side"> {
+    /** The positive whole number of beats. */
+    count: number;
+
+    /** Peak heel rocker in positive degrees about the ball of the foot. */
+    angle: number;
+  }
+
   /** `slide`'s inputs. */
   export interface ISlide<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,

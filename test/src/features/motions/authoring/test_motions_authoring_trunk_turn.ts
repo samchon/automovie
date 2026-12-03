@@ -1,13 +1,25 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkYaw,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -18,6 +30,7 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A trunk turn twists the lumbar and thoracic joints 0.4 to 0.6 within their
@@ -38,10 +51,11 @@ import { nclose } from "../../internal/nclose";
  * 4. With righting, a yaw of 20 turns the neck and the head back by 10 each.
  * 5. A yaw of 1.05 of the summed room is refused on `by.degrees`, with the
  *    summed room as the feasible maximum.
+ * 6. A turn over a step retains the base's contact windows and swing path.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the shares, the mirror, the redistribution, the righting and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Builds turn parts through the owner and reads their primitives' postures and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The twists are the yaw split 0.4 and 0.6 by hand, capped by the rig's range read directly, and the righting is half the turned yaw.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the twist shares, redistribution, righting, refusal and support ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds turn parts through the public command, reads displayed postures and checks the composed contact windows.
+ * @evidence contracts/development/testing.md#independent-expectations The twist shares are capped by the rig's range and the righting is half the turned yaw. The same step without a spinal turn supplies the contact windows and displayed foot path.
  */
 export async function test_motions_authoring_trunk_turn(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -164,4 +178,80 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
       );
     })(),
   );
+
+  const socket = body.surfaces.sockets.ballLeft;
+  const footIndex: number = AutoMovieEngineBoneIndex[socket.bone];
+  const foot = body.poseResolution.prepareBones([socket.bone]);
+  const surface =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
+  const entered: IAutoMovieResolvedBone = foot.map(context.entry.pose)[footIndex]!;
+  const mark: IAutoMovieVector3 = surface(entered);
+  const step: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.footwork(
+    context,
+    {
+      phases,
+      start: "start",
+      end: "end",
+      steps: [{
+        side: "left",
+        time: "contact",
+        point: "ball",
+        target: {
+          type: "world",
+          transform: {
+            position: { ...mark, z: mark.z + 0.12 },
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+        },
+      }],
+    },
+  );
+  const turn: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.turn(
+    AutoMovieMotionHumanAuthoring.over(context, [step]),
+    { phases, start: "start", end: "end", by: yaw(20), righting: true },
+  );
+  const plain = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: step,
+    parts: [],
+  });
+  const over = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: step,
+    parts: [turn],
+  });
+  TestValidator.predicate(
+    "the trunk turn keeps every contact window from the step",
+    plain.contacts.length > 0 &&
+      over.contacts.length === plain.contacts.length &&
+      plain.contacts.every((expected, i) => {
+        const actual = over.contacts[i]!;
+        return (
+          actual.part === expected.part &&
+          actual.kind === expected.kind &&
+          nclose(actual.start, expected.start, 1e-12) &&
+          nclose(actual.end, expected.end, 1e-12)
+        );
+      }),
+  );
+  TestValidator.predicate(
+    "the turn adds only joint tracks",
+    turn.tracks.length > 0 && turn.tracks.every((track) => track.type === "joint"),
+  );
+  const readPlain = AutoMovieMotionHumanEvaluator.prepareRead(body, plain);
+  const readOver = AutoMovieMotionHumanEvaluator.prepareRead(body, over);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  function ball(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return surface(foot.map(display(posture))[footIndex]!);
+  }
+  for (const seconds of [contact / 4, contact / 2, contact, phases.time("release")]) {
+    TestValidator.predicate(
+      `the stepping foot retains its displayed path at ${seconds} s`,
+      vclose(
+        ball(readOver(seconds, [], undefined, entry)),
+        ball(readPlain(seconds, [], undefined, entry)),
+        1e-6,
+      ),
+    );
+  }
 }

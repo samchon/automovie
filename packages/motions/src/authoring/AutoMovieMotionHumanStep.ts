@@ -68,12 +68,13 @@ import { humanGap } from "./internal/humanGap";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareStepBoard } from "./internal/prepareStepBoard";
 import { prepareStepCross } from "./internal/prepareStepCross";
+import { prepareStepDock } from "./internal/prepareStepDock";
 import { prepareStepFollow } from "./internal/prepareStepFollow";
 import { prepareStepLunge } from "./internal/prepareStepLunge";
-import { placeStepLocomotion, type IStepLocomotionStage } from "./internal/placeStepLocomotion";
-import { prepareStepLocomotion, type IStepLocomotion } from "./internal/prepareStepLocomotion";
+import { placeStepLocomotion } from "./internal/placeStepLocomotion";
+import { prepareStepLocomotion } from "./internal/prepareStepLocomotion";
 import { prepareStepShuffleLocomotion } from "./internal/prepareStepShuffleLocomotion";
-import { measureStepOver, prepareStepOver } from "./internal/prepareStepOver";
+import { prepareStepOver } from "./internal/prepareStepOver";
 import {
   walkApproachChest,
   planWalkApproach,
@@ -191,7 +192,7 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IOver<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareStepOver(context, props);
+    return prepareStepOver.prepare(context, props);
   }
 
   /**
@@ -214,7 +215,7 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureOver,
   ): IAutoMovieMotionHumanStep.IOverMeasure {
-    return measureStepOver(context, props);
+    return prepareStepOver.measureStepOver(context, props);
   }
 
   /**
@@ -1203,7 +1204,8 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Walk, run, backpedal, crouch-walk, shuffle or step-turn on a level floor.
+   * Walk over terrain, or walk, run, backpedal, crouch-walk, shuffle or
+   * step-turn on a level floor.
    *
    * Give `face` or a fixed `facing` without a path to turn in place. In an
    * in-place turn toward a world point, the entry root sets its bearing.
@@ -1214,6 +1216,10 @@ export namespace AutoMovieMotionHumanStep {
    * A numeric backpedal speed above the body's backward walk limit runs.
    * In walk mode `profile` selects the measured body's gait and `medium`
    * adapts pace, swing clearance and trunk lean to the supplied conditions.
+   * A single path-facing walk from rest can give `ground`. Enter with both
+   * soles on it. Each footprint is fitted before placement, using the
+   * terrain's upward normal on slopes. The heel and toe rock about that
+   * fitted frame.
    * A shuffle travels to one lateral destination without changing heading or
    * crossing the feet. The nearer foot leads each pair of steps.
    *
@@ -1238,7 +1244,8 @@ export namespace AutoMovieMotionHumanStep {
    *   entry or a raised foot at rest; `cut` for a moving entry whose opening,
    *   displayed pose or ground plant the gait cannot carry; `parameter` for
    *   unsupported options, a first leg against the incoming direction, speed
-   *   outside the gait's range, or an end before settlement; `reach` on `path`
+   *   outside the gait's range, or an end before settlement; `affordance` on
+   *   `ground` for an unusable or slipping foothold; `reach` on `path`
    *   when an obstacle blocks the stepped route or `lead` when that foot would
    *   cross the foot it stands on.
    */
@@ -1276,7 +1283,7 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
     if (props.mode === "shuffle")
       return prepareStepShuffleLocomotion(context, props);
-    const stepped: IStepLocomotion | undefined = prepareStepLocomotion(
+    const stepped: prepareStepLocomotion.IStepLocomotion | undefined = prepareStepLocomotion.prepare(
       context, props, opening,
     );
     if (stepped !== undefined)
@@ -1302,7 +1309,7 @@ export namespace AutoMovieMotionHumanStep {
   /** Place a stepped schedule without replanning its gait or fitting its feet. */
   function placeStepped<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    stepped: IStepLocomotion,
+    stepped: prepareStepLocomotion.IStepLocomotion,
     window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
     start: number,
   ): IAutoMovieMotionHumanPreparedPart {
@@ -1311,12 +1318,12 @@ export namespace AutoMovieMotionHumanStep {
     AutoMovieMotionHumanRefusal.Bound.least("end", end, arrival, "s");
     if (stepped.stages.length === 0)
       return AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
-    const stages: IStepLocomotionStage[] = stepped.stages.map(
-      (stage: IStepLocomotionStage): IStepLocomotionStage => ({
+    const stages: placeStepLocomotion.IStepLocomotionStage[] = stepped.stages.map(
+      (stage: placeStepLocomotion.IStepLocomotionStage): placeStepLocomotion.IStepLocomotionStage => ({
         ...stage, start: start + stage.start,
       }),
     );
-    const part: IAutoMovieMotionHumanPreparedPart = placeStepLocomotion(
+    const part: IAutoMovieMotionHumanPreparedPart = placeStepLocomotion.place(
       context.entry, stages, arrival, window.phases.end,
     );
     return stepped.profile === undefined ? part : {
@@ -1382,7 +1389,7 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The route and gait options, as in {@link locomote}.
-   * @returns The schedule's duration and landing ankles, or the same refusal
+   * @returns The schedule's duration and landing points, or the same refusal
    *   the preparation gives for those inputs.
    */
   export function measureLocomote(
@@ -1391,30 +1398,30 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
     try {
       if (props.mode === "shuffle") return prepareStepShuffleLocomotion(context, props).measure();
-      const stepped: IStepLocomotion | undefined = prepareStepLocomotion(context, props);
+      const stepped: prepareStepLocomotion.IStepLocomotion | undefined = prepareStepLocomotion.prepare(context, props);
       if (stepped !== undefined) return measureStepped(context, stepped);
+      const planned: IPlannedWalk | IAutoMovieMotionHumanMeasureFailure =
+        planHumanWalk(context, props);
+      return planned.success
+        ? {
+            success: true,
+            duration: planned.plan.end,
+            footfalls: planned.plan.steps.map(
+              (
+                step: IHumanWalkStep,
+              ): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
+                side: step.side,
+                time: step.lands,
+                point: step.contact ?? AutoMovieEngineVector3.horizontal(step.ankle),
+              }),
+            ),
+          }
+        : planned;
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       const { kind, axis, value, feasible, reason, fix }: AutoMovieMotionHumanRefusal = error;
       return { success: false, kind, axis, value, feasible, reason, fix };
     }
-    const planned: IPlannedWalk | IAutoMovieMotionHumanMeasureFailure =
-      planHumanWalk(context, props);
-    return planned.success
-      ? {
-          success: true,
-          duration: planned.plan.end,
-          footfalls: planned.plan.steps.map(
-            (
-              step: IHumanWalkStep,
-            ): IAutoMovieMotionHumanStep.ILocomoteFootfall => ({
-              side: step.side,
-              time: step.lands,
-              point: AutoMovieEngineVector3.horizontal(step.ankle),
-            }),
-          ),
-        }
-      : planned;
   }
 
   /**
@@ -1449,6 +1456,29 @@ export namespace AutoMovieMotionHumanStep {
     props: IAutoMovieMotionHumanStep.IBoard<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareStepBoard(context, props);
+  }
+
+  /**
+   * Cross between two level, rigid dock rectangles in two short steps.
+   *
+   * Enter with both soles on `from`. Each swing adds a 65 mm lift at its
+   * deck-local midpoint. The first sole plants on `to` while the trailing
+   * sole stays on `from`. At trailing contact the root takes its destination
+   * offset from the same displayed pose and follows `to` through settlement.
+   *
+   * @param context The displayed entry and the prop readers on the film clock.
+   * @param props The named surfaces, docking mode, landing, lead side, duration and cues.
+   * @returns The fixed action clock and base with both live carrier inputs.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `from`, `to`, or `landing`
+   *   for ineligible geometry, dock alignment, entry plants, or landing reach;
+   *   on `seconds` outside 1.2 to 3 seconds, or on `docking` for an unsupported
+   *   mode. `parameter` for a cue name rejected by `Phases.sequence`.
+   */
+  export function dock<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IDock<Instant>,
+  ): IAutoMovieMotionHumanStep.IPreparedDock<Instant> {
+    return prepareStepDock(context, props);
   }
 }
 
@@ -1535,6 +1565,7 @@ function limbOf(
       break;
     case "head":
     case "pelvis":
+    case "chest":
     case "back":
     case "worn":
       break;
@@ -1553,7 +1584,7 @@ function limbOf(
  */
 function measureStepped(
   context: IAutoMovieMotionHumanActionContext,
-  stepped: IStepLocomotion,
+  stepped: prepareStepLocomotion.IStepLocomotion,
 ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
   const feet = context.body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);

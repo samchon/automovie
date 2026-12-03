@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import type { IJumpLandingLanding } from "./jumpLanding";
+import type { jumpLanding } from "./jumpLanding";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
@@ -28,7 +28,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  */
 export function prepareJumpTouchdownRotation(
   body: IAutoMovieMotionHumanBody,
-  landed: IJumpLandingLanding,
+  landed: jumpLanding.IJumpLandingLanding,
   centre: IAutoMovieVector3,
   headingChange: number,
   subject: string,

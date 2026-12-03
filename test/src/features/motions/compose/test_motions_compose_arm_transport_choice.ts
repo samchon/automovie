@@ -15,6 +15,8 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
  * 2. A rejected first span lets the next discrete choice reach the table.
  * 3. Exhausting the candidates resumes the preferred choice at its first
  *    refused span and surfaces a final refusal there if the solve fails.
+ * 4. A different pinch or landing binds an unchanged admitted prefix. A
+ *    known refusal before the changed span leaves that candidate screened out.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the span handover, ordered candidate admission and preferred fallback it verifies.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the private transport choice owner with a direct three-span candidate binder and typed refusals.
@@ -72,6 +74,31 @@ export function test_motions_compose_arm_transport_choice(): void {
     "0.1 final",
   ]);
 
+  const independent: readonly IAutoMovieHumanLimbGoal.IReadFamily[] = [
+    family,
+    { ...family, key: "pinch" },
+    { ...family, key: "landing" },
+  ];
+  trace.length = 0;
+  const changedLanding = prepareIndependent(2);
+  assert.deepEqual(changedLanding, { choice: "001", wrist: 16 });
+  assert.deepEqual(trace, [
+    "bind 000", "000.0 solve", "000.1 solve", "000.2 solve",
+    "bind 100", "100.0 solve",
+    "bind 010", "010.0 replay", "010.1 solve",
+    "bind 001", "001.0 replay", "001.1 replay", "001.2 solve",
+  ]);
+
+  trace.length = 0;
+  const resumed = prepareIndependent(1);
+  assert.deepEqual(resumed, { choice: "000", wrist: 6 });
+  assert.deepEqual(trace, [
+    "bind 000", "000.0 solve", "000.1 solve",
+    "bind 100", "100.0 solve",
+    "bind 010", "010.0 replay", "010.1 solve",
+    "bind 001", "000.1 final", "000.2 final",
+  ]);
+
   function rejectCandidates(turn: number, span: number, trial: boolean): void {
     if (trial && span === (turn === 0 ? 1 : 0)) throw screen;
   }
@@ -87,11 +114,45 @@ export function test_motions_compose_arm_transport_choice(): void {
       };
     });
   }
+
+  function prepareIndependent(refusedSpan: number): IBoundSpan {
+    return prepareHumanArmTransportChoice<IBoundSpan, number>(
+      independent,
+      spans,
+      (values) => {
+        const choice: string = values.map(([value]) => value).join("");
+        trace.push(`bind ${choice}`);
+        return (span, previous, trial, replay, remember) => {
+          const stage: string = !trial
+            ? "final"
+            : replay === undefined ? "solve" : "replay";
+          trace.push(`${choice}.${span} ${stage}`);
+          if (previous !== undefined) assert.equal(previous.choice, choice);
+          if (
+            trial && replay === undefined && (
+              (choice === "000" && span === refusedSpan) ||
+              (choice === "100" && span === 0) ||
+              (choice === "010" && span === 1)
+            )
+          ) throw screen;
+          const wrist: number = replay ??
+            ((previous?.wrist ?? 0) + span + 1 + 10 * values[span]![0]!);
+          remember?.(wrist);
+          return { choice, wrist };
+        };
+      },
+      [0, 1, 2],
+    );
+  }
 }
 
 /* The displayed wrist handed to the next synthetic span. */
 interface ISpan {
   wrist: number;
+}
+
+interface IBoundSpan extends ISpan {
+  choice: string;
 }
 
 function refusal(axis: string): AutoMovieMotionHumanRefusal {

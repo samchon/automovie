@@ -21,8 +21,6 @@ import {
 } from "../authoring";
 import { AutoMovieMotionHumanRefusal } from "../law";
 
-import { supportTransfer as prepareDockTransfer } from "./internal/supportTransfer";
-
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
   /**
@@ -32,6 +30,7 @@ export namespace AutoMovieMotionHumanCarrier {
    * the trailing sole still bears on `from`. The trailing landing is decisive.
    * Both soles and the root then hold their marks in the destination frame.
    * Stationary and co-moving docks are checked at entry and trailing touchdown.
+   * Cuts to standing or walking open at the decisive `trailContact`.
    *
    * @param context The entered stance, named rectangular surfaces and film offset.
    * @returns The prepared transfer, contact cues and live carrier inputs.
@@ -44,7 +43,15 @@ export namespace AutoMovieMotionHumanCarrier {
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
   ): IAutoMovieMotionHumanPrepared {
-    const { phases, base } = prepareDockTransfer(context);
+    const { phases, base } = AutoMovieMotionHumanStep.dock(context, {
+      ...context.params,
+      cues: {
+        leadToeOff: "leadToeOff",
+        leadContact: "leadContact",
+        trailToeOff: "trailToeOff",
+        trailContact: "trailContact",
+      },
+    });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,

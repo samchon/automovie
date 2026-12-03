@@ -22,7 +22,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { stuntFallPose } from "./stuntFallPose";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
@@ -115,9 +115,9 @@ export function stuntFallHigh(
   const lying: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
-    pitch: LIE_DOWN_POSES_POSES.supine.pitch,
-    roll: LIE_DOWN_POSES_POSES.supine.roll,
-    joints: LIE_DOWN_POSES_POSES.supine.joints,
+    pitch: lieDownPoses.POSES.supine.pitch,
+    roll: lieDownPoses.POSES.supine.roll,
+    joints: lieDownPoses.POSES.supine.joints,
     limbs: {},
   };
   const offsetOf: ReturnType<typeof stuntFallPose.prepareOffset> =

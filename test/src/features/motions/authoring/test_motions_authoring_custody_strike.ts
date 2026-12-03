@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
@@ -6,12 +6,14 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -32,6 +34,8 @@ import { vclose } from "../../internal/vclose";
  * 2. A timed aim reaches the target from the rotated sphere centre. An angle
  *    aim starts at 45 degrees and reaches a point at the centre's height.
  * 3. A fixed or held prop, a zero flight time and an unreachable angle refuse.
+ * 4. The displayed toe reflects the normal component of an incoming flight
+ *    and retains its tangential velocity.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the launch instant, aim variants and refusal scenarios.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public custody command with an in-memory prop and fixed phases.
@@ -139,6 +143,43 @@ export async function test_motions_authoring_custody_strike(): Promise<void> {
   TestValidator.predicate("held prop is refused", held?.kind === "affordance" && held.axis === "prop");
   TestValidator.predicate("zero flight is refused", instantaneous?.kind === "parameter" && instantaneous.axis === "aim.seconds");
   TestValidator.predicate("flat launch is refused", tooFlat?.kind === "reach" && tooFlat.axis === "aim.elevation");
+
+  const toe: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "site", site: "toeRight" },
+  })(0.5);
+  const vector: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    (local: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(toe.rotation, local);
+  const incoming: IAutoMovieVector3 = vector({ x: 1.3, y: -2, z: 0.7 });
+  const impact: number = 2.5;
+  const sample: (t: number) => IAutoMovieRigidTransform =
+    (t: number): IAutoMovieRigidTransform => ({
+      ...frame,
+      position: AutoMovieEngineVector3.addScaled(frame.position, incoming, t - impact),
+    });
+  const tracked: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    prop: (): IAutoMovieMotionHumanPropReader => ({
+      ...context.prop(ball.subject),
+      flightApproach: (t, before): IAutoMovieMotionHumanPropReader.IFlightApproach => ({
+        launch,
+        frame: sample(t),
+        before: sample(before),
+        sample,
+      }),
+    }),
+  };
+  const deflected: IAutoMovieMotionPropLaunch =
+    prepare({ type: "deflect", restitution: 0.6 }, tracked).launches[0]!;
+  TestValidator.predicate(
+    "reflection keeps tangent speed and returns sixty percent of normal speed",
+    vclose(deflected.point, frame.position, 1e-10) &&
+      vclose(deflected.velocity, vector({ x: 1.3, y: 1.2, z: 0.7 }), 1e-8),
+  );
+  const absent = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    prepare({ type: "deflect", restitution: 0.6 }));
+  TestValidator.predicate("a deflection needs an incoming flight",
+    absent?.kind === "reach" && absent.axis === "time");
 }
 
 /** Position reached after uniform vertical acceleration over `t` seconds. */

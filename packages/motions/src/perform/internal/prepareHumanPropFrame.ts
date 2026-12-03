@@ -36,6 +36,7 @@ import { prepareSelectHumanFlight } from "./selectHumanFlight";
  * Parameter state: The prop, its grips solved.
  * Parameter grips: Its grips in film order.
  * Parameter flights: Its flights in film order.
+ * Parameter readCustody: The selector already prepared for those grips, if any.
  * Returns: The placement reader and, for retained drives, its final stage.
  */
 export function prepareHumanPropFrame(
@@ -43,6 +44,7 @@ export function prepareHumanPropFrame(
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
+  readCustody?: ReturnType<typeof prepareSelectFixedHumanCustody>,
 ): IPreparedPropFrame {
   const { prop, sharedCarry, driven } = state;
   const subject: string = prop.subject;
@@ -55,7 +57,7 @@ export function prepareHumanPropFrame(
       prepareHold(self, grip),
   );
   const custody: ReturnType<typeof prepareSelectFixedHumanCustody> =
-    prepareSelectFixedHumanCustody(grips);
+    readCustody ?? prepareSelectFixedHumanCustody(grips);
   const pairedReleaseEnds: Set<number> = new Set();
   const paired: readonly (readonly (Place | undefined)[])[] = grips.map(
     (first, i): readonly (Place | undefined)[] => {

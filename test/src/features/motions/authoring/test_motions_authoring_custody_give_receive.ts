@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -187,6 +188,50 @@ export async function test_motions_authoring_custody_give_receive(): Promise<voi
     near(event(transfer, "release"), 1.1) &&
     near(event(taking, "taken"), 1.5),
   );
+
+  const heldByGiver: IAutoMovieMotionHumanPropReader = {
+    ...receiver.prop(handle.subject),
+    holderAt: (): IAutoMovieMotionHumanPropReader.IHolder =>
+      ({ subject: giver.subject, side: "right" }),
+  };
+  const recovered: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanCustody.seize(
+      { ...receiver, prop: (): IAutoMovieMotionHumanPropReader => heldByGiver },
+      {
+        phases: receiving,
+        prop: handle.subject,
+        from: giver.subject,
+        hand: "right",
+        time: "contact",
+      },
+    );
+  const prior: IAutoMovieMotionHumanPropReader = {
+    ...heldByGiver,
+    gripClosesAt: (subject: string, time: number): boolean =>
+      subject === receiver.subject &&
+      near(time, receiver.offset + recovered.holds[0]!.start * receiving.end),
+  };
+  const ceded: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.cede(
+    { ...giver, prop: (): IAutoMovieMotionHumanPropReader => prior },
+    { phases, prop: handle.subject, to: receiver.subject, time: "contact" },
+  );
+  TestValidator.predicate("a take and release meet without a custody overlap",
+    recovered.holds.length === 1 && ceded.holds.length === 0 &&
+    near(event(recovered, "taken"), receiving.time("contact")) &&
+    near(event(ceded, "released"), phases.time("contact")) &&
+    near(
+      recovered.holds[0]!.start * receiving.end,
+      ceded.contacts[0]!.end * phases.end,
+    ),
+  );
+  const mismatched = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanCustody.cede(
+      { ...giver, prop: (): IAutoMovieMotionHumanPropReader => prior },
+      { phases, prop: handle.subject, to: receiver.subject, time: "release" },
+    ),
+  );
+  TestValidator.predicate("a release refuses an unmatched placed take",
+    mismatched?.kind === "participant" && mismatched.axis === "to");
 
   const withdrawn: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.give(giver, {

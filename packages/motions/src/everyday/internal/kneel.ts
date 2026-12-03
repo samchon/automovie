@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
+import { prepareDryKneeSupport } from "../../compose/floor/prepareDryKneeSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { kneelContacts } from "./kneelContacts";
@@ -366,18 +366,16 @@ export namespace kneel {
         });
       const landedBalance: number | undefined =
         window.end > landing
-          ? stepWrite(
-              standing,
-              landing,
-              balance(stepWrite)(0, landing, 0, landing)(landing),
-            ).root.y
+          ? stepWrite(standing, landing, balance.landing(stepWrite, landing))
+              .root.y
           : undefined;
       const landed: kneelWrite.ILanding = {
         key: landedKey,
         balanced: landedBalance,
       };
-      const trajectory: ReturnType<ReturnType<typeof prepareKneelBalance>> =
-        balance(writeFor(landed, stepTrajectories));
+      const trajectory: ReturnType<
+        ReturnType<typeof prepareKneelBalance>["trajectory"]
+      > = balance.trajectory(writeFor(landed, stepTrajectories));
       const blend =
         (keyed: Trajectory, balanced: Trajectory): Trajectory =>
         (t: number): number => {

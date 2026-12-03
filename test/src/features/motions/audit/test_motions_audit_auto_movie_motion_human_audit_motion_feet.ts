@@ -1,8 +1,6 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditMotion,
-  type HumanAuditFloor,
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import type { HumanAuditFloor } from "../../../../../packages/motions/src/audit/internal/HumanAuditFloor";
 import { TestValidator } from "@nestia/e2e";
 
 /**

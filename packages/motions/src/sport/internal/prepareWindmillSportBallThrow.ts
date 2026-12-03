@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,14 +25,15 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrunk,
 } from "../../authoring";
 import { portableHumanPropSphere } from "../../authoring/internal/portableHumanPropSphere";
 import { AutoMovieMotionHumanRefusal } from "../../law";
 
 /** A staged windmill delivery of a rigid sports ball from ground support. */
-export interface IWindmillSportBallThrow {
+interface IWindmillSportBallThrow {
   /** The hand entering with sole custody of the ball. */
   side: AutoMovieHumanSide;
   /** The held sports ball. */
@@ -51,6 +53,7 @@ type Instant =
   | "drag"
   | "low"
   | "release"
+  | "through"
   | "follow"
   | "end";
 
@@ -62,7 +65,7 @@ type Instant =
  * Oliver and Plummer (2011, PMID 21678150) measured loading at stride-foot
  * contact. Oliver et al. (2021, PMC8358524) measure the pelvis and trunk at
  * foot contact and release. The clock and amplitudes below stage those
- * landmarks at the hand-trace command's pace.
+ * landmarks in a staged delivery.
  */
 export function prepareWindmillSportBallThrow(
   context: IAutoMovieMotionHumanActionContext<IWindmillSportBallThrow>,
@@ -120,7 +123,8 @@ export function prepareWindmillSportBallThrow(
       { name: "plant", length: 0.10, fixed: true },
       { name: "drag", length: 0.50, fixed: true },
       { name: "low", length: 0.50, fixed: true, event: false },
-      { name: "release", length: 0.58, fixed: true },
+      { name: "release", length: 0.13, fixed: true },
+      { name: "through", length: 0.45, fixed: true, event: false },
       { name: "follow", length: 0.58, fixed: true },
     ],
   });
@@ -160,33 +164,59 @@ export function prepareWindmillSportBallThrow(
     transform: AutoMovieEngineRigidTransform.prepareRelative(chestAtEntry)(shoulder),
   };
   const local: (world: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(shoulder);
-  const palm: IAutoMovieVector3 = local(entry({ type: "site", site: side === "left" ? "palmLeft" : "palmRight" }).position);
   const hip: IAutoMovieVector3 = local(entry({ type: "link", link: `${side}UpperLeg` }).position);
   const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
-  const landmarks: readonly Instant[] = ["start", "front", "apex", "plant", "low", "release", "follow", "end"];
-  const trace: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrace.along(
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(shoulder)(
+    entry({ type: "link", link: `${side}Hand` }),
+  );
+  // Release falls inside the forward reach from the low point, so the hand
+  // keeps moving at release. The two outward keys clear the trunk on the
+  // way down and on the return to the entered arm.
+  const landmarks: readonly (readonly [Instant, IAutoMovieVector3])[] = [
+    ["front", point(0.30, 0.05, 0.62)],
+    ["apex", point(0.35, 0.77, 0.02)],
+    ["plant", point(0.42, 0.20, -0.58)],
+    ["low", point(0.44, -0.62, -0.33)],
+    ["through", { ...point(0.25, 0, 0.20), y: hip.y - 0.035 * arm }],
+    ["follow", point(0.40, -0.44, 0.56)],
+  ];
+  const delivery: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
     AutoMovieMotionHumanAuthoring.over(based, [trunk]),
     {
       phases,
-      effector: { type: "hand", side, surface: "palm" },
-      frame: course,
+      side,
       start: "start",
-      end: "end",
-      ratios: landmarks.map((name: Instant): number => phases.time(name) / phases.end),
-      path: { type: "polyline", points: [
-        palm,
-        point(0.30, 0.05, 0.62),
-        point(0.35, 0.77, 0.02),
-        point(0.42, 0.20, -0.58),
-        point(0.35, -0.62, -0.33),
-        { ...point(0.30, 0, 0.16), y: hip.y - context.body.measure.hand * 0.45 },
-        point(0.28, -0.44, 0.56),
-        palm,
-      ] },
+      back: "end",
+      recourse: [],
+      stages: landmarks.map(
+        ([start, position]): IAutoMovieMotionHumanReach.IStage<Instant> => ({
+          type: "goal",
+          start,
+          touch: true,
+          goal: {
+            effector: { type: "hand", side, surface: "wrist" },
+            target: {
+              type: "offset",
+              of: course,
+              transform: { position, rotation: wrist.rotation },
+            },
+            align: "frame",
+          },
+        }),
+      ),
     },
   );
+  // The free arm opens with the turn so the advancing thigh clears its hand.
+  const balance: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(context, {
+    phases,
+    start: "start",
+    end: "end",
+    rise: phases.time("apex"),
+    fall: phases.end - phases.time("follow"),
+    angles: { [`${lead}UpperArm`]: [0, 12, 0] },
+  });
   const launch: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.launch(
-    AutoMovieMotionHumanAuthoring.over(based, [trunk, trace]),
+    AutoMovieMotionHumanAuthoring.over(based, [trunk, delivery]),
     {
       phases,
       prop: ball,
@@ -211,7 +241,7 @@ export function prepareWindmillSportBallThrow(
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
-    parts: [trunk, trace, launch, AutoMovieMotionHumanHand.shape(context, {
+    parts: [trunk, delivery, balance, launch, AutoMovieMotionHumanHand.shape(context, {
       phases, side, shape: "flat", start: "release",
     })],
     decisive: "release",

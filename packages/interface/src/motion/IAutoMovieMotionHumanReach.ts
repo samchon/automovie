@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetSegment } from "./IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionGoal } from "./IAutoMovieMotionGoal";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
@@ -206,6 +207,28 @@ export namespace IAutoMovieMotionHumanReach {
      * the trunk stays upright. `false` when absent.
      */
     shift?: boolean;
+  }
+
+  /** One seated ankle rests over a segment of the other thigh. */
+  export interface ILegAnkleCross<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The limb course. */
+    type: "ankleCross";
+    /** The act's clock. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The leg that leaves the ground. */
+    side: AutoMovieHumanSide;
+    /** A point on the performer's opposite upper leg, at which it bears. */
+    target: IAutoMovieMotionFrameTargetSegment;
+    /** Start lifting the foot, at the act's start when absent. */
+    start?: Instant;
+    /** The ankle rests on the thigh. */
+    contact: Instant;
+    /** The ankle leaves the thigh. It can leave as soon as it contacts. */
+    release: Instant;
+    /** The foot returns to its entry plant. */
+    back: Instant;
   }
 
   /**

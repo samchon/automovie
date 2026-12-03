@@ -13,7 +13,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -47,6 +49,8 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * 2. A repeated time displays the same wrist after a backward read.
  * 3. Zero speed, an overlong stroke, a missing site, an unheld prop and
  *    guidance by the traced prop's own frame refuse.
+ * 4. Three strain-guided wrist keys on the entry posture share one placed
+ *    trunk. They still fit separately and follow the same material path.
  */
 export async function test_motions_authoring_trace_tool(): Promise<void> {
   await pace();
@@ -102,6 +106,50 @@ async function pace(): Promise<void> {
     vclose(midway.position, replay.position) &&
       qclose(midway.rotation, replay.rotation),
   );
+
+  let trunkPlacements: number = 0;
+  let wristFits: number = 0;
+  const { body }: IAutoMovieMotionHumanActionContext = context;
+  const counted: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    body: {
+      ...body,
+      poseResolution: {
+        ...body.poseResolution,
+        resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
+          ++trunkPlacements;
+          return body.poseResolution.resolveMap(pose);
+        },
+      },
+    },
+    work(event): void {
+      if (
+        event.kind === "fit" &&
+        event.command === "AutoMovieMotionHumanTrace.tool" &&
+        event.operation === "fitHumanLimb"
+      )
+        ++wristFits;
+    },
+  };
+  const strain: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanTrace.tool(counted, {
+      ...request,
+      elbow: { type: "strain" },
+    });
+  TestValidator.equals("the strain keys share the placed trunk", trunkPlacements, 1);
+  TestValidator.equals("each wrist key is still fitted", wristFits, path.points.length);
+  const strainDisplay: ReturnType<typeof prepareTraceDisplay> =
+    prepareTraceDisplay(counted, phases, strain);
+  for (const [elapsed, x, z] of [...course].reverse()) {
+    const actual: IAutoMovieVector3 = toolPoint(strainDisplay(start + elapsed), wristToTool, TIP);
+    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, { x, y: 0, z });
+    TestValidator.predicate(
+      `the strain-guided material tip follows the path at ${elapsed} s`,
+      AutoMovieEngineVector3.distance(actual, expected) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+    );
+  }
+  TestValidator.equals("backward reads use the prepared strain keys", trunkPlacements, 1);
+  TestValidator.equals("backward reads add no wrist key fit", wristFits, path.points.length);
 
   const refuse = (speed: number): AutoMovieMotionHumanRefusal | null =>
     captureRefusal(AutoMovieMotionHumanRefusal, () =>

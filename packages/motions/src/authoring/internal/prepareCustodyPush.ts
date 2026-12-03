@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineFilmTolerance,
+  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   AutoMovieHumanoidBone,

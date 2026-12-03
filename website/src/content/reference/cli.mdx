@@ -57,7 +57,7 @@ automovie candidate <open|present|request|complete|rate> [options]
 
 ## build
 
-`build` runs in a production and bundles its page with the production's own Vite, as `vite build` would: Vite reads the production's `vite.config.ts`, `index.html`, `public` folder and output folder. Over that configuration it sets only what the published SDK needs, the same options the capture draw page builds with: target ES2022 and every CommonJS module wrapped (`build.commonjsOptions.strictRequires`). The production's `vite.config.ts` needs no AutoMovie setting. `build` takes no arguments.
+`build` bundles the production's page with its Vite configuration, entry, public files and output folder. Like the capture draw page, it targets ES2022 and wraps every CommonJS module (`build.commonjsOptions.strictRequires`). When Three is available from the production root, Vite uses that copy for both the SDK and the production. `build` takes no arguments.
 
 ## Production utilities
 

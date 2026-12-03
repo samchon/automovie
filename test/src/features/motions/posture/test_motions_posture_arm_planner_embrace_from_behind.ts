@@ -1,27 +1,19 @@
-import { TestValidator } from "@nestia/e2e";
-
-import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
+import { checkPairedArmPlannerSpeed } from "../../internal/armPlanner/checkPairedArmPlannerSpeed";
 
 /**
- * The arm planner on the problem an embrace from behind, whose sampling planner
- * exhausted its iterations, stored once (`armPlanner/embraceFromBehind.json`,
- * `armPlannerFixture`) and solved once.
+ * Reduce the behind-partner embrace's speed refusal to a paired grasp on
+ * translating sites with a rigid partner marker.
  *
  * Scenarios:
  *
- * 1. The solve admits a trajectory, raising no refusal.
- * 2. Every hold frame's hand lies within its site's disc, every instant every 5 ms
- *    within the joints' ranges, the model's reading of the played grid within
- *    its tolerance, and the played arms C2 across every knot.
+ * 1. An authored elbow overshoot fits both contacts but exceeds wrist pace.
+ * 2. The repaired pair keeps the original clock, both contact discs, its
+ *    speed bound, swept clearance, distal ranges at 5 ms and C2 joins.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the stored behind-partner embrace that previously exhausted its sampling search.
- * @evidence contracts/development/testing.md#behavioral-verification Solves that exact fixture through the arm planner and inspects its played hold frames, inter-frame ranges and knots.
- * @evidence contracts/development/testing.md#independent-expectations Authored contact discs and the stored obstruction fixtures require a feasible route; dense 5 ms range samples and derivative agreement check the returned path.
+ * @evidence contracts/development/common.md#meaningful-documentation Explains the moving paired contact and the fixed-clock speed repair.
+ * @evidence contracts/development/testing.md#behavioral-verification The typed two-arm solve repairs a refused laid route and reads its actual playback against the authored sites.
+ * @evidence contracts/development/testing.md#independent-expectations The authored elbow overshoot crosses the fixed pace while inside the disc. Authored site positions, limits and a quintic stencil constrain repaired playback.
  */
-export async function test_motions_posture_arm_planner_embrace_from_behind(): Promise<void> {
-  TestValidator.equals(
-    "planned within the planner's contracts",
-    await armPlannerFixture.planned("embraceFromBehind"),
-    [],
-  );
+export function test_motions_posture_arm_planner_embrace_from_behind(): void {
+  checkPairedArmPlannerSpeed("partner");
 }

@@ -70,6 +70,15 @@ export namespace IAutoMovieMotionHumanInteractionMesh {
     offset?: IAutoMovieVector3;
   }
 
+  /** One point held in the frame of the mesh. */
+  export interface IAnchor {
+    /** The point's index. */
+    index: number;
+
+    /** The target coordinates, in metres. */
+    point: IAutoMovieVector3;
+  }
+
   /** Adapt a key pose. The adaptation's input. */
   export interface IProps {
     /** The key pose's points, world metres. */
@@ -80,6 +89,9 @@ export namespace IAutoMovieMotionHumanInteractionMesh {
 
     /** The contacts to keep. */
     contacts: readonly IAutoMovieMotionHumanInteractionMesh.IContact[];
+
+    /** The points that stay at fixed positions in the reference frame. */
+    anchors?: readonly IAutoMovieMotionHumanInteractionMesh.IAnchor[];
 
     /**
      * The points to start from; the reference when absent or when this guess

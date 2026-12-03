@@ -147,10 +147,11 @@ export namespace HumanPerformanceSimulation {
   ): Promise<IReading> {
     const count: number = Math.round((window.end - window.start) * RATE);
     const duration: number = count / RATE;
+    const windowEnd: number = window.start + duration;
     if (
       window.start < 0 ||
       count < 1 ||
-      window.start + duration > performance.end + 1e-9 ||
+      windowEnd > performance.end + 1e-9 ||
       duration * RATE !== count
     )
       throw refusal(
@@ -188,6 +189,20 @@ export namespace HumanPerformanceSimulation {
     );
     for (const subject of window.released ?? [])
       if (!subjects.includes(subject)) throw missingSubject(subject);
+    if (mode.kind !== "kinematic" && state.groupContacts !== undefined)
+      for (const [segment, span] of state.groupContacts)
+        if (
+          window.start <= span.end &&
+          span.start <= windowEnd &&
+          subjects.includes(segment.context.subject)
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "window",
+            value: segment.context.subject,
+            reason: "simulation would replace a certified stationary group pose",
+            fix: "place the physical bake outside the group contact span",
+          });
     const clock: bindHumanSimulationGrips.IClock = {
       start: window.start,
       count,
@@ -227,7 +242,7 @@ export namespace HumanPerformanceSimulation {
           !falls(
             performance.segments(subject),
             window.start,
-            window.start + duration,
+            windowEnd,
           )
         )
           return count + 1;
@@ -250,7 +265,6 @@ export namespace HumanPerformanceSimulation {
 
     // Kinematic motion follows a window that ends before the film does, so
     // the solver hands every segment back over the last handoff interval.
-    const windowEnd: number = window.start + duration;
     const last: boolean = windowEnd >= performance.end - 1e-9;
     const end: number = last
       ? count + 1

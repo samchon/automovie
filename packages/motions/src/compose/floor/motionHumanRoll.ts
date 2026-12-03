@@ -15,7 +15,7 @@ import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareFloorEntryBothFeet } from "./floorEntry";
+import { floorEntry } from "./floorEntry";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -151,7 +151,7 @@ export function planHumanRoll<Instant extends string>(
   const turnRatio: (t: number) => number = phases.ratio(tucked, over);
   const riseRatio: (t: number) => number = phases.ratio(over, risen);
   const feet = context.entry.feet;
-  prepareFloorEntryBothFeet(
+  floorEntry.prepareBothFeet(
     "a roll crouches from both feet on the floor",
     "stand before the roll",
   )(feet.left.planted, feet.right.planted);

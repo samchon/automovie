@@ -69,28 +69,51 @@ import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPo
  * `AutoMovieMotionHumanBase.travel`, which plant their own feet.
  */
 export namespace AutoMovieMotionHumanFoot {
+  /** Measure the seconds for a positive whole `count` at `rate` beats per second. */
+  export function bounceDuration({
+    count,
+    rate,
+  }: { count: number; rate: number }): number {
+    const beats: number = AutoMovieMotionHumanRefusal.Bound.integer("count", count);
+    const duration: number = beats / rate;
+    if (!(rate > 0 && duration > 0 && Number.isFinite(duration)))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "rate",
+        value: rate,
+        reason: "the bounce rate must yield a finite positive duration",
+        fix: "give a positive number of beats per second",
+      });
+    return duration;
+  }
+
   /**
    * Bounce a seated foot's heel about its planted ball.
    *
-   * Over `start` to `end`, each complete beat raises the heel by `lift`
-   * metres along the support normal and lowers it again. Any time left over
-   * is spent at rest. The ball follows the support and the toes return to
-   * their entry flexion. The part declares the ball plant through the window.
+   * Give `rate` and `lift` to raise the heel by that many metres at each
+   * complete beat, holding rest through any remaining partial beat. Give
+   * `count` and `angle` to fill `start` to `end` with exactly that many beats
+   * at the specified peak rocker in degrees. A counted part marks its first
+   * `heelPeak` and final `heelDown`. Both forms keep the ball on the support
+   * through the window and return the toes to their entry flexion.
    *
    * @param context The occurrence's context.
-   * @param props The phases, foot, window, beats per second and heel rise.
+   * @param props The phases, foot, window and requested heel beats.
    * @returns The rocking leg, toe track and ball plant.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `base` without a seated
    *   entry and a planted foot, `parameter` on `to` for a reversed or empty
-   *   window, `parameter` on `rate` unless a positive beat fits, or `reach`
-   *   on `lift` outside the positive rise the leg and foot can realize.
+   *   window, `parameter` on `rate` unless a positive beat fits, `parameter`
+   *   on `count` unless it is a positive whole number, or `reach` on `lift`
+   *   or `angle` when the leg and foot cannot realize the requested rocker.
    */
   export function bounce<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFoot.IBounce<Instant>,
+    props:
+      | IAutoMovieMotionHumanFoot.IBounce<Instant>
+      | IAutoMovieMotionHumanFoot.IBounceByCount<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-    const { phases, side, rate, lift } = props;
+    const { phases, side } = props;
     const start: number = phases.time(props.start);
     const end: number = phases.time(props.end);
     forward(props.end, start, end);
@@ -103,13 +126,17 @@ export namespace AutoMovieMotionHumanFoot {
         reason: "heel bouncing needs a seated entry with the bouncing foot planted",
         fix: "sit and plant the bouncing foot before the bounce",
       });
-    const period: number = 1 / rate;
-    const beats: number = Math.floor((end - start) / period);
+    const counted = "count" in props;
+    const count: number | undefined = counted
+      ? AutoMovieMotionHumanRefusal.Bound.integer("count", props.count)
+      : undefined;
+    const period: number = counted ? (end - start) / props.count : 1 / props.rate;
+    const beats: number = count ?? Math.floor((end - start) / period);
     if (!(period > 0 && beats >= 1))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: "rate",
-        value: rate,
+        axis: counted ? "count" : "rate",
+        value: counted ? props.count : props.rate,
         reason: "the window must hold at least one complete positive beat",
         fix: "give the window more time or choose a positive rate that fits",
       });
@@ -148,9 +175,11 @@ export namespace AutoMovieMotionHumanFoot {
       (Math.atan2(heelHeight.sine, heelHeight.cosine) * 180) / Math.PI,
     ));
     const maximum: number = heelHeight.at(limit) - heelHeight.cosine;
-    if (!(lift > 0 && lift <= maximum))
-      throw footLiftRefusal(side, lift, maximum);
-    const peak: number = heelHeight.angle(heelHeight.cosine + lift);
+    if (counted
+      ? !(props.angle > 0 && props.angle <= limit)
+      : !(props.lift > 0 && props.lift <= maximum))
+      throw refuseRocker(true);
+    const peak: number = counted ? props.angle : heelHeight.angle(heelHeight.cosine + props.lift);
     const correction: ((angle: number, ankle: IAutoMovieVector3, rotation: IAutoMovieQuaternion) => number) | undefined =
       body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone === toes
         ? prepareBounceToe(body, side, toeFlexion, rotation, ankle)
@@ -184,7 +213,7 @@ export namespace AutoMovieMotionHumanFoot {
           angle === 0 ? toeFlexion : correction?.(angle, point, rotated) ?? toeFlexion;
         if (!(flexion <= (toeRange?.maximum ?? Infinity) &&
               flexion >= (toeRange?.minimum ?? -Infinity)))
-          throw footLiftRefusal(side, lift);
+          throw refuseRocker();
         return {
           goal: {
             type: index === 0 || index === segments ? "stop" : "pass",
@@ -209,9 +238,9 @@ export namespace AutoMovieMotionHumanFoot {
     const leg: IAutoMovieMotionHumanPreparedLimb = fitFootCommand(
       context, side, "bounce", 0, period,
       keys.map(({ goal }: IBounceKey): IHumanLimbKey => goal),
-      frame.input, lift,
+      frame.input, refuseRocker,
     );
-    admitBounceRocker(context, side, leg, rise, opening, ball, heel, lift);
+    admitBounceRocker(context, side, leg, rise, opening, ball, heel, refuseRocker);
     const toe: IAutoMovieMotionHumanPreparedJoint | undefined = correction === undefined
       ? undefined
       : prepareHumanJointTrack({
@@ -228,9 +257,11 @@ export namespace AutoMovieMotionHumanFoot {
     const times: number[] = [start];
     for (let beat: number = 0; beat < beats; ++beat)
       for (let key: number = 1; key < keys.length; ++key)
-        times.push(start + (key === keys.length - 1
-          ? (beat + 1) * period
-          : beat * period + keys[key]!.goal.time));
+        times.push(counted && beat === beats - 1 && key === keys.length - 1
+          ? end
+          : start + (key === keys.length - 1
+              ? (beat + 1) * period
+              : beat * period + keys[key]!.goal.time));
     const repeat = prepareFootBounceRepeat(times, beats);
     const window = { start, end };
     return prepareHumanPart({
@@ -246,7 +277,26 @@ export namespace AutoMovieMotionHumanFoot {
       ],
       inputs: frame.input === undefined ? [] : [frame.input],
       contacts: [footCommandContact(side, frame.support, "plant", "ball", start, end, phases.end)],
+      ...(counted ? { events: [
+        { name: "heelPeak", time: start + period / 2 },
+        { name: "heelDown", time: end },
+      ] } : {}),
     });
+
+    function refuseRocker(reportRange: boolean = false): AutoMovieMotionHumanRefusal {
+      if (!counted)
+        return footLiftRefusal(side, props.lift, reportRange ? maximum : undefined);
+      return new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "angle",
+        value: props.angle,
+        ...(reportRange
+          ? { feasible: { kind: "range", minimum: 0, maximum: limit, unit: "deg" } }
+          : {}),
+        reason: `the ${side} foot cannot rock ${props.angle.toFixed(3)} degrees on the planted ball`,
+        fix: "ask for a smaller positive rocker angle with the foot planted flat",
+      });
+    }
   }
 
   /**
@@ -904,7 +954,7 @@ function fitFootCommand(
   end: number,
   keys: IHumanLimbTrackKeys["keys"],
   input: IAutoMovieMotionHumanPreparedInput | undefined,
-  distance: number,
+  distance: number | (() => AutoMovieMotionHumanRefusal),
 ): IAutoMovieMotionHumanPreparedLimb {
   try {
     return prepareHumanLimbTrack({
@@ -920,7 +970,7 @@ function fitFootCommand(
   } catch (error: unknown) {
     if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
       throw error;
-    if (command === "bounce") throw footLiftRefusal(side, distance);
+    if (typeof distance === "function") throw distance();
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "along",
@@ -1018,7 +1068,7 @@ function admitBounceRocker(
   frame: IAutoMovieRigidTransform | undefined,
   ball: IAutoMovieVector3,
   heel: IAutoMovieVector3,
-  lift: number,
+  refuse: () => AutoMovieMotionHumanRefusal,
 ): void {
   const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
     context.body, frame === undefined ? track : { ...track, source: 0 },
@@ -1044,7 +1094,7 @@ function admitBounceRocker(
       AutoMovieEngineVector3.distance(shown(ball), asked(ball)) > AutoMovieEngineFilmTolerance.RIGID ||
       AutoMovieEngineVector3.distance(shown(heel), asked(heel)) > AutoMovieEngineFilmTolerance.RIGID
     )
-      throw footLiftRefusal(side, lift);
+      throw refuse();
   }
 }
 

@@ -233,7 +233,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
     readonly type: "rotation";
     readonly times: readonly number[];
     readonly segments: readonly ISegment[];
-    /** Read a stationary peak or a representable numeric stop-arc peak. */
+    /** Read a stationary, stop-arc or certified two-key pass peak. */
     peak(segment: number): number | undefined;
   }
 
@@ -303,8 +303,9 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * Prepare the signed stop arcs and the spherical cubic at pass segments.
    *
    * Pass segments with four identical signed controls are stationary.
-   * Other pass segments expose value only. A stop segment keeps its zero
-   * one-sided endpoint rate when its interior rate is out of range.
+   * A certified two-key pass exposes its rate, peak and speed bound.
+   * Other moving pass segments expose value only. A stop segment keeps
+   * its zero one-sided endpoint rate when its interior rate is out of range.
    */
   export function prepareRotation(
     keys: readonly IRotationKey[],

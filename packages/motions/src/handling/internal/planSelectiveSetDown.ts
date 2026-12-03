@@ -48,7 +48,11 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
 import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
 import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripPhalanges } from "../../compose/internal/humanGripPhalanges";
 import { prepareHumanGripClearance } from "../../compose/internal/prepareHumanGripClearance";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
 import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
@@ -95,6 +99,7 @@ export function planSelectiveSetDown(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const hand: typeof stage.hand = stage.hand;
+  const otherHand: typeof hand = hand === "left" ? "right" : "left";
   if (context.subject !== stage.performer || entry.holds[hand] !== undefined)
     throw refusal(
       "hand",
@@ -129,13 +134,23 @@ export function planSelectiveSetDown(
   // see no narrowing, and the pinch screen lands items before the landing's
   // own section is reached.
   const tabletop: IHumanMaterialContactFace = face;
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    tabletop.frame.rotation,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
+  );
+  const level: number = AutoMovieEngineVector3.dot(
+    tabletop.frame.position,
+    normal,
+  );
   const keeperGap: ReturnType<typeof preparePlaneGap> = preparePlaneGap(
     keeper.shape,
-    tabletop,
+    normal,
+    level,
   );
   const chosenGap: ReturnType<typeof preparePlaneGap> = preparePlaneGap(
     chosen.shape,
-    tabletop,
+    normal,
+    level,
   );
   if (
     !supported(chosen.shape, chosen.frame, face, chosenGap) ||
@@ -179,9 +194,12 @@ export function planSelectiveSetDown(
   const storing: prepareSelectiveSetDownGrip.IGrip = swapped;
 
   const wristName: "leftHand" | "rightHand" = `${hand}Hand`;
-  const wristBone: IAutoMovieResolvedBone = preparePoseBones(body, [
+  const wristAt: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
     wristName,
-  ])(entry.pose)[AutoMovieEngineBoneIndex[wristName]]!;
+  ]);
+  const wristBone: IAutoMovieResolvedBone = wristAt(entry.pose)[
+    AutoMovieEngineBoneIndex[wristName]
+  ]!;
   const home: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.bone(wristBone);
   const lift: number =
@@ -195,10 +213,6 @@ export function planSelectiveSetDown(
         keeper.shape.halfExtents.z,
       ) +
     prepareSelectiveSetDownGrip.CONTACT;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    face.frame.rotation,
-    HUMAN_MATERIAL_CONTACT_NORMAL,
-  );
   function raised(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
     return {
       position: AutoMovieEngineVector3.addScaled(frame.position, normal, lift),
@@ -293,7 +307,7 @@ export function planSelectiveSetDown(
   // (`clearExternal`), its solids as it stands, so the arm's fit at each
   // instant and its planned trajectory both keep the hand and arm off it, the
   // fingers alone touching it to the pads' yield.
-  const tableExternals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
+  const tableSolids: readonly IAutoMovieMotionHumanColliders.IExternal[] =
     tableShapes.map(
       (
         shape: IAutoMoviePhysicalShape,
@@ -303,9 +317,13 @@ export function planSelectiveSetDown(
         pose: tableFrame,
         shapes: [shape],
         rigid: true,
-        pressed: { bones: [...touching], depth: HUMAN_GRIP_PAD },
       }),
     );
+  const tableExternals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
+    tableSolids.map((solid) => ({
+      ...solid,
+      pressed: { bones: [...touching], depth: HUMAN_GRIP_PAD },
+    }));
   // The hand holds its items rigidly, so every goal binds the hand's whole
   // frame, not its point alone: the working pinch's centre is the contact it
   // turns about, and that centre and each held item's are hard limits within
@@ -371,15 +389,17 @@ export function planSelectiveSetDown(
 
   // A box's faces are interchangeable under the turns that map it onto
   // itself, so each grip may take its item under any of them whose grip axis
-  // (the box's own x, across the pinch or out of the palm) lies along the
+  // (across the pinch or out of the palm) lies along the
   // table, not on the face the item rests on, nearest the wrist's turn before
   // it first: the discrete values the planner chooses among
   // (`IAutoMovieHumanLimbGoalAxisValues`).
+  const retainedTurns: readonly IBoxTurn[] = turnsOnto(keeper.shape);
+  const selectedTurns: readonly IBoxTurn[] = turnsOnto(chosen.shape);
   function ways(
     item: ILoose,
+    turns: readonly IBoxTurn[],
     offset: IAutoMovieRigidTransform,
     from: IAutoMovieQuaternion,
-    admits: (candidate: IWay) => boolean,
   ): IWay[] {
     const box: IAutoMovieQuaternion =
       AutoMovieEngineRigidTransform.prepareCompose(item.frame)(
@@ -397,32 +417,26 @@ export function planSelectiveSetDown(
     );
     const onto: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
       AutoMovieEngineRigidTransform.prepareCompose(offset);
-    return turnsOnto(item.shape)
-      .map((turn: IAutoMovieRigidTransform): IWay => {
-        const turned: IAutoMovieRigidTransform = onto(turn);
+    return turns
+      .filter(
+        ({ axis }): boolean =>
+          Math.abs(
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineQuaternion.rotateVector(box, axis.unit),
+              normal,
+            ),
+          ) < upright,
+      )
+      .map(({ frame, axis }): IWay => {
+        const turned: IAutoMovieRigidTransform = onto(frame);
         return {
           offset: turned,
+          axis,
           wrist: AutoMovieEngineRigidTransform.prepareParent(turned)(
             item.frame,
           ),
         };
       })
-      .filter(
-        (candidate: IWay): boolean =>
-          Math.abs(
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineRigidTransform.prepareCompose(
-                  AutoMovieEngineRigidTransform.prepareCompose(
-                    candidate.wrist,
-                  )(offset),
-                )(item.shape.transform).rotation,
-                AXES[0]!.unit,
-              ),
-              normal,
-            ),
-          ) < upright && admits(candidate),
-      )
       .sort(
         (a: IWay, b: IWay): number =>
           AutoMovieEngineQuaternion.angle(from, a.wrist.rotation) -
@@ -436,9 +450,9 @@ export function planSelectiveSetDown(
   // item under any of its box's turns (`ways`).
   const retainedTurned: IWay[] = ways(
     keeper,
+    retainedTurns,
     storing.selected,
     home.rotation,
-    (): boolean => true,
   );
   if (retainedTurned.length === 0)
     throw refusal(
@@ -457,9 +471,7 @@ export function planSelectiveSetDown(
   // whole trajectory.
   function prepareSpun(
     shape: prepareSelectiveSetDownGrip.IBox,
-  ): (degrees: number) => IAutoMovieRigidTransform {
-    const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(AXES[0]!.unit);
+  ): (axis: IAxisEntry, degrees: number) => IAutoMovieRigidTransform {
     const back: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareRelative(shape.transform)({
         position: { x: 0, y: 0, z: 0 },
@@ -468,18 +480,16 @@ export function planSelectiveSetDown(
     const turnShape: ReturnType<
       typeof AutoMovieEngineRigidTransform.prepareCompose
     > = AutoMovieEngineRigidTransform.prepareCompose(shape.transform);
-    return (degrees: number): IAutoMovieRigidTransform =>
+    return (axis: IAxisEntry, degrees: number): IAutoMovieRigidTransform =>
       AutoMovieEngineRigidTransform.prepareCompose(
         turnShape({
           position: { x: 0, y: 0, z: 0 },
-          rotation: about(degrees),
+          rotation: axis.turn(degrees),
         }),
       )(back);
   }
-  const retainedSpun: (degrees: number) => IAutoMovieRigidTransform =
-    prepareSpun(keeper.shape);
-  const chosenSpun: (degrees: number) => IAutoMovieRigidTransform =
-    prepareSpun(chosen.shape);
+  const retainedSpun = prepareSpun(keeper.shape);
+  const chosenSpun = prepareSpun(chosen.shape);
   function spinOf(
     item: ILoose,
     offset: IAutoMovieRigidTransform,
@@ -548,15 +558,13 @@ export function planSelectiveSetDown(
     list: readonly IWay[],
     item: ILoose,
     range: IAutoMovieHumanLimbGoalAxisRange,
+    spin: ReturnType<typeof prepareSpun>,
     digits: IAutoMovieMotionHumanPosture["joints"],
     admits: (way: IWay) => boolean,
     miss: (way: IWay) => number,
     axis: string,
     what: string,
   ): IWay[] {
-    const spinOf: (degrees: number) => IAutoMovieRigidTransform = prepareSpun(
-      item.shape,
-    );
     const steps: number = Math.ceil(180 / range.resolution);
     // The spins nearest the turn's own first, both ways at each distance.
     const spins: number[] = [0];
@@ -576,10 +584,11 @@ export function planSelectiveSetDown(
           continue;
         const offset: IAutoMovieRigidTransform =
           AutoMovieEngineRigidTransform.prepareCompose(way.offset)(
-            spinOf(degrees),
+            spin(way.axis, degrees),
           );
         const candidate: IWay = {
           offset,
+          axis: way.axis,
           wrist: AutoMovieEngineRigidTransform.prepareParent(offset)(
             item.frame,
           ),
@@ -709,6 +718,7 @@ export function planSelectiveSetDown(
     retainedTurned,
     keeper,
     retainedTurn,
+    retainedSpun,
     retainedDigits,
     (): boolean => true,
     (way: IWay): number => {
@@ -740,9 +750,9 @@ export function planSelectiveSetDown(
   const landing: ReturnType<typeof prepareLanding> = prepareLanding();
   const selectedTurned: IWay[] = ways(
     chosen,
+    selectedTurns,
     grip.selected,
     retainedWays[0]!.wrist.rotation,
-    (): boolean => true,
   );
   if (selectedTurned.length === 0)
     throw refusal(
@@ -753,6 +763,7 @@ export function planSelectiveSetDown(
     selectedTurned,
     chosen,
     turn,
+    chosenSpun,
     bothDigits,
     (way: IWay): boolean =>
       keeperGap(
@@ -760,7 +771,7 @@ export function planSelectiveSetDown(
       ) > prepareSelectiveSetDownGrip.CONTACT &&
       keeperGap(
         AutoMovieEngineRigidTransform.prepareCompose(
-          landing(way.offset, way.wrist, 0, grip.retained),
+          landing(way.offset, way.axis, way.wrist, 0, grip.retained),
         )(grip.retained),
       ) > prepareSelectiveSetDownGrip.CONTACT,
     (way: IWay): number => {
@@ -795,18 +806,20 @@ export function planSelectiveSetDown(
 
   // Each pinch at a choice: its turn and spin.
   function retainedAt(choice: IChoice): IAutoMovieRigidTransform {
+    const way: IWay = retainedWays[choice.retained]!;
     return AutoMovieEngineRigidTransform.prepareCompose(
-      retainedWays[choice.retained]!.offset,
-    )(retainedSpun(choice.retainedSpin));
+      way.offset,
+    )(retainedSpun(way.axis, choice.retainedSpin));
   }
   function pinchAt(choice: IChoice): IAutoMovieRigidTransform {
+    const way: IWay = pinches[choice.pinch]!;
     return AutoMovieEngineRigidTransform.prepareCompose(
-      pinches[choice.pinch]!.offset,
-    )(chosenSpun(choice.spin));
+      way.offset,
+    )(chosenSpun(way.axis, choice.spin));
   }
 
   // The wrist that lands the selected item: of its faces as the pinch holds
-  // it, those the pads leave free (not its pinched x faces), each swung by the
+  // it, those the pads leave free, each swung by the
   // least turn flat onto the table (`AutoMovieEngineMath.rotationBetween`),
   // the least of those turns first; the first whose landing keeps the
   // retained item (`kept`, its frame in the hand) clear of the table, else
@@ -814,15 +827,13 @@ export function planSelectiveSetDown(
   // height, and centred on the mark.
   function prepareLanding(): (
     offset: IAutoMovieRigidTransform,
+    pinched: IAxisEntry,
     holding: IAutoMovieRigidTransform,
     degrees: number,
     kept?: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform {
-    // The faces the pads leave free, the mark's place on the table and the turn
-    // about the face's normal are the same for every landing.
-    const free: readonly IAxisEntry[] = AXES.filter(
-      (candidate: IAxisEntry): boolean => candidate.extent !== "x",
-    );
+    // The mark's place on the table and the turn about the face's normal are
+    // the same for every landing.
     const markAt: IAutoMovieVector3 =
       prepareHumanMaterialContactWorld(tabletop)(mark);
     const aboutNormal: ReturnType<
@@ -832,6 +843,7 @@ export function planSelectiveSetDown(
       AutoMovieEngineRigidTransform.prepareParent(chosen.shape.transform);
     return (
       offset: IAutoMovieRigidTransform,
+      pinched: IAxisEntry,
       holding: IAutoMovieRigidTransform,
       degrees: number,
       kept?: IAutoMovieRigidTransform,
@@ -840,7 +852,8 @@ export function planSelectiveSetDown(
         AutoMovieEngineRigidTransform.prepareCompose(
           AutoMovieEngineRigidTransform.prepareCompose(holding)(offset),
         )(chosen.shape.transform);
-      const faces: { axis: IAutoMovieVector3; extent: number }[] = free
+      const faces: { axis: IAutoMovieVector3; extent: number }[] = AXES
+        .filter(({ extent }): boolean => extent !== pinched.extent)
         .map((candidate: IAxisEntry) => ({
           axis: AutoMovieEngineQuaternion.rotateVector(
             box.rotation,
@@ -892,16 +905,25 @@ export function planSelectiveSetDown(
   // planner's combined choice, or the preferred values before it has chosen.
   function keysAt(choice: IChoice): IKeys {
     const offset: IAutoMovieRigidTransform = pinchAt(choice);
+    const selectedAxis: IAxisEntry = pinches[choice.pinch]!.axis;
     const second: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareParent(offset)(chosen.frame);
     const retainedOffset: IAutoMovieRigidTransform = retainedAt(choice);
     return {
       retainedOffset,
+      retainedAxis: retainedWays[choice.retained]!.axis,
+      selectedAxis,
       first: AutoMovieEngineRigidTransform.prepareParent(retainedOffset)(
         keeper.frame,
       ),
       second,
-      destination: landing(offset, second, choice.heading, grip.retained),
+      destination: landing(
+        offset,
+        selectedAxis,
+        second,
+        choice.heading,
+        grip.retained,
+      ),
     };
   }
   const preferredChoice: IChoice = {
@@ -1093,15 +1115,61 @@ export function planSelectiveSetDown(
       },
       peak,
     );
+  // Finish turning above the material plane before bringing the open pads
+  // in over the lip. The posed phalanges set that approach key's height.
+  const approachShare: number = HumanPrehension.APPROACH.start;
+  const retainedApproach: number = reaching * approachShare;
+  const restWrist: IAutoMovieResolvedBone = wristAt({
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: [],
+  })[AutoMovieEngineBoneIndex[wristName]]!;
+  const relativeToWrist: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
+    AutoMovieEngineRigidTransform.prepareRelative(
+      AutoMovieEngineRigidTransform.bone(restWrist),
+    );
+  const approachFingers = prepareHumanGripPhalanges(body, touching)(
+    pinchingRetained(approachShare),
+  ).map(({ shape, frame }) => ({
+    gap: preparePlaneGap(shape, normal, level),
+    frame: relativeToWrist(frame),
+  }));
+  const prepareRetainedReach: ILeg["wrist"] = prepareLegTransport(
+    (): IAutoMovieRigidTransform => home,
+    atFirst,
+    HumanPrehension.aperture(retainedWidth),
+    reaching,
+  );
   const retainedReach: ILeg = leg(
     0,
     reaching,
-    prepareLegTransport(
-      (): IAutoMovieRigidTransform => home,
-      atFirst,
-      HumanPrehension.aperture(retainedWidth),
-      reaching,
-    ),
+    (keys: IKeys): ReturnType<ILeg["wrist"]> => {
+      const wrist: ReturnType<ILeg["wrist"]> = prepareRetainedReach(keys);
+      const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+        AutoMovieEngineRigidTransform.prepareCompose(wrist(retainedApproach));
+      const gap: number = Math.min(
+        ...approachFingers.map((finger): number =>
+          finger.gap(place(finger.frame)),
+        ),
+      );
+      const height: number = Math.max(0, HUMAN_GRIP_PAD - gap);
+      if (height === 0) return wrist;
+      return (t: number): IAutoMovieRigidTransform => {
+        const raw: IAutoMovieRigidTransform = wrist(t);
+        const progress: number =
+          t < retainedApproach
+            ? t / retainedApproach
+            : (reaching - t) / (reaching - retainedApproach);
+        return {
+          position: AutoMovieEngineVector3.addScaled(
+            raw.position,
+            normal,
+            height * share(progress),
+          ),
+          rotation: raw.rotation,
+        };
+      };
+    },
     (t: number): IAutoMovieMotionHumanPosture["joints"] =>
       pinchingRetained(t / reaching),
   );
@@ -1132,29 +1200,23 @@ export function planSelectiveSetDown(
   const inPocket: ReturnType<
     typeof AutoMovieEngineRigidTransform.prepareCompose
   > = AutoMovieEngineRigidTransform.prepareCompose(grip.retained);
-  const pockets: IAutoMovieRigidTransform[] = turnsOnto(keeper.shape).map(
-    (turned: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
-      inPocket(turned),
+  const pockets: IBoxTurn[] = retainedTurns.map(
+    ({ frame, axis }): IBoxTurn => ({ frame: inPocket(frame), axis }),
   );
-  function pocketFor(
-    pinched: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform {
+  function pocketFor(pinched: IAutoMovieRigidTransform): IBoxTurn {
     return pockets.reduce(
-        (
-          a: IAutoMovieRigidTransform,
-          b: IAutoMovieRigidTransform,
-        ): IAutoMovieRigidTransform =>
-          AutoMovieEngineQuaternion.angle(b.rotation, pinched.rotation) <
-          AutoMovieEngineQuaternion.angle(a.rotation, pinched.rotation)
-            ? b
-            : a,
-      );
+      (a: IBoxTurn, b: IBoxTurn): IBoxTurn =>
+        AutoMovieEngineQuaternion.angle(b.frame.rotation, pinched.rotation) <
+        AutoMovieEngineQuaternion.angle(a.frame.rotation, pinched.rotation)
+          ? b
+          : a,
+    );
   }
-  const preferredPocket: IAutoMovieRigidTransform = pocketFor(preferred.retainedOffset);
+  const preferredPocket: IBoxTurn = pocketFor(preferred.retainedOffset);
   const translating: number = timingOf(
     AutoMovieEngineVector3.distance(
       preferred.retainedOffset.position,
-      preferredPocket.position,
+      preferredPocket.frame.position,
     ),
   );
   const storedLeg: ILeg = leg(
@@ -1415,19 +1477,63 @@ export function planSelectiveSetDown(
       landStep * towardLanding(t)
     );
   }
+  function readBody(t: number): IAutoMovieMotionHumanPosture {
+    // The trunk's turn toward the first grip comes in over the reach to it.
+    const turning: number = share(Math.min(1, Math.max(0, t / retainedClosed)));
+    return lowered(turning, inclined(t));
+  }
+
+  // The working arm's trunk turn also moves a passively carried arm. Keep an
+  // occupied opposite wrist at its displayed entry frame, so its existing grip
+  // stays clear of the table while the trunk reaches for the two loose items.
+  const otherSubject: string | undefined = entry.holds[otherHand];
+  const carried = otherSubject === undefined
+    ? undefined
+    : motionHumanHeld(context, otherHand, otherSubject);
+  const carryGrip = carried === undefined ? undefined : humanHeldGrip(carried);
+  const carryHold = carried === undefined ? undefined : humanHeldHold(context, carried);
+  const bodyWithCarry: IAutoMovieMotionHumanActionPlan.Read = carried === undefined
+    ? readBody
+    : prepareOtherCarry();
+  function prepareOtherCarry(): IAutoMovieMotionHumanActionPlan.Read {
+    const otherLimb: AutoMovieHumanLimb = otherHand === "left" ? "leftArm" : "rightArm";
+    const wrist = `${otherHand}Hand` as const;
+    const elbow = `${otherHand}LowerArm` as const;
+    const bones = preparePoseBones(body, [wrist, elbow])(entry.pose);
+    const held: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[wrist]]!;
+    const target: IAutoMovieHumanLimbGoal = {
+      point: held.worldPosition,
+      rotation: held.worldRotation,
+      bend: bones[AutoMovieEngineBoneIndex[elbow]]!.worldPosition,
+      reference: prepareHumanLimbReference(otherLimb)(entry.pose),
+      clearExternal: tableSolids,
+    };
+    const carry: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
+      context,
+      plan: {
+        end: duration,
+        events: [],
+        contacts: [],
+        posture(t): IAutoMovieMotionHumanPosture {
+          const shown: IAutoMovieMotionHumanPosture = readBody(t);
+          return { ...shown, limbs: { ...shown.limbs, [otherLimb]: target } };
+        },
+      },
+      side: otherHand,
+      span: { start: 0, ready: 0, relax: duration, end: duration },
+      after: "angles",
+    });
+    return (carry.prepare?.() ?? carry).posture;
+  }
+
   function preparePosture(
     aimed?: (t: number) => IAutoMovieHumanLimbGoal,
   ): IAutoMovieMotionHumanActionPlan.Read {
     return (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.min(duration, Math.max(0, t));
       const current: ILeg = legs[legIndex(clamped)]!;
-      // The trunk's turn toward the first grip comes in over the reach to it,
-      // as the grips' inclination does, and is kept.
-      const turning: number = share(
-        Math.min(1, Math.max(0, clamped / retainedClosed)),
-      );
       const shown: IAutoMovieMotionHumanPosture = fingered(
-        lowered(turning, inclined(clamped)),
+        bodyWithCarry(clamped),
         current.joints(clamped - current.start),
       );
       if (aimed === undefined) return shown;
@@ -1459,6 +1565,7 @@ export function planSelectiveSetDown(
         start: retainedClosed / duration,
         fingers: storedDigits,
       },
+      ...(carryHold === undefined ? [] : [carryHold]),
     ],
     // The hand places the prop against its real surface before releasing it.
     // An unseated mount retains that displayed offset throughout the handoff.
@@ -1490,10 +1597,13 @@ export function planSelectiveSetDown(
   const preparePlan = (
     posture: IAutoMovieMotionHumanActionPlan.Read,
     moved: ReturnType<typeof prepareMoved>,
+    keys: IKeys,
+    pocketAxis: IAxisEntry,
   ): IAutoMovieMotionHumanActionPlan => ({
     ...metadata,
     contacts: [
       ...supports,
+      ...(carryGrip === undefined ? [] : [carryGrip]),
       selectedContact,
       {
         ...retainedContact,
@@ -1619,21 +1729,47 @@ export function planSelectiveSetDown(
               !actual.clear(shape, tableFrame, pressing),
           ) ||
           itemDistance(primary, secondary) <= prepareSelectiveSetDownGrip.CONTACT
-        )
+        ) {
+          const conflicts: string[] = [];
+          function describe(
+            subject: string,
+            shape: IAutoMoviePhysicalShape,
+            frame: IAutoMovieRigidTransform,
+          ): void {
+            const failure: string | undefined = actual.clearanceFailure(
+              shape,
+              frame,
+              pressing,
+            );
+            if (failure !== undefined) conflicts.push(`${subject}: ${failure}`);
+          }
+          describe(chosen.id, chosen.shape, primary);
+          describe(keeper.id, keeper.shape, secondary);
+          for (const shape of tableShapes)
+            describe(stage.table.prop, shape, tableFrame);
+          const separation: number = itemDistance(primary, secondary);
+          if (separation <= prepareSelectiveSetDownGrip.CONTACT)
+            conflicts.push(
+              `the items are ${(1000 * separation).toFixed(3)} mm apart, requiring more than ${(1000 * prepareSelectiveSetDownGrip.CONTACT).toFixed(3)} mm`,
+            );
           throw refusal(
             "clearance",
-            "keep the displayed hand and both objects clear of unowned material",
+            `keep the displayed hand and both objects clear of unowned material at ${t.toFixed(6)} s (film ${(start + t).toFixed(6)} s): ${conflicts.join(", ")}`,
           );
+        }
         if (
           t >= retainedClosed &&
           t <= retainedLifted &&
-          !actual.selected(keeper.shape, secondary)
+          !actual.selected(keeper.shape, secondary, keys.retainedAxis.unit)
         )
           throw refusal(
             "retained.grip",
-            "keep opposed displayed thumb and index contacts on the retained item until it is lifted",
+            `the retained pinch at ${t.toFixed(3)} s must keep both pads on opposed faces through the lift: ${actual.pinchGaps(keeper.shape, secondary, keys.retainedAxis.unit)}`,
           );
-        if (t >= stored && !actual.retained(keeper.shape, secondary))
+        if (
+          t >= stored &&
+          !actual.retained(keeper.shape, secondary, pocketAxis.unit)
+        )
           throw refusal(
             "retained.grip",
             "keep the displayed palm and ring finger on the stored item",
@@ -1641,7 +1777,7 @@ export function planSelectiveSetDown(
         if (
           t >= selectedClosed &&
           t <= settled &&
-          !actual.selected(chosen.shape, primary)
+          !actual.selected(chosen.shape, primary, keys.selectedAxis.unit)
         )
           throw refusal(
             "selected.grip",
@@ -1662,11 +1798,13 @@ export function planSelectiveSetDown(
   });
   const plan: IAutoMovieMotionHumanActionPlan = preparePlan(
     preparePosture(prepareAimedAt(preferredChoice, preferred)),
-    prepareMoved(preferred.retainedOffset, preferredPocket),
+    prepareMoved(preferred.retainedOffset, preferredPocket.frame),
+    preferred,
+    preferredPocket.axis,
   );
   // Each transport is the arm planner's own admitted trajectory, as a pick up's
-  // reach is (`trajectoryArmGoal`): the reach from the arm as entered onto the
-  // retained pinch, the loaded transport from over it onto the selected
+  // reach is (`trajectoryArmGoal`): the reach from the arm as entered to the
+  // retained approach key, the loaded transport from over it onto the selected
   // pinch, and the one from over that pinch onto the landing, each leaving
   // from the arm the one before left, so the hand's turn between two keys is
   // planned within the arm's range; each grip's load and lift, the
@@ -1675,6 +1813,12 @@ export function planSelectiveSetDown(
   return trajectoryArmGoal({
     context,
     plan,
+    // The next transport leaves from the raised wrist of the preceding one.
+    // Its changed grip or landing enters the plan only after that shared seam.
+    firstSpanForFamily: (family): number => {
+      if (family.key === landingKey) return 2;
+      return family.key === pinchKey ? 1 : 0;
+    },
     prepareSelection: (families, values): IAutoMovieMotionHumanActionPlan => {
       const selected: IChoice = { ...preferredChoice };
       for (const [index, family] of families.entries()) {
@@ -1688,15 +1832,20 @@ export function planSelectiveSetDown(
         } else if (family.key === landingKey) selected.heading = angles[0]!;
       }
       const keys: IKeys = keysAt(selected);
+      const pocket: IBoxTurn = pocketFor(keys.retainedOffset);
       return preparePlan(
         preparePosture(prepareAimedAt(selected, keys)),
-        prepareMoved(keys.retainedOffset, pocketFor(keys.retainedOffset)),
+        prepareMoved(keys.retainedOffset, pocket.frame),
+        keys,
+        pocket.axis,
       );
     },
     side: hand,
     span: {
       start: 0,
-      ready: retainedClosed,
+      // Track the raised approach through closure. The grip still begins at
+      // retainedClosed, when the fingers finish closing.
+      ready: retainedApproach,
       relax: stored,
       end: stored,
     },
@@ -1741,10 +1890,17 @@ interface ILeg {
 /* The wrist joint in its own frame, the hand's limit point there. */
 const WRIST: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/* One way to take an item: its offset in the wrist, and the wrist it asks. */
+/* One way to take an item: its offset, true grip axis and the wrist it asks. */
 interface IWay {
   offset: IAutoMovieRigidTransform;
+  axis: IAxisEntry;
   wrist: IAutoMovieRigidTransform;
+}
+
+/* A box frame and the material face axis that maps to the fitted grip's X. */
+interface IBoxTurn {
+  frame: IAutoMovieRigidTransform;
+  axis: IAxisEntry;
 }
 
 /*
@@ -1752,9 +1908,7 @@ interface IWay {
  * in the item's frame: of the 24 turns of a cube, those that take each axis
  * to one of equal half extent. Identity comes first.
  */
-function turnsOnto(
-  shape: prepareSelectiveSetDownGrip.IBox,
-): IAutoMovieRigidTransform[] {
+function turnsOnto(shape: prepareSelectiveSetDownGrip.IBox): IBoxTurn[] {
   const extents: readonly number[] = [
     shape.halfExtents.x,
     shape.halfExtents.y,
@@ -1769,7 +1923,7 @@ function turnsOnto(
     AutoMovieEngineRigidTransform.prepareCompose(shape.transform);
   const aboutUp: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const out: IAutoMovieRigidTransform[] = [];
+  const out: IBoxTurn[] = [];
   for (const pitch of CUBE_PITCHES)
     for (const yaw of [0, 90, 180, 270]) {
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -1788,15 +1942,30 @@ function turnsOnto(
           (value: number, axis: number): boolean =>
             Math.abs(value - extents[axis]!) <= EXTENT,
         )
-      )
-        out.push(
-          AutoMovieEngineRigidTransform.prepareCompose(
+      ) {
+        // The box's symmetry moves the fitted grip face to a different
+        // material face. Bind its axis before spinning or checking the grip.
+        const direction: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(turn),
+            AXES[0]!.unit,
+          );
+        // All turns are exact quarter-turn permutations. The matching axis
+        // has a dot product of one; the others are perpendicular or opposite.
+        const axis: IAxisEntry = AXES.find(
+          (face): boolean =>
+            AutoMovieEngineVector3.dot(face.unit, direction) > 0.5,
+        )!;
+        out.push({
+          axis,
+          frame: AutoMovieEngineRigidTransform.prepareCompose(
             onShape({
               position: { x: 0, y: 0, z: 0 },
               rotation: turn,
             }),
           )(back),
-        );
+        });
+      }
     }
   return out;
 }
@@ -1857,14 +2026,10 @@ function articulated(prop: IAutoMovieMotionHumanProp): boolean {
 }
 
 function preparePlaneGap(
-  shape: prepareSelectiveSetDownGrip.IBox,
-  face: IHumanMaterialContactFace,
+  shape: IAutoMoviePhysicalShape,
+  normal: IAutoMovieVector3,
+  level: number,
 ): (frame: IAutoMovieRigidTransform) => number {
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    face.frame.rotation,
-    HUMAN_MATERIAL_CONTACT_NORMAL,
-  );
-  const level: number = AutoMovieEngineVector3.dot(face.frame.position, normal);
   const span: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan> =
     AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape);
   return (frame: IAutoMovieRigidTransform): number =>
@@ -1910,19 +2075,23 @@ function supported(
  * The six directions of a box's faces in its own frame, each with the half
  * extent it lies at.
  */
-const AXES: readonly IAxisEntry[] = [
+const AXES: readonly IAxisEntry[] = ([
   { unit: { x: 1, y: 0, z: 0 }, extent: "x" },
   { unit: { x: -1, y: 0, z: 0 }, extent: "x" },
   { unit: { x: 0, y: 1, z: 0 }, extent: "y" },
   { unit: { x: 0, y: -1, z: 0 }, extent: "y" },
   { unit: { x: 0, y: 0, z: 1 }, extent: "z" },
   { unit: { x: 0, y: 0, z: -1 }, extent: "z" },
-];
+] as const).map((axis): IAxisEntry => ({
+  ...axis,
+  turn: AutoMovieEngineQuaternion.prepareAxisAngle(axis.unit),
+}));
 
 /* One face direction of a box (`AXES`). */
 interface IAxisEntry {
   unit: IAutoMovieVector3;
   extent: "x" | "y" | "z";
+  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
 }
 
 /* The turns of a plan the planner chooses: by family, its discrete and continuous axes. */
@@ -1937,6 +2106,8 @@ interface IChoice {
 /* The hand's keys: the retained item's pinch, the selected item's pinch and the landing wrists. */
 interface IKeys {
   retainedOffset: IAutoMovieRigidTransform;
+  retainedAxis: IAxisEntry;
+  selectedAxis: IAxisEntry;
   first: IAutoMovieRigidTransform;
   second: IAutoMovieRigidTransform;
   destination: IAutoMovieRigidTransform;

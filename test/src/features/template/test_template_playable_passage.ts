@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanObject,
@@ -25,8 +24,8 @@ import {
   subject,
   transferWitness,
 } from "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange";
-import people from "../internal/MOTION_HUMAN_PEOPLE.json";
 import { nclose } from "../internal/nclose";
+import { MOTION_HUMAN_PEOPLE } from "../internal/people/MOTION_HUMAN_PEOPLE";
 import { qclose } from "../internal/qclose";
 import { vclose } from "../internal/vclose";
 
@@ -64,8 +63,8 @@ export function test_template_playable_passage(): void {
     assert.equal(files["src/executable/check.ts"], undefined);
   }
 
-  const person = people["m-average"];
-  const canonical = AutoMovieHumanCanonicalBody.prepare(person.params as IAutoMovieHumanParameters, {
+  const person = MOTION_HUMAN_PEOPLE["m-average"];
+  const canonical = AutoMovieHumanCanonicalBody.prepare(person.params, {
     id: "prop-exchange-body",
     mass: person.mass,
   });

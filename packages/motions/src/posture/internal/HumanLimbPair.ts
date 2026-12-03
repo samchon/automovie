@@ -33,7 +33,10 @@ import { HUMAN_BONES_ARMS } from "./HUMAN_BONES_ARMS";
 import { clearHumanLimbGoal } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { prepareApplyHumanLimbFit } from "./applyHumanLimbFit";
-import { compareHumanLimbPair } from "./compareHumanLimbPair";
+import {
+  compareHumanLimbPair,
+  prepareCompareHumanLimbPair,
+} from "./compareHumanLimbPair";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -95,12 +98,14 @@ export namespace HumanLimbPair {
   /*
    * The pose with both arms fitted.
    * Parameter body: The body.
+   * Parameter ownedJoints: Whether the binding makes fresh joint records.
    * Returns: The reader, at the pose before the arms, its legs fitted, each
    * arm's goal and each arm's nearby fit to continue, if any, of the pose with
    * both arms fitted, and the seed each arm's own fit was chosen at.
    */
   export function prepareFitted(
     body: IAutoMovieMotionHumanBody,
+    ownedJoints: boolean = false,
   ): (
     pose: IAutoMoviePose,
     goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
@@ -108,6 +113,9 @@ export namespace HumanLimbPair {
     assess?: Assessment,
   ) => IFitted {
     const solved: ReturnType<typeof prepareSolved> = prepareSolved(body);
+    const compare: typeof compareHumanLimbPair = ownedJoints
+      ? prepareCompareHumanLimbPair(body.skeleton.bones.map(({ bone }) => bone))
+      : compareHumanLimbPair;
     return (
     pose: IAutoMoviePose,
     goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
@@ -125,7 +133,7 @@ export namespace HumanLimbPair {
       right: mirrorHumanLimbGoal(goals.left),
     };
     // Whole keys preserve every original getter/toJSON observation and key.
-    if (compareHumanLimbPair(pose, goals, mirrored, image) <= 0)
+    if (compare(pose, goals, mirrored, image) <= 0)
       return solved(pose, goals, near, assess);
     // The image's left arm is this pose's right arm, solved alike.
     let out: IFitted;
@@ -138,6 +146,7 @@ export namespace HumanLimbPair {
           ...(near.left === undefined ? {} : { right: near.left }),
         },
         assess,
+        ownedJoints,
       );
     } catch (error) {
       throw HumanLimbVanishedRefusal.reflected(error);
@@ -183,6 +192,7 @@ function prepareSolved(
   goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
   near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
   assess?: HumanLimbPair.Assessment,
+  ownedPose?: boolean,
 ) => HumanLimbPair.IFitted {
   const admit: ReturnType<typeof prepareAdmitHumanLimbPose> =
     prepareAdmitHumanLimbPose(body);
@@ -200,6 +210,7 @@ function prepareSolved(
     goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
     near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
     assess?: HumanLimbPair.Assessment,
+    ownedPose: boolean = false,
   ): HumanLimbPair.IFitted => {
   const requested: AutoMovieHumanoidBone[] = [];
   if (goals.left.on !== undefined) requested.push(goals.left.on);
@@ -322,7 +333,7 @@ function prepareSolved(
     others,
     ...(rests.length === 0 ? {} : { rests }),
   };
-  const context: HumanArmTrajectoryModel.IContext = contextOf({
+  const problem: IHumanArmTrajectoryContextProblem = {
     body,
     times: [0, 1, 2],
     bases: [base, base, base],
@@ -338,7 +349,16 @@ function prepareSolved(
       }),
     ),
     still: true,
-  });
+  };
+  // The owned mirror also snapshots the root's translation and rotation.
+  // The original may still observe an authored root through its references.
+  const context: HumanArmTrajectoryModel.IContext = contextOf(
+    problem,
+    undefined,
+    ownedPose
+      ? { base, bones: body.poseResolution.resolveMap(pose) }
+      : undefined,
+  );
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
     prepareHumanArmTrajectoryEvaluate(context);
   const encode: readonly ReturnType<typeof prepareEncodeHumanArm>[] =

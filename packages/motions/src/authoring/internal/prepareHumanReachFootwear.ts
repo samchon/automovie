@@ -6,8 +6,8 @@ import type {
 
 import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 import {
+  measureWardrobeFoot,
   wardrobeFoot,
-  type IWardrobeFootClock,
 } from "../../dressing/internal/wardrobeFoot";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -21,14 +21,7 @@ export function measureHumanReachFootwear(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
 ): IHumanThreadMeasure {
-  const plan: IAutoMovieMotionHumanActionPlan = footwear(context, props);
-  return {
-    opening: plan.events.find(({ name }) => name === "footwearOpening")!.time,
-    clear: plan.events.find(({ name }) =>
-      name === (props.direction === "off" ? "footwearClear" : "footwearWorn"),
-    )!.time,
-    end: plan.end,
-  };
+  return measureWardrobeFoot(...footwear(context, props));
 }
 
 /**
@@ -52,7 +45,11 @@ export function prepareHumanReachFootwear(
       reason: "the raised foot still needs time to lower after the passage",
       fix: "place clear before the end of the action",
     });
-  return mapHumanActionPlan(footwear(context, props, clock), (plan) => ({
+  const plan: IAutoMovieMotionHumanActionPlan = wardrobeFoot(
+    ...footwear(context, props),
+    clock,
+  );
+  return mapHumanActionPlan(plan, (plan) => ({
     ...plan,
     events: plan.events.map((key) => {
       switch (key.name) {
@@ -68,12 +65,11 @@ export function prepareHumanReachFootwear(
   }));
 }
 
-/** Admit the ankle opening and the held handle on the seated base. */
+/** Admit the opening and handle names and bind the working limbs. */
 function footwear(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
-  clock?: IWardrobeFootClock,
-): IAutoMovieMotionHumanActionPlan {
+): Parameters<typeof measureWardrobeFoot> {
   const side: AutoMovieHumanSide = props.limb === "leftLeg" ? "left" : "right";
   const hand: AutoMovieHumanSide =
     props.held?.hand ?? (side === "left" ? "right" : "left");
@@ -89,5 +85,5 @@ function footwear(
         ? "use the opening and let removal select its heel-counter grip"
         : "use the staged footwear's opening and hold sites",
     );
-  return wardrobeFoot({ ...context, params: { prop: props.garment } }, side, hand, off, clock);
+  return [{ ...context, params: { prop: props.garment } }, side, hand, off];
 }

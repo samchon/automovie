@@ -40,7 +40,7 @@ import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones"
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import { certifyHumanHandSequence } from "./prepareHumanHandSequenceClearance";
+import { certifyHumanHandSequence } from "./certifyHumanHandSequence";
 
 /** Fit digit goals at their own key postures (Handrix §5.2.1) and publish joint curves. */
 export function prepareHumanHandSequence<Instant extends string>(

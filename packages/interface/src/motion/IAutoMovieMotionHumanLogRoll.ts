@@ -1,6 +1,8 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanLogRollByHalfTurns } from "./IAutoMovieMotionHumanLogRollByHalfTurns";
 import type { IAutoMovieMotionHumanLogRollTo } from "./IAutoMovieMotionHumanLogRollTo";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -15,6 +17,18 @@ export type IAutoMovieMotionHumanLogRoll =
 
 /** Companion types of {@link IAutoMovieMotionHumanLogRoll}. */
 export namespace IAutoMovieMotionHumanLogRoll {
+  /** The clock and parts to pass to `AutoMovieMotionHumanAuthoring.prepare`. */
+  export interface IPrepared {
+    /** `rolling` at the start, `rolled` and `settled` at the end. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** The lying base carried through the roll. */
+    base: IAutoMovieMotionHumanPreparedPart;
+
+    /** The pelvis path, long-axis turn and grounded joint motion. */
+    part: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /** The positions a log roll ends in. */
   export type End = "supine" | "prone";
 

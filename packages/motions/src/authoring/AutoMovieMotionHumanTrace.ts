@@ -91,6 +91,9 @@ export namespace AutoMovieMotionHumanTrace {
     /** Contact opening and closing instants, in that order. */
     at: readonly [start: Instant, end: Instant];
 
+    /** Optional instants to begin the approach and finish withdrawing. */
+    travel?: readonly [approach: Instant, withdrawn: Instant];
+
     /** The free hand that swipes. */
     side: AutoMovieHumanSide;
 
@@ -112,8 +115,10 @@ export namespace AutoMovieMotionHumanTrace {
    * without amplitude variation. Preparation chooses one in-plane wrist
    * turn for both endpoints and checks the displayed pad against the glass.
    * The arm and fingers are driven over the half-open `at` window, with one
-   * unloaded bearing contact. Compose the approach and withdrawal in the
-   * surrounding phases.
+   * unloaded bearing contact. `travel` joins the displayed hand beneath to
+   * the same fitted stroke at either end. Its instants must strictly surround
+   * contact, and the displayed hand must stay on the outward side of the
+   * glass through both free spans. The contact still covers only `at`.
    *
    * @param context The occurrence and its props and entry supports.
    * @param props The clock, contact instants, hand, screen and width shares.
@@ -121,13 +126,17 @@ export namespace AutoMovieMotionHumanTrace {
    * @throws {AutoMovieMotionHumanRefusal} For an occupied hand, an unsuitable
    *   screen, coincident or out-of-range shares, a window too short for the
    *   trace rate limits, or a screen the hand cannot reach with its pad
-   *   seated and facing the glass.
+   *   seated and facing the glass, or a withdrawal or approach that crosses it.
    */
   export function swipe<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: ISwipe<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const [start, end] = props.at;
+    const travel: readonly [number, number] | undefined =
+      props.travel === undefined
+        ? undefined
+        : [props.phases.time(props.travel[0]), props.phases.time(props.travel[1])];
     return prepareHumanTraceSwipe(context, {
       screen: props.screen,
       side: props.side,
@@ -136,6 +145,7 @@ export namespace AutoMovieMotionHumanTrace {
       start: props.phases.time(start),
       end: props.phases.time(end),
       duration: props.phases.end,
+      ...(travel === undefined ? {} : { travel }),
     });
   }
 

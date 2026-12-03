@@ -20,6 +20,8 @@ export function prepareReadHumanSupports(
     ];
   const { offset }: Pick<IAutoMovieMotionHumanSegment, "offset"> = segment;
   const { end: total } = segment.motion;
+  const takeoff: number | undefined =
+    segment.motion.ends?.kind === "airborne" ? offset + total : undefined;
   const windows: readonly IWindow[] = segment.motion.contacts
     .filter(
       ({ kind }: IAutoMovieMotionHumanPreparedContact): boolean =>
@@ -32,12 +34,13 @@ export function prepareReadHumanSupports(
         ...contact
       }: IAutoMovieMotionHumanPreparedContact): IWindow => ({
         start,
-        // A contact open at the motion's end stays open past it.
+        // A terminal support stays open unless the action ends airborne.
         end: end >= 1 ? Infinity : end,
         contact,
       }),
     );
   return (t: number): IAutoMovieMotionHumanEntryState.ISupport[] => {
+    if (takeoff !== undefined && t >= takeoff) return [];
     const ratio: number = Math.min(1, Math.max(0, (t - offset) / total));
     return windows
       .filter(

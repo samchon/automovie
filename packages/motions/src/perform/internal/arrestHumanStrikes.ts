@@ -421,12 +421,14 @@ function prepareMeasured(
               best: INearest | undefined,
               { swept }: IStriking,
             ): INearest | undefined => {
+              const frame: IAutoMovieResolveContactEvents.IWeaponFrame =
+                swept.carried(t);
               const distance: number =
                 AutoMovieEngineMath.segmentSegmentDistance(
                   a,
                   b,
-                  swept.position(t),
-                  swept.tail(t),
+                  frame.position,
+                  frame.tail!,
                 );
               return best === undefined || distance < best.distance
                 ? { id: swept.id, distance }

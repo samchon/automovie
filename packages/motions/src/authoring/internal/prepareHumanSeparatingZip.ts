@@ -21,11 +21,7 @@ import type {
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  fastenAffordance,
-  fastenSite,
-  fixedFastenProp,
-} from "./prepareHumanFastenGeometry";
+import { prepareHumanFastenGeometry } from "./prepareHumanFastenGeometry";
 import { prepareHumanHandFasten } from "./prepareHumanHandFasten";
 
 /** Seat the pin before drawing the pull, or return the pull before extraction. */
@@ -52,7 +48,7 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   const subject: string | undefined = pull.pull[0].entity;
   if (subject === undefined || [...pin.pull, ...pull.pull].some(({ entity }) => entity !== subject))
     refuse("pull", subject, "the pin and pull must belong to one fixture", "name the same fixed prop on all four faces");
-  const reader: IAutoMovieMotionHumanPropReader = fixedFastenProp(context, subject, "pull");
+  const reader: IAutoMovieMotionHumanPropReader = prepareHumanFastenGeometry.fixedFastenProp(context, subject, "pull");
   const insert: IZipSlider = slider(reader, pin.articulation);
   const draw: IZipSlider = slider(reader, pull.articulation);
   if (insert.site.id === draw.site.id)
@@ -126,7 +122,7 @@ interface IZipWork<Instant extends string> {
 }
 
 function slider(reader: IAutoMovieMotionHumanPropReader, id: string): IZipSlider {
-  const site: IAutoMovieAffordance = fastenSite(reader, id, "fastener.articulation");
+  const site: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, id, "fastener.articulation");
   if (
     site.kind !== "slider" ||
     site.travel === undefined ||
@@ -158,9 +154,9 @@ function admitGuide<Instant extends string>(
   insert: IZipSlider,
   draw: IZipSlider,
 ): void {
-  const mouth: IAutoMovieAffordance = fastenSite(reader, props.mouth, "mouth");
-  const seat: IAutoMovieAffordance = fastenSite(reader, props.seat, "seat");
-  const dock: IAutoMovieAffordance = fastenSite(reader, props.dock, "dock");
+  const mouth: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, props.mouth, "mouth");
+  const seat: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, props.seat, "seat");
+  const dock: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, props.dock, "dock");
   if (
     mouth.kind !== "circular-aperture" ||
     mouth.radius === undefined ||
@@ -224,5 +220,5 @@ function radialBound({ min, max }: IAutoMoviePhysicalShapeBounds.IResult): numbe
 }
 
 function refuse(axis: string, value: unknown, reason: string, fix: string): never {
-  return fastenAffordance(axis, value, reason, fix);
+  return prepareHumanFastenGeometry.fastenAffordance(axis, value, reason, fix);
 }

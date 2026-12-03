@@ -22,6 +22,8 @@ import { vclose } from "../../internal/vclose";
  * 3. An off-grid onset preserves the prefix and changes the desired speed for
  *    the suffix. An onset at the final second preserves the unconfigured pass.
  * 4. Negative coefficients and a zero desired speed are refused at ingress.
+ * 5. Persistent overlaps confirm in input order. A one-knot overlap is
+ *    skipped, and later sustained entries each report their first knot.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the contact depth, zero-penetration boundary, obstacle motion, onset and refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public steering planner with in-memory discs and one translated footprint, then reads its trajectories and contacts.
@@ -208,4 +210,75 @@ export function test_engine_steer_crowd_contact_forces(): void {
         "contact requires",
       ),
     );
+
+  const tick: number = 1 / 8;
+  const footprint: readonly IAutoMovieVector3[] = [
+    point(-1 / 8, -1 / 2),
+    point(1 / 8, -1 / 2),
+    point(1 / 8, 1 / 2),
+    point(-1 / 8, 1 / 2),
+  ];
+  const { contacts }: IAutoMovieSteerCrowd.IResult =
+    AutoMovieEngineMotionCrowd.steer({
+      agents: [1 / 2, 10, 0, 1 / 4].map(
+        (x: number): IAutoMovieCrowdAgent => ({
+          ...disc(x, point(x, 0)),
+          start: 2,
+        }),
+      ),
+      obstacles: [
+        { footprint },
+        {
+          footprint,
+          motion: (t: number): IAutoMovieCrowdAgent.IObstaclePlacement => ({
+            position: point(
+              t === tick ||
+                (3 * tick <= t && t <= 4 * tick) ||
+                (7 * tick <= t && t <= 8 * tick)
+                ? 0
+                : 20,
+              0,
+            ),
+            yaw: 0,
+          }),
+        },
+      ],
+      start: 0,
+      end: 8 * tick,
+      step: tick,
+    });
+  const expectedContacts: readonly (readonly [
+    number,
+    IAutoMovieCrowdAgent.IContactOther["kind"],
+    number,
+    number,
+    number,
+  ])[] = [
+    [0, "agent", 2, 0, 1 / 2],
+    [0, "agent", 3, 0, 3 / 4],
+    [0, "obstacle", 0, 0, 1 / 8],
+    [2, "agent", 3, 0, 3 / 4],
+    [2, "obstacle", 0, 0, 5 / 8],
+    [3, "obstacle", 0, 0, 3 / 8],
+    [0, "obstacle", 1, 3 * tick, 1 / 8],
+    [2, "obstacle", 1, 3 * tick, 5 / 8],
+    [3, "obstacle", 1, 3 * tick, 3 / 8],
+    [0, "obstacle", 1, 7 * tick, 1 / 8],
+    [2, "obstacle", 1, 7 * tick, 5 / 8],
+    [3, "obstacle", 1, 7 * tick, 3 / 8],
+  ];
+  TestValidator.predicate(
+    "overlap confirmation preserves input order, onset and re-entry",
+    contacts.length === expectedContacts.length &&
+      contacts.every(({ agent, other, time, depth }, index): boolean => {
+        const [a, kind, b, onset, penetration] = expectedContacts[index]!;
+        return (
+          agent === a &&
+          other.kind === kind &&
+          other.index === b &&
+          nclose(time, onset, 1e-12) &&
+          nclose(depth, penetration, 1e-12)
+        );
+      }),
+  );
 }

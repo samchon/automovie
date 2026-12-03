@@ -17,6 +17,9 @@ export interface IHumanPostureRoute {
    */
   assembled?: boolean;
 
+  /* Whether the binding makes the pose's joint records itself. */
+  ownedPairJoints?: boolean;
+
   /*
    * The limb fits' solver policy: the ordinary fit, or an owned continuous
    * curve's current hinged correction; ordinary when absent.

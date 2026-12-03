@@ -22,10 +22,10 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standQuietKey } from "../locomotion/standQuietKey";
-import { floorEntryDisplayed } from "./floorEntry";
-import { getUpPosesHalfKneeling, GET_UP_POSES_POSES } from "./getUpPoses";
+import { floorEntry } from "./floorEntry";
+import { getUpPoses } from "./getUpPoses";
 import { planSupport } from "../locomotion/support";
-import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
+import { lieDownPoses } from "./lieDownPoses";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
 
@@ -88,7 +88,7 @@ export function motionHumanGetUp<Instant extends string>(
       reason: "a rise from the floor ends standing",
       fix: "end the route with the stood stance",
     });
-  const entered: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
+  const entered: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
   // On the back the chest faces up.
   const supine: boolean =
     kind === "lying" &&
@@ -169,8 +169,8 @@ export function motionHumanGetUp<Instant extends string>(
           stage === "stood"
             ? stood
             : stage === "halfKneel"
-              ? getUpPosesHalfKneeling(lead)
-              : GET_UP_POSES_POSES[stage],
+              ? getUpPoses.halfKneeling(lead)
+              : getUpPoses.POSES[stage],
         turn: rolls ? 180 : 0,
         event: s.time,
       };
@@ -229,9 +229,9 @@ const BEARS: Readonly<
  * press.
  */
 const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
-  ...LIE_DOWN_POSES_POSES.prone,
+  ...lieDownPoses.POSES.prone,
   joints: {
-    ...LIE_DOWN_POSES_POSES.prone.joints,
+    ...lieDownPoses.POSES.prone.joints,
     leftLowerArm: [90, 0, 0],
     rightLowerArm: [90, 0, 0],
   },
@@ -272,7 +272,7 @@ function prepareSymmetricFeet(
     const sitting = toes(
       resolve({
         ...entry,
-        ...GET_UP_POSES_POSES.sit,
+        ...getUpPoses.POSES.sit,
         limbs: {},
       }).pose,
     );

@@ -20,8 +20,8 @@ import { turnHumanPosture } from "./turnHumanPosture";
  * Root, heading, direct joints and their range projection do not depend on the
  * limb goals, so one assembly serves every fit of the same direct posture.
  * Parameter body: The performer's body.
- * Returns: The reader of the assembly, at the posture and a pose whose joints
- * replace clinical zero for unset bones.
+ * Returns: The reader of the assembly, with clinical zero for any joint left
+ * unset by both the posture and the base.
  */
 export function prepareAssembleHumanPosture(
   body: IAutoMovieMotionHumanBody,
@@ -29,9 +29,17 @@ export function prepareAssembleHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
 ) => IAutoMovieMotionHumanPosture.IAssembled {
+  return prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
+}
+
+/* Assemble the root, turned goals and only the joints a track writes. */
+export function prepareAssembleSelectedHumanPosture(
+  body: IAutoMovieMotionHumanBody,
+  selected: readonly IAutoMovieBone[],
+): (posture: IAutoMovieMotionHumanPosture, base?: IAutoMoviePose) => ISelected {
   const projection: IAutoMovieClampPose.IPrepared = body.projection;
   const skeleton: string = body.skeleton.id;
-  const bones: readonly IDirect[] = body.skeleton.bones.map(
+  const bones: readonly IDirect[] = selected.map(
     ({ bone }: IAutoMovieBone): IDirect => ({
       bone,
       index: AutoMovieEngineBoneIndex[bone],
@@ -40,7 +48,7 @@ export function prepareAssembleHumanPosture(
   return (
     posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
-  ): IAutoMovieMotionHumanPosture.IAssembled => {
+  ): ISelected => {
   const kept: (IAutoMovieJointPose | undefined)[] = [];
   for (const joint of base?.joints ?? [])
     kept[AutoMovieEngineBoneIndex[joint.bone]] = joint;
@@ -73,6 +81,11 @@ export function prepareAssembleHumanPosture(
     ...(base === undefined ? {} : { base }),
   };
   };
+}
+
+interface ISelected extends Omit<IAutoMovieMotionHumanPosture.IAssembled, "pose"> {
+  /* The root and clamped direct joints of the selected bones. */
+  pose: IAutoMoviePose;
 }
 
 /*

@@ -34,6 +34,7 @@ import type {
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -53,9 +54,11 @@ import { prepareTrunkHeadRecourse } from "./internal/prepareTrunkHeadRecourse";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
+import { prepareHumanJointChange } from "../compose/prepared/prepareHumanJointChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareReadHumanStance } from "./internal/readHumanStance";
 import type { IHumanTrunkPoseSpinal } from "../compose/internal/IHumanTrunkPoseSpinal";
@@ -671,7 +674,8 @@ export namespace AutoMovieMotionHumanTrunk {
    * their ranges, half each, so the head keeps facing where it did (the
    * head-righting reflex).
    *
-   * The part is a primitive on the trunk, and on the head with `righting`; it
+   * The part adds joint tracks on the trunk, and on the neck and head with
+   * `righting`. The base retains its foot motion and contacts. The part
    * reports the two twist shares it read and names no events.
    *
    * @param context The occurrence's context.
@@ -689,9 +693,9 @@ export namespace AutoMovieMotionHumanTrunk {
     const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const righting: boolean = props.righting ?? false;
-    const stance: (t: number) => IAutoMovieMotionHumanPosture =
-      prepareReadHumanStance(context);
-    const opening: IAutoMovieMotionHumanPosture = stance(influence.start);
+    const postureAt: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(context);
+    const opening: IAutoMovieMotionHumanPosture = postureAt(influence.start);
     const direction: IDirection = prepareDirection(
       context,
       props.by.type === "yaw" ? undefined : props.by,
@@ -739,21 +743,25 @@ export namespace AutoMovieMotionHumanTrunk {
       prepareHumanTrunkPoseTwist(body, weights, righting);
     const weight: (t: number) => number =
       AutoMovieEngineMotionStack.prepareWeight(influence);
+    const keys: readonly IHumanChangeKey[] = influenceKeyTimes(
+      influence,
+      direction.live,
+    ).map((key: IInfluenceKeyTime): IHumanChangeKey => {
+      const beneath: IAutoMovieMotionHumanPosture =
+        key.time === influence.start ? opening : postureAt(key.time);
+      return {
+        ...key,
+        beneath,
+        changed: twist(beneath, yaw(beneath, key.time) * weight(key.time)),
+      };
+    });
+    const bones: readonly AutoMovieHumanoidBone[] = righting
+      ? ["spine", "chest", "neck", "head"]
+      : ["spine", "chest"];
     return prepareHumanPart({
-      tracks: prepareHumanChange(
-        context,
-        influenceKeyTimes(influence, direction.live).map(
-          (key: IInfluenceKeyTime): IHumanChangeKey => {
-            const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
-            return {
-              ...key,
-              beneath,
-              changed: twist(beneath, yaw(beneath, key.time) * weight(key.time)),
-            };
-          },
-        ),
-        influence.start,
-        influence.end,
+      tracks: bones.flatMap(
+        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack[] =>
+          prepareHumanJointChange(keys, bone, influence.start, influence.end),
       ),
       defaults: [lumbar.use, thoracic.use],
     });
@@ -1094,19 +1102,36 @@ export namespace AutoMovieMotionHumanTrunk {
           target.type === "segment") &&
         target.entity !== undefined &&
         target.entity !== context.subject);
-    const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
-      context,
-      target,
-    )().at;
-    // Before the contact the goal is read a reaction's delay earlier.
-    const delayed: (t: number) => IAutoMovieRigidTransform =
-      goal.delay === undefined
-        ? frame
-        : prepareHumanFrame(context, target, goal.delay)().at;
-    const offset: IAutoMovieVector3 | undefined = goal.offset?.position;
-    function targetAt(t: number): IAutoMovieRigidTransform {
-      const read: IAutoMovieRigidTransform =
+    const clearance = prepareTrunkHeadClearance(context, region, target);
+    function prepareTargetFrame(): (t: number) => IAutoMovieRigidTransform {
+      const frame: (t: number) => IAutoMovieRigidTransform =
+        prepareHumanFrame(context, target)().at;
+      const delayed: (t: number) => IAutoMovieRigidTransform =
+        goal.delay === undefined
+          ? frame
+          : prepareHumanFrame(context, target, goal.delay)().at;
+      return (t: number): IAutoMovieRigidTransform =>
         t < start ? delayed(t) : frame(t);
+    }
+    const readTarget: (
+      t: number,
+      shown?: IAutoMovieResolvedBones,
+    ) => IAutoMovieRigidTransform =
+      clearance === undefined
+        ? prepareTargetFrame()
+        : (t, shown): IAutoMovieRigidTransform =>
+            clearance.frame(
+              shown ??
+                clearance.read(
+                  context.offset + t - (t < start ? (goal.delay ?? 0) : 0),
+                ),
+            );
+    const offset: IAutoMovieVector3 | undefined = goal.offset?.position;
+    function targetAt(
+      t: number,
+      shown?: IAutoMovieResolvedBones,
+    ): IAutoMovieRigidTransform {
+      const read: IAutoMovieRigidTransform = readTarget(t, shown);
       return offset === undefined
         ? read
         : {
@@ -1120,9 +1145,6 @@ export namespace AutoMovieMotionHumanTrunk {
     const frozen: IAutoMovieRigidTransform | undefined = live
       ? undefined
       : targetAt(influence.start);
-    const goalAt: (t: number) => IAutoMovieRigidTransform =
-      frozen === undefined ? targetAt : () => frozen;
-    const clearance = prepareTrunkHeadClearance(context, region, target);
     // The head's turn, shared by the neck and the head, held inside the solve.
     const turn: IAutoMovieMotionHumanJoints.Angles | undefined =
       props.turn === undefined || props.turn === 0
@@ -1240,7 +1262,14 @@ export namespace AutoMovieMotionHumanTrunk {
             const contact: boolean = key.time === start || key.time === end;
             if (weight === 0 && !contact)
               return { ...key, beneath, changed: beneath };
-            const goalFrame: IAutoMovieRigidTransform = goalAt(key.time);
+            // Only the live goal on the actual contact clock can share this
+            // head sample with clearance. A frozen goal keeps its own time.
+            const shown: IAutoMovieResolvedBones | undefined =
+              live && key.time >= start
+                ? clearance?.read(context.offset + key.time)
+                : undefined;
+            const goalFrame: IAutoMovieRigidTransform =
+              frozen ?? targetAt(key.time, shown);
             function from(posture: IAutoMovieMotionHumanPosture): ISolvedHead {
               return solve(posture, goalFrame.position, contact ? 1 : weight);
             }
@@ -1262,7 +1291,9 @@ export namespace AutoMovieMotionHumanTrunk {
             const changed: IAutoMovieMotionHumanPosture = display(solved, weight);
             if (clearance === undefined || key.time < start || key.time > end)
               return { ...key, beneath, changed };
-            const gap = clearance(key.time);
+            const gap = clearance.gap(
+              shown ?? clearance.read(context.offset + key.time),
+            );
             const minimum: number = -AutoMovieEngineFilmTolerance.SELF;
             const distance: number = gap(changed);
             if (distance >= minimum) return { ...key, beneath, changed };
