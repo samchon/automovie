@@ -2,38 +2,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieRandom,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal, AutoMovieMotionHumanWeapon } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanWeapon } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanWeapon";
-import { HumanWeaponDefence } from "../../../../../packages/motions/src/compose/internal/HumanWeaponDefence";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-
-/** A skill at one proficiency on every axis. */
-function at(x: number): IAutoMovieMotionHumanSkill {
-  return {
-    p: x,
-    seed: "weapon-defend",
-    axes: {
-      timing: x,
-      path: x,
-      balance: x,
-      guard: x,
-      power: x,
-      speed: x,
-      recovery: x,
-      reaction: x,
-      anticipation: x,
-      sequencing: x,
-    },
-  };
-}
 
 /** A random stream reading its floats from a table, by index. */
 function table(floats: readonly number[]): IAutoMovieRandom {
@@ -63,11 +40,12 @@ const DEFEND: IAutoMovieMotionHumanWeapon.IDefend = {
  *
  * Scenarios:
  *
- * 1. Margins of 0.1, -0.05 and -0.15 s on a 0.2 s defence are in time, late and
- *    failed; the bands split at 0 and -0.1 s.
+ * 1. Positive, slightly negative and substantially negative margins are in
+ *    time, late and failed, respectively. At zero the outcome is in time, and
+ *    at minus half the movement it fails.
  * 2. A novice's reaction law is 0.335, 0.06 and 0.04 s, banded at `mu - 2.326
  *    sigma` and `mu + 2.326 sigma + tau ln 100`; its anticipation lead is 0 to
- *    0.03 s; a reaction drawn far past the band is held at its top.
+ *    0.03 s. A reaction drawn far beyond either edge is held at that edge.
  * 3. Unforced, `defend`'s margin is the hit less the start and the movement,
  *    classified, at no stretch; the same context decides the same twice.
  * 4. Forced to each outcome, the decision is that outcome, its reaction and lead
@@ -78,85 +56,83 @@ const DEFEND: IAutoMovieMotionHumanWeapon.IDefend = {
  *    `movement`, a telegraph of 2 on `attack.telegraph`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the margins, the bands, the reaction law's values and each refusal's axis.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the owner's defend on a performer's context for unforced and forced outcomes and reads the decision or refusal; reads the law's bands on fixed skills.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the owner's defend with fixed streams for the boundary and reaction witnesses and a seeded performer for unforced replay.
  * @evidence contracts/development/testing.md#independent-expectations The band edges are 0 and minus half the movement; the reaction band is the ex-Gaussian's normal quantiles and the exponential's 99 % point, computed here by hand.
  */
 export async function test_motions_authoring_weapon_defend(): Promise<void> {
-  // 1. The margins and bands.
-  TestValidator.equals(
-    "classified",
-    [
-      HumanWeaponDefence.classify(0.1, 0.2),
-      HumanWeaponDefence.classify(-0.05, 0.2),
-      HumanWeaponDefence.classify(-0.15, 0.2),
-    ],
-    ["inTime", "late", "fail"],
-  );
-  TestValidator.equals(
-    "the bands",
-    [
-      HumanWeaponDefence.band("inTime", 0.2),
-      HumanWeaponDefence.band("late", 0.2),
-      HumanWeaponDefence.band("fail", 0.2),
-    ],
-    [
-      [0, Infinity],
-      [-0.1, 0],
-      [-Infinity, -0.1],
-    ],
-  );
-
-  // 2. The reaction law.
-  const novice: IAutoMovieMotionHumanSkill = at(0);
-  TestValidator.equals("the novice's reaction law", HumanWeaponDefence.law(novice), {
-    mu: 0.335,
-    sigma: 0.06,
-    tau: 0.04,
-  });
-  const [low, high] = HumanWeaponDefence.reactions(novice);
-  TestValidator.predicate(
-    "the novice's reaction band and lead",
-    nclose(low, 0.335 - 2.326 * 0.06, 1e-12) &&
-      nclose(high, 0.335 + 2.326 * 0.06 + 0.04 * Math.log(100), 1e-12) &&
-      JSON.stringify(HumanWeaponDefence.anticipation(novice)) ===
-        JSON.stringify([0, 0.03]) &&
-      nclose(
-        HumanWeaponDefence.reaction(novice, table([0.5, 0.5, 1 - 1e-12]), 0),
-        high,
-        1e-12,
-      ),
-  );
-
-  // 3. Unforced, on a performer's context.
   const body = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-    body,
-    {},
-  );
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const novice: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    skill: motionActionContext.skill(0, "weapon-defend"),
+    random: () => table([0.5, 0.25, 0, 0]),
+  };
+  // Cancel the fixed 0.335 s reaction against launch. The binary fractions
+  // make both boundary margins exact and expose changes in inclusivity.
+  const margins: readonly [number, number, IAutoMovieMotionHumanDefenceOutcome.Outcome][] = [
+    [0.375, 0.125, "inTime"],
+    [0.25, 0, "inTime"],
+    [0.1875, -0.0625, "late"],
+    [0.125, -0.125, "fail"],
+    [0.0625, -0.1875, "fail"],
+  ];
+  for (const [hit, margin, outcome] of margins) {
+    const decision = AutoMovieMotionHumanWeapon.defend(novice, {
+      attack: { launch: -0.335, hit, telegraph: 0.5 },
+      movement: 0.25,
+    });
+    TestValidator.predicate(
+      `the ${margin} s margin is ${outcome}`,
+      nclose(decision.margin, margin, 1e-12) && decision.outcome === outcome,
+    );
+  }
+
+  // Box-Muller produces zero at a quarter turn and +1 for exp(-1/2) at zero
+  // turn. An exponential draw at 1 - exp(-1) gives exactly one time constant.
+  const low: number = 0.335 - 2.326 * 0.06;
+  const high: number = 0.335 + 2.326 * 0.06 + 0.04 * Math.log(100);
+  const draws: readonly [readonly number[], number, number][] = [
+    [[0.5, 0.25, 0, 0], 0.335, 0],
+    [[Math.exp(-0.5), 0, 0, 0.5], 0.395, 0.015],
+    [[0.5, 0.25, 1 - Math.exp(-1), 0], 0.375, 0],
+    [[0.5, 0.25, 1 - 1e-12, 1 - 1e-12], high, 0.03],
+    [[1e-12, 0.5, 0, 0], low, 0],
+  ];
+  for (const [floats, reaction, lead] of draws) {
+    const decision = AutoMovieMotionHumanWeapon.defend(
+      { ...novice, random: () => table(floats) },
+      DEFEND,
+    );
+    TestValidator.predicate(
+      `the novice draws ${reaction} s reaction and ${lead} s lead`,
+      nclose(decision.reaction, reaction, 1e-12) &&
+        nclose(decision.lead, lead, 1e-12) &&
+        nclose(decision.start, reaction - 0.5 * lead, 1e-12),
+    );
+  }
+  // 3. Unforced, on a performer's context.
   const free: IAutoMovieMotionHumanDefenceOutcome.IDecision =
     AutoMovieMotionHumanWeapon.defend(context, DEFEND);
   TestValidator.predicate(
     "unforced",
     nclose(free.margin, 0.4 - (free.start + 0.2), 1e-12) &&
-      free.outcome === HumanWeaponDefence.classify(free.margin, 0.2) &&
+      free.outcome === (free.margin >= 0 ? "inTime" : free.margin > -0.1 ? "late" : "fail") &&
       free.stretch === 1 &&
       JSON.stringify(AutoMovieMotionHumanWeapon.defend(context, DEFEND)) ===
         JSON.stringify(free),
   );
 
   // 4. Forced.
-  const [rLow, rHigh] = HumanWeaponDefence.reactions(context.skill);
-  const [aLow, aHigh] = HumanWeaponDefence.anticipation(context.skill);
   for (const outcome of ["inTime", "late", "fail"] as const) {
     const forced: IAutoMovieMotionHumanDefenceOutcome.IDecision =
-      AutoMovieMotionHumanWeapon.defend(context, { ...DEFEND, forced: outcome });
+      AutoMovieMotionHumanWeapon.defend(novice, { ...DEFEND, forced: outcome });
     TestValidator.predicate(
       `forced ${outcome}`,
       forced.outcome === outcome &&
-        forced.reaction >= rLow - 1e-12 &&
-        forced.reaction <= rHigh + 1e-12 &&
-        forced.lead >= aLow - 1e-12 &&
-        forced.lead <= aHigh + 1e-12,
+        forced.reaction >= low - 1e-12 &&
+        forced.reaction <= high + 1e-12 &&
+        forced.lead >= -1e-12 &&
+        forced.lead <= 0.03 + 1e-12,
     );
   }
 

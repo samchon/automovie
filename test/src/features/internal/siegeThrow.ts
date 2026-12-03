@@ -70,12 +70,12 @@ export namespace siegeThrow {
     if (released === undefined)
       throw new Error("the swing never reaches its release");
     const rate: number = AutoMovieEngineMotionProfile.prepare(track.profile).at(
-      released.seconds,
+      released.time,
     ).rate;
     return {
       plan,
       arm: (seconds: number): number => plan.pose(seconds).travels.arm ?? 0,
-      second: released.seconds,
+      second: released.time,
       launch: AutoMovieArchetypeSiegeEngine.launch(engine, rate),
     };
   }

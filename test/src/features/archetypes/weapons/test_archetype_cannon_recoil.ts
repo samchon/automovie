@@ -55,8 +55,8 @@ export function test_archetype_cannon_recoil(): void {
     function travel(seconds: number): number {
       return plan.pose(seconds).travels.recoil ?? 0;
     }
-    if (!(Math.abs(plan.to - plan.from - duration) <= 1e-9))
-      findings.push(`@${seed}: the recoil lasts ${plan.to - plan.from} s`);
+    if (!(Math.abs(plan.end - plan.start - duration) <= 1e-9))
+      findings.push(`@${seed}: the recoil lasts ${plan.end - plan.start} s`);
     if (
       travel(1) !== 0 ||
       travel(2 + duration) !== run ||
